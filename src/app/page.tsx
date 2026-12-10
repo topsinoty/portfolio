@@ -2,7 +2,6 @@ import { CurrentFocus } from "~/components/cuurent-focus";
 import { Hero } from "~/components/hero";
 import { ProjectCard } from "~/components/project-card";
 import { TechStack } from "~/components/tech-stack";
-import { SpotifyWidget } from "~/components/spotify-widget";
 import { BlockText } from "~/components/block-text";
 import Link from "next/link";
 import { TimeWidget } from "~/components/time-widget";
@@ -58,7 +57,6 @@ export default function Home() {
             <h2 className="text-sm font-mono text-muted-foreground/80 uppercase tracking-widest mb-6">
               live_state
             </h2>
-            <SpotifyWidget />
             <TimeWidget />
           </div>
           <div className="md:col-span-8">
