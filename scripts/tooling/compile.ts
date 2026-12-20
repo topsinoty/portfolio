@@ -1,5 +1,5 @@
 import { readFile, readdir } from "node:fs/promises";
-import { build } from "esbuild";
+import { build, type BuildOptions } from "esbuild";
 import { parse as parseModule } from "es-module-lexer/js";
 import { parse } from "smol-toml";
 import { comparePaths, decode, encode } from "../../packages/core/src/index.ts";
@@ -72,10 +72,10 @@ function imports(item: Descriptor, all: Array<Descriptor>): Map<string, string> 
 
 export async function bundle(
   entry: string,
-  external: Array<string> = [],
+  options: Pick<BuildOptions, "external" | "define"> = {},
 ): Promise<Uint8Array<ArrayBuffer>> {
   const result = await build({
-    external,
+    ...options,
     entryPoints: [entry],
     outdir: entry.slice(0, entry.lastIndexOf("/")),
     bundle: true,
@@ -110,7 +110,7 @@ export async function compilePackage(
     return new Uint8Array(await readFile(`${root}index.${item.format}`));
   }
 
-  const artifact = await bundle(`${root}index.ts`, ["./packages/*/src/index.ts"]);
+  const artifact = await bundle(`${root}index.ts`, { external: ["./packages/*/src/index.ts"] });
   const source = decode(artifact);
   const linked = linkModule(source, imports(item, all));
 

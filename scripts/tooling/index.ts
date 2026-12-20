@@ -6,3 +6,7 @@ export * from "./server.ts";
 export * from "./shell.ts";
 export * from "./release.ts";
 export * from "./origins.ts";
+export * from "./executables.ts";
+export * from "./installation.ts";
+export * from "./build.ts";
+export * from "./firmware.ts";

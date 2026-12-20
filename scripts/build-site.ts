@@ -2,29 +2,34 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import paths from "node:path";
 import { logger } from "../packages/core/node/index.ts";
 import { canonicalBytes } from "../packages/core/src/index.ts";
-import { build } from "../packages/site-build/src/index.ts";
 import {
   assembleRelease,
-  bundle,
+  firmware,
+  installation,
+  preparePackages,
+  buildPages,
   folder,
   localOrigins,
   releaseIdOf,
-  siteInputs,
   sourceIdentity,
   type ReleaseOptions,
 } from "./tooling/index.ts";
 
 const os = await folder("os");
 
-os.set("/srv/site/assets/system-entry.js", await bundle("os/srv/site/entry.ts"));
-const inputs = siteInputs(os);
+const { build, browser, archive } = await preparePackages();
+const hasSystem = browser.packages.length > 0;
+
 const source = await sourceIdentity();
 
 const options: ReleaseOptions = {
   profiles: "all",
   origin: process.env["SITE_ORIGIN"] ?? localOrigins.site,
   base: "/",
-  features: { system: true },
+  features: {
+    system: hasSystem,
+    pinned: true,
+  },
 };
 
 const origins = {
@@ -41,23 +46,33 @@ const releaseId = await releaseIdOf(source, {
 
 os.set("/etc/origins.json", canonicalBytes(origins));
 
-const result = await build(inputs, {
-  ...options,
-  releaseId,
-  sourceDateEpoch: source.sourceDateEpoch,
-});
+const release = hasSystem ? await installation(browser, archive, os) : undefined;
+const runtime = await firmware(os, release);
+const builder = await installation(build, archive, os);
+const { commit, sourceDateEpoch } = source;
 
-if (!result.ok) {
-  throw new Error(JSON.stringify(result.diagnostics));
-}
+const pages = await buildPages(
+  builder,
+  os,
+  {
+    ...options,
+    releaseId,
+    sourceDateEpoch,
+  },
+  {
+    releaseId,
+    commit,
+    sourceDateEpoch,
+  },
+);
 
 const files = await assembleRelease({
   releaseId,
   source,
   os,
-  pages: result.files,
-  boot: await bundle("os/boot/boot.ts"),
-  worker: await bundle("os/usr/lib/site/build/worker.ts"),
+  pages,
+  runtime,
+  installed: release?.files ?? new Map(),
 });
 
 const out = process.env["OUT_DIR"] ?? "dist";

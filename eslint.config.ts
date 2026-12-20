@@ -212,6 +212,10 @@ export default defineConfig(
     rules: { "sonarjs/no-empty-test-file": "error" },
   },
   {
+    files: ["os/boot/compartment.ts"],
+    languageOptions: { globals: { Compartment: "readonly" } },
+  },
+  {
     files: ["packages/fs/src/missing.ts"],
     rules: { "unicorn/no-null": "off" },
   },

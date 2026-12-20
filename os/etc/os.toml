@@ -2,3 +2,22 @@
 apps_memory = '512MB'
 max_app_size = '10MB'
 app_storage = '50MB'
+
+[hosts]
+interval_ms = 750
+deadline_ms = 3500
+memory_mb = 128
+pool = 'commands'
+
+[hosts.memory]
+kernel = 192
+fs = 256
+build = 384
+check = 384
+verify = 384
+
+[hosts.placement]
+build = 'own'
+check = 'own'
+verify = 'own'
+pkgm = 'own'

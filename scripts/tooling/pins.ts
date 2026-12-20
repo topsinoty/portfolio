@@ -118,7 +118,21 @@ export async function preparePackages(
   }
 
   verifyLock(await readFile("os/etc/build.lock"), build);
-  verifyLock(await readFile("os/etc/packages.lock"), browser);
+  const browserLock = await readFile("os/etc/packages.lock");
+
+  if (browserLock.byteLength === 0) {
+    return {
+      archive,
+      build,
+      browser: {
+        ...browser,
+        packages: [],
+        apps: [],
+      },
+    };
+  }
+
+  verifyLock(browserLock, browser);
 
   return {
     archive,

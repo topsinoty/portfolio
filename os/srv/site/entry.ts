@@ -71,6 +71,7 @@ for (const anchor of document.querySelectorAll("[data-print]")) {
   });
 }
 
+declare const bootIntegrity: string;
 interface SystemEntry {
   boot(settings: {
     release: string;
@@ -86,6 +87,46 @@ function isEntry(value: unknown): value is SystemEntry {
     "boot" in value &&
     typeof value.boot === "function"
   );
+}
+
+async function firmware(release: string): Promise<SystemEntry> {
+  const script = document.createElement("script");
+  const { promise, resolve, reject } = Promise.withResolvers<undefined>();
+
+  script.src = `/releases/${encodeURIComponent(release)}/boot.js`;
+  script.integrity = bootIntegrity;
+  script.type = "module";
+
+  script.addEventListener(
+    "load",
+    () => {
+      resolve(undefined);
+    },
+    { once: true },
+  );
+
+  script.addEventListener(
+    "error",
+    () => {
+      reject(new Error("Boot integrity check failed"));
+    },
+    { once: true },
+  );
+
+  document.head.append(script);
+
+  try {
+    await promise;
+    const module: unknown = await import(script.src);
+
+    if (!isEntry(module)) {
+      throw new Error("The system entry is missing.");
+    }
+
+    return module;
+  } finally {
+    script.remove();
+  }
 }
 
 async function fullscreen(shouldEnter: boolean): Promise<void> {
@@ -115,11 +156,7 @@ async function start(button: HTMLButtonElement, release: string): Promise<void> 
   document.body.append(status);
 
   try {
-    const module: unknown = await import(`/releases/${encodeURIComponent(release)}/boot.js`);
-
-    if (!isEntry(module)) {
-      throw new Error("The system entry is missing.");
-    }
+    const module = await firmware(release);
 
     await request;
 

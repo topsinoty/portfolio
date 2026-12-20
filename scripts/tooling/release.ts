@@ -2,7 +2,6 @@ import { readFile } from "node:fs/promises";
 import {
   canonicalBytes,
   comparePaths,
-  encode,
   fingerprint,
   sha256,
   type Files,
@@ -82,7 +81,19 @@ export async function releaseIdOf(
   );
 }
 
-async function osIndex(files: Files, source: SourceIdentity): Promise<Array<OsEntry>> {
+function origin(isInstalled: boolean, isTracked: boolean): OsEntry["kind"] {
+  if (isInstalled) {
+    return "installed";
+  }
+
+  return isTracked ? "tracked" : "generated";
+}
+
+async function osIndex(
+  files: Files,
+  source: SourceIdentity,
+  installed: Files,
+): Promise<Array<OsEntry>> {
   const paths = files.keys().toArray().toSorted(comparePaths);
 
   return Promise.all(
@@ -94,29 +105,27 @@ async function osIndex(files: Files, source: SourceIdentity): Promise<Array<OsEn
       return {
         path,
         ...(await fingerprint(bytes)),
-        kind: tracked ? "tracked" : "generated",
+        kind: origin(installed.has(path), tracked !== undefined),
         ...(blob && { blob }),
       };
     }),
   );
 }
 
-export interface ReleaseParts {
-  readonly releaseId: string;
-  readonly source: SourceIdentity;
-  readonly pages: Files;
-  readonly os: Files;
-  readonly boot: Uint8Array;
-  readonly worker: Uint8Array;
-}
+export type ReleaseParts = Readonly<{
+  releaseId: string;
+  source: SourceIdentity;
+  pages: Files;
+  os: Files;
+  installed: Files;
+  runtime: Files;
+}>;
 
 export async function assembleRelease(parts: ReleaseParts): Promise<Map<string, Uint8Array>> {
-  const { releaseId, source, pages, os, boot, worker } = parts;
-  const payload = new Map<string, Uint8Array>(pages);
-  const index = await osIndex(os, source);
+  const { releaseId, source, pages, os, installed, runtime } = parts;
+  const payload = new Map<string, Uint8Array>([...pages, ...runtime]);
+  const index = await osIndex(os, source, installed);
 
-  payload.set("/boot.js", boot);
-  payload.set("/build-worker.js", worker);
   payload.set("/_os/index.json", canonicalBytes(index));
 
   for (const [path, bytes] of os) {
@@ -146,7 +155,10 @@ export async function assembleRelease(parts: ReleaseParts): Promise<Map<string, 
     sha256: await sha256(manifest),
   };
 
-  output.set("/_build.json", encode(JSON.stringify(pointer)));
+  const record = canonicalBytes(pointer);
+
+  output.set(`${root}/_build.json`, record);
+  output.set("/_build.json", record);
 
   return output;
 }

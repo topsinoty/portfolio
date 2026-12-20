@@ -39,17 +39,40 @@ const request = z.strictObject({
   cwd: z._default(z.string(), "/home/visitor"),
 });
 
-const spec = {
+const provider = {
   version: "0.1.0",
   provider: "distribution",
 };
 
-const bundled = new Set(["qr", "bpm", "cam", "mic", "wm", "pkgm"]);
+export function distributionCommands() {
+  const entries = new Map<Binding, Command>();
+
+  function directory(path: string, commands: Readonly<Record<string, Command>>) {
+    for (const command of Object.values(commands)) {
+      const { spec } = command;
+
+      entries.set(
+        {
+          ...spec,
+          path: `${path}/${spec.name}.ts`,
+          package: "distribution",
+        },
+        command,
+      );
+    }
+  }
+
+  directory("/bin", core);
+  directory("/usr/bin", general);
+  directory("/usr/local/bin", site);
+
+  return entries;
+}
 
 function install(kernel: Kernel, host: CommandHost, bindings: Map<string, Binding>) {
   const session = service(
     {
-      ...spec,
+      ...provider,
       name: "session@1",
       access: "system",
     },
@@ -72,7 +95,7 @@ function install(kernel: Kernel, host: CommandHost, bindings: Map<string, Bindin
 
   const processes = service(
     {
-      ...spec,
+      ...provider,
       name: "process@1",
       access: "system",
     },
@@ -115,24 +138,9 @@ export function registerCommands(kernel: Kernel, host: CommandHost): CommandRegi
     return remove;
   }
 
-  function directory(path: string, commands: Readonly<Record<string, Command>>) {
-    for (const command of Object.values(commands)) {
-      const { name } = command.spec;
-
-      add(
-        {
-          ...command.spec,
-          path: `${path}/${name}.ts`,
-          package: bundled.has(name) ? name : "distribution",
-        },
-        command,
-      );
-    }
+  for (const [binding, command] of distributionCommands()) {
+    add(binding, command);
   }
-
-  directory("/bin", core);
-  directory("/usr/bin", general);
-  directory("/usr/local/bin", site);
 
   return {
     add,
