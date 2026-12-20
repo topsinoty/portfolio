@@ -1,7 +1,6 @@
-import { Liquid } from 'liquidjs';
-import { marked } from 'marked';
+import { createRenderer } from './templates.ts';
+import { markdown } from './links.ts';
 import { parse as parseToml } from 'smol-toml';
-import { canonicalize } from 'json-canonicalize';
 
 export interface BuildOptions {
   profiles: 'all' | string[];
@@ -39,33 +38,6 @@ function safeText(value: Uint8Array, path: string): string {
     throw new Error(`${path}: input exceeds 2 MB`);
   }
   return decoder.decode(value).replaceAll('\r\n', '\n');
-}
-
-function safeMarkdown(input: string): string {
-  let htmlStart = input.indexOf('<');
-  while (htmlStart !== -1) {
-    const marker = input[htmlStart + (input[htmlStart + 1] === '/' ? 2 : 1)];
-    if (marker && marker >= 'a' && marker <= 'z') {
-      throw new Error('Raw HTML is forbidden in Markdown');
-    }
-    htmlStart = input.indexOf('<', htmlStart + 1);
-  }
-  let linkStart = input.indexOf('](');
-  while (linkStart !== -1) {
-    const targetStart = linkStart + 2;
-    const targetEnd = input.indexOf(')', targetStart);
-    const target = targetEnd === -1 ? '' : input.slice(targetStart, targetEnd);
-    if (
-      target &&
-      !target.startsWith('https://') &&
-      !target.startsWith('mailto:') &&
-      !target.startsWith('/')
-    ) {
-      throw new Error('Unsupported Markdown link');
-    }
-    linkStart = input.indexOf('](', targetStart);
-  }
-  return marked.parse(input, { async: false });
 }
 
 function comparePaths(a: string, b: string): number {
@@ -117,17 +89,17 @@ function parseProjects(
     projects.push({
       id: front.id,
       title: front.title,
-      body: safeMarkdown(source.slice(closingIndex + closing.length)),
+      body: markdown(source.slice(closingIndex + closing.length), base),
       href: `${base}projects/${encodeURIComponent(front.id)}/`,
     });
   }
   return projects;
 }
 
-export async function build(
+function renderBuild(
   snapshot: ReadonlyMap<string, Uint8Array>,
   options: BuildOptions,
-): Promise<BuildResult> {
+): BuildResult {
   if (snapshot.size > 2000) {
     return error('E_LIMIT', '/', 'Too many input files');
   }
@@ -153,18 +125,16 @@ export async function build(
       return error('E_SCHEMA', `${contentRoot}site.json`, 'Site name is required');
     }
     const projects = parseProjects(snapshot, options.base);
-    const engine = new Liquid({ strictVariables: true, strictFilters: true, cache: false });
-    engine.registerFilter('markdown', (value: unknown) => safeMarkdown(String(value)));
-    engine.registerFilter('canonical_json', (value: unknown) => canonicalize(value));
-    const rendered: unknown = await engine.parseAndRender(safeText(templateBytes, templatePath), {
+    const render = createRenderer(
+      new Map([['index.liquid', safeText(templateBytes, templatePath)]]),
+      options.base,
+    );
+    const rendered = render('index.liquid', {
       site,
       projects,
       releaseId: options.releaseId,
       base: options.base,
     });
-    if (typeof rendered !== 'string') {
-      return error('E_TEMPLATE', templatePath, 'Template returned no text');
-    }
     const files = new Map<string, Uint8Array>([
       ['/index.html', encoder.encode(rendered.replaceAll('\r\n', '\n'))],
     ]);
@@ -181,4 +151,11 @@ export async function build(
         )
       : error('E_PARSE', '/', message);
   }
+}
+
+export function build(
+  snapshot: ReadonlyMap<string, Uint8Array>,
+  options: BuildOptions,
+): Promise<BuildResult> {
+  return Promise.resolve(renderBuild(snapshot, options));
 }
