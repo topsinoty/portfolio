@@ -80,12 +80,13 @@ function releaseMethods(
   };
 }
 
-async function mount(system: Link<FilesystemSession>, storage: Link<Storage>) {
+async function mount(system: Link<FilesystemSession>, storage: Link<Storage>, home: string) {
   const volume = await storage.call("mount");
   const { index, status, changes } = volume;
 
   const base: Base = {
     index,
+    directories: [home],
     read: (path) => storage.call("read", path),
   };
 
@@ -132,7 +133,7 @@ export function start(port: MessagePort, services: MessagePort) {
   serveProgram(port, {
     async start(context) {
       storage = link<Storage>(await system.call("driver"));
-      await mount(system, storage);
+      await mount(system, storage, context.env["HOME"] ?? "/");
       context.ready();
     },
     stop() {

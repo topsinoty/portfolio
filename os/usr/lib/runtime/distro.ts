@@ -22,45 +22,6 @@ export const desktop: ReadonlyArray<Component> = [
     server: true,
     driver: "terminal",
   },
-  {
-    name: "picker",
-    globals: ["clock"],
-    package: "picker",
-    kind: "session",
-    server: true,
-    driver: "picker",
-    read: ["/"],
-    write: ["~/.local/state/picker"],
-  },
-  {
-    name: "wm",
-    globals: ["uuid"],
-    package: "wm",
-    kind: "session",
-    server: true,
-    driver: "display",
-    canSpawn: true,
-    canManage: true,
-    read: ["/"],
-    uses: ["picker@1"],
-  },
-  {
-    name: "edit",
-    package: "web-editor",
-    kind: "window",
-    driver: "editor",
-    read: ["/"],
-    write: ["/"],
-    canSpawn: true,
-    uses: ["window@1"],
-  },
-  {
-    name: "preview",
-    package: "preview",
-    kind: "window",
-    driver: "preview",
-    uses: ["window@1"],
-  },
 ];
 
 export const essential = {
@@ -72,11 +33,7 @@ export const essential = {
 
 export const workstation = {
   ...essential,
-  "window@1": "wm",
-  "editor@1": "wm",
-  "site@1": "wm",
-  "picker@1": "picker",
-  "desktop@1": "wm",
+  "site@1": "platform",
 };
 
 export const runtimeRoot = "/usr/lib/runtime";
