@@ -1,15 +1,18 @@
-export interface Extendable extends Event {
-  readonly waitUntil: (promise: Promise<unknown>) => void;
-}
-export interface FetchLike extends Extendable {
-  readonly request: Request;
-  readonly respondWith: (response: Promise<Response>) => void;
-}
-export interface PortMessage extends Extendable {
-  readonly data: unknown;
-  readonly origin: string;
-  readonly ports: ReadonlyArray<MessagePort>;
-}
+export type Extendable = Event &
+  Readonly<{
+    waitUntil: (promise: Promise<unknown>) => void;
+  }>;
+export type FetchLike = Extendable &
+  Readonly<{
+    request: Request;
+    respondWith: (response: Promise<Response>) => void;
+  }>;
+export type PortMessage = Extendable &
+  Readonly<{
+    data: unknown;
+    origin: string;
+    ports: ReadonlyArray<MessagePort>;
+  }>;
 
 export function isExtendable(event: Event): event is Extendable {
   return "waitUntil" in event && typeof event.waitUntil === "function";

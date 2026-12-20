@@ -20,10 +20,10 @@ export interface Desktop {
   announce(text: string): void;
   choose: typeof choose;
   download: typeof download;
-  unsaved(): ReadonlyArray<{ readonly path: string; readonly text: string }>;
+  unsaved(): ReadonlyArray<Readonly<{ path: string; text: string }>>;
   editorRegistration(): Registration;
   previewRegistration(): Registration;
-  nextPreview(): { readonly generation: number; readonly base: string };
+  nextPreview(): Readonly<{ generation: number; base: string }>;
   showPreview(
     generation: number,
     files: ReadonlyMap<string, Uint8Array>,

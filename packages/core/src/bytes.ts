@@ -1,10 +1,10 @@
 import { canonicalize } from "json-canonicalize";
 
 export type Files = ReadonlyMap<string, Uint8Array>;
-export interface Fingerprint {
-  readonly size: number;
-  readonly sha256: string;
-}
+export type Fingerprint = Readonly<{
+  size: number;
+  sha256: string;
+}>;
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });

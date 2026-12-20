@@ -1,8 +1,8 @@
 export type Level = "info" | "warn" | "error";
-export interface LogRecord {
-  readonly level: Level;
-  readonly message: string;
-}
+export type LogRecord = Readonly<{
+  level: Level;
+  message: string;
+}>;
 export interface LogSink {
   write(record: LogRecord): void;
 }
@@ -12,10 +12,11 @@ export interface Logger {
   warn(...fields: Fields): void;
   error(...fields: Fields): void;
 }
-export interface LogBuffer extends LogSink {
-  readonly logger: Logger;
-  lines(): ReadonlyArray<string>;
-}
+export type LogBuffer = LogSink &
+  Readonly<{
+    logger: Logger;
+    lines(): ReadonlyArray<string>;
+  }>;
 
 export function createLogger(output: LogSink): Logger {
   function emit(level: Level, fields: Fields) {

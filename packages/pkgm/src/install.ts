@@ -8,10 +8,10 @@ import {
 import { lockSchema, type CatalogEntry, type Lock } from "./schema.ts";
 import { dependencyOrder, packageKey } from "./lock.ts";
 
-export interface Installation {
-  readonly artifacts: Files;
-  readonly files: Files;
-}
+export type Installation = Readonly<{
+  artifacts: Files;
+  files: Files;
+}>;
 export interface ArtifactSource {
   download(item: CatalogEntry): Promise<Response>;
 }

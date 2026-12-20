@@ -1,11 +1,5 @@
 import * as z from "zod/mini";
-import {
-  canonicalBytes,
-  checked,
-  decode,
-  fingerprint,
-  sequence,
-} from "../../core/src/index.ts";
+import { canonicalBytes, checked, decode, fingerprint, sequence } from "../../core/src/index.ts";
 import { head, type Store, type StoragePlatform } from "./platform.ts";
 import type { OverlayOptions, StoredChange } from "./types.ts";
 
@@ -51,12 +45,12 @@ const stateSchema = z.strictObject({
 
 export type WorkspaceRecord = z.infer<typeof recordSchema>;
 export type WorkspaceBase = Pick<WorkspaceRecord, "baseRelease" | "baseCommit">;
-export interface Workspace {
-  readonly options: OverlayOptions;
+export type Workspace = Readonly<{
+  options: OverlayOptions;
   record(): WorkspaceRecord;
   reset(base: WorkspaceBase): Promise<void>;
   close(): void;
-}
+}>;
 
 function createRecord(base: WorkspaceBase, platform: StoragePlatform): WorkspaceRecord {
   const now = platform.now();

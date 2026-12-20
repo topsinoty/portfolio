@@ -45,11 +45,11 @@ export function previewBase(session: string, generation: number) {
   return `/s/${session}/${String(generation)}/`;
 }
 
-export interface PreviewAddress {
-  readonly session: string;
-  readonly generation: number;
-  readonly path: string;
-}
+export type PreviewAddress = Readonly<{
+  session: string;
+  generation: number;
+  path: string;
+}>;
 
 export function parseAddress(pathname: string): PreviewAddress | undefined {
   const [empty, prefix, session = "", generation = "", ...rest] = pathname.split("/");

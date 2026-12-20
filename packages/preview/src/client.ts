@@ -1,10 +1,10 @@
 import { previewBase, replySchema, type Reply } from "./protocol.ts";
 
-export interface PreviewClient {
-  readonly session: string;
-  readonly deliver: (generation: number, files: ReadonlyMap<string, Uint8Array>) => Promise<string>;
-  readonly dispose: () => Promise<void>;
-}
+export type PreviewClient = Readonly<{
+  session: string;
+  deliver: (generation: number, files: ReadonlyMap<string, Uint8Array>) => Promise<string>;
+  dispose: () => Promise<void>;
+}>;
 
 async function hello(frame: HTMLIFrameElement, origin: string, timeout: number) {
   const { promise, resolve, reject } = Promise.withResolvers<undefined>();

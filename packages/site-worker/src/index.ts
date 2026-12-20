@@ -2,21 +2,21 @@ import * as z from "zod/mini";
 import { canonicalBytes, contentType, encode, plainText, sha256 } from "../../core/src/index.ts";
 import { verifyManifest } from "../../release/src/index.ts";
 
-export interface ReleaseStore {
-  readonly read: (path: string) => Promise<Uint8Array | undefined>;
-  readonly write: (path: string, bytes: Uint8Array) => Promise<void>;
-}
-export interface Origins {
-  readonly preview: string;
-  readonly runner: string;
-  readonly auth: string;
-}
-export interface SiteWorker {
-  readonly fetch: (request: Request) => Promise<Response>;
-  readonly publish: (releaseId: string) => Promise<void>;
-  readonly rollback: (releaseId: string) => Promise<void>;
-  readonly current: () => Promise<string | undefined>;
-}
+export type ReleaseStore = Readonly<{
+  read: (path: string) => Promise<Uint8Array | undefined>;
+  write: (path: string, bytes: Uint8Array) => Promise<void>;
+}>;
+export type Origins = Readonly<{
+  preview: string;
+  runner: string;
+  auth: string;
+}>;
+export type SiteWorker = Readonly<{
+  fetch: (request: Request) => Promise<Response>;
+  publish: (releaseId: string) => Promise<void>;
+  rollback: (releaseId: string) => Promise<void>;
+  current: () => Promise<string | undefined>;
+}>;
 
 const hash = z.string().check(z.length(64));
 

@@ -11,13 +11,13 @@ const run = promisify(execFile);
 
 export type Handler = (request: Request) => Promise<Response>;
 
-export interface OriginMap {
-  readonly site: string;
-  readonly preview: string;
-  readonly runner: string;
-  readonly auth: string;
-  readonly github: string;
-}
+export type OriginMap = Readonly<{
+  site: string;
+  preview: string;
+  runner: string;
+  auth: string;
+  github: string;
+}>;
 
 export const localOrigins: OriginMap = {
   site: "http://127.0.0.1:4390",
@@ -101,10 +101,10 @@ export function filesStore(files: Files): ReleaseStore {
   };
 }
 
-export interface Running {
-  readonly origins: OriginMap;
-  readonly close: () => Promise<void>;
-}
+export type Running = Readonly<{
+  origins: OriginMap;
+  close: () => Promise<void>;
+}>;
 
 export async function startOrigins(
   handlers: Partial<Record<keyof OriginMap, Handler>>,

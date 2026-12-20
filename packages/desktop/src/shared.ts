@@ -8,46 +8,46 @@ import type { PickerSettings, WmSettings } from "./settings.ts";
 
 export const home = "/home/visitor";
 
-export interface AppEntry {
-  readonly name: string;
-  readonly description: string;
-}
-export interface PageParts {
-  readonly main: HTMLElement;
-  readonly bar: HTMLElement;
-  readonly tasks: HTMLElement;
-}
-export interface DesktopOptions {
-  readonly kernel: Kernel;
-  readonly fs: FileSystem;
-  readonly release: string;
-  readonly page: PageParts;
-  readonly commands: () => ReadonlyArray<Binding>;
-  readonly apps?: () => ReadonlyArray<AppEntry>;
-  readonly launch?: (name: string) => void;
-  readonly check?: (path: string) => Promise<ReadonlyArray<Problem>>;
-  readonly exit: () => Promise<void>;
-  readonly preview?: string;
-  readonly now?: () => number;
-}
-export interface Opened {
-  readonly cleanup: () => void;
-  readonly opener: Element | undefined;
-  readonly editor?: Editor;
-}
+export type AppEntry = Readonly<{
+  name: string;
+  description: string;
+}>;
+export type PageParts = Readonly<{
+  main: HTMLElement;
+  bar: HTMLElement;
+  tasks: HTMLElement;
+}>;
+export type DesktopOptions = Readonly<{
+  kernel: Kernel;
+  fs: FileSystem;
+  release: string;
+  page: PageParts;
+  commands: () => ReadonlyArray<Binding>;
+  apps?: () => ReadonlyArray<AppEntry>;
+  launch?: (name: string) => void;
+  check?: (path: string) => Promise<ReadonlyArray<Problem>>;
+  exit: () => Promise<void>;
+  preview?: string;
+  now?: () => number;
+}>;
+export type Opened = Readonly<{
+  cleanup: () => void;
+  opener: Element | undefined;
+  editor?: Editor;
+}>;
 export interface Settings {
   wm: WmSettings;
   picker: PickerSettings;
 }
-export interface Shared {
-  readonly options: DesktopOptions;
-  readonly wm: WindowManager;
-  readonly windows: WindowsView;
-  readonly opened: Map<number, Opened>;
-  readonly settings: Settings;
-  readonly announce: (text: string) => void;
-  readonly preview: PreviewState;
-}
+export type Shared = Readonly<{
+  options: DesktopOptions;
+  wm: WindowManager;
+  windows: WindowsView;
+  opened: Map<number, Opened>;
+  settings: Settings;
+  announce: (text: string) => void;
+  preview: PreviewState;
+}>;
 
 export function activeElement(): Element | undefined {
   return document.activeElement ?? undefined;

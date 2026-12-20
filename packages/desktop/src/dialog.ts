@@ -1,7 +1,7 @@
-export interface Choice<T extends string> {
-  readonly value: T;
-  readonly label: string;
-}
+export type Choice<T extends string> = Readonly<{
+  value: T;
+  label: string;
+}>;
 
 export async function choose<T extends string>(
   message: string,

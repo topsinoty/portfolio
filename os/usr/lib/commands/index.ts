@@ -14,24 +14,24 @@ import * as core from "../../../bin/index.ts";
 import * as general from "../../bin/index.ts";
 import * as site from "../../local/bin/index.ts";
 
-export interface Action {
-  readonly name: string;
-  readonly args: ReadonlyArray<string>;
-  readonly cwd: string;
-}
-export interface ActionResult {
-  readonly code: number;
-  readonly output?: string;
-  readonly error?: string;
-}
+export type Action = Readonly<{
+  name: string;
+  args: ReadonlyArray<string>;
+  cwd: string;
+}>;
+export type ActionResult = Readonly<{
+  code: number;
+  output?: string;
+  error?: string;
+}>;
 export interface CommandHost {
   execute(action: Action, client: Client): ActionResult | Promise<ActionResult>;
 }
-export interface CommandRegistry {
-  readonly commands: () => ReadonlyArray<Binding>;
+export type CommandRegistry = Readonly<{
+  commands: () => ReadonlyArray<Binding>;
   add(binding: Binding, command: Command): Cancel;
   dispose(): void;
-}
+}>;
 
 const request = z.strictObject({
   name: z.string(),

@@ -21,11 +21,11 @@ import { createBootLog, type BootLog } from "./log.ts";
 import { isSiteInput } from "../usr/lib/site/inputs.ts";
 import { browserHost } from "./session.ts";
 
-export interface BootSettings {
-  readonly release: string;
-  readonly status: HTMLElement;
-  readonly button: HTMLButtonElement;
-}
+export type BootSettings = Readonly<{
+  release: string;
+  status: HTMLElement;
+  button: HTMLButtonElement;
+}>;
 
 const hash = z.string().check(z.length(64));
 const manifestName = "The manifest";

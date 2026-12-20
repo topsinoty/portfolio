@@ -2,16 +2,16 @@ import { decode, encode, messageOf } from "../../core/src/index.ts";
 import type { FileSystem } from "../../fs/src/index.ts";
 
 export type EditorStatus = "empty" | "saved" | "pending" | "memory" | "failed" | "read-only";
-export interface SaveResult {
-  readonly status: "saved" | "memory" | "failed";
-  readonly revision?: number;
-  readonly error?: string;
-}
-export interface Problem {
-  readonly line: number;
-  readonly column: number;
-  readonly message: string;
-}
+export type SaveResult = Readonly<{
+  status: "saved" | "memory" | "failed";
+  revision?: number;
+  error?: string;
+}>;
+export type Problem = Readonly<{
+  line: number;
+  column: number;
+  message: string;
+}>;
 export interface Editor {
   open(path: string, line?: number): Promise<void>;
   path(): string | undefined;

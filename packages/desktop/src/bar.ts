@@ -2,29 +2,29 @@ import type { FsStatus } from "../../fs/src/index.ts";
 import type { Kernel } from "../../kernel/src/index.ts";
 import type { WindowManager } from "../../wm/src/index.ts";
 
-export interface BarActions {
-  readonly terminal: () => void;
-  readonly search: () => void;
-  readonly exit: () => void;
-  readonly fullscreen: () => void;
-}
+export type BarActions = Readonly<{
+  terminal: () => void;
+  search: () => void;
+  exit: () => void;
+  fullscreen: () => void;
+}>;
 export interface Bar {
   render(): void;
   dispose(): void;
 }
-interface BarParts {
-  readonly spaces: HTMLElement;
-  readonly tabs: HTMLElement;
-  readonly storage: HTMLElement;
-  readonly details: HTMLElement;
-  readonly full: HTMLButtonElement;
-}
-interface BarSources {
-  readonly wm: WindowManager;
-  readonly kernel: Kernel;
-  readonly release: string;
-  readonly status: () => FsStatus;
-}
+type BarParts = Readonly<{
+  spaces: HTMLElement;
+  tabs: HTMLElement;
+  storage: HTMLElement;
+  details: HTMLElement;
+  full: HTMLButtonElement;
+}>;
+type BarSources = Readonly<{
+  wm: WindowManager;
+  kernel: Kernel;
+  release: string;
+  status: () => FsStatus;
+}>;
 
 const spaceNames = ["CV", "source"];
 const pressed = "aria-pressed";

@@ -7,23 +7,24 @@ import {
   type CommandSpec,
 } from "../../../../packages/shell/src/index.ts";
 
-interface Options extends CommandSpec {
-  readonly count?: readonly [number, number];
-  readonly values?: ReadonlyArray<string>;
-  readonly exclusive?: ReadonlyArray<string>;
-  readonly literal?: boolean;
-}
+type Options = CommandSpec &
+  Readonly<{
+    count?: readonly [number, number];
+    values?: ReadonlyArray<string>;
+    exclusive?: ReadonlyArray<string>;
+    literal?: boolean;
+  }>;
 
-export interface Invocation {
-  readonly context: ProgramContext;
-  readonly parameters: ReadonlyArray<string>;
-  readonly flags: ReadonlyMap<string, string>;
-  readonly name: string;
-  readonly argument: (index: number) => string;
-  readonly path: (index?: number, fallback?: string) => string;
-  readonly text: (index?: number) => Promise<string>;
-  readonly print: (value: string) => void;
-}
+export type Invocation = Readonly<{
+  context: ProgramContext;
+  parameters: ReadonlyArray<string>;
+  flags: ReadonlyMap<string, string>;
+  name: string;
+  argument: (index: number) => string;
+  path: (index?: number, fallback?: string) => string;
+  text: (index?: number) => Promise<string>;
+  print: (value: string) => void;
+}>;
 
 function fail(spec: Options): never {
   throw new UsageError(`Use ${spec.usage}`);

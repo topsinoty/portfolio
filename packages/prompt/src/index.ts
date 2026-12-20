@@ -1,21 +1,21 @@
-export interface PromptState {
-  readonly cwd: string;
-  readonly home: string;
-  readonly status: number;
-  readonly duration: number;
-  readonly columns: number;
-  readonly env: Readonly<Record<string, string>>;
-  readonly time?: string;
-  readonly workspace?: {
-    readonly changes: number;
-    readonly baseRelease: string;
-    readonly backend: string;
-  };
-}
-interface Source {
-  readonly path: string;
-  readonly text: string;
-}
+export type PromptState = Readonly<{
+  cwd: string;
+  home: string;
+  status: number;
+  duration: number;
+  columns: number;
+  env: Readonly<Record<string, string>>;
+  time?: string;
+  workspace?: Readonly<{
+    changes: number;
+    baseRelease: string;
+    backend: string;
+  }>;
+}>;
+type Source = Readonly<{
+  path: string;
+  text: string;
+}>;
 export interface Prompt {
   configure(sources: ReadonlyArray<Source>, report: (message: string) => void): void;
   render(state: PromptState): { left: string; right: string };

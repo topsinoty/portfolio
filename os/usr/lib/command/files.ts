@@ -85,10 +85,10 @@ export async function hash(input: Invocation) {
   input.print(await sha256(bytes));
 }
 
-interface Match {
-  readonly path: string;
-  readonly label: string;
-}
+type Match = Readonly<{
+  path: string;
+  label: string;
+}>;
 
 async function targets(input: Invocation): Promise<Array<Match>> {
   const names = input.parameters.slice(1);

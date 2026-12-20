@@ -19,19 +19,19 @@ const home = "/home/visitor";
 const buildSettings = `${home}/.config/build.toml`;
 const profiles = "/srv/site/content/profiles";
 
-export interface SessionParts {
-  readonly desktop: Desktop;
-  readonly changes: () => ReadonlyArray<StoredChange>;
-  readonly readBase: (path: string) => Promise<Uint8Array | undefined>;
-  readonly release: string;
-  readonly commit: string;
-  readonly baseFiles: () => Promise<ReadonlyMap<string, Uint8Array>>;
-  readonly manifest: ReadonlyArray<{ readonly path: string; readonly sha256: string }>;
-  readonly builder: Builder;
-  readonly fs: FileSystem;
-  readonly apps: () => ReadonlyArray<{ readonly name: string; readonly description: string }>;
-  readonly launch: (name: string) => Promise<ActionResult>;
-}
+export type SessionParts = Readonly<{
+  desktop: Desktop;
+  changes: () => ReadonlyArray<StoredChange>;
+  readBase: (path: string) => Promise<Uint8Array | undefined>;
+  release: string;
+  commit: string;
+  baseFiles: () => Promise<ReadonlyMap<string, Uint8Array>>;
+  manifest: ReadonlyArray<Readonly<{ path: string; sha256: string }>>;
+  builder: Builder;
+  fs: FileSystem;
+  apps: () => ReadonlyArray<Readonly<{ name: string; description: string }>>;
+  launch: (name: string) => Promise<ActionResult>;
+}>;
 
 type Handler = (parts: SessionParts, parameters: ReadonlyArray<string>) => Promise<ActionResult>;
 

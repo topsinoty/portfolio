@@ -1,13 +1,13 @@
-export interface Entry {
-  readonly value: string;
-  readonly label: string;
-  readonly kind: string;
-  readonly description?: string;
-}
-export interface Match {
-  readonly entry: Entry;
-  readonly positions: ReadonlyArray<number>;
-}
+export type Entry = Readonly<{
+  value: string;
+  label: string;
+  kind: string;
+  description?: string;
+}>;
+export type Match = Readonly<{
+  entry: Entry;
+  positions: ReadonlyArray<number>;
+}>;
 export interface Picker {
   filter(query: string, limit?: number): ReadonlyArray<Match>;
   select(value: string): Entry | undefined;
@@ -15,10 +15,11 @@ export interface Picker {
   recent(): ReadonlyMap<string, number>;
 }
 
-interface Scored extends Match {
-  readonly spread: number;
-  readonly used: number;
-}
+type Scored = Match &
+  Readonly<{
+    spread: number;
+    used: number;
+  }>;
 
 export function matchPositions(label: string, query: string): Array<number> | undefined {
   const haystack = label.toLowerCase();

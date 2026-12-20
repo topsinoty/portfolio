@@ -1,27 +1,26 @@
 import { isFilePath } from "../../core/src/index.ts";
 import { idleLimit, maximumBytes, parseAddress, type Delivery } from "./protocol.ts";
 
-export interface Session {
-  readonly generation: number;
-  readonly seen: number;
-}
-export interface PreviewCache {
-  readonly put: (key: string, bytes: Uint8Array) => Promise<void>;
-  readonly get: (key: string) => Promise<Uint8Array | undefined>;
-  readonly drop: (prefix: string) => Promise<void>;
-  readonly sessions: () => Promise<Map<string, Session>>;
-  readonly saveSessions: (sessions: ReadonlyMap<string, Session>) => Promise<void>;
-}
+export type Session = Readonly<{
+  generation: number;
+  seen: number;
+}>;
+export type PreviewCache = Readonly<{
+  put: (key: string, bytes: Uint8Array) => Promise<void>;
+  get: (key: string) => Promise<Uint8Array | undefined>;
+  drop: (prefix: string) => Promise<void>;
+  sessions: () => Promise<Map<string, Session>>;
+  saveSessions: (sessions: ReadonlyMap<string, Session>) => Promise<void>;
+}>;
 export type Outcome =
-  | { readonly type: "stored"; readonly generation: number }
-  | { readonly type: "refused"; readonly reason: string };
+  Readonly<{ type: "stored"; generation: number }> | Readonly<{ type: "refused"; reason: string }>;
 
-export interface PreviewStore {
-  readonly deliver: (delivery: Delivery) => Promise<Outcome>;
-  readonly read: (pathname: string) => Promise<Uint8Array | undefined>;
-  readonly discard: (session: string) => Promise<void>;
-  readonly sweep: () => Promise<void>;
-}
+export type PreviewStore = Readonly<{
+  deliver: (delivery: Delivery) => Promise<Outcome>;
+  read: (pathname: string) => Promise<Uint8Array | undefined>;
+  discard: (session: string) => Promise<void>;
+  sweep: () => Promise<void>;
+}>;
 
 function prefixOf(session: string) {
   return `/s/${session}/`;

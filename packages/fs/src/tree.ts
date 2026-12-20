@@ -9,15 +9,15 @@ import {
 } from "../../core/src/index.ts";
 import type { Base, DirectoryEntry, Edit, FileInfo, StoredChange } from "./types.ts";
 
-interface Directory {
-  readonly type: "directory";
-  readonly size: 0;
-}
-interface File {
-  readonly type: "file";
-  readonly size: number;
-  readonly value?: Uint8Array;
-}
+type Directory = Readonly<{
+  type: "directory";
+  size: 0;
+}>;
+type File = Readonly<{
+  type: "file";
+  size: number;
+  value?: Uint8Array;
+}>;
 export type Tree = Map<string, Directory | File>;
 
 const folder: Directory = Object.freeze({

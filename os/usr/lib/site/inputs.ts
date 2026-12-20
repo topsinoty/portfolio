@@ -3,11 +3,11 @@ import type { Diagnostic } from "../../../../packages/site-build/src/index.ts";
 
 const roots = ["/srv/site/", "/usr/share/applications/", "/var/lib/site/"];
 
-export interface CheckOutcome {
-  readonly code: number;
-  readonly output: string;
-  readonly error?: string;
-}
+export type CheckOutcome = Readonly<{
+  code: number;
+  output: string;
+  error?: string;
+}>;
 
 export function isSiteInput(path: string) {
   return roots.some((root) => path.startsWith(root));

@@ -3,25 +3,25 @@ import { csi, rubout, escapeCode, isDigits } from "../../core/src/index.ts";
 const scrollback = 5000;
 const trim = 100;
 
-export interface Run {
-  readonly text: string;
-  readonly style: string;
-}
-export interface Cell {
-  readonly char: string;
-  readonly style: string;
-}
-export interface Changes {
-  readonly dropped: number;
-  readonly changed: Set<number>;
-}
+export type Run = Readonly<{
+  text: string;
+  style: string;
+}>;
+export type Cell = Readonly<{
+  char: string;
+  style: string;
+}>;
+export type Changes = Readonly<{
+  dropped: number;
+  changed: Set<number>;
+}>;
 export interface Screen {
   write(text: string): void;
   resize(columns: number, rows: number): void;
   lines(): ReadonlyArray<ReadonlyArray<Cell>>;
-  cursor(): { readonly row: number; readonly column: number };
+  cursor(): Readonly<{ row: number; column: number }>;
   take(): Changes;
-  size(): { readonly columns: number; readonly rows: number };
+  size(): Readonly<{ columns: number; rows: number }>;
 }
 
 interface Grid {

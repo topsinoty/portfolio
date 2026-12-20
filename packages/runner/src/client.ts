@@ -6,13 +6,13 @@ import {
 } from "../../app-protocol/src/index.ts";
 import { runnerSchema, type Load } from "./protocol.ts";
 
-export interface AppFrame {
-  readonly frame: HTMLIFrameElement;
-  readonly send: (message: SystemMessage) => void;
-  readonly onMessage: (listener: (message: AppMessage) => void) => void;
-  readonly onEnd: (listener: (error?: string) => void) => void;
-  readonly stop: (reason: string) => void;
-}
+export type AppFrame = Readonly<{
+  frame: HTMLIFrameElement;
+  send: (message: SystemMessage) => void;
+  onMessage: (listener: (message: AppMessage) => void) => void;
+  onEnd: (listener: (error?: string) => void) => void;
+  stop: (reason: string) => void;
+}>;
 
 async function hello(frame: HTMLIFrameElement, origin: string, timeout: number) {
   const { promise, resolve, reject } = Promise.withResolvers<undefined>();

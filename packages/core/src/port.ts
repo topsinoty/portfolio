@@ -3,8 +3,8 @@ import { messageOf } from "./bytes.ts";
 type Method = (...parameters: Array<never>) => unknown;
 type API<T> = { [K in keyof T]: Method };
 
-export interface Link<Remote extends API<Remote>> {
-  readonly signal: AbortSignal;
+export type Link<Remote extends API<Remote>> = Readonly<{
+  signal: AbortSignal;
   call<K extends keyof Remote & string>(
     method: K,
     ...parameters: Parameters<Remote[K]>
@@ -12,7 +12,7 @@ export interface Link<Remote extends API<Remote>> {
   send<K extends keyof Remote & string>(method: K, ...parameters: Parameters<Remote[K]>): void;
   expose<T extends API<T>>(handlers: T): void;
   close(): void;
-}
+}>;
 
 function transfers(values: ReadonlyArray<unknown>) {
   return values.filter((value) => value instanceof MessagePort);

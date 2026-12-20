@@ -9,25 +9,25 @@ import {
 import { createManifest } from "../../packages/release/src/index.ts";
 import { git } from "./git.ts";
 
-export interface ReleaseOptions {
-  readonly profiles: "all" | ReadonlyArray<string>;
-  readonly origin: string;
-  readonly base: string;
-  readonly features: Readonly<Record<string, boolean>>;
-}
-export interface SourceIdentity {
-  readonly commit: string;
-  readonly sourceDateEpoch: number;
-  readonly tracked: ReadonlyMap<string, string>;
-  readonly isDirty: boolean;
-}
-export interface OsEntry {
-  readonly path: string;
-  readonly size: number;
-  readonly sha256: string;
-  readonly kind: "tracked" | "generated" | "installed";
-  readonly blob?: string;
-}
+export type ReleaseOptions = Readonly<{
+  profiles: "all" | ReadonlyArray<string>;
+  origin: string;
+  base: string;
+  features: Readonly<Record<string, boolean>>;
+}>;
+export type SourceIdentity = Readonly<{
+  commit: string;
+  sourceDateEpoch: number;
+  tracked: ReadonlyMap<string, string>;
+  isDirty: boolean;
+}>;
+export type OsEntry = Readonly<{
+  path: string;
+  size: number;
+  sha256: string;
+  kind: "tracked" | "generated" | "installed";
+  blob?: string;
+}>;
 
 const lockFiles = ["os/etc/build.lock", "os/etc/packages.lock", "pnpm-lock.yaml"];
 
@@ -65,7 +65,7 @@ async function lockEntry(path: string): Promise<readonly [string, string]> {
 
 export async function releaseIdOf(
   source: SourceIdentity,
-  options: ReleaseOptions & { readonly origins?: Readonly<Record<string, string>> },
+  options: ReleaseOptions & Readonly<{ origins?: Readonly<Record<string, string>> }>,
 ) {
   const locks = await Promise.all(lockFiles.map(async (path) => lockEntry(path)));
 

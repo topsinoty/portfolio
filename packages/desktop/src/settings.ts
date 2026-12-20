@@ -34,10 +34,10 @@ export const pickerDefaults: PickerSettings = {
   sources: ["apps", "commands", "files"],
 };
 
-export interface Loaded<T> {
-  readonly value: T;
-  readonly problem?: string;
-}
+export type Loaded<T> = Readonly<{
+  value: T;
+  problem?: string;
+}>;
 
 function isTable(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -69,15 +69,15 @@ async function readText(fs: FileSystem, path: string) {
   return info?.type === "file" ? decode(await fs.read(path)) : undefined;
 }
 
-interface Source {
-  readonly path: string;
-  readonly text: string;
-}
+type Source = Readonly<{
+  path: string;
+  text: string;
+}>;
 
-interface Layer {
-  readonly value?: unknown;
-  readonly problem?: string;
-}
+type Layer = Readonly<{
+  value?: unknown;
+  problem?: string;
+}>;
 
 function parseLayer(source: Source): Layer {
   try {

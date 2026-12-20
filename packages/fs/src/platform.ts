@@ -1,10 +1,10 @@
 export const head = "workspace.json";
-export interface Store {
-  readonly backend: "opfs" | "indexeddb";
+export type Store = Readonly<{
+  backend: "opfs" | "indexeddb";
   read(key: string): Promise<Uint8Array | undefined>;
   write(key: string, bytes: Uint8Array): Promise<void>;
   close(): void;
-}
+}>;
 
 export interface StoragePlatform {
   now(): number;
