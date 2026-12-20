@@ -24,6 +24,22 @@ export async function savedProfile(fs: Pick<FileSystem, "stat" | "read">) {
   return preferences.parse(parse(decode(bytes))).profile;
 }
 
+export async function profileNames(fs: Pick<FileSystem, "list">) {
+  const entries = await fs.list("/srv/site/content/profiles");
+
+  return entries
+    .filter(({ name }) => name.endsWith(".json"))
+    .map(({ name }) => name.slice(0, -".json".length));
+}
+
+export async function knownProfile(fs: Pick<FileSystem, "list">, name: string) {
+  if (!(await profileNames(fs)).includes(name)) {
+    throw new Error(`Unknown profile ${name}. Type profile to list them.`);
+  }
+
+  return name;
+}
+
 export async function optionsFor(context: Pick<ProgramContext, "request">) {
   return optionsSchema.parse(await invoke(context, "release@1", "options"));
 }

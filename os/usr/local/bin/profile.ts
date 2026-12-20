@@ -2,7 +2,7 @@ import { createCommand } from "../../lib/command/index.ts";
 
 import { stringify } from "smol-toml";
 import { encode } from "../../../../packages/core/src/index.ts";
-import { buildSettings, savedProfile } from "../../lib/site/saved.ts";
+import { buildSettings, knownProfile, profileNames, savedProfile } from "../../lib/site/saved.ts";
 
 export const { spec, run } = createCommand(
   {
@@ -15,25 +15,17 @@ export const { spec, run } = createCommand(
   },
   async ({ context, parameters, print }) => {
     const { fs } = context;
-    const entries = await fs.list("/srv/site/content/profiles");
+    const [name] = parameters;
 
-    const profiles = entries
-      .filter((item) => item.name.endsWith(".json"))
-      .map(({ name }) => name.slice(0, -".json".length));
-
-    const [profile] = parameters;
-
-    if (profile === undefined) {
+    if (name === undefined) {
       const current = (await savedProfile(fs)) ?? "all";
 
-      print(`Building ${current}. Profiles: ${profiles.join(", ")}`);
+      print(`Building ${current}. Profiles: ${(await profileNames(fs)).join(", ")}`);
 
       return;
     }
 
-    if (!profiles.includes(profile)) {
-      throw new Error(`Unknown profile ${profile}. Type profile to list them.`);
-    }
+    const profile = await knownProfile(fs, name);
 
     await fs.write(buildSettings, encode(stringify({ profile })));
     print(`Build will use the ${profile} profile`);

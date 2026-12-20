@@ -24,6 +24,7 @@ async function terminal() {
     [`${directory}/Test`]: encode(content),
     [`${directory}/.hidden`]: encode("private"),
     [`${directory}/sub/child`]: encode("child"),
+    "/srv/site/content/profiles/curious.json": encode("{}"),
   });
 
   const kernel = createKernel({ fs });
@@ -113,7 +114,7 @@ void test("commands inspect the actual kernel and route session requests without
   await execute("kill 1", 1);
   await execute("kill xxx", 2);
   assert.equal(await execute("open 'a b'"), `open ${directory}/a b\n`);
-  assert.equal(await execute("build --profile 'two words'"), "build --profile two words\n");
+  includes(await execute("build --profile 'two words'", 1), "Unknown profile two words.");
   await execute("build --profile", 2);
   await execute("build --all --profile curious", 2);
   await execute("export --zip --patch", 2);

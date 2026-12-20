@@ -1,6 +1,12 @@
 import { createCommand } from "../../lib/command/index.ts";
 
-import { optionsFor, renderSaved, savedProfile, printDiagnostics } from "../../lib/site/saved.ts";
+import {
+  knownProfile,
+  optionsFor,
+  printDiagnostics,
+  renderSaved,
+  savedProfile,
+} from "../../lib/site/saved.ts";
 import { targetSchema } from "../../lib/site/contract.ts";
 
 export const { spec, run } = createCommand(
@@ -19,17 +25,16 @@ export const { spec, run } = createCommand(
     sources: ["", "profiles"],
   },
   async ({ context, flags, print }) => {
+    const named = flags.get("--profile") ?? (await savedProfile(context.fs));
+
+    const profile =
+      flags.has("--all") || named === undefined ? undefined : await knownProfile(context.fs, named);
+
     const site = await context.request("site@1");
 
     try {
       const { generation, base, features } = targetSchema.parse(await site.call("target"));
       const options = await optionsFor(context);
-
-      const selected = flags.get("--profile");
-
-      const profile = flags.has("--all")
-        ? undefined
-        : (selected ?? (await savedProfile(context.fs)));
 
       const { result, revision } = await renderSaved(context.fs, {
         ...options,
