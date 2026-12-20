@@ -1,11 +1,4 @@
-import type { Editor, EditorStatus } from "./model.ts";
-
-export type EditorDisplay = Omit<Editor, "open" | "setProblems">;
-
-export interface EditorView {
-  focus(): void;
-  dispose(): void;
-}
+import type { EditorDisplay, EditorView, Editor, EditorStatus } from "./types.ts";
 
 const labels = new Map<EditorStatus, string>([
   ["empty", "No file"],

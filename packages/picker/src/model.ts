@@ -1,25 +1,4 @@
-export type Entry = Readonly<{
-  value: string;
-  label: string;
-  kind: string;
-  description?: string;
-}>;
-export type Match = Readonly<{
-  entry: Entry;
-  positions: ReadonlyArray<number>;
-}>;
-export interface Picker {
-  filter(query: string, limit?: number): ReadonlyArray<Match>;
-  select(value: string): Entry | undefined;
-  remember(value: string, at: number): void;
-  recent(): ReadonlyMap<string, number>;
-}
-
-type Scored = Match &
-  Readonly<{
-    spread: number;
-    used: number;
-  }>;
+import type { Entry, Picker, Scored } from "./types.ts";
 
 export function matchPositions(label: string, query: string): Array<number> | undefined {
   const haystack = label.toLowerCase();

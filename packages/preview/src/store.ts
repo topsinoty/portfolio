@@ -1,26 +1,6 @@
+import type { Session, PreviewCache, Outcome, PreviewStore } from "./types.ts";
 import { isFilePath } from "../../core/src/index.ts";
-import { idleLimit, maximumBytes, parseAddress, type Delivery } from "./protocol.ts";
-
-export type Session = Readonly<{
-  generation: number;
-  seen: number;
-}>;
-export type PreviewCache = Readonly<{
-  put: (key: string, bytes: Uint8Array) => Promise<void>;
-  get: (key: string) => Promise<Uint8Array | undefined>;
-  drop: (prefix: string) => Promise<void>;
-  sessions: () => Promise<Map<string, Session>>;
-  saveSessions: (sessions: ReadonlyMap<string, Session>) => Promise<void>;
-}>;
-export type Outcome =
-  Readonly<{ type: "stored"; generation: number }> | Readonly<{ type: "refused"; reason: string }>;
-
-export type PreviewStore = Readonly<{
-  deliver: (delivery: Delivery) => Promise<Outcome>;
-  read: (pathname: string) => Promise<Uint8Array | undefined>;
-  discard: (session: string) => Promise<void>;
-  sweep: () => Promise<void>;
-}>;
+import { idleLimit, maximumBytes, parseAddress } from "./protocol.ts";
 
 function prefixOf(session: string) {
   return `/s/${session}/`;

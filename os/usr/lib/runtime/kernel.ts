@@ -7,7 +7,7 @@ import {
   type Kernel,
   type SystemEvent,
 } from "../../../../packages/kernel/src/index.ts";
-import type { Plan } from "./plan.ts";
+import type { Plan } from "./types.ts";
 import type { Control, Platform } from "./ports.ts";
 import { createRouter } from "./router.ts";
 

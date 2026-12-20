@@ -1,30 +1,5 @@
+import type { BarActions, Bar, BarParts, BarSources } from "./types.ts";
 import type { FsStatus } from "../../fs/src/index.ts";
-import type { Kernel } from "../../kernel/src/index.ts";
-import type { WindowManager } from "../../wm/src/index.ts";
-
-export type BarActions = Readonly<{
-  terminal: () => void;
-  search: () => void;
-  exit: () => void;
-  fullscreen: () => void;
-}>;
-export interface Bar {
-  render(): void;
-  dispose(): void;
-}
-type BarParts = Readonly<{
-  spaces: HTMLElement;
-  tabs: HTMLElement;
-  storage: HTMLElement;
-  details: HTMLElement;
-  full: HTMLButtonElement;
-}>;
-type BarSources = Readonly<{
-  wm: WindowManager;
-  kernel: Kernel;
-  release: string;
-  status: () => FsStatus;
-}>;
 
 const spaceNames = ["CV", "source"];
 const pressed = "aria-pressed";

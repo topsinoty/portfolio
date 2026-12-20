@@ -1,11 +1,7 @@
+import type { Found } from "./types.ts";
 import type { FileSystem } from "../../fs/src/index.ts";
 
 const limit = 2000;
-
-type Found = Readonly<{
-  path: string;
-  type: "directory" | "file";
-}>;
 
 function join(directory: string, name: string) {
   return directory === "/" ? `/${name}` : `${directory}/${name}`;

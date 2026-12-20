@@ -1,13 +1,5 @@
+import type { BootLog } from "./types.ts";
 import { messageOf } from "../../packages/core/src/index.ts";
-
-export interface BootLog {
-  step(label: string, run: () => Promise<Done>): Promise<void>;
-  lines(): ReadonlyArray<string>;
-}
-export type Done = Readonly<{
-  bytes?: number;
-  detail?: string;
-}>;
 
 function size(bytes: number) {
   return bytes >= 1024 * 1024

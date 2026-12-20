@@ -1,19 +1,7 @@
-import type { SiteModel } from "./content.ts";
+import type { Page, SiteModel, BuildOptions } from "./types.ts";
 import { contentRoot, templateRoot, type Input } from "./input.ts";
-import type { BuildOptions } from "./diagnostics.ts";
 import type { Profile } from "./schema.ts";
 import { isExternalLink, siteUrl } from "./links.ts";
-
-interface Page {
-  route: string;
-  template: string;
-  title: string;
-  description: string;
-  sources: Array<string>;
-  scope: object;
-  indexed: boolean;
-  canonical: string;
-}
 
 function home(model: SiteModel, profile: string, view: Profile): Page {
   const route = profile === "default" ? "/" : `/${profile}/`;

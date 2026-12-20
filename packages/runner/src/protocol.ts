@@ -51,9 +51,5 @@ export const runnerSchema = z.discriminatedUnion("type", [
   z.strictObject(kind("stopped")),
 ]);
 
-export type SiteMessage = z.infer<typeof siteSchema>;
-export type RunnerMessage = z.infer<typeof runnerSchema>;
-export type Load = Extract<SiteMessage, { type: "load" }>;
-
 export const readyLimit = 10_000;
 export const stopLimit = 2000;

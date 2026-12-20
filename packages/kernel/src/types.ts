@@ -1,6 +1,8 @@
-import type { Files, LogBuffer, Fault } from "../../core/src/index.ts";
-import type { FileSystem } from "../../fs/src/index.ts";
-import type { ProgramHost } from "./host.ts";
+import type { Pulse, WatchPolicy, Fault, Logger, Files, LogBuffer } from "../../core/src/index.ts";
+
+import type { FileSystem, FsStatus } from "../../fs/src/index.ts";
+
+import type { systemCalls } from "./channel.ts";
 
 export type Cancel = () => void;
 export type StopReason = "exit" | "killed" | "timeout" | Fault | "shutdown";
@@ -178,3 +180,128 @@ export interface Kernel {
   log(text: string): void;
   shutdown(): Promise<void>;
 }
+
+export interface Events {
+  event(id: number, value: unknown): void;
+}
+
+export interface Calls {
+  call: Handle["call"];
+  listen(id: number, event: string): void;
+  cancel(id: number): void;
+}
+
+export type Initial = ProcessInfo &
+  Readonly<{
+    status: FsStatus;
+  }>;
+
+export interface ProcessMethods {
+  start(initial: Initial): Promise<void>;
+  stop(reason: StopReason): Promise<void>;
+  data(text: string): void;
+  resize(columns: number, rows: number): void;
+  interrupt(): void;
+  timer(id: number): void;
+  revision(status: FsStatus): void;
+}
+
+export type SystemCalls = ReturnType<typeof systemCalls>;
+
+export interface ProgramHost {
+  create(registration: Registration, fail: (reason: Fault) => void): Program;
+}
+
+export type Failure = Parameters<ProgramHost["create"]>[1];
+
+export type Launch = Pick<ProgramContext, "pid" | "signal"> &
+  Readonly<{
+    registration: Registration;
+    port: MessagePort;
+    fail: Failure;
+  }>;
+
+export type MountPorts = Pick<KernelPorts, "fs" | "logs"> &
+  Pick<KernelPorts, "bootLog" | "virtual">;
+
+export type Owner = Client &
+  Readonly<{
+    program: Registration;
+    handles: Map<Handle, string>;
+  }>;
+
+export type Service = Readonly<{
+  provider: Provider;
+  handles: Map<Handle, number>;
+  ownerPid?: number;
+}> & { isOpening: boolean };
+
+export type Runtime = Readonly<{
+  owner: Owner;
+  ready: Promise<boolean>;
+  result: Promise<ExitResult>;
+  parentPid: number;
+  children: Set<number>;
+  info(): Process;
+  start(): void;
+  stop(reason: StopReason, code: number): Promise<ExitResult>;
+  setWindow(id?: string): void;
+  measure(bytes: number): void;
+}>;
+
+export type Services = Readonly<{
+  logger: Logger;
+  options: ProcessPolicy;
+  host: ProgramHost;
+  sys: Omit<Sys, "chdir">;
+  scope(program: Registration, signal: AbortSignal): FileSystem;
+  notify(kind: SystemEvent["kind"], pid: number): void;
+  request(owner: Owner, name: string, reason?: string): Promise<Handle>;
+  release(owner: Owner): void;
+  exited(result: ExitResult): void;
+}>;
+
+export type ProcessStart = Pick<ProgramContext, "pid" | "parentPid" | "args"> &
+  Readonly<{
+    registration: Registration;
+    options: SpawnOptions;
+  }>;
+
+export interface ProcessHost {
+  get(pid: number): Runtime;
+  spawn(
+    name: string,
+    parameters: ReadonlyArray<string>,
+    input: SpawnOptions,
+    caller: number,
+  ): Ticket;
+  wait(pid: number): Promise<ExitResult>;
+  kill(pid: number): Promise<ExitResult>;
+}
+
+export interface ProcessTable {
+  get(pid: number): Runtime;
+  exited(result: ExitResult): void;
+}
+
+export type Action = (method: string, parameters: unknown, client: Client) => unknown;
+
+export interface HostDriver {
+  start(process: Launch): Promise<void>;
+  release(pid: number): void;
+  ping(): Promise<Pulse>;
+  terminate(): void;
+}
+
+export type Placement = WatchPolicy &
+  Readonly<{
+    key: string;
+    shared: boolean;
+  }>;
+
+export type HostPorts = Readonly<{
+  place(process: Launch): Placement;
+  open(key: string): HostDriver;
+  schedule: Schedule;
+  fault(key: string, reason: Fault): void;
+}>;

@@ -1,7 +1,4 @@
-export type Choice<T extends string> = Readonly<{
-  value: T;
-  label: string;
-}>;
+import type { Choice } from "./types.ts";
 
 export async function choose<T extends string>(
   message: string,

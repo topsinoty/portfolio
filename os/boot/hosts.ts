@@ -1,10 +1,6 @@
+import type { Driver } from "./types.ts";
 import { link, type Link } from "../../packages/core/src/index.ts";
-import type { Host, Image, HostMethods } from "../usr/lib/runtime/executable.ts";
-
-type Driver = Readonly<{
-  load(path: string): Promise<Image>;
-  open(name: string, port: MessagePort, failed: () => void): () => void;
-}>;
+import type { Host, HostMethods } from "../usr/lib/runtime/executable.ts";
 
 export function createHosts(driver: Driver) {
   type Instance = Readonly<{ link: Link<Host>; stop: () => void }>;

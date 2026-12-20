@@ -1,4 +1,4 @@
-import type { Registration } from "../../kernel/src/index.ts";
+import type { Desktop, DesktopOptions, Shared } from "./types.ts";
 import { createWindowManager, mountWindows } from "../../wm/src/index.ts";
 import { mountBar } from "./bar.ts";
 import { choose, download } from "./dialog.ts";
@@ -7,29 +7,8 @@ import { shortcuts } from "./keys.ts";
 import { createPreviewState, nextPreview, previewRegistration, showPreview } from "./preview.ts";
 import { pickApps, pickFiles, search } from "./search.ts";
 import { loadPicker, loadWm } from "./settings.ts";
-import { closed, type DesktopOptions, type Shared } from "./shared.ts";
+import { closed } from "./shared.ts";
 import { editorRegistration, openEditor, openTerminal, unsaved } from "./windows.ts";
-
-export interface Desktop {
-  openTerminal(line?: string): Promise<number | undefined>;
-  openEditor(path: string, line?: number): Promise<void>;
-  pickFiles(start?: string, isMultiple?: boolean): Promise<ReadonlyArray<string>>;
-  pickApps(): Promise<ReadonlyArray<string>>;
-  search(): Promise<void>;
-  reload(): Promise<string | undefined>;
-  announce(text: string): void;
-  choose: typeof choose;
-  download: typeof download;
-  unsaved(): ReadonlyArray<Readonly<{ path: string; text: string }>>;
-  editorRegistration(): Registration;
-  previewRegistration(): Registration;
-  nextPreview(): Readonly<{ generation: number; base: string }>;
-  showPreview(
-    generation: number,
-    files: ReadonlyMap<string, Uint8Array>,
-  ): Promise<string | undefined>;
-  dispose(): void;
-}
 
 function division(className: string) {
   const created = document.createElement("div");

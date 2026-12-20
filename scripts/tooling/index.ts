@@ -10,3 +10,4 @@ export * from "./executables.ts";
 export * from "./installation.ts";
 export * from "./build.ts";
 export * from "./firmware.ts";
+export * from "./types.ts";

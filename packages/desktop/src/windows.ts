@@ -2,7 +2,8 @@ import { messageOf } from "../../core/src/index.ts";
 import type { ProgramContext, Registration } from "../../kernel/src/index.ts";
 import { connectTerminal, mountTerminal, serveTty } from "../../tty/src/index.ts";
 import { createEditor, mountEditor, type Editor } from "../../web-editor/src/index.ts";
-import { activeElement, closed, focusWindow, home, type Shared } from "./shared.ts";
+import { activeElement, closed, focusWindow, home } from "./shared.ts";
+import type { Shared } from "./types.ts";
 
 export async function openTerminal(shared: Shared, line?: string) {
   const { wm, windows, opened, options, announce } = shared;

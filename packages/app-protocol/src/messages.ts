@@ -1,3 +1,4 @@
+import type { AppMessage, SystemMessage } from "./types.ts";
 import * as z from "zod/mini";
 
 export const messageLimit = 16_000;
@@ -33,7 +34,7 @@ function shape<K extends string, T extends z.core.$ZodLooseShape>(type: K, field
   });
 }
 
-const appSchema = z.discriminatedUnion("type", [
+export const appSchema = z.discriminatedUnion("type", [
   shape("ready", {}),
   shape("write", {
     stream,
@@ -52,7 +53,7 @@ const appSchema = z.discriminatedUnion("type", [
   shape("exit", { code: exitCode }),
 ]);
 
-const systemSchema = z.discriminatedUnion("type", [
+export const systemSchema = z.discriminatedUnion("type", [
   shape("init", {
     instance: name,
     args: words,
@@ -72,9 +73,6 @@ const systemSchema = z.discriminatedUnion("type", [
   shape("revoked", { handle }),
   shape("stop", { reason }),
 ]);
-
-export type AppMessage = z.infer<typeof appSchema>;
-export type SystemMessage = z.infer<typeof systemSchema>;
 
 function decodeWith<T>(input: string, schema: z.ZodMiniType<T>): T {
   if (input.length > messageLimit) {

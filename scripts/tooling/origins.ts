@@ -1,3 +1,4 @@
+import type { Handler, OriginMap, Running } from "./types.ts";
 import { execFile } from "node:child_process";
 import { once } from "node:events";
 import { promisify } from "node:util";
@@ -8,16 +9,6 @@ import { createSiteWorker, type ReleaseStore } from "../../packages/site-worker/
 import { bundle } from "./compile.ts";
 
 const run = promisify(execFile);
-
-export type Handler = (request: Request) => Promise<Response>;
-
-export type OriginMap = Readonly<{
-  site: string;
-  preview: string;
-  runner: string;
-  auth: string;
-  github: string;
-}>;
 
 export const localOrigins: OriginMap = {
   site: "http://127.0.0.1:4390",
@@ -100,11 +91,6 @@ export function filesStore(files: Files): ReleaseStore {
     },
   };
 }
-
-export type Running = Readonly<{
-  origins: OriginMap;
-  close: () => Promise<void>;
-}>;
 
 export async function startOrigins(
   handlers: Partial<Record<keyof OriginMap, Handler>>,

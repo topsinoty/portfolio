@@ -1,30 +1,7 @@
+import type { Built, Builder, BuilderOptions } from "./types.ts";
 import * as z from "zod/mini";
-import type { FileSystem } from "../../packages/fs/src/index.ts";
 import type { BuildResult } from "../../packages/site-build/src/index.ts";
 import { siteInputs } from "../usr/lib/site/inputs.ts";
-
-export type BuildRequest = Readonly<{
-  profiles: "all" | ReadonlyArray<string>;
-  base: string;
-  files?: ReadonlyMap<string, Uint8Array>;
-}>;
-export type Built = Readonly<{
-  revision: number;
-  generation: number;
-  result: BuildResult;
-  finishedAt: number;
-}>;
-export interface Builder {
-  run(request: BuildRequest): Promise<Built>;
-  last(): Built | undefined;
-}
-export type BuilderOptions = Readonly<{
-  fs: FileSystem;
-  workerUrl: string;
-  releaseId: string;
-  sourceDateEpoch: number;
-  origin: string;
-}>;
 
 const diagnostic = z.object({
   code: z.enum([

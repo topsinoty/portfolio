@@ -1,6 +1,7 @@
 import { encode, isFilePath, messageOf, type Files } from "../../core/src/index.ts";
 import { readSite } from "./content.ts";
-import { attempt, BuildFailure, type BuildOptions, type BuildResult } from "./diagnostics.ts";
+import { attempt, BuildFailure } from "./diagnostics.ts";
+import type { BuildOptions, BuildResult } from "./types.ts";
 import { Input, templateRoot } from "./input.ts";
 import { context, pages, sitemap } from "./pages.ts";
 import { createRenderer, outputLimit } from "./templates.ts";

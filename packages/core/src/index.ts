@@ -3,6 +3,7 @@ export * from "./paths.ts";
 export * from "./sequence.ts";
 export * from "./log.ts";
 export * from "./terminal.ts";
+export * from "./media.ts";
 export * from "./types.ts";
 export * from "./port.ts";
 export * from "./listeners.ts";

@@ -1,3 +1,4 @@
+import type { Output } from "./types.ts";
 import * as patterns from "minimatch";
 import { nodeFs } from "../../packages/fs/node/index.ts";
 import type { FsAdapter } from "../../packages/fs/src/index.ts";
@@ -10,10 +11,6 @@ import {
   type ActionResult,
 } from "../../os/usr/lib/commands/index.ts";
 import { checkOutcome, siteInputs } from "../../os/usr/lib/site/inputs.ts";
-
-interface Output {
-  write(value: string): void;
-}
 
 async function check(fs: FsAdapter, parameters: ReadonlyArray<string>): Promise<ActionResult> {
   const [target = "/"] = parameters;

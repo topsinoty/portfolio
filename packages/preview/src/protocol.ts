@@ -1,3 +1,4 @@
+import type { PreviewAddress } from "./types.ts";
 import * as z from "zod/mini";
 import { isFilePath } from "../../core/src/index.ts";
 
@@ -37,19 +38,9 @@ export const replySchema = z.union([
 
 export const helloSchema = z.object({ type: z.literal("ready") });
 
-export type Delivery = z.infer<typeof deliverySchema>;
-export type PreviewRequest = z.infer<typeof requestSchema>;
-export type Reply = z.infer<typeof replySchema>;
-
 export function previewBase(session: string, generation: number) {
   return `/s/${session}/${String(generation)}/`;
 }
-
-export type PreviewAddress = Readonly<{
-  session: string;
-  generation: number;
-  path: string;
-}>;
 
 export function parseAddress(pathname: string): PreviewAddress | undefined {
   const [empty, prefix, session = "", generation = "", ...rest] = pathname.split("/");

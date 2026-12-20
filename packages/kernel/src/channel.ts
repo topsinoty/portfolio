@@ -1,22 +1,7 @@
-import { fileMethods, type FsStatus } from "../../fs/src/index.ts";
+import type { ProcessMethods, Cancel, ProgramContext, Ticket } from "./types.ts";
+import { fileMethods } from "../../fs/src/index.ts";
 import type { Link } from "../../core/src/index.ts";
 import { grant } from "./handle.ts";
-import type { Cancel, ProcessInfo, ProgramContext, StopReason, Ticket } from "./types.ts";
-
-export type Initial = ProcessInfo &
-  Readonly<{
-    status: FsStatus;
-  }>;
-
-export interface ProcessMethods {
-  start(initial: Initial): Promise<void>;
-  stop(reason: StopReason): Promise<void>;
-  data(text: string): void;
-  resize(columns: number, rows: number): void;
-  interrupt(): void;
-  timer(id: number): void;
-  revision(status: FsStatus): void;
-}
 
 export function systemCalls(context: ProgramContext, process: Link<ProcessMethods>) {
   const { stdin, stdout, stderr, sys, signal } = context;
@@ -104,5 +89,3 @@ export function systemCalls(context: ProgramContext, process: Link<ProcessMethod
     },
   };
 }
-
-export type SystemCalls = ReturnType<typeof systemCalls>;

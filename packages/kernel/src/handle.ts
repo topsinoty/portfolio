@@ -1,14 +1,5 @@
+import type { Events, Calls, Cancel, Handle } from "./types.ts";
 import { link } from "../../core/src/index.ts";
-import type { Cancel, Handle } from "./types.ts";
-
-interface Events {
-  event(id: number, value: unknown): void;
-}
-interface Calls {
-  call: Handle["call"];
-  listen(id: number, event: string): void;
-  cancel(id: number): void;
-}
 
 export function grant(handle: Handle, signal: AbortSignal) {
   const { port1, port2 } = new MessageChannel();

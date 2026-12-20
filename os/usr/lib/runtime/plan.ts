@@ -69,6 +69,3 @@ export const plan = z.object({
   programs: z.array(program),
   services: z.array(service),
 });
-
-export type Plan = Readonly<z.infer<typeof plan>>;
-export type Installed = Plan["programs"][number];

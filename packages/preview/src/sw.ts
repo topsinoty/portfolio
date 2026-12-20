@@ -1,9 +1,10 @@
 import * as z from "zod/mini";
 import { contentType, decode, encode } from "../../core/src/index.ts";
 import { keepInside } from "./links.ts";
-import { previewHeaders, requestSchema, type Reply } from "./protocol.ts";
+import { previewHeaders, requestSchema } from "./protocol.ts";
+import type { Reply, PreviewCache, Session } from "./types.ts";
 import { invoke, isExtendable, isFetch, isPortMessage } from "./scope.ts";
-import { createPreviewStore, type PreviewCache, type Session } from "./store.ts";
+import { createPreviewStore } from "./store.ts";
 
 const site = new URL(location.href).searchParams.get("site") ?? "";
 const cacheName = "preview";

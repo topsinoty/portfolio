@@ -1,51 +1,18 @@
-import type { FileSystem } from "../../fs/src/index.ts";
-import { normalize, type Logger } from "../../core/src/index.ts";
-import type { Owner } from "./resources.ts";
-import type { ProgramHost } from "./host.ts";
 import type {
+  Runtime,
+  Services,
+  ProcessStart,
+  Owner,
   Cancel,
   ExitResult,
-  Handle,
   Input,
-  ProcessPolicy,
   Schedule,
   Process,
   ProgramContext,
-  Registration,
-  SpawnOptions,
   StopReason,
-  Sys,
-  SystemEvent,
 } from "./types.ts";
+import { normalize, type Logger } from "../../core/src/index.ts";
 
-export type Runtime = Readonly<{
-  owner: Owner;
-  ready: Promise<boolean>;
-  result: Promise<ExitResult>;
-  parentPid: number;
-  children: Set<number>;
-  info(): Process;
-  start(): void;
-  stop(reason: StopReason, code: number): Promise<ExitResult>;
-  setWindow(id?: string): void;
-  measure(bytes: number): void;
-}>;
-type Services = Readonly<{
-  logger: Logger;
-  options: ProcessPolicy;
-  host: ProgramHost;
-  sys: Omit<Sys, "chdir">;
-  scope(program: Registration, signal: AbortSignal): FileSystem;
-  notify(kind: SystemEvent["kind"], pid: number): void;
-  request(owner: Owner, name: string, reason?: string): Promise<Handle>;
-  release(owner: Owner): void;
-  exited(result: ExitResult): void;
-}>;
-type Launch = Pick<ProgramContext, "pid" | "parentPid" | "args"> &
-  Readonly<{
-    registration: Registration;
-    options: SpawnOptions;
-  }>;
 const noop = () => undefined;
 
 function noInput() {
@@ -115,7 +82,7 @@ async function bounded(
   }
 }
 
-export function createProcess(launch: Launch, services: Services): Runtime {
+export function createProcess(launch: ProcessStart, services: Services): Runtime {
   const { registration, pid, parentPid, args, options } = launch;
   const { name, version, memory } = registration;
   const controller = new AbortController();

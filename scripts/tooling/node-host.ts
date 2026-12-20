@@ -1,20 +1,11 @@
+import type { Installed, Inputs } from "./types.ts";
 import { Worker, MessagePort as NodePort } from "node:worker_threads";
-import { link, type Files } from "../../packages/core/src/index.ts";
+import { link } from "../../packages/core/src/index.ts";
 import { memoryBase } from "../../packages/fs/src/index.ts";
 import type { Storage, Volume } from "../../os/usr/lib/runtime/storage.ts";
 import { createLoader } from "../../os/boot/loader.ts";
 import { powerOn } from "../../os/boot/machine.ts";
 import { deliverySchema } from "../../os/usr/lib/site/contract.ts";
-import type { installation } from "./installation.ts";
-
-type Installed = Awaited<ReturnType<typeof installation>>;
-type Inputs = Pick<Volume, "manifest" | "options"> &
-  Readonly<{
-    os: Files;
-    write(text: string): void;
-    deliver(files: Files): void;
-    staged(): Promise<Files>;
-  }>;
 
 function open(name: string, port: MessagePort, failed: () => void) {
   if (!(port instanceof NodePort)) {

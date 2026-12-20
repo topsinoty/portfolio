@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import { comparePaths, decode, isFilePath, type Files } from "../../core/src/index.ts";
-import { attempt, BuildFailure, type BuildOptions } from "./diagnostics.ts";
+import { attempt, BuildFailure } from "./diagnostics.ts";
+import type { BuildOptions } from "./types.ts";
 import { validateContent, type contentSchemas } from "./schema.ts";
 import { siteUrl } from "./links.ts";
 

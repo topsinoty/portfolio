@@ -1,4 +1,4 @@
-import type { ArtifactSource } from "./install.ts";
+import type { ArtifactSource } from "./types.ts";
 
 export const remoteArtifacts: ArtifactSource = {
   download(item) {

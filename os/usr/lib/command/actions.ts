@@ -1,7 +1,7 @@
 import * as z from "zod/mini";
 import { invoke } from "../../../../packages/kernel/src/index.ts";
 import { UsageError } from "../../../../packages/shell/src/index.ts";
-import type { Invocation } from "./arguments.ts";
+import type { Invocation } from "./types.ts";
 
 const response = z.strictObject({
   code: z.int(),

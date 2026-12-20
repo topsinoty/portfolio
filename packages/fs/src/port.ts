@@ -1,6 +1,6 @@
+import type { FileMethods, RemoteFiles, FileSystem, FsStatus } from "./types.ts";
 import type { Link } from "../../core/src/index.ts";
 import { immutableSnapshot } from "./fs.ts";
-import type { FileSystem, FsStatus } from "./types.ts";
 
 export function fileMethods(fs: FileSystem) {
   return {
@@ -21,13 +21,6 @@ export function fileMethods(fs: FileSystem) {
     },
   };
 }
-
-export type FileMethods = ReturnType<typeof fileMethods>;
-
-export type RemoteFiles = Readonly<{
-  fs: FileSystem;
-  update(status: FsStatus): void;
-}>;
 
 export function remoteFiles(connection: () => Link<FileMethods>, initial: FsStatus): RemoteFiles {
   let latest = initial;

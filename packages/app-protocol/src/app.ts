@@ -1,34 +1,5 @@
-import {
-  decodeSystemMessage,
-  encodeMessage,
-  type AppMessage,
-  type SystemMessage,
-} from "./messages.ts";
-
-type Init = Extract<SystemMessage, { type: "init" }>;
-type Event = Extract<SystemMessage, { type: "event" }>;
-type Result = Extract<SystemMessage, { type: "result" }>;
-
-export type App = Readonly<{
-  init: Init;
-  ready: () => void;
-  write: (text: string, stream?: "stdout" | "stderr") => void;
-  open: (name: string, reason: string) => Promise<number>;
-  call: (handle: number, method: string, values?: Record<string, unknown>) => Promise<unknown>;
-  close: (handle: number) => void;
-  on: (handle: number, listener: (event: Event) => void) => void;
-  onStdin: (listener: (text: string) => void) => void;
-  onStop: (listener: (reason: string) => void) => void;
-  exit: (code: number) => void;
-}>;
-
-type State = Readonly<{
-  pending: Map<string, PromiseWithResolvers<unknown>>;
-  handles: Map<number, (event: Event) => void>;
-  input: Array<(text: string) => void>;
-  stops: Array<(reason: string) => void>;
-  started: PromiseWithResolvers<Init>;
-}>;
+import type { Init, Result, App, State, AppMessage, SystemMessage } from "./types.ts";
+import { decodeSystemMessage, encodeMessage } from "./messages.ts";
 
 async function portFromParent(): Promise<MessagePort> {
   const { promise, resolve } = Promise.withResolvers<MessagePort>();

@@ -1,3 +1,4 @@
+import type { MountPorts, KernelPorts, Mount, Registration, SystemState } from "./types.ts";
 import {
   compareNames,
   missing,
@@ -6,9 +7,6 @@ import {
   type FileSystem,
 } from "../../fs/src/index.ts";
 import { canonicalBytes, encode, isWithin, normalize } from "../../core/src/index.ts";
-import type { KernelPorts, Mount, Registration, SystemState } from "./types.ts";
-
-type MountPorts = Pick<KernelPorts, "fs" | "logs"> & Pick<KernelPorts, "bootLog" | "virtual">;
 
 const generated = ["/proc", "/sys", "/dev", "/var/log"];
 const privatePaths = ["/home/visitor", "/usr/src"];

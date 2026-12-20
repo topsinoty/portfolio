@@ -1,3 +1,4 @@
+import type { ReleaseOptions, SourceIdentity, OsEntry, ReleaseParts } from "./types.ts";
 import { readFile } from "node:fs/promises";
 import {
   canonicalBytes,
@@ -8,26 +9,6 @@ import {
 } from "../../packages/core/src/index.ts";
 import { createManifest } from "../../packages/release/src/index.ts";
 import { git } from "./git.ts";
-
-export type ReleaseOptions = Readonly<{
-  profiles: "all" | ReadonlyArray<string>;
-  origin: string;
-  base: string;
-  features: Readonly<Record<string, boolean>>;
-}>;
-export type SourceIdentity = Readonly<{
-  commit: string;
-  sourceDateEpoch: number;
-  tracked: ReadonlyMap<string, string>;
-  isDirty: boolean;
-}>;
-export type OsEntry = Readonly<{
-  path: string;
-  size: number;
-  sha256: string;
-  kind: "tracked" | "generated" | "installed";
-  blob?: string;
-}>;
 
 const lockFiles = ["os/etc/build.lock", "os/etc/packages.lock", "pnpm-lock.yaml"];
 
@@ -111,15 +92,6 @@ async function osIndex(
     }),
   );
 }
-
-export type ReleaseParts = Readonly<{
-  releaseId: string;
-  source: SourceIdentity;
-  pages: Files;
-  os: Files;
-  installed: Files;
-  runtime: Files;
-}>;
 
 export async function assembleRelease(parts: ReleaseParts): Promise<Map<string, Uint8Array>> {
   const { releaseId, source, pages, os, installed, runtime } = parts;

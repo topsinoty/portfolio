@@ -9,7 +9,8 @@ import {
 } from "../../picker/src/index.ts";
 import { isKernelPath } from "../../web-editor/src/index.ts";
 import { walkFiles } from "./files.ts";
-import { home, type Shared } from "./shared.ts";
+import { home } from "./shared.ts";
+import type { Shared } from "./types.ts";
 import { openEditor, openTerminal } from "./windows.ts";
 
 const recentPath = `${home}/.local/state/picker/recent`;

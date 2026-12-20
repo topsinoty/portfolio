@@ -1,11 +1,9 @@
-import { openDB, type DBSchema } from "idb";
+import type { Database, Store } from "./types.ts";
+import { openDB } from "idb";
 import { decode, encode, messageOf, type Logger } from "../../core/src/index.ts";
 
-import { head, type Store } from "./platform.ts";
+import { head } from "./platform.ts";
 
-interface Database extends DBSchema {
-  files: { key: string; value: Uint8Array };
-}
 const namespace = "topsinoty-workspace-v1";
 
 async function database(): Promise<Store> {

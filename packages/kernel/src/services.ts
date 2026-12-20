@@ -1,4 +1,4 @@
-import type { Handle, ProgramContext, Client, Provider } from "./types.ts";
+import type { Action, Handle, ProgramContext, Provider } from "./types.ts";
 
 export async function invoke(
   context: Pick<ProgramContext, "request">,
@@ -14,8 +14,6 @@ export async function invoke(
     handle.close();
   }
 }
-
-type Action = (method: string, parameters: unknown, client: Client) => unknown;
 
 export function service(spec: Omit<Provider, "open">, run: Action): Provider {
   return {

@@ -1,30 +1,6 @@
-import type { ProgramContext } from "../../../../packages/kernel/src/index.ts";
+import type { Options, Execute } from "./types.ts";
 import { decode } from "../../../../packages/core/src/index.ts";
-import {
-  resolvePath,
-  UsageError,
-  type Command,
-  type CommandSpec,
-} from "../../../../packages/shell/src/index.ts";
-
-type Options = CommandSpec &
-  Readonly<{
-    count?: readonly [number, number];
-    values?: ReadonlyArray<string>;
-    exclusive?: ReadonlyArray<string>;
-    literal?: boolean;
-  }>;
-
-export type Invocation = Readonly<{
-  context: ProgramContext;
-  parameters: ReadonlyArray<string>;
-  flags: ReadonlyMap<string, string>;
-  name: string;
-  argument: (index: number) => string;
-  path: (index?: number, fallback?: string) => string;
-  text: (index?: number) => Promise<string>;
-  print: (value: string) => void;
-}>;
+import { resolvePath, UsageError, type Command } from "../../../../packages/shell/src/index.ts";
 
 function fail(spec: Options): never {
   throw new UsageError(`Use ${spec.usage}`);
@@ -103,9 +79,6 @@ export function integer(input: string, minimum = 0): number {
 
   return value;
 }
-
-type Execute =
-  ((input: Invocation) => void) | ((input: Invocation) => Promise<void> | Promise<number> | number);
 
 export function createCommand(spec: Options, execute: Execute): Command {
   return {

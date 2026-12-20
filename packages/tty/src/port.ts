@@ -1,9 +1,7 @@
+import type { Controls, Tty, TtyDisplay, TerminalDisplay } from "./types.ts";
 import { link, listeners } from "../../core/src/index.ts";
 import { createScreen } from "./screen.ts";
-import { createTty, type Tty, type TtyDisplay } from "./terminal.ts";
-import type { TerminalDisplay } from "./view.ts";
-
-type Controls = Pick<Tty, "input" | "interrupt" | "resize">;
+import { createTty } from "./terminal.ts";
 
 export function serveTty(port: MessagePort): Tty {
   const page = link<TtyDisplay>(port);

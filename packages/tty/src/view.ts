@@ -1,19 +1,7 @@
-import { escapeCode, type listeners } from "../../core/src/index.ts";
+import type { TerminalDisplay, TerminalView, Cell } from "./types.ts";
+import { escapeCode } from "../../core/src/index.ts";
 import { keyAction } from "./keys.ts";
-import { runs, type Cell, type Screen } from "./screen.ts";
-import type { Tty } from "./terminal.ts";
-
-export type TerminalDisplay = Pick<Tty, "input" | "interrupt" | "resize"> &
-  Readonly<{
-    screen: Pick<Screen, "take" | "lines" | "cursor">;
-    onChange: ReturnType<typeof listeners<[string]>>["add"];
-  }>;
-
-export interface TerminalView {
-  focus(): void;
-  fit(): void;
-  dispose(): void;
-}
+import { runs } from "./screen.ts";
 
 const announceMs = 700;
 

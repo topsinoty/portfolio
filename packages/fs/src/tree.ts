@@ -1,3 +1,13 @@
+import type {
+  Directory,
+  File,
+  Tree,
+  Base,
+  DirectoryEntry,
+  Edit,
+  FileInfo,
+  StoredChange,
+} from "./types.ts";
 import { missing } from "./missing.ts";
 import {
   sequence,
@@ -7,18 +17,6 @@ import {
   normalize,
   parentOf,
 } from "../../core/src/index.ts";
-import type { Base, DirectoryEntry, Edit, FileInfo, StoredChange } from "./types.ts";
-
-type Directory = Readonly<{
-  type: "directory";
-  size: 0;
-}>;
-type File = Readonly<{
-  type: "file";
-  size: number;
-  value?: Uint8Array;
-}>;
-export type Tree = Map<string, Directory | File>;
 
 const folder: Directory = Object.freeze({
   type: "directory",

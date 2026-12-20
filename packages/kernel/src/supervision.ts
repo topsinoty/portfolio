@@ -1,26 +1,6 @@
-import { watch, type Fault, type Pulse, type WatchPolicy } from "../../core/src/index.ts";
-import { portHost, type Launch } from "./host.ts";
-import type { Cancel, Schedule } from "./types.ts";
-
-export interface HostDriver {
-  start(process: Launch): Promise<void>;
-  release(pid: number): void;
-  ping(): Promise<Pulse>;
-  terminate(): void;
-}
-
-type Placement = WatchPolicy &
-  Readonly<{
-    key: string;
-    shared: boolean;
-  }>;
-
-type HostPorts = Readonly<{
-  place(process: Launch): Placement;
-  open(key: string): HostDriver;
-  schedule: Schedule;
-  fault(key: string, reason: Fault): void;
-}>;
+import type { HostDriver, Placement, HostPorts, Launch, Cancel } from "./types.ts";
+import { watch, type Fault } from "../../core/src/index.ts";
+import { portHost } from "./host.ts";
 
 export function supervise(ports: HostPorts) {
   type Pool = Readonly<{

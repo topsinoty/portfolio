@@ -5,3 +5,4 @@ export * from "./files.ts";
 export * from "./shared.ts";
 export * from "./dialog.ts";
 export * from "./preview.ts";
+export * from "./types.ts";

@@ -1,3 +1,4 @@
+import type { WmSettings, PickerSettings, Loaded, Source, Layer } from "./types.ts";
 import { parse } from "smol-toml";
 import * as z from "zod/mini";
 import { decode, messageOf } from "../../core/src/index.ts";
@@ -5,7 +6,7 @@ import type { FileSystem } from "../../fs/src/index.ts";
 
 const home = "/home/visitor";
 
-const wmSchema = z.strictObject({
+export const wmSchema = z.strictObject({
   gap: z.int().check(z.minimum(0), z.maximum(64)),
   min_width: z.int().check(z.minimum(320), z.maximum(4000)),
   keys: z.strictObject({
@@ -13,14 +14,11 @@ const wmSchema = z.strictObject({
   }),
 });
 
-const pickerSchema = z.strictObject({
+export const pickerSchema = z.strictObject({
   position: z.enum(["top", "centre"]),
   lines: z.int().check(z.minimum(3), z.maximum(40)),
   sources: z.array(z.enum(["apps", "commands", "files"])),
 });
-
-export type WmSettings = z.infer<typeof wmSchema>;
-export type PickerSettings = z.infer<typeof pickerSchema>;
 
 export const wmDefaults: WmSettings = {
   gap: 12,
@@ -33,11 +31,6 @@ export const pickerDefaults: PickerSettings = {
   lines: 12,
   sources: ["apps", "commands", "files"],
 };
-
-export type Loaded<T> = Readonly<{
-  value: T;
-  problem?: string;
-}>;
 
 function isTable(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -68,16 +61,6 @@ async function readText(fs: FileSystem, path: string) {
 
   return info?.type === "file" ? decode(await fs.read(path)) : undefined;
 }
-
-type Source = Readonly<{
-  path: string;
-  text: string;
-}>;
-
-type Layer = Readonly<{
-  value?: unknown;
-  problem?: string;
-}>;
 
 function parseLayer(source: Source): Layer {
   try {

@@ -1,6 +1,5 @@
-import { parse, serialize, type DefaultTreeAdapterMap } from "parse5";
-
-type Node = DefaultTreeAdapterMap["node"];
+import type { Node } from "./types.ts";
+import { parse, serialize } from "parse5";
 
 const leaving = new Set(["target", "formtarget"]);
 

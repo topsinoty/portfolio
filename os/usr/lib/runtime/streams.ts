@@ -1,18 +1,6 @@
+import type { TerminalControl, TerminalEvents, TerminalOutput } from "./types.ts";
 import { link, listeners } from "../../../../packages/core/src/index.ts";
 import type { Streams } from "../../../../packages/kernel/src/index.ts";
-
-export interface TerminalControl {
-  attach(pid: number, port: MessagePort): void;
-  detach(pid: number): void;
-}
-export interface TerminalEvents {
-  data(text: string): void;
-  resize(columns: number, rows: number): void;
-  interrupt(): void;
-}
-export interface TerminalOutput {
-  write(text: string): void;
-}
 
 function terminal() {
   const input = listeners<[string]>();

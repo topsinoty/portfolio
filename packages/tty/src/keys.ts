@@ -1,11 +1,5 @@
+import type { KeyInput, KeyAction } from "./types.ts";
 import { controlKey, cursorKeys, rubout, escapeCode } from "../../core/src/index.ts";
-
-export type KeyInput = Readonly<{
-  key: string;
-  ctrlKey: boolean;
-  altKey: boolean;
-  metaKey: boolean;
-}>;
 
 const named = new Map([
   ["Enter", "\r"],
@@ -20,11 +14,6 @@ const named = new Map([
   ["End", cursorKeys.end],
   ["Delete", cursorKeys.forwardDelete],
 ]);
-
-export type KeyAction =
-  | Readonly<{ kind: "data"; data: string }>
-  | Readonly<{ kind: "interrupt" }>
-  | Readonly<{ kind: "ignore" }>;
 
 const ignore: KeyAction = { kind: "ignore" };
 

@@ -1,8 +1,6 @@
-import type { Logger } from "../../core/src/index.ts";
-
-const cleanupFailure = "A provider failed to close a resource.";
-
 import type {
+  Owner,
+  Service,
   Cancel,
   Client,
   Device,
@@ -12,17 +10,9 @@ import type {
   Provider,
   Registration,
 } from "./types.ts";
+import type { Logger } from "../../core/src/index.ts";
 
-export type Owner = Client &
-  Readonly<{
-    program: Registration;
-    handles: Map<Handle, string>;
-  }>;
-type Service = Readonly<{
-  provider: Provider;
-  handles: Map<Handle, number>;
-  ownerPid?: number;
-}> & { isOpening: boolean };
+const cleanupFailure = "A provider failed to close a resource.";
 
 function assertLive(client: Client): void {
   if (client.signal.aborted) {

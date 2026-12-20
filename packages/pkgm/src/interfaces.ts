@@ -1,3 +1,4 @@
+import type { Definition } from "./types.ts";
 import { parse } from "smol-toml";
 import { z } from "zod";
 import { identifier, interfaceName, isUnique } from "./schema.ts";
@@ -9,7 +10,7 @@ const method = z.strictObject({
   result: type.optional(),
 });
 
-const definition = z.strictObject({
+export const definition = z.strictObject({
   name: identifier,
   version: z.string(),
   access: z.enum(["system", "open", "declared", "ask"]),
@@ -18,8 +19,6 @@ const definition = z.strictObject({
   methods: z.record(z.string(), method).default({}),
   events: z.record(z.string(), z.strictObject({ data: type })).default({}),
 });
-
-export type Definition = z.infer<typeof definition>;
 
 export function parseDefinition(contract: string, text: string): Definition {
   const spec = definition.parse(parse(text));

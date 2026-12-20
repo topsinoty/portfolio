@@ -1,7 +1,14 @@
 import { link, listeners, type Link } from "../../core/src/index.ts";
 import { remoteFiles, type RemoteFiles } from "../../fs/src/index.ts";
-import type { Cancel, Program, ProgramContext, Sys } from "./types.ts";
-import type { Initial, ProcessMethods, SystemCalls } from "./channel.ts";
+import type {
+  Cancel,
+  Program,
+  ProgramContext,
+  Sys,
+  Initial,
+  ProcessMethods,
+  SystemCalls,
+} from "./types.ts";
 import { capability } from "./handle.ts";
 
 async function isRunning(channel: Link<SystemCalls>, pid: number) {

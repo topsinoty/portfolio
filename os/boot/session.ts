@@ -1,7 +1,8 @@
+import type { SessionParts, Handler } from "./types.ts";
 import { parse, stringify } from "smol-toml";
 import * as z from "zod/mini";
 import { decode, encode, messageOf, sha256 } from "../../packages/core/src/index.ts";
-import type { FileSystem, StoredChange } from "../../packages/fs/src/index.ts";
+import type { FileSystem } from "../../packages/fs/src/index.ts";
 import {
   collectChanges,
   groupByRepository,
@@ -10,30 +11,12 @@ import {
   zipChanges,
   type Collected,
 } from "../../packages/release/src/index.ts";
-import type { Desktop } from "../../packages/desktop/src/index.ts";
 import type { Action, ActionResult, CommandHost } from "../usr/lib/commands/index.ts";
 import { checkOutcome } from "../usr/lib/site/inputs.ts";
-import type { Builder } from "./builder.ts";
 
 const home = "/home/visitor";
 const buildSettings = `${home}/.config/build.toml`;
 const profiles = "/srv/site/content/profiles";
-
-export type SessionParts = Readonly<{
-  desktop: Desktop;
-  changes: () => ReadonlyArray<StoredChange>;
-  readBase: (path: string) => Promise<Uint8Array | undefined>;
-  release: string;
-  commit: string;
-  baseFiles: () => Promise<ReadonlyMap<string, Uint8Array>>;
-  manifest: ReadonlyArray<Readonly<{ path: string; sha256: string }>>;
-  builder: Builder;
-  fs: FileSystem;
-  apps: () => ReadonlyArray<Readonly<{ name: string; description: string }>>;
-  launch: (name: string) => Promise<ActionResult>;
-}>;
-
-type Handler = (parts: SessionParts, parameters: ReadonlyArray<string>) => Promise<ActionResult>;
 
 const buildFile = z.object({ profile: z.optional(z.string()) });
 

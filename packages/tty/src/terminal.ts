@@ -1,21 +1,6 @@
+import type { TtyDisplay, Tty } from "./types.ts";
 import { listeners } from "../../core/src/index.ts";
-import type { Input, Output } from "../../kernel/src/index.ts";
-import type { Screen } from "./screen.ts";
-
-export type Attached = Readonly<{
-  stdin: Input;
-  stdout: Output;
-  stderr: Output;
-}>;
-export type TtyDisplay = Pick<Screen, "write" | "resize">;
-export type Tty = Readonly<{
-  attach(): Attached;
-  input(data: string): void;
-  resize(columns: number, rows: number): void;
-  interrupt(): void;
-  dispose(): void;
-  closed(): boolean;
-}>;
+import type { Output } from "../../kernel/src/index.ts";
 
 export function createTty(display: TtyDisplay): Tty {
   const data = listeners<[string]>();

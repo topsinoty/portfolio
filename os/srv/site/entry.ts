@@ -1,3 +1,5 @@
+import type { SystemEntry } from "./types.ts";
+
 const root = document.documentElement;
 const theme = document.querySelector("#theme");
 const clock = document.querySelector("#clock");
@@ -72,13 +74,6 @@ for (const anchor of document.querySelectorAll("[data-print]")) {
 }
 
 declare const bootIntegrity: string;
-interface SystemEntry {
-  boot(settings: {
-    release: string;
-    status: HTMLElement;
-    button: HTMLButtonElement;
-  }): Promise<void>;
-}
 
 function isEntry(value: unknown): value is SystemEntry {
   return (

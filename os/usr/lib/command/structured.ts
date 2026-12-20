@@ -1,13 +1,9 @@
+import type { Key, KeyPath, Range, Invocation } from "./types.ts";
 import { applyEdits, modify } from "jsonc-parser";
 import { parse, stringify } from "smol-toml";
 import { type AST, parseTOML } from "toml-eslint-parser";
 import { encode } from "../../../../packages/core/src/index.ts";
 import { UsageError } from "../../../../packages/shell/src/index.ts";
-import type { Invocation } from "./arguments.ts";
-
-type Key = string | number;
-type KeyPath = ReadonlyArray<Key>;
-type Range = readonly [number, number];
 
 function keyPath(path: string) {
   const parts = path.split(".");

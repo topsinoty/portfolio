@@ -1,10 +1,6 @@
+import type { PreviewAssets } from "./types.ts";
 import { encode } from "../../core/src/index.ts";
 import { previewHeaders } from "./protocol.ts";
-
-export type PreviewAssets = Readonly<{
-  host: Uint8Array;
-  sw: Uint8Array;
-}>;
 
 function bodyOf(bytes: Uint8Array) {
   const buffer = new ArrayBuffer(bytes.byteLength);

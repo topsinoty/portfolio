@@ -1,7 +1,14 @@
+import type {
+  WorkspaceRecord,
+  WorkspaceBase,
+  Workspace,
+  Store,
+  StoragePlatform,
+  StoredChange,
+} from "./types.ts";
 import * as z from "zod/mini";
 import { canonicalBytes, checked, decode, fingerprint, sequence } from "../../core/src/index.ts";
-import { head, type Store, type StoragePlatform } from "./platform.ts";
-import type { OverlayOptions, StoredChange } from "./types.ts";
+import { head } from "./platform.ts";
 
 function isHex(value: string): boolean {
   for (const character of value) {
@@ -16,7 +23,7 @@ function isHex(value: string): boolean {
 const hash = z.string().check(z.length(64), z.refine(isHex));
 const natural = z.int().check(z.minimum(0));
 
-const recordSchema = z.strictObject({
+export const recordSchema = z.strictObject({
   id: z.uuid(),
   baseRelease: hash,
   baseCommit: z.string().check(z.length(40), z.refine(isHex)),
@@ -42,15 +49,6 @@ const stateSchema = z.strictObject({
   record: recordSchema,
   changes: z.array(changeSchema),
 });
-
-export type WorkspaceRecord = z.infer<typeof recordSchema>;
-export type WorkspaceBase = Pick<WorkspaceRecord, "baseRelease" | "baseCommit">;
-export type Workspace = Readonly<{
-  options: OverlayOptions;
-  record(): WorkspaceRecord;
-  reset(base: WorkspaceBase): Promise<void>;
-  close(): void;
-}>;
 
 function createRecord(base: WorkspaceBase, platform: StoragePlatform): WorkspaceRecord {
   const now = platform.now();

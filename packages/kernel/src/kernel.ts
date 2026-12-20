@@ -1,8 +1,7 @@
-import type { Logger } from "../../core/src/index.ts";
-import { createMounts } from "./mounts.ts";
-import { createProcess, type Runtime } from "./process.ts";
-import { createResources } from "./resources.ts";
 import type {
+  ProcessHost,
+  ProcessTable,
+  Runtime,
   ExitResult,
   Kernel,
   KernelPorts,
@@ -16,6 +15,10 @@ import type {
   SystemState,
   Ticket,
 } from "./types.ts";
+import type { Logger } from "../../core/src/index.ts";
+import { createMounts } from "./mounts.ts";
+import { createProcess } from "./process.ts";
+import { createResources } from "./resources.ts";
 
 function createEvents(logger: Logger) {
   let sequence = 0;
@@ -68,18 +71,6 @@ function createEvents(logger: Logger) {
   };
 }
 
-interface ProcessHost {
-  get(pid: number): Runtime;
-  spawn(
-    name: string,
-    parameters: ReadonlyArray<string>,
-    input: SpawnOptions,
-    caller: number,
-  ): Ticket;
-  wait(pid: number): Promise<ExitResult>;
-  kill(pid: number): Promise<ExitResult>;
-}
-
 function controls(pid: number, host: ProcessHost): Omit<Sys, "chdir"> {
   function parent() {
     const task = host.get(pid);
@@ -127,11 +118,6 @@ function controls(pid: number, host: ProcessHost): Omit<Sys, "chdir"> {
       return host.kill(id);
     },
   };
-}
-
-interface ProcessTable {
-  get(pid: number): Runtime;
-  exited(result: ExitResult): void;
 }
 
 function lifecycle(table: ProcessTable, retainMs: number, schedule: Schedule) {

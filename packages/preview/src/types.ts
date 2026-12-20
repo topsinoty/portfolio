@@ -1,0 +1,70 @@
+import type { DefaultTreeAdapterMap } from "parse5";
+
+import type * as z from "zod/mini";
+import type { deliverySchema, requestSchema, replySchema } from "./protocol.ts";
+
+export type Delivery = z.infer<typeof deliverySchema>;
+
+export type PreviewRequest = z.infer<typeof requestSchema>;
+
+export type Reply = z.infer<typeof replySchema>;
+
+export type PreviewAddress = Readonly<{
+  session: string;
+  generation: number;
+  path: string;
+}>;
+
+export type Session = Readonly<{
+  generation: number;
+  seen: number;
+}>;
+
+export type PreviewCache = Readonly<{
+  put: (key: string, bytes: Uint8Array) => Promise<void>;
+  get: (key: string) => Promise<Uint8Array | undefined>;
+  drop: (prefix: string) => Promise<void>;
+  sessions: () => Promise<Map<string, Session>>;
+  saveSessions: (sessions: ReadonlyMap<string, Session>) => Promise<void>;
+}>;
+
+export type Outcome =
+  Readonly<{ type: "stored"; generation: number }> | Readonly<{ type: "refused"; reason: string }>;
+
+export type PreviewStore = Readonly<{
+  deliver: (delivery: Delivery) => Promise<Outcome>;
+  read: (pathname: string) => Promise<Uint8Array | undefined>;
+  discard: (session: string) => Promise<void>;
+  sweep: () => Promise<void>;
+}>;
+
+export type PreviewAssets = Readonly<{
+  host: Uint8Array;
+  sw: Uint8Array;
+}>;
+
+export type PreviewClient = Readonly<{
+  session: string;
+  deliver: (generation: number, files: ReadonlyMap<string, Uint8Array>) => Promise<string>;
+  dispose: () => Promise<void>;
+}>;
+
+export type Node = DefaultTreeAdapterMap["node"];
+
+export type Extendable = Event &
+  Readonly<{
+    waitUntil: (promise: Promise<unknown>) => void;
+  }>;
+
+export type FetchLike = Extendable &
+  Readonly<{
+    request: Request;
+    respondWith: (response: Promise<Response>) => void;
+  }>;
+
+export type PortMessage = Extendable &
+  Readonly<{
+    data: unknown;
+    origin: string;
+    ports: ReadonlyArray<MessagePort>;
+  }>;

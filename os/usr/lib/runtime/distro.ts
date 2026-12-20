@@ -1,17 +1,7 @@
-import type { Registration } from "../../../../packages/kernel/src/index.ts";
-import {
-  commandDefinition,
-  shellDefinition,
-  type Binding,
-} from "../../../../packages/shell/src/index.ts";
-import type { CatalogEntry, Definition } from "../../../../packages/pkgm/src/index.ts";
+import type { Component, Distro } from "./types.ts";
+import { commandDefinition, shellDefinition } from "../../../../packages/shell/src/index.ts";
 import { hostPolicy } from "./policy.ts";
 import { plan } from "./plan.ts";
-
-type Component = Pick<Binding, "globals"> &
-  Pick<Registration, "name" | "package" | "kind"> &
-  Partial<Pick<Registration, "read" | "write" | "uses">> &
-  Readonly<{ driver?: string; server?: boolean; canSpawn?: boolean; canManage?: boolean }>;
 
 export const base: ReadonlyArray<Component> = [
   {
@@ -90,15 +80,6 @@ export const workstation = {
 };
 
 export const runtimeRoot = "/usr/lib/runtime";
-
-type Distro = Readonly<{
-  system: string;
-  packages: ReadonlyArray<CatalogEntry>;
-  components: ReadonlyArray<Component>;
-  commands: ReadonlyArray<Binding>;
-  services: Readonly<Record<string, string>>;
-  definition: (name: string) => Definition;
-}>;
 
 export function makePlan(input: Distro) {
   const policies = hostPolicy(input.system);

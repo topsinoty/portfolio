@@ -1,22 +1,4 @@
-export type Level = "info" | "warn" | "error";
-export type LogRecord = Readonly<{
-  level: Level;
-  message: string;
-}>;
-export interface LogSink {
-  write(record: LogRecord): void;
-}
-type Fields = Array<string | number>;
-export interface Logger {
-  info(...fields: Fields): void;
-  warn(...fields: Fields): void;
-  error(...fields: Fields): void;
-}
-export type LogBuffer = LogSink &
-  Readonly<{
-    logger: Logger;
-    lines(): ReadonlyArray<string>;
-  }>;
+import type { Level, LogRecord, LogSink, Fields, Logger, LogBuffer } from "./types.ts";
 
 export function createLogger(output: LogSink): Logger {
   function emit(level: Level, fields: Fields) {

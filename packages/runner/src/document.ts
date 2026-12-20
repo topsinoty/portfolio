@@ -1,4 +1,4 @@
-import type { Load } from "./protocol.ts";
+import type { Load } from "./types.ts";
 
 const closing = "</script";
 

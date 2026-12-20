@@ -1,23 +1,4 @@
-type Cancel = () => void;
-
-export type WatchPolicy = Readonly<{
-  interval: number;
-  deadline: number;
-  budget: number;
-}>;
-
-export type Pulse = Readonly<{
-  resident: number;
-  heap?: number;
-}>;
-
-export type Fault = "hung" | "memory" | "crash";
-
-interface Monitor {
-  ping(): Promise<Pulse>;
-  fail(reason: Fault): void;
-  schedule(callback: Cancel, delay: number): Cancel;
-}
+import type { Cancel, WatchPolicy, Fault, Monitor } from "./types.ts";
 
 export function watch(policy: WatchPolicy, monitor: Monitor) {
   const { interval, deadline, budget } = policy;

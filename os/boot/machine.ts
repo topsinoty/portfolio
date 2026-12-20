@@ -1,16 +1,9 @@
+import type { Drivers } from "./types.ts";
 import { link, watch, type Fault } from "../../packages/core/src/index.ts";
 import type { FsStatus } from "../../packages/fs/src/index.ts";
-import type { Schedule } from "../../packages/kernel/src/index.ts";
 import type { Control, Platform } from "../usr/lib/runtime/ports.ts";
-import type { HostMethods } from "../usr/lib/runtime/executable.ts";
-import type { Plan } from "../usr/lib/runtime/plan.ts";
+import type { Plan } from "../usr/lib/runtime/types.ts";
 import { createHosts } from "./hosts.ts";
-
-type Drivers = Omit<Platform, keyof HostMethods> &
-  Parameters<typeof createHosts>[0] &
-  Readonly<{
-    schedule: Schedule;
-  }>;
 
 export async function powerOn(plan: Plan, status: FsStatus, drivers: Drivers) {
   const hosts = createHosts(drivers);

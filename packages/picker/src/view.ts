@@ -1,27 +1,4 @@
-import type { Entry, Match, Picker } from "./model.ts";
-
-type Filter = Picker["filter"];
-
-export type PickRequest = Readonly<{
-  title: string;
-  picker: {
-    filter(...parameters: Parameters<Filter>): ReturnType<Filter> | Promise<ReturnType<Filter>>;
-  };
-  multiple?: boolean;
-  lines?: number;
-  position?: "top" | "centre";
-  signal?: AbortSignal;
-}>;
-
-interface View {
-  readonly dialog: HTMLDialogElement;
-  readonly input: HTMLInputElement;
-  readonly list: HTMLUListElement;
-  readonly request: PickRequest;
-  readonly chosen: Set<string>;
-  matches: ReadonlyArray<Match>;
-  active: number;
-}
+import type { PickRequest, View, Entry, Match } from "./types.ts";
 
 function highlighted(entry: Entry, positions: ReadonlyArray<number>) {
   const marks = new Set(positions);

@@ -1,3 +1,10 @@
+import type { fileMethods } from "./port.ts";
+import type { DBSchema } from "idb";
+import type * as z from "zod/mini";
+
+import type { recordSchema } from "./workspace.ts";
+
+import type { Fingerprint } from "../../core/src/index.ts";
 import type { missing } from "./missing.ts";
 
 export type Backend = "memory" | "http" | "node" | "opfs" | "indexeddb";
@@ -78,3 +85,59 @@ export interface FsAdapter extends FileSystem {
   begin(baseRevision?: number): Promise<FsTransaction>;
   changes(): ReadonlyArray<StoredChange>;
 }
+
+export interface RemoteFile extends IndexedFile, Fingerprint {}
+
+export type Directory = Readonly<{
+  type: "directory";
+  size: 0;
+}>;
+
+export type File = Readonly<{
+  type: "file";
+  size: number;
+  value?: Uint8Array;
+}>;
+
+export type Tree = Map<string, Directory | File>;
+
+export type Store = Readonly<{
+  backend: "opfs" | "indexeddb";
+  read(key: string): Promise<Uint8Array | undefined>;
+  write(key: string, bytes: Uint8Array): Promise<void>;
+  close(): void;
+}>;
+
+export interface StoragePlatform {
+  now(): number;
+  id(): string;
+  canLock(): boolean;
+  writerLock(): Promise<(() => void) | undefined>;
+  selectStore(): Promise<Store | undefined>;
+  rememberStore(store: Store): void;
+  hasSavedStore(): boolean;
+  freeBytes(): Promise<number | undefined>;
+  onLeave(close: () => void): () => void;
+}
+
+export type WorkspaceRecord = z.infer<typeof recordSchema>;
+
+export type WorkspaceBase = Pick<WorkspaceRecord, "baseRelease" | "baseCommit">;
+
+export type Workspace = Readonly<{
+  options: OverlayOptions;
+  record(): WorkspaceRecord;
+  reset(base: WorkspaceBase): Promise<void>;
+  close(): void;
+}>;
+
+export interface Database extends DBSchema {
+  files: { key: string; value: Uint8Array };
+}
+
+export type FileMethods = ReturnType<typeof fileMethods>;
+
+export type RemoteFiles = Readonly<{
+  fs: FileSystem;
+  update(status: FsStatus): void;
+}>;

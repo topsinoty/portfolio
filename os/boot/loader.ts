@@ -1,5 +1,6 @@
+import type { Source } from "./types.ts";
 import * as z from "zod/mini";
-import { checked, decode, type Fingerprint } from "../../packages/core/src/index.ts";
+import { checked, decode } from "../../packages/core/src/index.ts";
 import type { Archive, LoadedModule, ModuleFile, Image } from "../usr/lib/runtime/executable.ts";
 
 const name = z.string();
@@ -19,11 +20,6 @@ const record = z.object({
   __needsImport__: z.literal(false),
   __needsImportMeta__: z.boolean(),
 });
-
-type Source = Readonly<{
-  read(file: Fingerprint): Promise<Uint8Array>;
-  report(file: ModuleFile, load: () => Promise<LoadedModule>): Promise<LoadedModule>;
-}>;
 
 export function createLoader(archive: Archive, source: Source) {
   const available = new Map(archive.modules.map((item) => [item.sha256, item]));

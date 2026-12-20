@@ -1,21 +1,9 @@
+import type { Ports, Plan, Installed, TerminalControl } from "./types.ts";
 import { link, type Link } from "../../../../packages/core/src/index.ts";
-import type { FileMethods, FsStatus } from "../../../../packages/fs/src/index.ts";
-import { service, type Kernel, type Launch } from "../../../../packages/kernel/src/index.ts";
-import type { Plan, Installed } from "./plan.ts";
-import type {
-  Endpoint,
-  Platform,
-  WindowSession,
-  WindowEvents,
-  FilesystemSession,
-} from "./ports.ts";
-import { connections, type TerminalControl } from "./streams.ts";
-
-type Ports = Readonly<{
-  kernel: () => Pick<Kernel, "snapshot" | "setWindow">;
-  platform: Link<Platform>;
-  revision: (status: FsStatus) => void;
-}>;
+import type { FileMethods } from "../../../../packages/fs/src/index.ts";
+import { service, type Launch } from "../../../../packages/kernel/src/index.ts";
+import type { Endpoint, WindowSession, WindowEvents, FilesystemSession } from "./ports.ts";
+import { connections } from "./streams.ts";
 
 export function createRouter(plan: Plan, ports: Ports) {
   const endpoints = new Map<string, Link<Endpoint>>();

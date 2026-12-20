@@ -1,14 +1,7 @@
+import type { PreviewState, Shared } from "./types.ts";
 import type { Registration, ProgramContext } from "../../kernel/src/index.ts";
 import { connectPreview, previewBase } from "../../preview/src/index.ts";
-import { activeElement, type Shared } from "./shared.ts";
-
-export interface PreviewState {
-  readonly session: string;
-  generation: number;
-  view?: HTMLIFrameElement;
-  window?: number;
-  delivered?: (generation: number, files: ReadonlyMap<string, Uint8Array>) => Promise<string>;
-}
+import { activeElement } from "./shared.ts";
 
 export function createPreviewState(): PreviewState {
   return {

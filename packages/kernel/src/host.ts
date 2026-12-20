@@ -1,11 +1,7 @@
-import { link, type Link, type Fault } from "../../core/src/index.ts";
+import type { ProgramHost, Launch, ProcessMethods } from "./types.ts";
+import { link, type Link } from "../../core/src/index.ts";
 import type { FsStatus } from "../../fs/src/index.ts";
-import { systemCalls, type ProcessMethods } from "./channel.ts";
-import type { Program, Registration, ProgramContext } from "./types.ts";
-
-export interface ProgramHost {
-  create(registration: Registration, fail: (reason: Fault) => void): Program;
-}
+import { systemCalls } from "./channel.ts";
 
 export function localProgramHost(): ProgramHost {
   return {
@@ -18,15 +14,6 @@ export function localProgramHost(): ProgramHost {
     },
   };
 }
-
-type Failure = Parameters<ProgramHost["create"]>[1];
-
-export type Launch = Pick<ProgramContext, "pid" | "signal"> &
-  Readonly<{
-    registration: Registration;
-    port: MessagePort;
-    fail: Failure;
-  }>;
 
 export function portHost(launch: (request: Launch) => Promise<() => void>) {
   const processes = new Set<Link<ProcessMethods>>();

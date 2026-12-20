@@ -1,41 +1,8 @@
+import type { Run, Cell, Screen, Grid, Action } from "./types.ts";
 import { csi, rubout, escapeCode, isDigits } from "../../core/src/index.ts";
 
 const scrollback = 5000;
 const trim = 100;
-
-export type Run = Readonly<{
-  text: string;
-  style: string;
-}>;
-export type Cell = Readonly<{
-  char: string;
-  style: string;
-}>;
-export type Changes = Readonly<{
-  dropped: number;
-  changed: Set<number>;
-}>;
-export interface Screen {
-  write(text: string): void;
-  resize(columns: number, rows: number): void;
-  lines(): ReadonlyArray<ReadonlyArray<Cell>>;
-  cursor(): Readonly<{ row: number; column: number }>;
-  take(): Changes;
-  size(): Readonly<{ columns: number; rows: number }>;
-}
-
-interface Grid {
-  readonly lines: Array<Array<Cell>>;
-  columns: number;
-  rows: number;
-  row: number;
-  column: number;
-  readonly style: Set<string>;
-  styleKey: string;
-  dropped: number;
-  changed: Set<number>;
-  pending: string;
-}
 
 const attributes = new Map([
   [1, "bold"],
@@ -204,8 +171,6 @@ function setStyle(grid: Grid, codes: ReadonlyArray<number>) {
 
   grid.styleKey = [...grid.style].toSorted((left, right) => left.localeCompare(right)).join(" ");
 }
-
-type Action = (grid: Grid, first: number, values: ReadonlyArray<number>) => void;
 
 const actions = new Map<string, Action>([
   [

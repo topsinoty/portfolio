@@ -35,5 +35,3 @@ export const deliverySchema = z.strictObject({
   files: filesSchema,
   revision,
 });
-
-export type Target = z.infer<typeof targetSchema>;

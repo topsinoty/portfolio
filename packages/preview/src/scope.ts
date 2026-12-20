@@ -1,18 +1,4 @@
-export type Extendable = Event &
-  Readonly<{
-    waitUntil: (promise: Promise<unknown>) => void;
-  }>;
-export type FetchLike = Extendable &
-  Readonly<{
-    request: Request;
-    respondWith: (response: Promise<Response>) => void;
-  }>;
-export type PortMessage = Extendable &
-  Readonly<{
-    data: unknown;
-    origin: string;
-    ports: ReadonlyArray<MessagePort>;
-  }>;
+import type { Extendable, FetchLike, PortMessage } from "./types.ts";
 
 export function isExtendable(event: Event): event is Extendable {
   return "waitUntil" in event && typeof event.waitUntil === "function";

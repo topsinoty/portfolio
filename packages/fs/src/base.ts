@@ -1,5 +1,5 @@
-import { readChecked, type Files, type Fingerprint } from "../../core/src/index.ts";
-import type { Base, IndexedFile } from "./types.ts";
+import type { RemoteFile, Base, IndexedFile } from "./types.ts";
+import { readChecked, type Files } from "../../core/src/index.ts";
 
 export function memoryBase(files: Files, directories: ReadonlyArray<string> = []): Base {
   const data = new Map<string, Uint8Array>();
@@ -26,8 +26,6 @@ export function memoryBase(files: Files, directories: ReadonlyArray<string> = []
     },
   };
 }
-
-interface RemoteFile extends IndexedFile, Fingerprint {}
 
 export function httpBase(
   files: ReadonlyArray<RemoteFile>,

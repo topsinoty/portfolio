@@ -1,14 +1,5 @@
+import type { Observed, Changes, Link } from "./types.ts";
 import { listeners } from "./listeners.ts";
-import type { Link } from "./port.ts";
-
-export type Observed<State> = Readonly<{
-  state(): State;
-  subscribe(listener: () => void): () => void;
-}>;
-
-interface Changes<State> {
-  changed(state: State): void;
-}
 
 export function publish<State>(channel: Link<Changes<State>>, source: Observed<State>) {
   function push() {

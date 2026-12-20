@@ -2,7 +2,7 @@ import { link, type Link } from "../../../../packages/core/src/index.ts";
 import { serveProgram } from "../../../../packages/kernel/src/index.ts";
 import { serveTty, type Tty } from "../../../../packages/tty/src/index.ts";
 import type { Session, TerminalDriver } from "./ports.ts";
-import type { TerminalControl, TerminalEvents, TerminalOutput } from "./streams.ts";
+import type { TerminalControl, TerminalEvents, TerminalOutput } from "./types.ts";
 
 export function start(port: MessagePort, services: MessagePort) {
   const system = link<Session>(services);

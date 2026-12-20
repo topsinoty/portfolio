@@ -1,3 +1,4 @@
+import type { Installation, ArtifactSource } from "./types.ts";
 import {
   canonicalBytes,
   checked,
@@ -5,16 +6,8 @@ import {
   sequence,
   type Files,
 } from "../../core/src/index.ts";
-import { lockSchema, type CatalogEntry, type Lock } from "./schema.ts";
+import { lockSchema, type Lock } from "./schema.ts";
 import { dependencyOrder, packageKey } from "./lock.ts";
-
-export type Installation = Readonly<{
-  artifacts: Files;
-  files: Files;
-}>;
-export interface ArtifactSource {
-  download(item: CatalogEntry): Promise<Response>;
-}
 
 export async function install(
   input: Lock,

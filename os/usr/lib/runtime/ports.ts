@@ -5,7 +5,7 @@ import type {
 } from "../../../../packages/kernel/src/index.ts";
 import type { FsStatus } from "../../../../packages/fs/src/index.ts";
 import type { HostMethods } from "./executable.ts";
-import type { Plan } from "./plan.ts";
+import type { Plan } from "./types.ts";
 
 export type Frame = Readonly<{ state: SystemState; storage: FsStatus }>;
 

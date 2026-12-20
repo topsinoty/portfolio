@@ -1,7 +1,4 @@
-export type AppFormat = "html" | "js" | "wasm";
-
-export type AppCheck =
-  Readonly<{ ok: true }> | Readonly<{ ok: false; code: "UNSUPPORTED_FORMAT" | "APP_TOO_LARGE" }>;
+import type { AppCheck } from "./types.ts";
 
 export function checkApp(
   input: Readonly<{

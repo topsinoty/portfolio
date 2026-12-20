@@ -1,17 +1,8 @@
 import { comparePaths, messageOf, sequence } from "../../core/src/index.ts";
 import { memoryBase } from "./base.ts";
-import {
-  absolute,
-  baseTree,
-  differences,
-  edit,
-  hydrate,
-  info,
-  list,
-  read,
-  type Tree,
-} from "./tree.ts";
+import { absolute, baseTree, differences, edit, hydrate, info, list, read } from "./tree.ts";
 import type {
+  Tree,
   Base,
   Edit,
   FsAdapter,

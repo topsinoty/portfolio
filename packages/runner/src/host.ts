@@ -1,18 +1,11 @@
+import type { Running, Load, RunnerMessage } from "./types.ts";
 import { decodeMessage, decodeSystemMessage, encodeMessage } from "../../app-protocol/src/index.ts";
 import { sha256 } from "../../core/src/index.ts";
 import { checkApp } from "./check.ts";
 import { documentFor } from "./document.ts";
-import { readyLimit, siteSchema, stopLimit, type Load, type RunnerMessage } from "./protocol.ts";
+import { readyLimit, siteSchema, stopLimit } from "./protocol.ts";
 
 const site = document.documentElement.dataset["site"] ?? "";
-
-interface Running {
-  readonly instance: string;
-  readonly frame: HTMLIFrameElement;
-  readonly app: MessagePort;
-  isReady: boolean;
-  timer: ReturnType<typeof setTimeout>;
-}
 
 const state: { running?: Running; site?: MessagePort } = {};
 

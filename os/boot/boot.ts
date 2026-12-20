@@ -1,31 +1,21 @@
+import type { BootSettings, Running, BootLog } from "./types.ts";
 import * as patterns from "minimatch";
 import * as z from "zod/mini";
 import { checked, sequence } from "../../packages/core/src/index.ts";
-import { createDesktop, type Desktop } from "../../packages/desktop/src/index.ts";
+import { createDesktop } from "../../packages/desktop/src/index.ts";
 import {
   createOverlay,
   httpBase,
   openWorkspace,
   type FsAdapter,
-  type Workspace,
 } from "../../packages/fs/src/index.ts";
-import { createKernel, type Kernel } from "../../packages/kernel/src/index.ts";
+import { createKernel } from "../../packages/kernel/src/index.ts";
 import { shellRegistration } from "../../packages/shell/src/index.ts";
-import {
-  registerCommands,
-  type CommandHost,
-  type CommandRegistry,
-} from "../usr/lib/commands/index.ts";
-import { createBuilder, type Builder } from "./builder.ts";
-import { createBootLog, type BootLog } from "./log.ts";
+import { registerCommands } from "../usr/lib/commands/index.ts";
+import { createBuilder } from "./builder.ts";
+import { createBootLog } from "./log.ts";
 import { isSiteInput } from "../usr/lib/site/inputs.ts";
 import { browserHost } from "./session.ts";
-
-export type BootSettings = Readonly<{
-  release: string;
-  status: HTMLElement;
-  button: HTMLButtonElement;
-}>;
 
 const hash = z.string().check(z.length(64));
 const manifestName = "The manifest";
@@ -39,14 +29,14 @@ const fingerprint = z.object({
   sha256: hash,
 });
 
-const manifestSchema = z.object({
+export const manifestSchema = z.object({
   releaseId: hash,
   commit: z.string().check(z.length(40)),
   sourceDateEpoch: z.int(),
   files: z.array(fingerprint),
 });
 
-const indexSchema = z.array(
+export const indexSchema = z.array(
   z.object({
     path: z.string(),
     size: natural,
@@ -55,23 +45,6 @@ const indexSchema = z.array(
     blob,
   }),
 );
-
-type Manifest = z.infer<typeof manifestSchema>;
-type Index = z.infer<typeof indexSchema>;
-
-interface Running {
-  readonly undo: Array<() => Promise<void> | void>;
-  manifest?: Manifest;
-  index?: Index;
-  workspace?: Workspace;
-  fs?: FsAdapter;
-  kernel?: Kernel;
-  registry?: CommandRegistry;
-  builder?: Builder;
-  desktop?: Desktop;
-  host?: CommandHost;
-  readBase?: (path: string) => Promise<Uint8Array | undefined>;
-}
 
 const state = { isRunning: false };
 

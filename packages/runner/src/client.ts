@@ -1,18 +1,6 @@
-import {
-  decodeMessage,
-  encodeMessage,
-  type AppMessage,
-  type SystemMessage,
-} from "../../app-protocol/src/index.ts";
-import { runnerSchema, type Load } from "./protocol.ts";
-
-export type AppFrame = Readonly<{
-  frame: HTMLIFrameElement;
-  send: (message: SystemMessage) => void;
-  onMessage: (listener: (message: AppMessage) => void) => void;
-  onEnd: (listener: (error?: string) => void) => void;
-  stop: (reason: string) => void;
-}>;
+import type { AppFrame, Load } from "./types.ts";
+import { decodeMessage, encodeMessage, type AppMessage } from "../../app-protocol/src/index.ts";
+import { runnerSchema } from "./protocol.ts";
 
 async function hello(frame: HTMLIFrameElement, origin: string, timeout: number) {
   const { promise, resolve, reject } = Promise.withResolvers<undefined>();
