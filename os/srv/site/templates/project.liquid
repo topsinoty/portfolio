@@ -1,0 +1,39 @@
+<article class="document">
+  <a href="{{ '/projects/' | url }}">← All projects</a>
+  <h1>
+    {{ project.title -}}
+    <span>.</span>
+  </h1>
+  <p class="intro">{{ project.summary }}</p>
+  <p class="label">
+    {{ project.kind }} · {{ project.role }} · {{ project.start -}}
+    {%- if project.start != project.end %}–{{ project.end }}{% endif -%}
+    {%- if project.team %} · Team project{% endif -%}
+    {%- if site.fixture %} · Sample CV{% endif %}
+  </p>
+  <div class="prose">
+    {{ project.body | markdown }}
+    <h2>My contribution</h2>
+    <p>{{ project.contribution }}</p>
+    <h2>Outcome</h2>
+    <p>{{ project.outcome }}</p>
+    {% for metric in project.metrics %}
+      <p>
+        {{ metric.value }}
+        {{ metric.unit }} · {{ metric.scope }} · {{ metric.period }}
+        <a href="{{ metric.source }}">Source</a>
+      </p>
+    {% endfor %}
+    {% for link in project.evidence -%}
+      <a href="{{ link.href | url }}">{{ link.label }}</a>
+    {%- endfor %}
+    <h2>Tools</h2>
+    {% for tool in project.toolList -%}
+      <span class="label">{{ tool.title }}</span>
+    {% endfor %}
+    <h2>Related projects</h2>
+    {% for work in project.seeAlso -%}
+      <a href="{{ work.href | url }}">{{ work.title }} →</a>
+    {%- endfor %}
+  </div>
+</article>

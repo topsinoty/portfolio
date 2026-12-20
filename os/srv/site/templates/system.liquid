@@ -1,0 +1,30 @@
+<article class="document">
+  <p class="eyebrow">Behind the site</p>
+  <h1>How it works<span>.</span></h1>
+  <div class="prose">
+    <p>
+      This CV is ordinary HTML. You can read it, follow links and print it with JavaScript turned
+      off.
+    </p>
+    <h2>One set of notes</h2>
+    <p>
+      Each project starts as Markdown with a TOML header. Two profiles arrange those same records
+      for different readers. The build checks the references before it renders any page.
+    </p>
+    {% if system %}
+      <h2>Your own copy</h2>
+      <p>
+        Choose <strong>Enter system</strong> in the bar to load a desktop. The editor saves to your
+        browser. You can build a private preview, export your changes or propose a pull request.
+        Publishing requires review.
+      </p>
+      <a href="{{ '/dev/' | url }}">Explore the desktop →</a>
+    {% endif %}
+    <h2>Release</h2>
+    <p>
+      Built from the source dated <time datetime="{{ time }}">{{ time }}</time>.
+    </p>
+    <code>{{ releaseId }}</code>
+    <p><a href="https://github.com/topsinoty/portfolio">Source repository ↗</a></p>
+  </div>
+</article>

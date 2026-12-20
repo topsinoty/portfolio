@@ -133,6 +133,8 @@ const keywords = new Set([
   'minLength',
   'maxLength',
   'minimum',
+  'exclusiveMinimum',
+  'exclusiveMaximum',
   'maximum',
 ]);
 function schemaObject(input: unknown, depth = 0): Record<string, unknown> {

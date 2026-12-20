@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en" data-release="{{ releaseId }}" data-route="{{ route }}">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ title }}</title>
+    <meta name="description" content="{{ description }}">
+    <meta name="color-scheme" content="light dark">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="{{ title }}">
+    <meta property="og:description" content="{{ description }}">
+    <meta property="og:url" content="{{ canonical }}">
+    <meta property="og:image" content="{{ previewImage }}">
+    <meta name="twitter:card" content="summary_large_image">
+    {% unless indexed -%}
+      {%- unless isHome %}<meta name="robots" content="noindex">{% endunless -%}
+    {%- endunless %}
+    <link rel="canonical" href="{{ canonical }}">
+    <link rel="icon" href="{{ assets }}mark.svg" type="image/svg+xml">
+    <link
+      rel="preload"
+      href="{{ assets }}fonts/display/files/bricolage-grotesque-latin-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    >
+    <link
+      rel="preload"
+      href="{{ assets }}fonts/body/files/dm-sans-latin-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    >
+    <link rel="stylesheet" href="{{ assets }}wm/page.css">
+    <link rel="stylesheet" href="{{ assets }}styles.css">
+    {% if isRoot %}
+      <script type="application/ld+json">
+        {{ person | canonical_json }}
+      </script>
+    {% endif %}
+    <script type="module" src="{{ assets }}system-entry.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <main id="workspace" tabindex="-1">
+      <div class="page">
+        <header class="masthead">
+          <a class="brand" href="{{ '/' | url }}"
+            ><img src="{{ assets }}mark.svg" width="36" height="36" alt="">topsinoty<span
+              >.com</span
+            ></a
+          >
+          <nav aria-label="Main">
+            <a href="{{ '/projects/' | url }}">Projects</a>
+            <a href="{{ '/#about' | url }}">About</a>
+            <a href="{{ '/system/' | url }}">System</a>
+            <a class="header-contact" href="{{ site.contact }}"
+              >Contact <span aria-hidden="true">↗</span></a
+            >
+          </nav>
+        </header>
+        <div id="content" tabindex="-1">
+          {% case template %}
+            {% when 'index.liquid' -%}
+              {%- include 'index.liquid' %}
+            {% when 'project.liquid' -%}
+              {%- include 'project.liquid' %}
+            {% when 'projects.liquid' -%}
+              {%- include 'projects.liquid' %}
+            {% when 'system.liquid' -%}
+              {%- include 'system.liquid' %}
+            {% when 'app.liquid' -%}
+              {%- include 'app.liquid' %}
+            {% when 'dev.liquid' -%}
+              {%- include 'dev.liquid' %}
+          {% endcase %}
+        </div>
+        {% if credits.size > 0 %}
+          <section class="section" aria-labelledby="credits">
+            <h2 id="credits">Contributors</h2>
+            {% for contributor in credits %}
+              <p>
+                <a href="{{ contributor.profile }}">@{{ contributor.login }}</a>
+                {% for pull in contributor.pulls -%}
+                  <a href="{{ pull.link }}">{{ pull.title }} #{{ pull.number }}</a>
+                {%- endfor %}
+              </p>
+            {% endfor %}
+          </section>
+        {% endif %}
+        <details id="source" class="source">
+          <summary>View source</summary>
+          <ul>
+            {% for path in sources %}
+              <li>
+                <code>{{ path }}</code>
+              </li>
+            {% endfor %}
+          </ul>
+          <pre tabindex="0" aria-label="Source text">{{ sourceText }}</pre>
+        </details>
+        <footer class="end">
+          {% if site.fixture -%}
+            <span>Sample CV · Illustrative content</span>
+          {%- endif %}
+          {% for link in links -%}
+            <a href="{{ link.href }}">{{ link.label }}</a>
+          {%- endfor %}
+          <a href="#workspace">Back to top ↑</a>
+        </footer>
+      </div>
+    </main>
+    <footer id="bar" class="system-bar" aria-label="Workspace controls">
+      <a class="site-tab" href="{{ '/' | url }}" aria-label="topsinoty.com home"
+        ><img src="{{ assets }}mark.svg" width="24" height="24" alt=""><span>topsinoty.com</span></a
+      >
+      <div id="tasks"></div>
+      {% if system %}
+        <p class="narrow-note">
+          The system needs a larger screen. Open topsinoty.com on a computer or tablet to use it.
+        </p>
+      {% endif %}
+      <button id="theme" type="button" aria-label="Switch to dark theme" hidden>
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/>
+        </svg>
+      </button>
+      <time id="clock" hidden></time>
+      {% if system %}
+        <button id="enter-system" type="button" hidden>
+          <svg
+            aria-hidden="true"
+            width="21"
+            height="21"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="m4 5 7 7-7 7m9-1h8"/>
+          </svg>
+          Enter system
+        </button>
+      {% endif %}
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,5 @@
+{
+  "sections": ["projects", "timeline", "tools", "facts", "contact"],
+  "primary": "resume",
+  "showNotes": false
+}

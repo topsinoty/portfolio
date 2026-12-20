@@ -14,10 +14,7 @@ export default defineConfig(
       'build/**',
       'dist/**',
       'coverage/**',
-      'src/**',
-      'next.config.ts',
       'next-env.d.ts',
-      'postcss.config.mjs',
     ],
   },
   {
@@ -71,7 +68,36 @@ export default defineConfig(
     },
   },
   {
-    files: ['os/**/*.js'],
-    languageOptions: { globals: { document: 'readonly', window: 'readonly' } },
+    files: ['test/**/*.ts'],
+    rules: {
+      'unicorn/isolated-functions': [
+        'error',
+        {
+          overrideGlobals: {
+            document: 'readonly',
+            window: 'readonly',
+            localStorage: 'readonly',
+            sessionStorage: 'readonly',
+            Worker: 'readonly',
+            navigator: 'readonly',
+            location: 'readonly',
+            PerformanceObserver: 'readonly',
+            MessageChannel: 'readonly',
+            HTMLInputElement: 'readonly',
+            HTMLElement: 'readonly',
+            HTMLTextAreaElement: 'readonly',
+          },
+        },
+      ],
+    },
+  },
+  {
+    files: ['**/*.{js,jsx,tsx,cjs,mjs,mts,cts}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        { selector: 'Program', message: 'Use native TypeScript (.ts) for project code.' },
+      ],
+    },
   },
 );

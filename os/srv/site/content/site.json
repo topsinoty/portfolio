@@ -1,5 +1,29 @@
 {
   "name": "Topsinoty",
-  "intro": "A fixture CV for a browser operating system.",
-  "projects": ["browser-os", "portfolio"]
+  "title": "Software developer",
+  "description": "A sample developer CV with twelve projects, a printable résumé and a working browser desktop.",
+  "intro": "I build software for the web, from small everyday tools to the desktop that runs this site.",
+  "location": "Tallinn, Estonia",
+  "contact": "mailto:hello@example.com",
+  "fixture": true,
+  "links": [
+    {
+      "label": "Source code",
+      "href": "https://github.com/topsinoty/portfolio"
+    },
+    {
+      "label": "How it works",
+      "href": "/system/"
+    }
+  ],
+  "pinned": ["browser-os", "portfolio", "tap-tempo"],
+  "sections": ["projects", "timeline", "tools", "personal", "facts", "contact"],
+  "primary": "projects",
+  "showNotes": false,
+  "personal": "I like to take a familiar tool apart and put it back together in the browser. My current experiment is right here. On a larger screen, open the desktop and try changing this paragraph.",
+  "buttons": {
+    "projects": "See projects",
+    "resume": "Résumé",
+    "contact": "Get in touch"
+  }
 }

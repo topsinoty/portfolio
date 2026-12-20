@@ -1,0 +1,23 @@
+[
+  {
+    "id": "systems",
+    "title": "Browser tools and publishing",
+    "start": 2025,
+    "end": 2026,
+    "projects": ["browser-os", "portfolio", "qr-studio"]
+  },
+  {
+    "id": "prototypes",
+    "title": "Interface prototypes",
+    "start": 2024,
+    "end": 2025,
+    "projects": ["waystation", "daybook", "field-guide"]
+  },
+  {
+    "id": "drawing",
+    "title": "Illustration and interaction",
+    "start": 2022,
+    "end": 2023,
+    "projects": ["footpaths", "postcards", "small-radio"]
+  }
+]

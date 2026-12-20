@@ -1,55 +1,24 @@
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import paths from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { build } from '../packages/site-build/src/index.ts';
+import { bundle, folder, git, siteInputs } from './tooling/index.ts';
 
-const { join, relative } = paths;
-const root = fileURLToPath(new URL('..', import.meta.url));
-const sourceRoot = join(root, 'os');
-const outputRoot = join(root, 'dist');
-
-async function filesAt(directory: string): Promise<string[]> {
-  const result: string[] = [];
-  const entries = await readdir(directory, { withFileTypes: true });
-  for (const entry of entries) {
-    const path = join(directory, entry.name);
-    if (entry.isDirectory()) {
-      result.push(...(await filesAt(path)));
-    } else {
-      result.push(path);
-    }
-  }
-  return result;
-}
-
-const snapshot = new Map<string, Uint8Array>();
-const files = await filesAt(sourceRoot);
-for (const path of files) {
-  const relativePath = relative(sourceRoot, path).replaceAll('\\', '/');
-  snapshot.set(`/${relativePath}`, new Uint8Array(await readFile(path)));
-}
+const snapshot = siteInputs(await folder('os'));
+snapshot.set('/srv/site/assets/system-entry.js', await bundle('os/srv/site/entry.ts'));
 const result = await build(snapshot, {
   profiles: 'all',
-  sourceDateEpoch: 0,
-  releaseId: 'fixture',
-  origin: 'http://localhost:4173',
+  sourceDateEpoch: Number(await git('show', '-s', '--format=%ct', 'HEAD')),
+  releaseId: await git('rev-parse', 'HEAD'),
+  origin: 'http://127.0.0.1:4390',
   base: '/',
-  features: {},
+  features: { system: true },
 });
 if (!result.ok) {
-  throw new Error(result.diagnostics.map(({ code, message }) => `${code}: ${message}`).join('\n'));
+  throw new Error(JSON.stringify(result.diagnostics));
 }
-await mkdir(outputRoot, { recursive: true });
 for (const [path, bytes] of result.files) {
-  await writeFile(join(outputRoot, path), bytes);
+  const file = paths.join('dist', path);
+  await mkdir(paths.dirname(file), { recursive: true });
+  await writeFile(file, bytes);
 }
-for (const [path, bytes] of snapshot) {
-  if (!path.startsWith('/srv/site/assets/')) {
-    continue;
-  }
-  const relativeAsset = path.slice('/srv/site/assets/'.length);
-  await mkdir(join(outputRoot, paths.dirname(relativeAsset)), {
-    recursive: true,
-  });
-  await writeFile(join(outputRoot, relativeAsset), bytes);
-}
+console.log('Wrote', result.files.size, 'public files');

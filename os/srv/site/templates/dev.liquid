@@ -1,0 +1,23 @@
+<article class="document">
+  <p class="eyebrow">Developer workspace</p>
+  <h1>Browser desktop<span>.</span></h1>
+  {% if system %}
+    <div class="prose">
+      <p>
+        Choose <strong>Enter system</strong> in the bottom bar to start. Your current page stays in
+        the first workspace.
+      </p>
+      <p>
+        Open the terminal and run <code>help</code>, or switch to workspace 2 to edit a copy of the
+        site.
+      </p>
+      <p>
+        Private changes stay in this browser unless you choose to export them or propose a pull
+        request.
+      </p>
+    </div>
+  {% else %}
+    <p>This release contains the CV only.</p>
+  {% endif %}
+  <a href="{{ '/system/' | url }}">How the site works →</a>
+</article>

@@ -1,35 +1,166 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="{{ site.intro }}">
-    <title>{{ site.name }} · CV</title>
-    <link rel="stylesheet" href="{{ base }}styles.css">
-  </head>
-  <body>
-    <main class="cv" id="cv">
-      <header>
-        <p class="eyebrow">CURRICULUM VITAE</p>
-        <h1>{{ site.name }}</h1>
-        <p class="intro">{{ site.intro }}</p>
-      </header>
-      <section aria-labelledby="projects-title">
-        <h2 id="projects-title">Selected projects</h2>
-        <div class="projects">
-          {% for project in projects %}
-          <article class="project">
-            <h3><a href="{{ project.href }}">{{ project.title }}</a></h3>
-            <div>{{ project.body }}</div>
-          </article>
+<section class="hero" aria-labelledby="resume">
+  <div class="identity">
+    <div class="eyebrow">
+      <span class="pixel"></span>{{ site.title -}}
+      {%- if site.fixture -%}
+        <span class="sample">Sample CV</span>
+      {%- endif %}
+    </div>
+    <h1 id="resume">
+      {{ site.name -}}
+      <span>.</span>
+    </h1>
+    <p class="intro">{{ site.intro }}</p>
+    <p class="print-contact">{{ site.location }} · {{ contactLabel }} · {{ root }}</p>
+    <div class="actions">
+      {% if view.primary == 'resume' %}
+        <a class="button primary" href="#resume" data-print>
+          {{- site.buttons.resume }}
+          <span aria-hidden="true">↓</span></a
+        >
+      {% else %}
+        <a class="button primary" href="{{ '/projects/' | url }}">
+          {{- site.buttons.projects }}
+          <span aria-hidden="true">→</span></a
+        >
+      {% endif %}
+      {% if view.primary == 'resume' %}
+        <a class="button" href="{{ site.contact }}">
+          {{- site.buttons.contact }}
+          <span aria-hidden="true">↗</span></a
+        >
+      {% else %}
+        <a class="button" href="{{ '/recruiter/' | url }}" data-print>
+          {{- site.buttons.resume }}
+          <span aria-hidden="true">↓</span></a
+        >
+      {% endif %}
+    </div>
+    <nav class="chooser" aria-label="Choose a CV profile">
+      <span>I’m here as</span>
+      {% if recruiter -%}
+        <a
+          href="{{ '/recruiter/' | url }}"
+          data-profile="recruiter"
+          {% if profile == 'recruiter' %}
+            aria-current="page"
+          {% endif %}
+          >a recruiter</a
+        >
+      {%- endif %}
+      {% if curious -%}
+        <span>or</span>
+        <a
+          href="{{ '/curious/' | url }}"
+          data-profile="curious"
+          {% if profile == 'curious' %}
+            aria-current="page"
+          {% endif %}
+          >just curious</a
+        >
+      {%- endif %}
+    </nav>
+  </div>
+  <img
+    class="workstation"
+    width="560"
+    height="400"
+    fetchpriority="high"
+    src="{{ assets }}workstation.svg"
+    alt=""
+  >
+</section>
+{% for section in view.sections %}
+  {% case section %}
+    {% when 'projects' %}
+      <section class="section" id="projects">
+        <div class="section-title">
+          <h2>Selected projects</h2>
+          <a class="see-all" href="{{ '/projects/' | url }}"
+            >All projects <span aria-hidden="true">↗</span></a
+          >
+        </div>
+        <div class="featured">
+          {% for project in pinned -%}
+            {%- include 'tile.liquid' -%}
+          {%- endfor %}
+        </div>
+      </section>
+    {% when 'timeline' %}
+      <section class="section split" id="timeline">
+        <h2>Timeline</h2>
+        <ol class="history">
+          {% for item in timeline %}
+            <li>
+              <span class="label">{{ item.start }}–{{ item.end }}</span>
+              <div>
+                <h3>{{ item.title }}</h3>
+                {% for work in item.work -%}
+                  <a href="{{ work.href | url }}">{{ work.title }}</a>
+                {%- endfor %}
+              </div>
+            </li>
+          {% endfor %}
+        </ol>
+      </section>
+    {% when 'tools' %}
+      <section class="section split" id="tools">
+        <h2>Tools</h2>
+        <div>
+          {% for tool in tools %}
+            <details class="tool">
+              <summary>
+                {{ tool.title }}
+                <span class="label">{{ tool.group }}</span>
+              </summary>
+              {% for work in tool.work -%}
+                <a href="{{ work.href | url }}">{{ work.title }}</a>
+              {%- endfor %}
+            </details>
           {% endfor %}
         </div>
       </section>
-    </main>
-    <footer class="system-bar">
-      <span>topsinoty.com</span>
-      <button id="enter-system" type="button" hidden>Enter system</button>
-    </footer>
-    <script type="module" src="{{ base }}system-entry.js"></script>
-  </body>
-</html>
+    {% when 'personal' %}
+      <section class="section split" id="about">
+        <h2>About me</h2>
+        <div class="prose">
+          {{ site.personal | markdown }}
+          <p class="label">{{ site.location }}</p>
+        </div>
+      </section>
+    {% when 'facts' %}
+      <section class="section split" id="facts">
+        <h2>Quick facts</h2>
+        <ul class="facts">
+          {% for fact in facts %}
+            <li>
+              <a href="{{ fact.work.href | url }}">{{ fact.work.title }}</a> · {{ fact.caption }}
+            </li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% when 'apps' %}
+      {% if apps.size > 0 %}
+        <section class="section" id="apps">
+          <h2>Things to play with</h2>
+          <ul class="archive">
+            {% for app in apps %}
+              <li>
+                <a href="{{ app.route | url }}"
+                  ><strong>{{ app.name }}</strong><span>{{ app.description }}</span
+                  ><span aria-hidden="true">↗</span></a
+                >
+              </li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endif %}
+    {% when 'contact' %}
+      <section class="section split" id="contact">
+        <h2>Get in touch</h2>
+        <p>
+          <a href="{{ site.contact }}">{{ contactLabel }}</a>
+        </p>
+      </section>
+  {% endcase %}
+{% endfor %}

@@ -10,7 +10,7 @@ core = [
   'foundation@0.1.0',
   'pkgm@0.1.0',
   'desktop@0.0.1',
-  'site-build@0.0.1',
+  'site-build@0.1.0',
   'app-protocol@0.0.1',
   'release@0.0.1',
   'runner@0.0.1'
@@ -20,7 +20,7 @@ build = [
   'kernel@0.0.1',
   'shell@0.0.1',
   'foundation@0.1.0',
-  'site-build@0.0.1',
+  'site-build@0.1.0',
   'release@0.0.1',
   'pkgm@0.1.0'
 ]

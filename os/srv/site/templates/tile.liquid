@@ -1,0 +1,24 @@
+<article>
+  <a class="tile" href="{{ project.href | url }}">
+    <div class="illustration {{ project.artwork }}">
+      <img
+        src="{{ assets }}{{ project.artwork }}.svg"
+        width="320"
+        height="156"
+        loading="lazy"
+        alt=""
+      >
+    </div>
+    <div class="text">
+      <span class="label">{{ project.kind }} · {{ project.start }}</span>
+      <h3>
+        {{ project.title }}
+        <span aria-hidden="true">↗</span>
+      </h3>
+      <p>{{ project.summary }}</p>
+    </div>
+  </a>
+  {% if view.showNotes %}
+    <p class="note">{{ project.note }}</p>
+  {% endif %}
+</article>

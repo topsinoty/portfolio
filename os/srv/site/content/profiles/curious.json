@@ -1,0 +1,5 @@
+{
+  "sections": ["personal", "apps", "projects", "facts", "tools", "timeline", "contact"],
+  "primary": "projects",
+  "showNotes": true
+}

@@ -1,7 +1,7 @@
 import { canonicalize } from 'json-canonicalize';
 import { Liquid, Tag, type Context, type Emitter, type Template } from 'liquidjs';
 import { encode, isFilePath } from '../../foundation/src/index.ts';
-import { markdown, siteUrl } from './links.ts';
+import { isExternalLink, markdown, siteUrl } from './links.ts';
 
 export const outputLimit = 20_000_000;
 const operationLimit = 100_000;
@@ -38,7 +38,10 @@ function configure(base: string): Liquid {
   for (const name of Object.keys(engine.filters)) {
     engine.unregisterFilter(name);
   }
-  engine.registerFilter('url', (value: unknown) => siteUrl(expectText(value), base));
+  engine.registerFilter('url', (value: unknown) => {
+    const href = expectText(value);
+    return isExternalLink(href) ? href : siteUrl(href, base);
+  });
   engine.registerFilter('markdown', {
     raw: true,
     handler: (value: unknown) => markdown(expectText(value), base),
@@ -90,11 +93,16 @@ export function createRenderer(sources: ReadonlyMap<string, string>, base: strin
   }
   let depth = 0;
   class Include extends Tag {
+    readonly #file = this.tokenizer.readQuoted()?.content;
     override *render(context: Context, emitter: Emitter): Generator<unknown, void, unknown> {
       if (depth >= 10) {
         throw new Error('Include depth limit exceeded');
       }
-      const name = expectText(JSON.parse(this.token.args));
+      this.tokenizer.skipBlank();
+      if (!this.tokenizer.end()) {
+        throw new Error('Include expects a literal filename');
+      }
+      const name = expectText(this.#file);
       depth += 1;
       try {
         yield engine.renderer.renderTemplates(load(name), context, emitter);

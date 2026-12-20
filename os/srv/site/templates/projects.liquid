@@ -1,0 +1,19 @@
+<section class="document">
+  <p class="eyebrow">
+    Project archive
+    {% if site.fixture -%}
+      <span class="sample">Sample CV</span>
+    {%- endif %}
+  </p>
+  <h1>All projects<span>.</span></h1>
+  <ul class="archive">
+    {% for project in projects %}
+      <li>
+        <a href="{{ project.href | url }}"
+          ><strong>{{ project.title }}</strong><span>{{ project.summary }}</span
+          ><span class="label">{{ project.start }} ↗</span></a
+        >
+      </li>
+    {% endfor %}
+  </ul>
+</section>
