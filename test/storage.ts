@@ -1,5 +1,5 @@
-import { sequence, encode } from "../packages/foundation/src/index.ts";
-import { logger } from "../packages/foundation/node/index.ts";
+import { sequence, encode } from "../packages/core/src/index.ts";
+import { logger } from "../packages/core/node/index.ts";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import type { Browser, Page } from "playwright";

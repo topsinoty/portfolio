@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { once } from "node:events";
 import { promisify } from "node:util";
 import { createServer, type IncomingMessage, type Server } from "node:http";
-import type { Files } from "../../packages/foundation/src/index.ts";
+import type { Files } from "../../packages/core/src/index.ts";
 import { createPreviewWorker } from "../../packages/preview/src/index.ts";
 import { createSiteWorker, type ReleaseStore } from "../../packages/site-worker/src/index.ts";
 import { bundle } from "./compile.ts";

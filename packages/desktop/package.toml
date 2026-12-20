@@ -1,5 +1,5 @@
 id = 'desktop'
-version = '0.1.0'
+version = '0.1.1'
 stub = false
 license = 'MIT'
 format = 'js-module'
@@ -14,7 +14,7 @@ requires = [
   'editor@1',
   'picker@1',
   'preview@1',
-  'foundation@1'
+  'core@1'
 ]
 uses = []
 commands = []

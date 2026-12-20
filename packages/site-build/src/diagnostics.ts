@@ -1,5 +1,5 @@
 import { LiquidError } from "liquidjs";
-import { messageOf } from "../../foundation/src/index.ts";
+import { messageOf } from "../../core/src/index.ts";
 
 export interface BuildOptions {
   readonly profiles: "all" | ReadonlyArray<string>;

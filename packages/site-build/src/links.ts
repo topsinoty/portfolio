@@ -1,5 +1,5 @@
 import { Marked } from "marked";
-import { isFilePath } from "../../foundation/src/index.ts";
+import { isFilePath } from "../../core/src/index.ts";
 
 export function siteUrl(value: string, base: string): string {
   if (value.startsWith("#")) {

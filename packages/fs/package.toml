@@ -1,11 +1,11 @@
 id = 'fs'
-version = '0.2.0'
+version = '0.2.1'
 stub = false
 license = 'MIT'
 format = 'js-module'
 entry = 'dist/index.js'
 provides = ['fs@1']
-requires = ['foundation@1']
+requires = ['core@1']
 uses = []
 commands = []
 memory = '4MB'

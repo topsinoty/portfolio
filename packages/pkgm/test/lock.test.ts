@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { encode, fingerprint } from "../../foundation/src/index.ts";
+import { encode, fingerprint } from "../../core/src/index.ts";
 import {
   descriptorSchema,
   install,

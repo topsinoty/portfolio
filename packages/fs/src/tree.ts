@@ -6,7 +6,7 @@ import {
   nameOf,
   normalize,
   parentOf,
-} from "../../foundation/src/index.ts";
+} from "../../core/src/index.ts";
 import type { Base, DirectoryEntry, Edit, FileInfo, StoredChange } from "./types.ts";
 
 interface Directory {

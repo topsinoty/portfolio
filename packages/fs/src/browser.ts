@@ -1,4 +1,4 @@
-import { createLogBuffer, type Logger } from "../../foundation/src/index.ts";
+import { createLogBuffer, type Logger } from "../../core/src/index.ts";
 import { hasSavedStore, rememberStore, selectStore, writerLock } from "./stores.ts";
 import { connectWorkspace, type WorkspaceBase } from "./workspace.ts";
 import type { StoragePlatform } from "./platform.ts";

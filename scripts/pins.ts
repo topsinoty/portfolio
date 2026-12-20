@@ -1,4 +1,4 @@
-import { logger } from "../packages/foundation/node/index.ts";
+import { logger } from "../packages/core/node/index.ts";
 import { install, archiveOnly } from "../packages/pkgm/src/index.ts";
 import { preparePackages } from "./tooling/index.ts";
 

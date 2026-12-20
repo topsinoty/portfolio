@@ -5,7 +5,7 @@ import {
   encode,
   plainText,
   sha256,
-} from "../../foundation/src/index.ts";
+} from "../../core/src/index.ts";
 import { verifyManifest } from "../../release/src/index.ts";
 
 export interface ReleaseStore {

@@ -1,4 +1,4 @@
-import { logger } from "../packages/foundation/node/index.ts";
+import { logger } from "../packages/core/node/index.ts";
 import { ESLint } from "eslint";
 import config from "../eslint.config.ts";
 

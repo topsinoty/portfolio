@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { decode, encode } from "../../foundation/src/index.ts";
+import { decode, encode } from "../../core/src/index.ts";
 import { createFs, createOverlay, memoryBase } from "../../fs/src/index.ts";
 import { createEditor } from "../src/index.ts";
 

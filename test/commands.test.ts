@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { decode, encode, sha256 } from "../packages/foundation/src/index.ts";
+import { decode, encode, sha256 } from "../packages/core/src/index.ts";
 import { createFs } from "../packages/fs/src/index.ts";
 import { createKernel } from "../packages/kernel/src/index.ts";
 import { registerCommands } from "../os/usr/lib/commands/index.ts";

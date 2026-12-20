@@ -6,7 +6,7 @@ import {
   fingerprint,
   sha256,
   type Files,
-} from "../../packages/foundation/src/index.ts";
+} from "../../packages/core/src/index.ts";
 import { createManifest } from "../../packages/release/src/index.ts";
 import { git } from "./git.ts";
 

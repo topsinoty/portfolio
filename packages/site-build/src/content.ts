@@ -1,6 +1,6 @@
 import { parse } from "smol-toml";
 import { z } from "zod";
-import { nameOf } from "../../foundation/src/index.ts";
+import { nameOf } from "../../core/src/index.ts";
 import { contentRoot, type Input } from "./input.ts";
 import { attempt, BuildFailure, type BuildOptions } from "./diagnostics.ts";
 import { contentSchemas as schemas, type Project, type App, type Profile } from "./schema.ts";

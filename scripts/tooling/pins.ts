@@ -1,7 +1,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { format, resolveConfig } from "prettier";
 import { parse, stringify } from "smol-toml";
-import { fingerprint, type Files } from "../../packages/foundation/src/index.ts";
+import { fingerprint, type Files } from "../../packages/core/src/index.ts";
 import {
   catalogSchema,
   distributionSchema,

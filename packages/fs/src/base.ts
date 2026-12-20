@@ -1,4 +1,4 @@
-import { readChecked, type Files, type Fingerprint } from "../../foundation/src/index.ts";
+import { readChecked, type Files, type Fingerprint } from "../../core/src/index.ts";
 import type { Base, IndexedFile } from "./types.ts";
 
 export function memoryBase(files: Files, directories: ReadonlyArray<string> = []): Base {

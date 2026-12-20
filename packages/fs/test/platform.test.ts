@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { encode, decode } from "../../foundation/src/index.ts";
+import { encode, decode } from "../../core/src/index.ts";
 import {
   connectWorkspace,
   createOverlay,

@@ -1,5 +1,5 @@
 import * as z from "zod/mini";
-import { isFilePath } from "../../foundation/src/index.ts";
+import { isFilePath } from "../../core/src/index.ts";
 
 export const idleLimit = 30 * 60 * 1000;
 export const maximumBytes = 64 * 1024 * 1024;

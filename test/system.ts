@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { AxeBuilder } from "@axe-core/playwright";
 import type { Browser, Page } from "playwright";
-import { logger } from "../packages/foundation/node/index.ts";
+import { logger } from "../packages/core/node/index.ts";
 import {
   buildFor,
   folder,

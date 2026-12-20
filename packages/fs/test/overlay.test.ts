@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { decode, encode, fingerprint } from "../../foundation/src/index.ts";
+import { decode, encode, fingerprint } from "../../core/src/index.ts";
 import {
   createFs,
   createOverlay,

@@ -1,4 +1,4 @@
-import { watch, type Fault, type Pulse, type WatchPolicy } from "../../foundation/src/index.ts";
+import { watch, type Fault, type Pulse, type WatchPolicy } from "../../core/src/index.ts";
 import { portHost, type Launch } from "./host.ts";
 import type { Cancel, Schedule } from "./types.ts";
 

@@ -8,6 +8,9 @@ How code, types, dependencies, docs and commits are written here. Lint enforces 
 - **Native first.** Use the platform before writing a helper: `Array.fromAsync`, Iterator helpers ending in
   `.toArray()`, `Promise.withResolvers`, `structuredClone`, `Uint8Array.toBase64`/`fromBase64`, `URL`, `Response`,
   `AbortSignal.timeout`, `Intl`. A helper that wraps a native API needs a reason the native API cannot meet.
+- **Dependency injection.** Use ports and adapters. A component declares the smallest structural contract it needs.
+  Supply concrete drivers, implementations and configuration at the composition root. Keep the domain independent of
+  browser and Node APIs for I/O, placement and storage.
 - **One implementation.** Search for the behaviour, not only the name, before writing it. Extend the existing code or
   move it to the package that owns the concern (`architecture.md`).
 - **Smallest complete change.** When the current structure would force duplication or a workaround, restructure
@@ -17,7 +20,7 @@ How code, types, dependencies, docs and commits are written here. Lint enforces 
 - **File size.** Aim for about 150 lines, and split by responsibility rather than by line count. Going past 150 needs
   a reason; lint refuses more than 300, or 100 under `scripts/`.
 - **Forbidden by lint:** type assertions and casts, non-null `!`, regular expressions, comments, inline
-  suppressions, direct console calls (use the logger in `packages/foundation`), `null` (except the `missing` result
+  suppressions, direct console calls (use the logger in `packages/core`), `null` (except the `missing` result
   of fs@1), and `.then`/`.catch` chains.
 - **Invariants become checks.** A rule that can be a test, lint rule or CI check becomes one, and its prose shrinks.
 

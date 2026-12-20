@@ -5,7 +5,7 @@ import {
   decode,
   fingerprint,
   sequence,
-} from "../../foundation/src/index.ts";
+} from "../../core/src/index.ts";
 import { head, type Store, type StoragePlatform } from "./platform.ts";
 import type { OverlayOptions, StoredChange } from "./types.ts";
 

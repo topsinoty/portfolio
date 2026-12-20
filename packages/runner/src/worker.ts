@@ -1,4 +1,4 @@
-import { encode } from "../../foundation/src/index.ts";
+import { encode } from "../../core/src/index.ts";
 
 function bodyOf(bytes: Uint8Array) {
   const buffer = new ArrayBuffer(bytes.byteLength);

@@ -1,4 +1,4 @@
-import type { Logger } from "../../foundation/src/index.ts";
+import type { Logger } from "../../core/src/index.ts";
 
 const cleanupFailure = "A provider failed to close a resource.";
 

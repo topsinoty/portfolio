@@ -1,5 +1,5 @@
 import * as z from "zod/mini";
-import { checked, sequence } from "../../packages/foundation/src/index.ts";
+import { checked, sequence } from "../../packages/core/src/index.ts";
 import { createDesktop, type Desktop } from "../../packages/desktop/src/index.ts";
 import {
   createOverlay,

@@ -1,4 +1,4 @@
-import type { Link } from "../../foundation/src/index.ts";
+import type { Link } from "../../core/src/index.ts";
 import { immutableSnapshot } from "./fs.ts";
 import type { FileSystem, FsStatus } from "./types.ts";
 

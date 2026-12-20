@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { comparePaths, decode, isFilePath, type Files } from "../../foundation/src/index.ts";
+import { comparePaths, decode, isFilePath, type Files } from "../../core/src/index.ts";
 import { attempt, BuildFailure, type BuildOptions } from "./diagnostics.ts";
 import { validateContent, type contentSchemas } from "./schema.ts";
 import { siteUrl } from "./links.ts";

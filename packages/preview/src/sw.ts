@@ -1,5 +1,5 @@
 import * as z from "zod/mini";
-import { contentType, decode, encode } from "../../foundation/src/index.ts";
+import { contentType, decode, encode } from "../../core/src/index.ts";
 import { keepInside } from "./links.ts";
 import { previewHeaders, requestSchema, type Reply } from "./protocol.ts";
 import { invoke, isExtendable, isFetch, isPortMessage } from "./scope.ts";

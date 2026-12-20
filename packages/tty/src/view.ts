@@ -1,4 +1,4 @@
-import { escapeCode } from "../../foundation/src/index.ts";
+import { escapeCode } from "../../core/src/index.ts";
 import { keyAction } from "./keys.ts";
 import { runs, type Cell } from "./screen.ts";
 import type { Tty } from "./terminal.ts";

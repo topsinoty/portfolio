@@ -1,6 +1,6 @@
 import { readdir, readFile, realpath, stat } from "node:fs/promises";
 import paths from "node:path";
-import { comparePaths, isFilePath } from "../../foundation/src/index.ts";
+import { comparePaths, isFilePath } from "../../core/src/index.ts";
 import { createOverlay, type FsAdapter, type IndexedFile } from "../src/index.ts";
 
 export async function nodeFs(directory: string): Promise<FsAdapter> {

@@ -1,4 +1,4 @@
-import { link } from "../../foundation/src/index.ts";
+import { link } from "../../core/src/index.ts";
 import type { Cancel, Handle } from "./types.ts";
 
 interface Events {

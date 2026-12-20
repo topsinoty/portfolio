@@ -1,4 +1,4 @@
-import { encode } from "../../foundation/src/index.ts";
+import { encode } from "../../core/src/index.ts";
 import { previewHeaders } from "./protocol.ts";
 
 export interface PreviewAssets {

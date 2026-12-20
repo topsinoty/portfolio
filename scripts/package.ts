@@ -1,4 +1,4 @@
-import { logger } from "../packages/foundation/node/index.ts";
+import { logger } from "../packages/core/node/index.ts";
 import { mkdir, writeFile } from "node:fs/promises";
 import { stringify } from "smol-toml";
 import { packageKey } from "../packages/pkgm/src/index.ts";

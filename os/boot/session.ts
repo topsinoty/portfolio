@@ -1,6 +1,6 @@
 import { parse, stringify } from "smol-toml";
 import * as z from "zod/mini";
-import { decode, encode, messageOf, sha256 } from "../../packages/foundation/src/index.ts";
+import { decode, encode, messageOf, sha256 } from "../../packages/core/src/index.ts";
 import type { FileSystem, StoredChange } from "../../packages/fs/src/index.ts";
 import {
   collectChanges,

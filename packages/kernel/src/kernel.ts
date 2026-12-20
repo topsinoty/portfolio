@@ -1,4 +1,4 @@
-import type { Logger } from "../../foundation/src/index.ts";
+import type { Logger } from "../../core/src/index.ts";
 import { createMounts } from "./mounts.ts";
 import { createProcess, type Runtime } from "./process.ts";
 import { createResources } from "./resources.ts";

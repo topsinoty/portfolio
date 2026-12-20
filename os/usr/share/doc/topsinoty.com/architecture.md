@@ -77,7 +77,7 @@ installation in a runner frame.
 | Package manager and linker      | Program and loader                          | `packages/pkgm`                                                               |
 | App protocol and runner         | Untrusted boundary                          | `packages/app-protocol`, `packages/runner`                                    |
 | Site and preview hosting        | Hosting Worker                              | `packages/site-worker`, `packages/preview`                                    |
-| Shared helpers                  | Linked into every artifact                  | `packages/foundation`                                                         |
+| Shared helpers                  | Linked into every artifact                  | `packages/core`                                                         |
 
 Each package's `provides` and `requires` in `package.toml` form the dependency graph. Interface definitions live in
 `os/usr/share/interfaces/{name}@{major}.toml`. Imports never point upward: the kernel knows nothing above it, and the

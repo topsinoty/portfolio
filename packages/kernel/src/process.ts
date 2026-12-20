@@ -1,5 +1,5 @@
 import type { FileSystem } from "../../fs/src/index.ts";
-import { normalize, type Logger } from "../../foundation/src/index.ts";
+import { normalize, type Logger } from "../../core/src/index.ts";
 import type { Owner } from "./resources.ts";
 import type { ProgramHost } from "./host.ts";
 import type {

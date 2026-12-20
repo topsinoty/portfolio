@@ -1,6 +1,6 @@
 import valid from "semver/functions/valid.js";
 import { z } from "zod";
-import { isFilePath } from "../../foundation/src/index.ts";
+import { isFilePath } from "../../core/src/index.ts";
 
 const slug = z.string().slugify();
 

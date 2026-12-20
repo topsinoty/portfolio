@@ -1,4 +1,4 @@
-import type { Files, LogBuffer, Fault } from "../../foundation/src/index.ts";
+import type { Files, LogBuffer, Fault } from "../../core/src/index.ts";
 import type { FileSystem } from "../../fs/src/index.ts";
 import type { ProgramHost } from "./host.ts";
 

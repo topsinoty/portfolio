@@ -1,4 +1,4 @@
-import { decode, encode, messageOf } from "../../foundation/src/index.ts";
+import { decode, encode, messageOf } from "../../core/src/index.ts";
 import type { FileSystem } from "../../fs/src/index.ts";
 
 export type EditorStatus = "empty" | "saved" | "pending" | "memory" | "failed" | "read-only";

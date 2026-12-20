@@ -1,4 +1,4 @@
-import { controlKey, cursorKeys, rubout, escapeCode } from "../../foundation/src/index.ts";
+import { controlKey, cursorKeys, rubout, escapeCode } from "../../core/src/index.ts";
 
 export interface KeyInput {
   readonly key: string;

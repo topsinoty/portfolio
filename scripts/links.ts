@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import paths from "node:path";
 import { promisify } from "node:util";
-import { checked, readLimited, sha256 } from "../packages/foundation/src/index.ts";
+import { checked, readLimited, sha256 } from "../packages/core/src/index.ts";
 
 const version = "0.24.2";
 const directory = "lychee-x86_64-unknown-linux-musl";

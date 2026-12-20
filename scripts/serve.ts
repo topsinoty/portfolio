@@ -1,4 +1,4 @@
-import { logger } from "../packages/foundation/node/index.ts";
+import { logger } from "../packages/core/node/index.ts";
 import { folder, localOrigins, localServices, startOrigins } from "./tooling/index.ts";
 
 const services = await localServices(await folder("dist"));

@@ -1,4 +1,4 @@
-import { csi, rubout, escapeCode, isDigits } from "../../foundation/src/index.ts";
+import { csi, rubout, escapeCode, isDigits } from "../../core/src/index.ts";
 
 const scrollback = 5000;
 const trim = 100;

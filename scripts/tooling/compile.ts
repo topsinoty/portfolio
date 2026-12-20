@@ -2,7 +2,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { build } from "esbuild";
 import { parse as parseModule } from "es-module-lexer/js";
 import { parse } from "smol-toml";
-import { comparePaths, decode, encode } from "../../packages/foundation/src/index.ts";
+import { comparePaths, decode, encode } from "../../packages/core/src/index.ts";
 import {
   descriptorSchema,
   parseDefinition,

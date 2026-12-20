@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { folder, siteInputs } from "../../../scripts/tooling/index.ts";
-import { decode } from "../../foundation/src/index.ts";
+import { decode } from "../../core/src/index.ts";
 import { build } from "../src/index.ts";
 
 void test("the published CV supports a fallback release with no system entry", async () => {

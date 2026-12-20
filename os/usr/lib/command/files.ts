@@ -1,4 +1,4 @@
-import { decode, normalize, sequence, sha256 } from "../../../../packages/foundation/src/index.ts";
+import { decode, normalize, sequence, sha256 } from "../../../../packages/core/src/index.ts";
 import { type Invocation, integer } from "./arguments.ts";
 
 export async function listFiles(input: Invocation) {

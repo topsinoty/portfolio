@@ -1,4 +1,4 @@
-import { comparePaths, messageOf, sequence } from "../../foundation/src/index.ts";
+import { comparePaths, messageOf, sequence } from "../../core/src/index.ts";
 import { memoryBase } from "./base.ts";
 import {
   absolute,

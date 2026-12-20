@@ -1,5 +1,5 @@
 import { openDB, type DBSchema } from "idb";
-import { decode, encode, messageOf, type Logger } from "../../foundation/src/index.ts";
+import { decode, encode, messageOf, type Logger } from "../../core/src/index.ts";
 
 import { head, type Store } from "./platform.ts";
 

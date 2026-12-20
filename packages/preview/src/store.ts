@@ -1,4 +1,4 @@
-import { isFilePath } from "../../foundation/src/index.ts";
+import { isFilePath } from "../../core/src/index.ts";
 import { idleLimit, maximumBytes, parseAddress, type Delivery } from "./protocol.ts";
 
 export interface Session {

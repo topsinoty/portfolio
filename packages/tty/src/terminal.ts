@@ -1,4 +1,4 @@
-import { listeners } from "../../foundation/src/index.ts";
+import { listeners } from "../../core/src/index.ts";
 import type { Cancel, Input, Output } from "../../kernel/src/index.ts";
 import { createScreen, type Screen } from "./screen.ts";
 

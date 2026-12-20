@@ -4,7 +4,7 @@ import {
   readChecked,
   sequence,
   type Files,
-} from "../../foundation/src/index.ts";
+} from "../../core/src/index.ts";
 import { lockSchema, type CatalogEntry, type Lock } from "./schema.ts";
 import { dependencyOrder, packageKey } from "./lock.ts";
 

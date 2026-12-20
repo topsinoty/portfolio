@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { folder, siteInputs } from "../../../scripts/tooling/index.ts";
-import { decode, encode } from "../../foundation/src/index.ts";
+import { decode, encode } from "../../core/src/index.ts";
 import { build, type BuildOptions } from "../src/index.ts";
 
 const snapshot = siteInputs(await folder("os"));

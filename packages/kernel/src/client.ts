@@ -1,4 +1,4 @@
-import { link, listeners, type Link } from "../../foundation/src/index.ts";
+import { link, listeners, type Link } from "../../core/src/index.ts";
 import { remoteFiles, type RemoteFiles } from "../../fs/src/index.ts";
 import type { Cancel, Program, ProgramContext, Sys } from "./types.ts";
 import type { Initial, ProcessMethods, SystemCalls } from "./channel.ts";

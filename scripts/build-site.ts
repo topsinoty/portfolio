@@ -1,7 +1,7 @@
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import paths from "node:path";
-import { logger } from "../packages/foundation/node/index.ts";
-import { canonicalBytes } from "../packages/foundation/src/index.ts";
+import { logger } from "../packages/core/node/index.ts";
+import { canonicalBytes } from "../packages/core/src/index.ts";
 import { build } from "../packages/site-build/src/index.ts";
 import {
   assembleRelease,

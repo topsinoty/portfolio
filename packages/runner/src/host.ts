@@ -1,5 +1,5 @@
 import { decodeMessage, decodeSystemMessage, encodeMessage } from "../../app-protocol/src/index.ts";
-import { sha256 } from "../../foundation/src/index.ts";
+import { sha256 } from "../../core/src/index.ts";
 import { checkApp } from "./check.ts";
 import { documentFor } from "./document.ts";
 import { readyLimit, siteSchema, stopLimit, type Load, type RunnerMessage } from "./protocol.ts";

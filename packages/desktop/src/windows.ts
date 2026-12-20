@@ -1,4 +1,4 @@
-import { messageOf } from "../../foundation/src/index.ts";
+import { messageOf } from "../../core/src/index.ts";
 import type { ProgramContext, Registration } from "../../kernel/src/index.ts";
 import { createTty, mountTerminal } from "../../tty/src/index.ts";
 import { createEditor, mountEditor, type Editor } from "../../web-editor/src/index.ts";

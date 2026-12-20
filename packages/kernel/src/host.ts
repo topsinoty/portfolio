@@ -1,4 +1,4 @@
-import { link, type Link, type Fault } from "../../foundation/src/index.ts";
+import { link, type Link, type Fault } from "../../core/src/index.ts";
 import type { FsStatus } from "../../fs/src/index.ts";
 import { systemCalls, type ProcessMethods } from "./channel.ts";
 import type { Program, Registration, ProgramContext } from "./types.ts";

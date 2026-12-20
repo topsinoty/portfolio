@@ -1,4 +1,4 @@
-import { decode, encode } from "../../foundation/src/index.ts";
+import { decode, encode } from "../../core/src/index.ts";
 import {
   createPicker,
   formatRecent,

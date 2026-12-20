@@ -1,10 +1,10 @@
-import { logger } from "../packages/foundation/node/index.ts";
+import { logger } from "../packages/core/node/index.ts";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import type { Page } from "playwright";
 import { bundle, folder, siteInputs, staticServer } from "../scripts/tooling/index.ts";
 import { build, type BuildOptions } from "../packages/site-build/src/index.ts";
-import { encode, type Files } from "../packages/foundation/src/index.ts";
+import { encode, type Files } from "../packages/core/src/index.ts";
 import { forBrowsers } from "./browsers.ts";
 
 const worker = await bundle("os/usr/lib/site/build/worker.ts");

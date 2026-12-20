@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { canonicalBytes, encode, sha256 } from "../../foundation/src/index.ts";
+import { canonicalBytes, encode, sha256 } from "../../core/src/index.ts";
 import { createManifest } from "../../release/src/index.ts";
 import { createSiteWorker, type ReleaseStore } from "../src/index.ts";
 

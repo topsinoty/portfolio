@@ -1,6 +1,6 @@
 import { canonicalize } from "json-canonicalize";
 import { Liquid, Tag, type Context, type Emitter, type Template } from "liquidjs";
-import { encode, isFilePath } from "../../foundation/src/index.ts";
+import { encode, isFilePath } from "../../core/src/index.ts";
 import { isExternalLink, markdown, siteUrl } from "./links.ts";
 
 export const outputLimit = 20_000_000;

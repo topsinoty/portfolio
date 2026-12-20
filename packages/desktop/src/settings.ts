@@ -1,6 +1,6 @@
 import { parse } from "smol-toml";
 import * as z from "zod/mini";
-import { decode, messageOf } from "../../foundation/src/index.ts";
+import { decode, messageOf } from "../../core/src/index.ts";
 import type { FileSystem } from "../../fs/src/index.ts";
 
 const home = "/home/visitor";

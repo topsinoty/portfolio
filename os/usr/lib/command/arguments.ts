@@ -1,5 +1,5 @@
 import type { ProgramContext } from "../../../../packages/kernel/src/index.ts";
-import { decode } from "../../../../packages/foundation/src/index.ts";
+import { decode } from "../../../../packages/core/src/index.ts";
 import {
   resolvePath,
   UsageError,

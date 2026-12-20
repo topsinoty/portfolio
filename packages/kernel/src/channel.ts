@@ -1,5 +1,5 @@
 import { fileMethods, type FsStatus } from "../../fs/src/index.ts";
-import type { Link } from "../../foundation/src/index.ts";
+import type { Link } from "../../core/src/index.ts";
 import { grant } from "./handle.ts";
 import type { Cancel, ProcessInfo, ProgramContext, StopReason, Ticket } from "./types.ts";
 

@@ -1,4 +1,4 @@
-import { messageOf } from "../../packages/foundation/src/index.ts";
+import { messageOf } from "../../packages/core/src/index.ts";
 
 export interface BootLog {
   step(label: string, run: () => Promise<Done>): Promise<void>;

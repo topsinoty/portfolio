@@ -1,4 +1,4 @@
-import { createLogBuffer } from "../../foundation/src/index.ts";
+import { createLogBuffer } from "../../core/src/index.ts";
 import { createFs, createOverlay, memoryBase } from "../../fs/src/index.ts";
 import { localProgramHost } from "./host.ts";
 import { kernelCore } from "./kernel.ts";

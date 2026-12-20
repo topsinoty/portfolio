@@ -49,7 +49,7 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
 - **R8.1** The site build MUST NOT read a clock, random numbers, network or locale. —
   `packages/site-build/test/template.test.ts`
 - **R8.2** Files MUST be read in byte-sorted path order, and JSON MUST be written canonically (RFC 8785). —
-  `packages/foundation/test/foundation.test.ts`
+  `packages/core/test/core.test.ts`
 - **R8.3** Node and browser builds MUST produce identical bytes. — `test/parity.ts`
 
 ## 9. Origins and trust
@@ -68,7 +68,7 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
 - **R10.2** Locks MUST refuse duplicate IDs, missing or duplicate singleton providers, loops, shared commands or
   routes, and stale selections. — `packages/pkgm/test/lock.test.ts`
 - **R10.3** pkgm MUST NOT run package code while installing and MUST refuse bytes that fail their size or hash. —
-  `packages/pkgm/test/lock.test.ts`, `packages/foundation/test/foundation.test.ts`
+  `packages/pkgm/test/lock.test.ts`, `packages/core/test/core.test.ts`
 - **R10.4** A package's exports MUST match its interface definition. — `pnpm check:packages`
 - **R10.5** `pkgm install|update|remove|replace|list` MUST work in the browser as specified. — _unverified_
 - **R10.6** A stub MUST be versioned `0.0.1`, say `stub = true` and never fake output. — `pnpm check:packages`
