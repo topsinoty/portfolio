@@ -28,6 +28,8 @@ How code, types, dependencies, docs and commits are written here. Lint enforces 
 
 - **Derive, don't restate.** Use `z.infer` from the schema, `ReturnType`, `Parameters`, `Pick`, `Omit`, indexed
   access and `satisfies`. A shape is written once.
+- **Shapes live apart.** A folder's types go in its `types.ts` and its schemas in `schema.ts`, so implementation
+  files hold behaviour only.
 - **Immutability on the type.** Write `Readonly<{ … }>` and `ReadonlyArray<T>`, not `readonly` on every member.
 - **Narrow needs.** A command, tool or program declares the slice of the system it uses, such as
   `Pick<ProgramContext, "fs" | "stdout">`, never the whole context.
