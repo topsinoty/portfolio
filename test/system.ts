@@ -4,11 +4,11 @@ import { mkdir } from "node:fs/promises";
 import { AxeBuilder } from "@axe-core/playwright";
 import type { Browser, Page } from "playwright";
 import { logger } from "../packages/foundation/node/index.ts";
-import { sequence } from "../packages/foundation/src/index.ts";
 import { folder, staticServer } from "../scripts/tooling/index.ts";
 import { forBrowsers } from "./browsers.ts";
 
 const reports = "build/reports/";
+const focusedTty = ".window.focused .tty";
 const enterButton = "#enter-system";
 const cv = "#workspace";
 const server = staticServer(await folder("dist"));
@@ -32,7 +32,7 @@ async function type(page: Page, line: string) {
 }
 
 async function terminalText(page: Page, text: string) {
-  await page.locator(".window.focused .tty").filter({ hasText: text }).waitFor({ timeout: 15_000 });
+  await page.locator(focusedTty).filter({ hasText: text }).waitFor({ timeout: 15_000 });
 }
 
 async function enter(page: Page) {
@@ -44,7 +44,7 @@ async function enter(page: Page) {
 
 async function useTerminal(page: Page) {
   await page.keyboard.press("Alt+Enter");
-  await page.locator(".window.focused .tty").waitFor();
+  await page.locator(focusedTty).waitFor();
   await terminalText(page, "$");
   await type(page, "ls /srv/site");
   await terminalText(page, "templates/");
@@ -87,12 +87,61 @@ async function exit(page: Page) {
   assert.ok(await page.locator(cv).isVisible());
 }
 
+const viewport = {
+  width: 1280,
+  height: 900,
+};
+
+async function tamper(page: Page, path: string) {
+  await page.route(`**/_os${path}`, async (route) => {
+    const response = await route.fetch();
+    const body = await response.body();
+
+    await route.fulfill({
+      response,
+      body: body.map((byte, place) => (place === 0 ? byte ^ 1 : byte)),
+    });
+  });
+}
+
+async function refusesTamperedIndex(browser: Browser, origin: string) {
+  const context = await browser.newContext({ viewport });
+  const page = await context.newPage();
+
+  try {
+    await tamper(page, "/index.json");
+    await page.goto(`${origin}/`);
+    await page.locator(enterButton).click();
+    await page.locator("#boot [data-state=failed]").waitFor();
+    await page.locator("#boot button", { hasText: "Retry" }).waitFor();
+    assert.equal(await page.locator(".window, .desktop-layer").count(), 0);
+    assert.equal(await page.locator("html[data-system]").count(), 0);
+    assert.ok(await page.locator(cv).isVisible());
+  } finally {
+    await context.close();
+  }
+}
+
+async function refusesTamperedFile(browser: Browser, origin: string) {
+  const context = await browser.newContext({ viewport });
+  const page = await context.newPage();
+
+  try {
+    await tamper(page, "/etc/os.toml");
+    await page.goto(`${origin}/`);
+    await enter(page);
+    await page.keyboard.press("Alt+Enter");
+    await page.locator(focusedTty).waitFor();
+    await type(page, "cat /etc/os.toml");
+    await terminalText(page, "HASH_MISMATCH");
+  } finally {
+    await context.close();
+  }
+}
+
 async function visit(browser: Browser, origin: string) {
   const context = await browser.newContext({
-    viewport: {
-      width: 1280,
-      height: 900,
-    },
+    viewport,
     reducedMotion: "reduce",
   });
 
@@ -143,7 +192,10 @@ try {
   const origin = `http://127.0.0.1:${String(address.port)}`;
 
   await forBrowsers(async (browser) => {
-    await sequence([origin], async (item) => visit(browser, item));
+    await visit(browser, origin);
+    await refusesTamperedIndex(browser, origin);
+    await refusesTamperedFile(browser, origin);
+    logger.info(browser.browserType().name(), "refused a tampered index and a tampered file");
   });
 } finally {
   server.close();
