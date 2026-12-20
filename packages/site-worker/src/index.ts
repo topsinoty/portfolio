@@ -1,5 +1,11 @@
 import * as z from "zod/mini";
-import { canonicalBytes, encode, sha256 } from "../../foundation/src/index.ts";
+import {
+  canonicalBytes,
+  contentType,
+  encode,
+  plainText,
+  sha256,
+} from "../../foundation/src/index.ts";
 import { verifyManifest } from "../../release/src/index.ts";
 
 export interface ReleaseStore {
@@ -39,32 +45,9 @@ const manifestSchema = z.object({
   files: z.array(fileSchema),
 });
 
-const plainText = "text/plain; charset=utf-8";
-
-const textTypes = ["ts", "toml", "md", "liquid", "txt"].map((extension): [string, string] => [
-  extension,
-  plainText,
-]);
-
-const types = new Map<string, string>([
-  ["html", "text/html; charset=utf-8"],
-  ["css", "text/css; charset=utf-8"],
-  ["js", "text/javascript; charset=utf-8"],
-  ["json", "application/json"],
-  ["svg", "image/svg+xml"],
-  ["png", "image/png"],
-  ["woff2", "font/woff2"],
-  ["xml", "application/xml"],
-  ...textTypes,
-]);
-
 const pointerPath = "/_build.json";
 const immutable = "public, max-age=31536000, immutable";
 const releasePrefix = "/releases/";
-
-export function contentType(path: string) {
-  return types.get(path.slice(path.lastIndexOf(".") + 1)) ?? "application/octet-stream";
-}
 
 export function securityHeaders(origins: Origins): Record<string, string> {
   return {

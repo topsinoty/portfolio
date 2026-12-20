@@ -2,4 +2,4 @@ name = 'site-worker'
 version = '1.0'
 access = 'system'
 description = 'Serve an immutable release'
-exports = ['createSiteWorker', 'securityHeaders', 'contentType']
+exports = ['createSiteWorker', 'securityHeaders']

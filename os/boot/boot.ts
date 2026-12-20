@@ -247,6 +247,28 @@ async function exitSystem(run: Running, settings: BootSettings) {
   settings.button.focus();
 }
 
+const originsPath = "/etc/origins.json";
+
+const originsSchema = z.object({
+  site: z.url(),
+  preview: z.url(),
+  runner: z.url(),
+  auth: z.url(),
+});
+
+async function readOrigins(fs: FsAdapter) {
+  const info = await fs.stat(originsPath);
+
+  if (!info) {
+    return undefined;
+  }
+
+  const text = new TextDecoder().decode(await fs.read(originsPath));
+  const parsed = originsSchema.safeParse(JSON.parse(text));
+
+  return parsed.success ? parsed.data : undefined;
+}
+
 async function attachDesktop(run: Running, settings: BootSettings) {
   const kernel = need(run.kernel, "The kernel");
   const fs = need(run.fs, "Storage");
@@ -258,9 +280,12 @@ async function attachDesktop(run: Running, settings: BootSettings) {
     link.remove();
   });
 
+  const origins = await readOrigins(fs);
+
   const desktop = await createDesktop({
     kernel,
     fs,
+    ...(origins && { preview: origins.preview }),
     release: settings.release,
     page: pageParts(),
     commands: registry.commands,
@@ -282,6 +307,7 @@ async function attachDesktop(run: Running, settings: BootSettings) {
   });
 
   kernel.register(desktop.editorRegistration());
+  kernel.register(desktop.previewRegistration());
 
   const manifest = need(run.manifest, manifestName);
 

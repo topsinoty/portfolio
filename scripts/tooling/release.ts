@@ -72,7 +72,10 @@ async function lockEntry(path: string): Promise<readonly [string, string]> {
   return [path, await sha256(bytes)];
 }
 
-export async function releaseIdOf(source: SourceIdentity, options: ReleaseOptions) {
+export async function releaseIdOf(
+  source: SourceIdentity,
+  options: ReleaseOptions & { readonly origins?: Readonly<Record<string, string>> },
+) {
   const locks = await Promise.all(lockFiles.map(async (path) => lockEntry(path)));
 
   return sha256(

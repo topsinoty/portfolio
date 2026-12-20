@@ -4,6 +4,7 @@ import { mountBar } from "./bar.ts";
 import { choose, download } from "./dialog.ts";
 import { requestExit } from "./exit.ts";
 import { shortcuts } from "./keys.ts";
+import { createPreviewState, nextPreview, previewRegistration, showPreview } from "./preview.ts";
 import { pickApps, pickFiles, search } from "./search.ts";
 import { loadPicker, loadWm } from "./settings.ts";
 import { closed, type DesktopOptions, type Shared } from "./shared.ts";
@@ -21,6 +22,12 @@ export interface Desktop {
   download: typeof download;
   unsaved(): ReadonlyArray<{ readonly path: string; readonly text: string }>;
   editorRegistration(): Registration;
+  previewRegistration(): Registration;
+  nextPreview(): { readonly generation: number; readonly base: string };
+  showPreview(
+    generation: number,
+    files: ReadonlyMap<string, Uint8Array>,
+  ): Promise<string | undefined>;
   dispose(): void;
 }
 
@@ -93,6 +100,7 @@ export async function createDesktop(options: DesktopOptions): Promise<Desktop> {
     announce(text) {
       live.textContent = text;
     },
+    preview: createPreviewState(),
   };
 
   const bar = mountBar(
@@ -155,6 +163,9 @@ export async function createDesktop(options: DesktopOptions): Promise<Desktop> {
     announce: shared.announce,
     unsaved: () => unsaved(shared),
     editorRegistration: () => editorRegistration(shared),
+    previewRegistration: () => previewRegistration(shared),
+    nextPreview: () => nextPreview(shared),
+    showPreview: async (generation, files) => showPreview(shared, generation, files),
     async reload() {
       const loaded = await loadWm(fs, shared.settings.wm);
       const picked = await loadPicker(fs, shared.settings.picker);

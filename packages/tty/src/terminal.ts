@@ -41,6 +41,7 @@ function listeners<T extends ReadonlyArray<unknown>>() {
     clear() {
       set.clear();
     },
+    hasListeners: () => set.size > 0,
   };
 }
 
@@ -50,6 +51,7 @@ export function createTty(columns = 80, rows = 24): Tty {
   const resized = listeners<[number, number]>();
   const interrupts = listeners<[]>();
   const changes = listeners<[string]>();
+  const pending: Array<string> = [];
   let isClosed = false;
 
   const output: Output = {
@@ -67,7 +69,15 @@ export function createTty(columns = 80, rows = 24): Tty {
     screen,
     attach: () => ({
       stdin: {
-        onData: (consume) => data.add(consume),
+        onData(consume) {
+          const cancel = data.add(consume);
+
+          for (const item of pending.splice(0)) {
+            consume(item);
+          }
+
+          return cancel;
+        },
         onResize: (listener) => resized.add(listener),
         onInterrupt: (listener) => interrupts.add(listener),
       },
@@ -75,8 +85,14 @@ export function createTty(columns = 80, rows = 24): Tty {
       stderr: output,
     }),
     input(value) {
-      if (!isClosed) {
+      if (isClosed) {
+        return;
+      }
+
+      if (data.hasListeners()) {
         data.emit(value);
+      } else {
+        pending.push(value);
       }
     },
     resize(nextColumns, nextRows) {

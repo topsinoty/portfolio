@@ -3,6 +3,7 @@ import type { Kernel } from "../../kernel/src/index.ts";
 import type { Binding } from "../../shell/src/index.ts";
 import type { Editor, Problem } from "../../web-editor/src/index.ts";
 import type { WindowManager, WindowsView } from "../../wm/src/index.ts";
+import type { PreviewState } from "./preview.ts";
 import type { PickerSettings, WmSettings } from "./settings.ts";
 
 export const home = "/home/visitor";
@@ -26,6 +27,7 @@ export interface DesktopOptions {
   readonly launch?: (name: string) => void;
   readonly check?: (path: string) => Promise<ReadonlyArray<Problem>>;
   readonly exit: () => Promise<void>;
+  readonly preview?: string;
   readonly now?: () => number;
 }
 export interface Opened {
@@ -44,6 +46,7 @@ export interface Shared {
   readonly opened: Map<number, Opened>;
   readonly settings: Settings;
   readonly announce: (text: string) => void;
+  readonly preview: PreviewState;
 }
 
 export function activeElement(): Element | undefined {

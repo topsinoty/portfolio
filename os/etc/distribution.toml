@@ -10,6 +10,7 @@ core = [
   'foundation@0.1.0',
   'pkgm@0.1.0',
   'desktop@0.1.0',
+  'preview@0.1.0',
   'site-build@0.1.0',
   'app-protocol@0.0.1',
   'release@0.1.0',

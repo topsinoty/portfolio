@@ -246,16 +246,21 @@ const handlers = new Map<string, Handler>([
   [
     "build",
     async (parts, parameters) => {
+      const { generation, base } = parts.desktop.nextPreview();
+
       const { result, revision } = await parts.builder.run({
         profiles: await chosenProfiles(parts, parameters),
-        base: "/",
+        base,
       });
 
-      return result.ok
-        ? done(
-            `Built ${String(result.files.size)} files from saved revision ${String(revision)}. This build is private and not published.`,
-          )
-        : checkOutcome(result.diagnostics);
+      if (!result.ok) {
+        return checkOutcome(result.diagnostics);
+      }
+
+      const problem = await parts.desktop.showPreview(generation, result.files);
+      const summary = `Built ${String(result.files.size)} files from saved revision ${String(revision)}. This build is private and not published.`;
+
+      return done(problem === undefined ? summary : `${summary}\n${problem}`);
     },
   ],
   [

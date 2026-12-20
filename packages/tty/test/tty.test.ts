@@ -183,3 +183,18 @@ void test("keys map to terminal sequences and Ctrl+C copies a selection", () => 
     { kind: "ignore" },
   );
 });
+
+void test("keys typed before the program reads are kept in order", () => {
+  const tty = createTty();
+  const seen: Array<string> = [];
+
+  tty.input("c");
+  tty.input("at");
+
+  tty.attach().stdin.onData((value) => {
+    seen.push(value);
+  });
+
+  tty.input(" x");
+  assert.deepEqual(seen, ["c", "at", " x"]);
+});

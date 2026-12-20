@@ -3,6 +3,8 @@ version = '1.0'
 access = 'system'
 description = 'Byte, path and integrity primitives'
 exports = [
+  'contentType',
+  'plainText',
   'encode',
   'decode',
   'sha256',

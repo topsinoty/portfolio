@@ -3,17 +3,26 @@ import { mkdir } from "node:fs/promises";
 import { AxeBuilder } from "@axe-core/playwright";
 import type { Browser, Page } from "playwright";
 import { logger } from "../packages/foundation/node/index.ts";
-import { createSiteWorker } from "../packages/site-worker/src/index.ts";
-import { filesStore, folder, localOrigins, startOrigins } from "../scripts/tooling/index.ts";
+import {
+  buildFor,
+  folder,
+  localServices,
+  startOrigins,
+  testOrigins,
+} from "../scripts/tooling/index.ts";
 import { forBrowsers } from "./browsers.ts";
 
 const reports = "build/reports/";
 const focusedTty = ".window.focused .tty";
+const previewView = ".preview-view";
 const editorStatus = ".window.focused .editor-status";
 const editorText = ".window.focused .editor-text";
 const enterButton = "#enter-system";
 const cv = "#workspace";
-const site = createSiteWorker(filesStore(await folder("dist")), localOrigins);
+const out = "build/system-dist";
+
+await buildFor(testOrigins, out);
+const services = await localServices(await folder(out), testOrigins);
 
 await mkdir(reports, { recursive: true });
 
@@ -95,6 +104,31 @@ async function useChanges(page: Page) {
   await type(page, "clear");
   await type(page, "diff");
   await terminalText(page, "No changes since release");
+}
+
+async function usePreview(page: Page) {
+  await type(page, "build");
+  const view = page.locator(previewView);
+
+  await view.waitFor({ timeout: 60_000 });
+  await page.waitForFunction(() => document.querySelector(".preview-view")?.getAttribute("src"));
+  const address = (await view.getAttribute("src")) ?? "";
+
+  assert.ok(address.startsWith(`${testOrigins.preview}/s/`), address);
+  assert.ok(address.endsWith("/1/"), address);
+  const frame = page.frameLocator(previewView);
+
+  await frame.locator("h1").waitFor();
+  assert.ok(await frame.locator("#enter-system").isHidden());
+  const moved = page.waitForEvent("framenavigated", (item) => item.url().endsWith("/1/curious/"));
+
+  await frame.locator("a[data-profile=curious]").click();
+  const inside = await moved;
+
+  assert.ok(inside.url().startsWith(`${testOrigins.preview}/s/`), inside.url());
+  await frame.locator("h1").waitFor();
+  await page.locator(".workspaces button").first().click();
+  await page.locator(focusedTty).click();
 }
 
 async function closeWindows(page: Page) {
@@ -198,7 +232,14 @@ async function visit(browser: Browser, origin: string) {
   });
 
   page.on("console", (message) => {
-    if (message.type() === "error" && !capturing.has(page)) {
+    const previewPath = `${testOrigins.preview}/s/`;
+
+    const isPreview =
+      message.location().url.startsWith(previewPath) || message.text().includes(previewPath);
+
+    const isBlocked = isPreview && message.text().includes("script");
+
+    if (!isBlocked && message.type() === "error" && !capturing.has(page)) {
       problems.push(message.text());
     }
   });
@@ -213,6 +254,9 @@ async function visit(browser: Browser, origin: string) {
     await capture(page, `${reports}${name}-system-editor.png`);
     await accessible(page);
     await useChanges(page);
+    await usePreview(page);
+
+    await capture(page, `${reports}${name}-system-preview.png`);
     await closeWindows(page);
     await exit(page);
     assert.deepEqual(problems, []);
@@ -227,8 +271,8 @@ async function visit(browser: Browser, origin: string) {
   }
 }
 
-const running = await startOrigins({ site: site.fetch });
-const origin = localOrigins.site;
+const running = await startOrigins(services.handlers, testOrigins);
+const origin = testOrigins.site;
 
 try {
   await forBrowsers(async (browser) => {

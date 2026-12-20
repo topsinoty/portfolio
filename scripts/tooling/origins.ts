@@ -1,7 +1,13 @@
+import { execFile } from "node:child_process";
 import { once } from "node:events";
+import { promisify } from "node:util";
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { Files } from "../../packages/foundation/src/index.ts";
-import type { ReleaseStore } from "../../packages/site-worker/src/index.ts";
+import { createPreviewWorker } from "../../packages/preview/src/index.ts";
+import { createSiteWorker, type ReleaseStore } from "../../packages/site-worker/src/index.ts";
+import { bundle } from "./compile.ts";
+
+const run = promisify(execFile);
 
 export type Handler = (request: Request) => Promise<Response>;
 
@@ -20,6 +26,33 @@ export const localOrigins: OriginMap = {
   auth: "http://127.0.0.1:4393",
   github: "http://127.0.0.1:4394",
 };
+
+export const testOrigins: OriginMap = {
+  site: "http://127.0.0.1:4490",
+  preview: "http://127.0.0.1:4491",
+  runner: "http://127.0.0.1:4492",
+  auth: "http://127.0.0.1:4493",
+  github: "http://127.0.0.1:4494",
+};
+
+export function originEnvironment(origins: OriginMap): Record<string, string> {
+  return {
+    SITE_ORIGIN: origins.site,
+    PREVIEW_ORIGIN: origins.preview,
+    RUNNER_ORIGIN: origins.runner,
+    AUTH_ORIGIN: origins.auth,
+  };
+}
+
+export async function buildFor(origins: OriginMap, out: string) {
+  await run(process.execPath, ["scripts/build-site.ts"], {
+    env: {
+      ...process.env,
+      ...originEnvironment(origins),
+      OUT_DIR: out,
+    },
+  });
+}
 
 async function requestOf(message: IncomingMessage, origin: string): Promise<Request> {
   const headers = new Headers();
@@ -111,6 +144,23 @@ export async function startOrigins(
           await once(server, "close");
         }),
       );
+    },
+  };
+}
+
+export async function localServices(distribution: Files, origins: OriginMap = localOrigins) {
+  const site = createSiteWorker(filesStore(distribution), origins);
+
+  const preview = createPreviewWorker(origins.site, {
+    host: await bundle("packages/preview/src/host.ts"),
+    sw: await bundle("packages/preview/src/sw.ts"),
+  });
+
+  return {
+    site,
+    handlers: {
+      site: site.fetch,
+      preview,
     },
   };
 }
