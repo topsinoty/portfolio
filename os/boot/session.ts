@@ -1,6 +1,6 @@
 import { parse, stringify } from "smol-toml";
 import * as z from "zod/mini";
-import { decode, encode, messageOf } from "../../packages/foundation/src/index.ts";
+import { decode, encode, messageOf, sha256 } from "../../packages/foundation/src/index.ts";
 import type { FileSystem, StoredChange } from "../../packages/fs/src/index.ts";
 import {
   collectChanges,
@@ -25,6 +25,8 @@ export interface SessionParts {
   readonly readBase: (path: string) => Promise<Uint8Array | undefined>;
   readonly release: string;
   readonly commit: string;
+  readonly baseFiles: () => Promise<ReadonlyMap<string, Uint8Array>>;
+  readonly manifest: ReadonlyArray<{ readonly path: string; readonly sha256: string }>;
   readonly builder: Builder;
   readonly fs: FileSystem;
   readonly apps: () => ReadonlyArray<{ readonly name: string; readonly description: string }>;
@@ -200,7 +202,70 @@ async function resetWorkspace(parts: SessionParts) {
   return done(`Reset to release ${parts.release.slice(0, 12)}`);
 }
 
+const releaseOnly = ["/_os/", "/boot.js", "/build-worker.js", "/manifest.json"];
+
+async function verifyRelease(parts: SessionParts) {
+  const built = await parts.builder.run({
+    profiles: "all",
+    base: "/",
+    files: await parts.baseFiles(),
+  });
+
+  if (!built.result.ok) {
+    return failed(
+      `The pinned release did not rebuild. ${checkOutcome(built.result.diagnostics).output}`,
+    );
+  }
+
+  const expected = new Map(
+    parts.manifest
+      .filter((file) => releaseOnly.every((prefix) => !file.path.startsWith(prefix)))
+      .map((file) => [file.path, file.sha256]),
+  );
+
+  const outputs = await Promise.all(
+    built.result.files
+      .entries()
+      .map(async ([path, bytes]): Promise<[string, string]> => [path, await sha256(bytes)]),
+  );
+
+  const actual = new Map(outputs);
+
+  const missing = expected
+    .keys()
+    .filter((path) => !actual.has(path))
+    .toArray();
+
+  const extra = actual
+    .keys()
+    .filter((path) => !expected.has(path))
+    .toArray();
+
+  const changed = actual
+    .entries()
+    .filter(([path, hash]) => expected.has(path) && expected.get(path) !== hash)
+    .map(([path]) => path)
+    .toArray();
+
+  const short = parts.release.slice(0, 12);
+
+  if (missing.length + extra.length + changed.length === 0) {
+    return done(
+      `Rebuilt ${String(actual.size)} pages and assets from release ${short}. All match its manifest. Your own edits were left out.`,
+    );
+  }
+
+  const report = [
+    ...missing.map((path) => `missing ${path}`),
+    ...extra.map((path) => `extra   ${path}`),
+    ...changed.map((path) => `changed ${path}`),
+  ];
+
+  return failed([`Release ${short} does not match its manifest:`, ...report].join("\n"));
+}
+
 const handlers = new Map<string, Handler>([
+  ["verify", verifyRelease],
   ["diff", showDiff],
   ["export", exportChanges],
   ["reset", resetWorkspace],

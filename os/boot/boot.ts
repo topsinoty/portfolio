@@ -17,6 +17,7 @@ import {
 } from "../usr/lib/commands/index.ts";
 import { createBuilder, type Builder } from "./builder.ts";
 import { createBootLog, type BootLog } from "./log.ts";
+import { isSiteInput } from "../usr/lib/site/inputs.ts";
 import { browserHost } from "./session.ts";
 
 export interface BootSettings {
@@ -269,6 +270,22 @@ async function readOrigins(fs: FsAdapter) {
   return parsed.success ? parsed.data : undefined;
 }
 
+async function baseFiles(run: Running) {
+  const index = need(run.index, "The file index");
+  const read = need(run.readBase, "The base files");
+
+  const wanted = index.filter((file) => isSiteInput(file.path));
+
+  const entries = await Promise.all(
+    wanted.map(async (file): Promise<[string, Uint8Array]> => [
+      file.path,
+      (await read(file.path)) ?? new Uint8Array(),
+    ]),
+  );
+
+  return new Map(entries);
+}
+
 async function attachDesktop(run: Running, settings: BootSettings) {
   const kernel = need(run.kernel, "The kernel");
   const fs = need(run.fs, "Storage");
@@ -317,6 +334,8 @@ async function attachDesktop(run: Running, settings: BootSettings) {
     fs,
     changes: () => fs.changes(),
     readBase: need(run.readBase, "The base files"),
+    baseFiles: async () => baseFiles(run),
+    manifest: manifest.files,
     release: manifest.releaseId,
     commit: manifest.commit,
     apps: () => [],

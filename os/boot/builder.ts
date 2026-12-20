@@ -6,6 +6,7 @@ import { siteInputs } from "../usr/lib/site/inputs.ts";
 export interface BuildRequest {
   readonly profiles: "all" | ReadonlyArray<string>;
   readonly base: string;
+  readonly files?: ReadonlyMap<string, Uint8Array>;
 }
 export interface Built {
   readonly revision: number;
@@ -88,7 +89,7 @@ export function createBuilder(options: BuilderOptions): Builder {
       state.generation += 1;
       const { generation } = state;
       const snapshot = await options.fs.snapshot();
-      const files = siteInputs(new Map(snapshot.entries()));
+      const files = siteInputs(new Map(request.files ?? snapshot.entries()));
 
       const data = await runWorker(options.workerUrl, {
         files,

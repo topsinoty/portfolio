@@ -9,8 +9,12 @@ export interface CheckOutcome {
   readonly error?: string;
 }
 
+export function isSiteInput(path: string) {
+  return roots.some((root) => path.startsWith(root));
+}
+
 export function siteInputs(files: Files): Map<string, Uint8Array> {
-  return new Map([...files].filter(([path]) => roots.some((root) => path.startsWith(root))));
+  return new Map([...files].filter(([path]) => isSiteInput(path)));
 }
 
 export function describeDiagnostic(item: Diagnostic): string {

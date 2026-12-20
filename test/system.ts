@@ -42,8 +42,8 @@ async function type(page: Page, line: string) {
   await page.keyboard.press("Enter");
 }
 
-async function terminalText(page: Page, text: string) {
-  await page.locator(focusedTty).filter({ hasText: text }).waitFor({ timeout: 15_000 });
+async function terminalText(page: Page, text: string, timeout = 15_000) {
+  await page.locator(focusedTty).filter({ hasText: text }).waitFor({ timeout });
 }
 
 async function enter(page: Page) {
@@ -61,6 +61,8 @@ async function useTerminal(page: Page) {
   await terminalText(page, "templates/");
   await type(page, "cat /var/log/boot.log");
   await terminalText(page, "Ready");
+  await type(page, "verify");
+  await terminalText(page, "All match its manifest", 60_000);
   await type(page, "missing-command");
   await terminalText(page, "command not found");
 }

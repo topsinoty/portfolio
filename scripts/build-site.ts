@@ -15,6 +15,8 @@ import {
 } from "./tooling/index.ts";
 
 const os = await folder("os");
+
+os.set("/srv/site/assets/system-entry.js", await bundle("os/srv/site/entry.ts"));
 const inputs = siteInputs(os);
 const source = await sourceIdentity();
 
@@ -38,8 +40,6 @@ const releaseId = await releaseIdOf(source, {
 });
 
 os.set("/etc/origins.json", canonicalBytes(origins));
-
-inputs.set("/srv/site/assets/system-entry.js", await bundle("os/srv/site/entry.ts"));
 
 const result = await build(inputs, {
   ...options,
