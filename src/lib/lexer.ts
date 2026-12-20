@@ -21,7 +21,7 @@ export function lexer(text: string): Cluster[] {
 
   while (i < text.length) {
     const char = text[i];
-    const currType = isBoldOrItalicOrUnderline(text[i], text[i + 1]);
+    const currType = isBoldOrItalicOrUnderline(text[i] ?? "", text[i + 1] ?? "");
 
     if (currType !== -1) {
       if (buffer) {
@@ -35,11 +35,11 @@ export function lexer(text: string): Cluster[] {
         type = currType;
       }
 
-      i += currType === "bold" || "underline" ? 2 : 1;
+      i += currType === "bold" || currType === "underline" ? 2 : 1;
       continue;
     }
 
-    buffer += char;
+    buffer += char ?? "";
 
     if (buffer && i + 1 === text.length) {
       clusters.push({ type, value: buffer });

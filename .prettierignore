@@ -1,0 +1,12 @@
+node_modules/
+.next/
+out/
+build/
+src/
+next.config.ts
+postcss.config.mjs
+pnpm-lock.yaml
+package-lock.json
+AGENTS.md
+CLAUDE.md
+docs/NEXTJS_RULES.md

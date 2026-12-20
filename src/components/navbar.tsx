@@ -12,7 +12,7 @@ export const Navbar: React.FC = () => {
     if (!observerSentinel) return;
 
     const observer = new IntersectionObserver(([entry]) => {
-      setHasScrolled(!entry.isIntersecting);
+      if (entry) setHasScrolled(!entry.isIntersecting);
     });
 
     observer.observe(observerSentinel);
