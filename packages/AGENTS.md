@@ -1,0 +1,2 @@
+- Import across packages through `src/index.ts`. Node-only code goes through `node/index.ts`.
+- Exports must match `os/usr/share/interfaces/{name}@{major}.toml`. Lock changes follow docs/runbooks/lock-packages.md.

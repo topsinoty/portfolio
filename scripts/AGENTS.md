@@ -1,0 +1,2 @@
+- Python orchestrates. A `.ts` entry only calls a package barrel: aim for 50 lines; lint refuses more than 100.
+- Never reimplement package logic here.

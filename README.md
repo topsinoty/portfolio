@@ -23,5 +23,6 @@ mise exec node@26.15.1 -- npm run check   # the full gate
 - [Foundation](docs/foundation.md): what the system is and why.
 - [Architecture](docs/architecture.md): where the code lives.
 - [Requirements](docs/requirements.md): what it must do.
+- [Conventions](docs/conventions.md) and [testing](docs/testing.md): how to work here.
 - [Design](docs/design.md): visual language.
 - [Runbooks](docs/runbooks/): procedures.

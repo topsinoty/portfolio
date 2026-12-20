@@ -1,0 +1,2 @@
+- Each command's logic lives in its own file in `bin/`, `usr/bin/` or `usr/local/bin/`. Boot and hosts call that file's exports.
+- `usr/lib/command` only parses arguments. `boot/` only composes packages and commands.

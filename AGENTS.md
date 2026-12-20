@@ -1,7 +1,14 @@
-# Project conventions
+# topsinoty.com
 
-The framework-free site runs on the Node and npm versions pinned in `package.json`. Use `npm ci` and `npm run check`. Project scripts run as native TypeScript.
+A framework-free CV that boots into a browser OS. Read docs/foundation.md for what it is and docs/architecture.md for where code goes.
 
-Use `.ts` files and package barrels for cross-package imports. Prefer validating data with Zod or a dedicated parser. Keep type assertions, suppression comments and regular expressions out of project code.
-
-Package sources live in `packages/` and the editable distribution in `os/`. After testing and committing package changes, run `npm run lock`, review the updated catalog and locks and verify with `npm run check:locks`.
+- Toolchain: run Node and npm through `mise exec node@26.15.1 --`. Install with `npm ci --ignore-scripts`. Gate with `npm run check`.
+- Put behaviour in its owner. The system calls its own commands and never keeps a second copy.
+- Use native APIs and installed dependencies before writing any helper. Keep one implementation per behaviour.
+- Aim for files of about 150 lines; lint refuses more than 300. Derive types instead of restating them. Details: docs/conventions.md.
+- Lint refuses casts, `!`, regex, comments, suppressions, console, null and `.then` chains.
+- When a change would duplicate code or need a workaround, restructure first, in its own commit.
+- Checks and browser suites are in docs/testing.md. Keep the full output, and never report a pass from truncated output.
+- Package changes follow docs/runbooks/lock-packages.md.
+- Each fact has one home (docs/conventions.md, Docs). This file only points to them.
+- Out of scope: production credentials and live deployment. Leave the stashes on feat/browser-os-foundation intact.

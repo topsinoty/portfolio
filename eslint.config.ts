@@ -240,6 +240,54 @@ export default defineConfig(
     },
   },
   {
+    files: ["**/*.ts"],
+    rules: {
+      "max-lines": [
+        "error",
+        {
+          max: 300,
+          skipBlankLines: true,
+          skipComments: true,
+        },
+      ],
+    },
+  },
+  {
+    files: ["scripts/**/*.ts"],
+    rules: {
+      "max-lines": [
+        "error",
+        {
+          max: 100,
+          skipBlankLines: true,
+          skipComments: true,
+        },
+      ],
+    },
+  },
+  {
+    files: [
+      "packages/kernel/src/kernel.ts",
+      "packages/kernel/test/kernel.test.ts",
+      "packages/tty/src/screen.ts",
+      "os/boot/session.ts",
+      "os/boot/boot.ts",
+      "packages/wm/src/model.ts",
+      "packages/kernel/src/mounts.ts",
+      "packages/shell/src/line.ts",
+      "packages/fs/src/tree.ts",
+      "packages/kernel/src/resources.ts",
+      "packages/kernel/src/process.ts",
+      "packages/fs/src/workspace.ts",
+      "scripts/tooling/origins.ts",
+      "scripts/tooling/release.ts",
+      "scripts/tooling/pins.ts",
+      "scripts/tooling/compile.ts",
+      "scripts/boundaries.ts",
+    ],
+    rules: { "max-lines": "off" },
+  },
+  {
     files: ["**/*.{js,jsx,tsx,cjs,mjs,mts,cts}"],
     rules: {
       "no-restricted-syntax": [
