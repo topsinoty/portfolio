@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import {
   canonicalBytes,
@@ -20,6 +21,7 @@ export interface SourceIdentity {
   readonly commit: string;
   readonly sourceDateEpoch: number;
   readonly tracked: ReadonlyMap<string, string>;
+  readonly isDirty: boolean;
 }
 export interface OsEntry {
   readonly path: string;
@@ -46,10 +48,21 @@ export async function sourceIdentity(): Promise<SourceIdentity> {
     .filter(Boolean)
     .map((line) => trackedEntry(line));
 
+  const difference = await git("diff", "--name-only", "HEAD");
+  const changed = new Set(difference.split("\n").filter(Boolean));
+  const present = entries.filter(([path]) => !changed.has(path) || existsSync(path));
+  const edited = present.filter(([path]) => changed.has(path)).map(([path]) => path);
+  const hashed = edited.length > 0 ? await git("hash-object", "--", ...edited) : "";
+  const hashes = hashed.split("\n");
+  const current = new Map(edited.map((path, place) => [path, hashes[place] ?? ""]));
+
   return {
     commit: await git("rev-parse", "HEAD"),
     sourceDateEpoch: Number(await git("show", "-s", "--format=%ct", "HEAD")),
-    tracked: new Map(entries.map(([path, mode, blob]) => [path, `${mode} ${blob}`])),
+    isDirty: changed.size > 0,
+    tracked: new Map(
+      present.map(([path, mode, blob]) => [path, `${mode} ${current.get(path) ?? blob}`]),
+    ),
   };
 }
 

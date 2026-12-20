@@ -1,17 +1,17 @@
 import assert from "node:assert/strict";
-import { once } from "node:events";
 import { mkdir } from "node:fs/promises";
 import { AxeBuilder } from "@axe-core/playwright";
 import type { Browser, Page } from "playwright";
 import { logger } from "../packages/foundation/node/index.ts";
-import { folder, staticServer } from "../scripts/tooling/index.ts";
+import { createSiteWorker } from "../packages/site-worker/src/index.ts";
+import { filesStore, folder, localOrigins, startOrigins } from "../scripts/tooling/index.ts";
 import { forBrowsers } from "./browsers.ts";
 
 const reports = "build/reports/";
 const focusedTty = ".window.focused .tty";
 const enterButton = "#enter-system";
 const cv = "#workspace";
-const server = staticServer(await folder("dist"));
+const site = createSiteWorker(filesStore(await folder("dist")), localOrigins);
 
 await mkdir(reports, { recursive: true });
 
@@ -99,7 +99,7 @@ async function tamper(page: Page, path: string) {
 
     await route.fulfill({
       response,
-      body: body.map((byte, place) => (place === 0 ? byte ^ 1 : byte)),
+      body: Buffer.from(body.map((byte, place) => (place === 0 ? byte ^ 1 : byte))),
     });
   });
 }
@@ -139,6 +139,19 @@ async function refusesTamperedFile(browser: Browser, origin: string) {
   }
 }
 
+const capturing = new WeakSet<Page>();
+
+async function capture(page: Page, path: string) {
+  capturing.add(page);
+
+  try {
+    await page.screenshot({ path });
+    await page.evaluate(() => document.readyState);
+  } finally {
+    capturing.delete(page);
+  }
+}
+
 async function visit(browser: Browser, origin: string) {
   const context = await browser.newContext({
     viewport,
@@ -154,7 +167,7 @@ async function visit(browser: Browser, origin: string) {
   });
 
   page.on("console", (message) => {
-    if (message.type() === "error") {
+    if (message.type() === "error" && !capturing.has(page)) {
       problems.push(message.text());
     }
   });
@@ -163,10 +176,10 @@ async function visit(browser: Browser, origin: string) {
     await page.goto(`${origin}/`);
     await enter(page);
     await useTerminal(page);
-    await page.screenshot({ path: `${reports}${name}-system-terminal.png` });
+    await capture(page, `${reports}${name}-system-terminal.png`);
     await accessible(page);
     await useEditor(page);
-    await page.screenshot({ path: `${reports}${name}-system-editor.png` });
+    await capture(page, `${reports}${name}-system-editor.png`);
     await accessible(page);
     await closeWindows(page);
     await exit(page);
@@ -182,15 +195,10 @@ async function visit(browser: Browser, origin: string) {
   }
 }
 
-server.listen(0, "127.0.0.1");
-await once(server, "listening");
+const running = await startOrigins({ site: site.fetch });
+const origin = localOrigins.site;
 
 try {
-  const address = server.address();
-
-  assert.ok(address && typeof address !== "string");
-  const origin = `http://127.0.0.1:${String(address.port)}`;
-
   await forBrowsers(async (browser) => {
     await visit(browser, origin);
     await refusesTamperedIndex(browser, origin);
@@ -198,5 +206,5 @@ try {
     logger.info(browser.browserType().name(), "refused a tampered index and a tampered file");
   });
 } finally {
-  server.close();
+  await running.close();
 }

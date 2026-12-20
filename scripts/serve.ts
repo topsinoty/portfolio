@@ -1,9 +1,8 @@
 import { logger } from "../packages/foundation/node/index.ts";
-import { folder, staticServer } from "./tooling/index.ts";
+import { createSiteWorker } from "../packages/site-worker/src/index.ts";
+import { filesStore, folder, localOrigins, startOrigins } from "./tooling/index.ts";
 
-const server = staticServer(await folder("dist"));
-const port = Number(process.env["PORT"] ?? 4390);
+const site = createSiteWorker(filesStore(await folder("dist")), localOrigins);
 
-server.listen(port, "127.0.0.1", () => {
-  logger.info(`CV available at http://127.0.0.1:${String(port)}`);
-});
+await startOrigins({ site: site.fetch });
+logger.info(`CV available at ${localOrigins.site}`);
