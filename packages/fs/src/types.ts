@@ -1,10 +1,9 @@
-// eslint-disable-next-line unicorn/no-null -- fs@1 uses null to represent a missing file across language boundaries.
-export const missing = null;
+import type { missing } from "./missing.ts";
 
-export type Backend = 'memory' | 'http' | 'node' | 'opfs' | 'indexeddb';
+export type Backend = "memory" | "http" | "node" | "opfs" | "indexeddb";
 
 export interface FileInfo {
-  readonly type: 'directory' | 'file';
+  readonly type: "directory" | "file";
   readonly size: number;
 }
 export interface DirectoryEntry extends FileInfo {
@@ -15,28 +14,28 @@ export interface IndexedFile {
   readonly size: number;
 }
 export interface Base {
-  readonly index: readonly IndexedFile[];
-  readonly directories?: readonly string[];
+  readonly index: ReadonlyArray<IndexedFile>;
+  readonly directories?: ReadonlyArray<string>;
   read(path: string): Promise<Uint8Array>;
 }
 
 export type StoredChange =
-  | { readonly type: 'write'; readonly path: string; readonly value: Uint8Array }
-  | { readonly type: 'remove' | 'mkdir'; readonly path: string };
+  | { readonly type: "write"; readonly path: string; readonly value: Uint8Array }
+  | { readonly type: "remove" | "mkdir"; readonly path: string };
 export type Edit =
   | StoredChange
-  | { readonly type: 'rename'; readonly path: string; readonly to: string }
-  | { readonly type: 'restore'; readonly path: string };
+  | { readonly type: "rename"; readonly path: string; readonly to: string }
+  | { readonly type: "restore"; readonly path: string };
 export interface OverlayOptions {
   readonly backend?: Backend;
   readonly readOnly?: boolean;
   readonly reason?: string;
   readonly revision?: number;
-  readonly changes?: readonly StoredChange[];
+  readonly changes?: ReadonlyArray<StoredChange>;
   readonly persist?: (
     expected: number,
     revision: number,
-    changes: readonly StoredChange[],
+    changes: ReadonlyArray<StoredChange>,
   ) => Promise<void>;
   readonly freeBytes?: () => number | undefined;
 }
@@ -51,7 +50,7 @@ export interface FsStatus {
 export interface FsSnapshot {
   readonly revision: number;
   read(path: string): Uint8Array | undefined;
-  entries(): readonly (readonly [string, Uint8Array])[];
+  entries(): ReadonlyArray<readonly [string, Uint8Array]>;
 }
 export interface FsTransaction {
   readonly baseRevision: number;
@@ -64,16 +63,16 @@ export type Selection = (path: string) => boolean;
 export interface FileSystem {
   read(path: string): Promise<Uint8Array>;
   write(path: string, value: Uint8Array): Promise<number>;
-  list(path: string): Promise<DirectoryEntry[]>;
+  list(path: string): Promise<Array<DirectoryEntry>>;
   stat(path: string): Promise<FileInfo | typeof missing>;
   remove(path: string): Promise<number>;
   mkdir(path: string): Promise<number>;
   rename(from: string, to: string): Promise<number>;
-  commit(expectedRevision: number, edits: readonly Edit[]): Promise<number>;
+  commit(expectedRevision: number, edits: ReadonlyArray<Edit>): Promise<number>;
   status(): FsStatus;
   snapshot(revision?: number, shouldInclude?: Selection): Promise<FsSnapshot>;
 }
 export interface FsAdapter extends FileSystem {
   begin(baseRevision?: number): Promise<FsTransaction>;
-  changes(): readonly StoredChange[];
+  changes(): ReadonlyArray<StoredChange>;
 }

@@ -1,37 +1,50 @@
-import { canonicalBytes, checked, readChecked, type Files } from '../../foundation/src/index.ts';
-import { lockSchema, type CatalogEntry, type Lock } from './schema.ts';
-import { dependencyOrder, packageKey } from './lock.ts';
+import {
+  canonicalBytes,
+  checked,
+  readChecked,
+  sequence,
+  type Files,
+} from "../../foundation/src/index.ts";
+import { lockSchema, type CatalogEntry, type Lock } from "./schema.ts";
+import { dependencyOrder, packageKey } from "./lock.ts";
 
 export interface Installation {
   readonly artifacts: Files;
   readonly files: Files;
 }
-export type Download = (item: CatalogEntry) => Promise<Response>;
-async function download(item: CatalogEntry): Promise<Response> {
-  return fetch(item.url, { credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error' });
+export interface ArtifactSource {
+  download(item: CatalogEntry): Promise<Response>;
 }
+
 export async function install(
   input: Lock,
   archive: Files,
-  fetchPackage: Download = download,
+  source: ArtifactSource,
 ): Promise<Installation> {
   const lock = lockSchema.parse(input);
   const artifacts = new Map<string, Uint8Array>();
   const files = new Map<string, Uint8Array>();
   const packages = dependencyOrder(lock.packages);
-  for (const item of packages) {
+
+  await sequence(packages, async (item) => {
     const archived = archive.get(item.sha256) ?? artifacts.get(item.sha256);
+
     const bytes = archived
       ? await checked(archived, item)
-      : await readChecked(await fetchPackage(item), item);
+      : await readChecked(await source.download(item), item);
+
     artifacts.set(item.sha256, bytes);
-  }
+  });
+
   for (const app of lock.apps) {
     const item = packages.find((candidate) => packageKey(candidate) === app.package);
-    if (!item || item.format === 'js-module' || !item.commands.includes(app.command)) {
-      throw new Error('UNRESOLVED_APP');
+
+    if (!item || item.format === "js-module" || !item.commands.includes(app.command)) {
+      throw new Error("UNRESOLVED_APP");
     }
+
     const path = `/usr/share/applications/${item.id}.json`;
+
     files.set(
       path,
       canonicalBytes({
@@ -44,6 +57,11 @@ export async function install(
       }),
     );
   }
-  files.set('/var/lib/pkg/index.json', canonicalBytes(packages));
-  return { artifacts, files };
+
+  files.set("/var/lib/pkg/index.json", canonicalBytes(packages));
+
+  return {
+    artifacts,
+    files,
+  };
 }

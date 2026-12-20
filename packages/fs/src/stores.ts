@@ -1,59 +1,57 @@
-import { openDB, type DBSchema } from 'idb';
-import { decode, encode, messageOf } from '../../foundation/src/index.ts';
-export interface Store {
-  readonly backend: 'opfs' | 'indexeddb';
-  read(key: string): Promise<Uint8Array | undefined>;
-  write(key: string, bytes: Uint8Array): Promise<void>;
-  close(): void;
-}
+import { openDB, type DBSchema } from "idb";
+import { decode, encode, messageOf, type Logger } from "../../foundation/src/index.ts";
+
+import { head, type Store } from "./platform.ts";
+
 interface Database extends DBSchema {
   files: { key: string; value: Uint8Array };
 }
-const namespace = 'topsinoty-workspace-v1';
-export const head = 'workspace.json';
+const namespace = "topsinoty-workspace-v1";
 
 async function database(): Promise<Store> {
   const connection = await openDB<Database>(namespace, 1, {
     upgrade(target) {
-      target.createObjectStore('files');
+      target.createObjectStore("files");
     },
   });
+
   return {
-    backend: 'indexeddb',
-    read: (key) => connection.get('files', key),
+    backend: "indexeddb",
+    read: (key) => connection.get("files", key),
     async write(key, bytes) {
-      await connection.put('files', bytes, key);
+      await connection.put("files", bytes, key);
     },
     close: () => {
       connection.close();
     },
   };
 }
+
 async function privateFolder(): Promise<Store> {
   const root = await navigator.storage.getDirectory();
   const directory = await root.getDirectoryHandle(namespace, { create: true });
+
   return {
-    backend: 'opfs',
-    close() {
-      /*
-      Browser-owned handles.
-      */
-    },
+    backend: "opfs",
+    close: () => undefined,
     async read(key) {
       try {
         const handle = await directory.getFileHandle(key);
         const file = await handle.getFile();
+
         return new Uint8Array(await file.arrayBuffer());
       } catch (error) {
-        if (error instanceof DOMException && error.name === 'NotFoundError') {
-          return;
+        if (error instanceof DOMException && error.name === "NotFoundError") {
+          return undefined;
         }
+
         throw error;
       }
     },
     async write(key, bytes) {
       const handle = await directory.getFileHandle(key, { create: true });
       const stream = await handle.createWritable();
+
       try {
         await stream.write(new Uint8Array(bytes));
         await stream.close();
@@ -64,67 +62,92 @@ async function privateFolder(): Promise<Store> {
     },
   };
 }
-export async function selectStore(): Promise<Store | undefined> {
+
+export async function selectStore(logger: Logger): Promise<Store | undefined> {
   let backend: string | undefined;
+
   try {
     backend = localStorage.getItem(namespace) ?? undefined;
   } catch {
-    return;
+    return undefined;
   }
+
   if (backend) {
-    if (backend === 'opfs') {
+    if (backend === "opfs") {
       return privateFolder();
     }
-    if (backend === 'indexeddb') {
+
+    if (backend === "indexeddb") {
       return database();
     }
-    throw new Error('Unrecognized saved storage.');
+
+    throw new Error("Unrecognized saved storage.");
   }
-  for (const open of [privateFolder, database]) {
-    let store: Store | undefined;
-    try {
-      store = await open();
-      const existing = await store.read(head);
-      if (existing) {
-        return store;
-      }
-      await store.write('probe', encode(namespace));
-      const bytes = await store.read('probe');
-      if (bytes && decode(bytes) === namespace) {
-        return store;
-      }
-    } catch (error) {
-      console.warn('Storage unavailable', messageOf(error));
+
+  return (await probe(privateFolder, logger)) ?? probe(database, logger);
+}
+
+async function probe(open: () => Promise<Store>, logger: Logger): Promise<Store | undefined> {
+  let store: Store | undefined;
+
+  try {
+    store = await open();
+    const existing = await store.read(head);
+
+    if (existing) {
+      return store;
     }
-    store?.close();
+
+    await store.write("probe", encode(namespace));
+    const bytes = await store.read("probe");
+
+    if (bytes && decode(bytes) === namespace) {
+      return store;
+    }
+  } catch (error) {
+    logger.warn("Storage unavailable", messageOf(error));
   }
+
+  store?.close();
+
   return undefined;
 }
+
 export function rememberStore(store: Store): void {
   localStorage.setItem(namespace, store.backend);
 }
+
 export function hasSavedStore(): boolean {
   return Boolean(localStorage.getItem(namespace));
 }
+
 export async function writerLock(): Promise<(() => void) | undefined> {
   const ready = Promise.withResolvers<boolean>();
   const held = Promise.withResolvers<undefined>();
+
   const request = navigator.locks.request(
     namespace,
-    { ifAvailable: true, mode: 'exclusive' },
+    {
+      ifAvailable: true,
+      mode: "exclusive",
+    },
     async (lock) => {
       ready.resolve(Boolean(lock));
+
       if (lock) {
         await held.promise;
       }
     },
   );
+
   void request.catch((error: unknown) => {
     ready.reject(error);
   });
+
   if (!(await ready.promise)) {
-    return;
+    return undefined;
   }
+
   return () => {
     held.resolve(undefined);
   };

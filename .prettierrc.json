@@ -6,6 +6,7 @@
   "endOfLine": "lf",
   "plugins": ["prettier-plugin-toml", "@shopify/prettier-plugin-liquid"],
   "overrides": [
+    { "files": "*.ts", "options": { "singleQuote": false } },
     {
       "files": "*.liquid",
       "options": {

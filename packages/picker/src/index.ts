@@ -1,13 +1,15 @@
 export interface Picker {
-  filter(query: string): readonly string[];
+  filter(query: string): ReadonlyArray<string>;
   select(value: string): string | undefined;
 }
 
-export function createPicker(entries: readonly string[]): Picker {
+export function createPicker(entries: ReadonlyArray<string>): Picker {
   const values = [...entries];
+
   return {
     filter(query) {
       const needle = query.trim().toLocaleLowerCase();
+
       return values.filter((entry) => entry.toLocaleLowerCase().includes(needle));
     },
     select(value) {

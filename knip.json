@@ -1,0 +1,13 @@
+{
+  "$schema": "./node_modules/knip/schema.json",
+  "entry": [
+    "packages/*/src/index.ts",
+    "packages/*/node/index.ts",
+    "packages/**/*.test.ts",
+    "scripts/*.ts",
+    "os/**/*.ts",
+    "test/*.ts"
+  ],
+  "project": ["packages/**/*.ts", "scripts/**/*.ts", "os/**/*.ts", "test/**/*.ts"],
+  "ignoreExportsUsedInFile": true
+}

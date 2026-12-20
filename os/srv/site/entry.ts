@@ -1,14 +1,14 @@
-// Public-page enhancements. Boot is the only dynamic import and runs on a click.
 const root = document.documentElement;
-const theme = document.querySelector('#theme');
-const clock = document.querySelector('#clock');
-const entry = document.querySelector('#enter-system');
+const theme = document.querySelector("#theme");
+const clock = document.querySelector("#clock");
+const entry = document.querySelector("#enter-system");
 
 function preference(key: string, value?: string): string | undefined {
   try {
     if (value !== undefined) {
       localStorage.setItem(key, value);
     }
+
     return localStorage.getItem(key) ?? undefined;
   } catch {
     return undefined;
@@ -16,53 +16,58 @@ function preference(key: string, value?: string): string | undefined {
 }
 
 function setTheme(isDark: boolean): void {
-  root.dataset['theme'] = isDark ? 'dark' : 'light';
-  theme?.setAttribute('aria-label', isDark ? 'Switch to light theme' : 'Switch to dark theme');
+  root.dataset["theme"] = isDark ? "dark" : "light";
+  theme?.setAttribute("aria-label", isDark ? "Switch to light theme" : "Switch to dark theme");
 }
 
 if (theme instanceof HTMLButtonElement) {
-  const saved = preference('theme');
-  setTheme(saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
+  const saved = preference("theme");
+
+  setTheme(saved ? saved === "dark" : matchMedia("(prefers-color-scheme: dark)").matches);
   theme.hidden = false;
-  theme.addEventListener('click', () => {
-    setTheme(root.dataset['theme'] !== 'dark');
-    preference('theme', root.dataset['theme']);
+
+  theme.addEventListener("click", () => {
+    setTheme(root.dataset["theme"] !== "dark");
+    preference("theme", root.dataset["theme"]);
   });
 }
 
 if (clock instanceof HTMLTimeElement) {
   const format = new Intl.DateTimeFormat(undefined, {
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
   });
+
   const tick = () => {
     const date = new Date();
+
     clock.textContent = format.format(date);
     clock.dateTime = date.toISOString();
     clock.hidden = false;
   };
+
   tick();
   setInterval(tick, 10_000);
 }
 
-const audience = preference('profile');
-for (const anchor of document.querySelectorAll('a[data-profile]')) {
-  if (!(anchor instanceof HTMLAnchorElement)) {
-    continue;
+const audience = preference("profile");
+
+for (const anchor of document.querySelectorAll<HTMLAnchorElement>("a[data-profile]")) {
+  if (audience === anchor.dataset["profile"] && !anchor.hasAttribute("aria-current")) {
+    anchor.dataset["remembered"] = "true";
+    anchor.title = "Your previous choice";
   }
-  if (audience === anchor.dataset['profile'] && !anchor.hasAttribute('aria-current')) {
-    anchor.dataset['remembered'] = 'true';
-    anchor.title = 'Your previous choice';
-  }
-  anchor.addEventListener('click', () => {
-    preference('profile', anchor.dataset['profile']);
+
+  anchor.addEventListener("click", () => {
+    preference("profile", anchor.dataset["profile"]);
   });
 }
-for (const anchor of document.querySelectorAll('[data-print]')) {
-  anchor.addEventListener('click', (event) => {
+
+for (const anchor of document.querySelectorAll("[data-print]")) {
+  anchor.addEventListener("click", (event) => {
     event.preventDefault();
-    globalThis.print();
+    print();
   });
 }
 
@@ -73,86 +78,111 @@ interface SystemEntry {
     button: HTMLButtonElement;
   }): Promise<void>;
 }
+
 function isEntry(value: unknown): value is SystemEntry {
   return (
-    typeof value === 'object' &&
+    typeof value === "object" &&
     value !== null &&
-    'boot' in value &&
-    typeof value.boot === 'function'
+    "boot" in value &&
+    typeof value.boot === "function"
   );
 }
+
 async function fullscreen(shouldEnter: boolean): Promise<void> {
   try {
     if (shouldEnter) {
       await root.requestFullscreen();
     } else if (document.fullscreenElement) {
       await document.exitFullscreen();
+    } else {
+      return;
     }
   } catch {
-    // Full-window mode remains usable when fullscreen is unavailable or denied.
+    return;
   }
 }
+
 async function start(button: HTMLButtonElement, release: string): Promise<void> {
   const request = fullscreen(true);
+
   button.disabled = true;
-  button.setAttribute('aria-busy', 'true');
-  const status = document.createElement('section');
-  status.id = 'boot';
-  status.setAttribute('role', 'status');
-  status.setAttribute('aria-label', 'Starting the system');
+  button.setAttribute("aria-busy", "true");
+  const status = document.createElement("section");
+
+  status.id = "boot";
+  status.setAttribute("role", "status");
+  status.setAttribute("aria-label", "Starting the system");
   document.body.append(status);
+
   try {
     const module: unknown = await import(`/releases/${encodeURIComponent(release)}/boot.js`);
+
     if (!isEntry(module)) {
-      throw new Error('The system entry is missing.');
+      throw new Error("The system entry is missing.");
     }
+
     await request;
-    await module.boot({ release, status, button });
+
+    await module.boot({
+      release,
+      status,
+      button,
+    });
+
     status.remove();
   } catch {
     await request;
     await fullscreen(false);
-    const info = document.createElement('p');
-    info.textContent = 'The system could not start. Your page is still available.';
-    const retry = document.createElement('button');
-    retry.textContent = 'Retry';
-    const dismiss = document.createElement('button');
-    dismiss.textContent = 'Dismiss';
-    dismiss.addEventListener('click', () => {
+    const info = document.createElement("p");
+
+    info.textContent = "The system could not start. Your page is still available.";
+    const retry = document.createElement("button");
+
+    retry.textContent = "Retry";
+    const dismiss = document.createElement("button");
+
+    dismiss.textContent = "Dismiss";
+
+    dismiss.addEventListener("click", () => {
       status.remove();
       button.focus();
     });
-    retry.addEventListener('click', () => {
+
+    retry.addEventListener("click", () => {
       status.remove();
       button.click();
     });
+
     status.append(info, retry, dismiss);
     retry.focus();
   } finally {
     button.disabled = false;
-    button.removeAttribute('aria-busy');
+    button.removeAttribute("aria-busy");
   }
 }
 
-const release = root.dataset['release'];
-if (
-  release &&
-  entry instanceof HTMLButtonElement &&
-  globalThis.isSecureContext &&
-  'Worker' in globalThis &&
-  'MessageChannel' in globalThis
-) {
-  const size = matchMedia('(min-width: 760px)');
+const release = root.dataset["release"];
+
+const canStart = isSecureContext && "Worker" in globalThis && "MessageChannel" in globalThis;
+
+if (canStart && release && entry instanceof HTMLButtonElement) {
+  const size = matchMedia("(min-width: 760px)");
+
   const update = () => {
     entry.hidden = !size.matches;
   };
+
   update();
-  size.addEventListener('change', update);
-  entry.addEventListener('click', () => {
+  size.addEventListener("change", update);
+
+  entry.addEventListener("click", () => {
     if (!size.matches || entry.disabled) {
       return;
     }
-    document.querySelector('#boot')?.remove();
+
+    document.querySelector("#boot")?.remove();
     void start(entry, release);
   });
 }
+
+export {};

@@ -20,6 +20,7 @@ export interface Tty {
 
 export function createTty(streams: TtyStreams): Tty {
   let isClosed = false;
+
   return {
     write(value) {
       if (!isClosed) {
@@ -31,7 +32,10 @@ export function createTty(streams: TtyStreams): Tty {
         streams.read(value);
       }
     },
-    size: () => ({ columns: streams.columns, rows: streams.rows }),
+    size: () => ({
+      columns: streams.columns,
+      rows: streams.rows,
+    }),
     close() {
       isClosed = true;
     },

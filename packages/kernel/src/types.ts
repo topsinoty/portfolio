@@ -1,7 +1,9 @@
-import type { FileSystem } from '../../fs/src/index.ts';
+import type { LogBuffer } from "../../foundation/src/index.ts";
+import type { FileSystem } from "../../fs/src/index.ts";
+
 export type Cancel = () => void;
-export type StopReason = 'exit' | 'killed' | 'timeout' | 'crash' | 'shutdown';
-export type Access = 'open' | 'declared' | 'ask' | 'system';
+export type StopReason = "exit" | "killed" | "timeout" | "crash" | "shutdown";
+export type Access = "open" | "declared" | "ask" | "system";
 export interface ExitResult {
   readonly pid: number;
   readonly code: number;
@@ -11,6 +13,8 @@ export interface Ticket {
   readonly pid: number;
   readonly ready: Promise<boolean>;
 }
+type ProcessState = "starting" | "running" | "stopping" | "exited";
+type EventKind = ProcessState | "caps" | "mounts" | "interfaces" | "log";
 export interface Process {
   readonly pid: number;
   readonly parentPid: number;
@@ -18,9 +22,9 @@ export interface Process {
   readonly package: string;
   readonly version: string;
   readonly startedAt: number;
-  readonly state: 'starting' | 'running' | 'stopping' | 'exited';
-  readonly args: readonly string[];
-  readonly handles: readonly string[];
+  readonly state: ProcessState;
+  readonly args: ReadonlyArray<string>;
+  readonly handles: ReadonlyArray<string>;
   readonly timers: number;
   readonly window?: string;
   readonly declaredMemory?: string;
@@ -37,24 +41,23 @@ export interface InterfaceState {
   readonly provider: string;
   readonly version: string;
   readonly access: Access;
-  readonly pids: readonly number[];
+  readonly pids: ReadonlyArray<number>;
 }
 export interface Device {
   readonly name: string;
-  readonly pids: readonly number[];
+  readonly pids: ReadonlyArray<number>;
 }
 export interface SystemState {
   readonly sequence: number;
-  readonly processes: readonly Process[];
-  readonly interfaces: readonly InterfaceState[];
-  readonly devices: readonly Device[];
-  readonly mounts: readonly Mount[];
+  readonly processes: ReadonlyArray<Process>;
+  readonly interfaces: ReadonlyArray<InterfaceState>;
+  readonly devices: ReadonlyArray<Device>;
+  readonly mounts: ReadonlyArray<Mount>;
 }
 export interface SystemEvent {
   readonly sequence: number;
   readonly pid: number;
-  readonly kind:
-    'starting' | 'running' | 'stopping' | 'exited' | 'caps' | 'mounts' | 'interfaces' | 'log';
+  readonly kind: EventKind;
   readonly result?: ExitResult;
 }
 export interface Handle {
@@ -101,7 +104,7 @@ export interface SpawnOptions extends Partial<Streams> {
   readonly signal?: AbortSignal;
 }
 export interface Sys {
-  spawn(name: string, arguments_: readonly string[], options?: SpawnOptions): Ticket;
+  spawn(name: string, parameters: ReadonlyArray<string>, options?: SpawnOptions): Ticket;
   wait(pid: number): Promise<ExitResult>;
   kill(pid: number): Promise<ExitResult>;
   chdir(path: string): Promise<void>;
@@ -109,7 +112,7 @@ export interface Sys {
 export interface ProgramContext extends Streams {
   readonly pid: number;
   readonly parentPid: number;
-  readonly args: readonly string[];
+  readonly args: ReadonlyArray<string>;
   readonly cwd: string;
   readonly env: Record<string, string>;
   readonly fs: FileSystem;
@@ -118,7 +121,7 @@ export interface ProgramContext extends Streams {
   ready(): void;
   exit(code: number): void;
   request(name: string, reason?: string): Promise<Handle>;
-  setTimer(function_: Cancel, ms: number): Cancel;
+  setTimer(callback: Cancel, ms: number): Cancel;
 }
 export interface Program {
   start(context: ProgramContext): void | Promise<void>;
@@ -128,21 +131,22 @@ export interface Registration {
   readonly name: string;
   readonly package: string;
   readonly version: string;
-  readonly kind: 'command' | 'window' | 'session';
+  readonly kind: "command" | "window" | "session";
   readonly system?: boolean;
   readonly canSpawn?: boolean;
   readonly canChdir?: boolean;
   readonly canManage?: boolean;
-  readonly read?: readonly string[];
-  readonly write?: readonly string[];
-  readonly uses?: readonly string[];
+  readonly read?: ReadonlyArray<string>;
+  readonly write?: ReadonlyArray<string>;
+  readonly uses?: ReadonlyArray<string>;
   readonly memory?: string;
-  publicArgs?(arguments_: readonly string[]): readonly string[];
+  publicArgs?(parameters: ReadonlyArray<string>): ReadonlyArray<string>;
   create(): Program;
 }
 export interface KernelOptions {
-  readonly programs?: readonly Registration[];
-  readonly providers?: readonly Provider[];
+  readonly logs?: LogBuffer;
+  readonly programs?: ReadonlyArray<Registration>;
+  readonly providers?: ReadonlyArray<Provider>;
   readonly permission?: Permission;
   readonly fs?: FileSystem;
   readonly clock?: () => number;
@@ -152,10 +156,10 @@ export interface KernelOptions {
   readonly flush?: () => Promise<void>;
 }
 export interface Kernel {
-  spawn(name: string, arguments_?: readonly string[], options?: SpawnOptions): Ticket;
+  spawn(name: string, parameters: ReadonlyArray<string>, options?: SpawnOptions): Ticket;
   kill(pid: number): Promise<ExitResult>;
   wait(pid: number): Promise<ExitResult>;
-  ps(): readonly Process[];
+  ps(): ReadonlyArray<Process>;
   mount(path: string, adapter: FileSystem): void;
   snapshot(): SystemState;
   subscribe(listener: (event: SystemEvent) => void): Cancel;
