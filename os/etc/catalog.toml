@@ -17,22 +17,22 @@ size = 385415
 sha256 = '9b651b0b9c7bd5d2360dd4d52004f3682e8d208c7782203e7056c132e6273842'
 
 [[packages]]
-version = '0.0.1'
+version = '0.1.0'
 id = 'desktop'
-stub = true
+stub = false
 license = 'MIT'
 format = 'js-module'
 entry = 'dist/index.js'
 provides = ['desktop@1']
-requires = ['fs@1', 'os@1', 'shell@1', 'tty@1', 'window@1', 'editor@1']
+requires = ['fs@1', 'os@1', 'shell@1', 'tty@1', 'window@1', 'editor@1', 'picker@1', 'foundation@1']
 uses = []
 commands = []
 memory = '32MB'
-commit = '1043b7a670a6e436c2ab99bf2b48116cfdb3b91e'
-url = 'https://github.com/topsinoty/portfolio/releases/download/package-desktop@0.0.1/package.bin'
+commit = '2348fdd07344050a380b77d78870be8141b7d1b8'
+url = 'https://github.com/topsinoty/portfolio/releases/download/package-desktop@0.1.0/package.bin'
 repo = 'topsinoty/portfolio'
-size = 417
-sha256 = '899c1ad25502393c8f9d9be31a053d1becca289088081dac0108ee536e4bbfe2'
+size = 56494
+sha256 = '52501e23f87098e52d6107476e1fafeba2d7fc61ad82ec80eccc0f9f7284beaa'
 
 [[packages]]
 version = '0.1.0'
@@ -82,16 +82,16 @@ requires = ['fs@1', 'foundation@1']
 uses = []
 commands = []
 memory = '8MB'
-commit = 'd4db56d800f1f1819b13112edf0694c4c6543ecd'
+commit = '2348fdd07344050a380b77d78870be8141b7d1b8'
 url = 'https://github.com/topsinoty/portfolio/releases/download/package-kernel@0.1.0/package.bin'
 repo = 'topsinoty/portfolio'
-size = 12762
-sha256 = '98255f3f27ba28477d90770a731b49b9bb3c887c4af1c9e7907f44d134849228'
+size = 12835
+sha256 = 'a55dbd3745881f264de1f2d7e4479f84f09c2715cff867cb63b88068fd9a6a64'
 
 [[packages]]
-version = '0.0.1'
+version = '0.1.0'
 id = 'picker'
-stub = true
+stub = false
 license = 'MIT'
 format = 'js-module'
 entry = 'dist/index.js'
@@ -100,11 +100,11 @@ requires = []
 uses = []
 commands = []
 memory = '4MB'
-commit = 'd4db56d800f1f1819b13112edf0694c4c6543ecd'
-url = 'https://github.com/topsinoty/portfolio/releases/download/package-picker@0.0.1/package.bin'
+commit = '2348fdd07344050a380b77d78870be8141b7d1b8'
+url = 'https://github.com/topsinoty/portfolio/releases/download/package-picker@0.1.0/package.bin'
 repo = 'topsinoty/portfolio'
-size = 203
-sha256 = '3ad68c5c5f7510f6597cfb0bac147ecdf2e1cbb676d172253418cf9267463cf0'
+size = 3924
+sha256 = 'ba26fee230d014b91e48e5ab40a233dabf1aba3491235c305515d1ddb67581c5'
 
 [[packages]]
 version = '0.1.0'
@@ -190,11 +190,11 @@ requires = ['fs@1', 'os@1', 'foundation@1']
 uses = ['prompt@1', 'workspace@1', 'session@1']
 commands = ['sh']
 memory = '8MB'
-commit = '7cbb790dd40484acea6922e79707fbeb3b48d756'
+commit = '2348fdd07344050a380b77d78870be8141b7d1b8'
 url = 'https://github.com/topsinoty/portfolio/releases/download/package-shell@0.1.0/package.bin'
 repo = 'topsinoty/portfolio'
-size = 95828
-sha256 = '2007d2ae090c45eb1557d6d3a855f0ab56dbc67be800cabc30f8e66010748d52'
+size = 95948
+sha256 = '9e60b5d8e82d31ad5f05bd490dfb578262be905dfa976762a375d8d86f915ddf'
 
 [[packages]]
 version = '0.1.0'
@@ -251,37 +251,37 @@ size = 7083
 sha256 = 'a107ab7299d6ca12bcf7ac1134b86977403a36de95f28af555cd8d778b11e55f'
 
 [[packages]]
-version = '0.0.1'
+version = '0.1.0'
 id = 'web-editor'
-stub = true
+stub = false
 license = 'MIT'
 format = 'js-module'
 entry = 'dist/index.js'
 provides = ['editor@1']
-requires = ['fs@1', 'window@1']
+requires = ['fs@1', 'foundation@1']
 uses = []
 commands = []
 memory = '16MB'
-commit = 'd4db56d800f1f1819b13112edf0694c4c6543ecd'
-url = 'https://github.com/topsinoty/portfolio/releases/download/package-web-editor@0.0.1/package.bin'
+commit = '2348fdd07344050a380b77d78870be8141b7d1b8'
+url = 'https://github.com/topsinoty/portfolio/releases/download/package-web-editor@0.1.0/package.bin'
 repo = 'topsinoty/portfolio'
-size = 614
-sha256 = 'ff6c8c316d3985f58e90d73aab5b80d23ec6ce1004db1f30c78d1c0650a06d23'
+size = 3137
+sha256 = '670dd4ecca9183be0de7aeb51a0c889712b554b866079f3b24081a258be133ef'
 
 [[packages]]
-version = '0.0.1'
+version = '0.1.0'
 id = 'wm'
-stub = true
+stub = false
 license = 'MIT'
 format = 'js-module'
 entry = 'dist/index.js'
 provides = ['window@1']
-requires = ['os@1']
+requires = []
 uses = []
 commands = []
 memory = '8MB'
-commit = 'd4db56d800f1f1819b13112edf0694c4c6543ecd'
-url = 'https://github.com/topsinoty/portfolio/releases/download/package-wm@0.0.1/package.bin'
+commit = '2348fdd07344050a380b77d78870be8141b7d1b8'
+url = 'https://github.com/topsinoty/portfolio/releases/download/package-wm@0.1.0/package.bin'
 repo = 'topsinoty/portfolio'
-size = 655
-sha256 = 'a7d445c456d6d37e1546f2013553f0414d742c67de71a657004fc19041390707'
+size = 5911
+sha256 = '537340043b86020bd51cd3cee179d2bbce61734878c755ff08e14cabf163c6a1'
