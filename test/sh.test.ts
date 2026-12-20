@@ -20,7 +20,7 @@ async function run(root: string, line: string) {
   };
 }
 
-void test("the Node host runs distribution commands on the checkout", async () => {
+void test("the Node host runs distro commands on the checkout", async () => {
   const listing = await run("os", "cat /srv/site/content/site.json");
 
   assert.equal(listing.code, 0, listing.text);

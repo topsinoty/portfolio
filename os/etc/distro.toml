@@ -8,10 +8,10 @@ core = [
   'prompt@0.1.0',
   'web-editor@0.2.0',
   'core@0.3.0',
-  'pkgm@0.1.1',
+  'pkgm@0.2.0',
   'desktop@0.1.2',
   'preview@0.1.1',
-  'site-build@0.1.1',
+  'site-build@0.1.2',
   'app-protocol@0.1.0',
   'release@0.1.1',
   'runner@0.1.1'
@@ -22,8 +22,8 @@ build = [
   'shell@0.4.0',
   'prompt@0.1.0',
   'core@0.3.0',
-  'site-build@0.1.1',
+  'site-build@0.1.2',
   'release@0.1.1',
-  'pkgm@0.1.1'
+  'pkgm@0.2.0'
 ]
 apps = []

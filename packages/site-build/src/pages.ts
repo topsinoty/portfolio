@@ -106,7 +106,7 @@ export function pages(model: SiteModel): Array<Page> {
         "app",
         app.name,
         app.description,
-        [`/usr/share/applications/${app.id}.json`, "/etc/distribution.toml"],
+        [`/usr/share/applications/${app.id}.json`, "/etc/distro.toml"],
         { app },
       ),
     );

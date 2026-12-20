@@ -91,7 +91,7 @@ export const workstation = {
 
 export const runtimeRoot = "/usr/lib/runtime";
 
-type Distribution = Readonly<{
+type Distro = Readonly<{
   system: string;
   packages: ReadonlyArray<CatalogEntry>;
   components: ReadonlyArray<Component>;
@@ -100,7 +100,7 @@ type Distribution = Readonly<{
   definition: (name: string) => Definition;
 }>;
 
-export function makePlan(input: Distribution) {
+export function makePlan(input: Distro) {
   const policies = hostPolicy(input.system);
   const packages = new Map(input.packages.map((item) => [item.id, item]));
 

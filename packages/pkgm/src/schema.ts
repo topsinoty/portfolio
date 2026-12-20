@@ -112,12 +112,12 @@ export const appSelectionSchema = z.strictObject({
   storage: text,
   limits: text,
 });
-export const distributionSchema = z.strictObject({
+export const distroSchema = z.strictObject({
   core: z.array(selection),
   build: z.array(selection),
   apps: z.array(appSelectionSchema),
 });
-export type Distribution = z.infer<typeof distributionSchema>;
+export type Distro = z.infer<typeof distroSchema>;
 export type AppSelection = z.infer<typeof appSelectionSchema>;
 export const lockSchema = z.strictObject({
   version: z.literal(1),

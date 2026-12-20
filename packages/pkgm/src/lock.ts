@@ -1,12 +1,12 @@
 import { canonicalBytes, comparePaths, decode, sha256 } from "../../core/src/index.ts";
 import {
   catalogSchema,
-  distributionSchema,
+  distroSchema,
   lockSchema,
   isUnique,
   type AppSelection,
   type CatalogEntry,
-  type Distribution,
+  type Distro,
   type Lock,
 } from "./schema.ts";
 
@@ -140,19 +140,19 @@ function resolveSelection(
 
 export async function resolveLock(
   kind: Lock["kind"],
-  selection: Distribution,
+  selection: Distro,
   catalog: Array<CatalogEntry>,
 ): Promise<Lock> {
-  const distribution = distributionSchema.parse(selection);
+  const distro = distroSchema.parse(selection);
   const { packages } = catalogSchema.parse({ packages: catalog });
-  const apps = kind === "browser" ? distribution.apps : [];
-  const keys = kind === "browser" ? distribution.core : distribution.build;
+  const apps = kind === "browser" ? distro.apps : [];
+  const keys = kind === "browser" ? distro.core : distro.build;
 
   return {
     kind,
     apps,
     version: 1,
-    selection: await sha256(canonicalBytes(distribution)),
+    selection: await sha256(canonicalBytes(distro)),
     packages: resolveSelection(keys, apps, packages),
   };
 }

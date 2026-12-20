@@ -31,7 +31,7 @@ server.
   program runs unchanged wherever it is placed.
 - **Hosts.** A host is a real Worker. It runs one or more processes, each in its own SES Compartment that sees only
   the endowments and ports the kernel granted.
-- **Placement is policy,** set per program in the distribution: servers get their own host; short commands share a
+- **Placement is policy,** set per program in the distro: servers get their own host; short commands share a
   pooled host; a visitor's modified programs get their own host or a runner frame.
 - **Messages only.** Data crosses processes by structured clone or transfer, never by reference. A process reaches
   anything beyond itself only through a port the kernel handed it. Holding a port is the capability.
@@ -77,7 +77,7 @@ installation in a runner frame.
 | Package manager and linker      | Program and loader                          | `packages/pkgm`                                                               |
 | App protocol and runner         | Untrusted boundary                          | `packages/app-protocol`, `packages/runner`                                    |
 | Site and preview hosting        | Hosting Worker                              | `packages/site-worker`, `packages/preview`                                    |
-| Shared helpers                  | Linked into every artifact                  | `packages/core`                                                         |
+| Shared helpers                  | Linked into every artifact                  | `packages/core`                                                               |
 
 Each package's `provides` and `requires` in `package.toml` form the dependency graph. Interface definitions live in
 `os/usr/share/interfaces/{name}@{major}.toml`. Imports never point upward: the kernel knows nothing above it, and the
@@ -92,7 +92,7 @@ site build knows only snapshots. `scripts/boundaries.ts` enforces this.
 | Boot steps and firmware composition               | `os/boot`                                                                                |
 | Public pages: content, schemas, templates, styles | `os/srv/site`                                                                            |
 | Defaults the visitor can override                 | `os/etc/*.toml`, overridden by `~/.config/*.toml`                                        |
-| Package selection and pins                        | `os/etc/distribution.toml`, `catalog.toml`, `build.lock`, `packages.lock`                |
+| Package selection and pins                        | `os/etc/distro.toml`, `catalog.json`, `build.lock`, `packages.lock`                      |
 | A new interface                                   | A definition in `os/usr/share/interfaces` plus a provider                                |
 | Local servers and builds                          | `scripts/`                                                                               |
 | Documentation, the spec                           | `os/usr/share/doc/topsinoty.com`, linked from the repository root as `docs/`             |

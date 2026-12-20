@@ -148,8 +148,8 @@ export async function startOrigins(
   };
 }
 
-export async function localServices(distribution: Files, origins: OriginMap = localOrigins) {
-  const site = createSiteWorker(filesStore(distribution), origins);
+export async function localServices(distro: Files, origins: OriginMap = localOrigins) {
+  const site = createSiteWorker(filesStore(distro), origins);
 
   const preview = createPreviewWorker(origins.site, {
     host: await bundle("packages/preview/src/host.ts"),

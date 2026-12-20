@@ -9,10 +9,10 @@
 **Steps.**
 
 1. If the package's behaviour or exports changed, bump its `version` in `package.toml` and the same entry in
-   `os/etc/distribution.toml`. A package leaving stub status sets `stub = false` at `0.1.0` or above. Keep its
+   `os/etc/distro.toml`. A package leaving stub status sets `stub = false` at `0.1.0` or above. Keep its
    exports in `os/usr/share/interfaces/{name}@{major}.toml` in step.
 2. `pnpm lock`.
-3. Read the diff of `os/etc/catalog.toml`, `os/etc/build.lock` and `os/etc/packages.lock`.
+3. Read the diff of `os/etc/catalog.json`, `os/etc/build.lock` and `os/etc/packages.lock`.
 4. `pnpm check:locks`.
 5. Commit the locks on their own.
 

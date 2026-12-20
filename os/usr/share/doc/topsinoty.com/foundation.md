@@ -2,7 +2,7 @@
 
 Topsinoty is a CV published as plain HTML, and the first output of a small operating system that runs in the
 browser. The CV is the static version: complete, fast and readable without JavaScript. Enter system starts the
-stateful version: a real microkernel and distribution that load in the visitor's browser and run the very tree that
+stateful version: a real microkernel and distro that load in the visitor's browser and run the very tree that
 produced the CV.
 
 ## Purpose
@@ -16,7 +16,7 @@ To present a CV that stands on its own, and to let anyone run, change and verify
 - **Stateful version:** The system running in a visitor's tab after Enter system.
 - **Release:** One published version of the site, identified by the hash of everything that went into it and kept
   forever.
-- **Distribution:** The file tree in `os/`: boot code, configuration, commands, package selection and locks.
+- **Distro:** The file tree in `os/`: boot code, configuration, commands, package selection and locks.
 - **Installation:** A visitor's chosen release together with their local changes and package choices.
 - **Firmware:** The code on the tab's main thread: drivers, the loader, the watchdog and the recovery controls. It
   runs no program code.

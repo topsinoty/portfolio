@@ -41,10 +41,10 @@ const request = z.strictObject({
 
 const provider = {
   version: "0.1.0",
-  provider: "distribution",
+  provider: "distro",
 };
 
-export function distributionCommands() {
+export function distroCommands() {
   const entries = new Map<Binding, Command>();
 
   function directory(path: string, commands: Readonly<Record<string, Command>>) {
@@ -55,7 +55,7 @@ export function distributionCommands() {
         {
           ...spec,
           path: `${path}/${spec.name}.ts`,
-          package: "distribution",
+          package: "distro",
         },
         command,
       );
@@ -138,7 +138,7 @@ export function registerCommands(kernel: Kernel, host: CommandHost): CommandRegi
     return remove;
   }
 
-  for (const [binding, command] of distributionCommands()) {
+  for (const [binding, command] of distroCommands()) {
     add(binding, command);
   }
 

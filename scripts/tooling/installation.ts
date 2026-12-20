@@ -1,6 +1,6 @@
 import { decode, type Files } from "../../packages/core/src/index.ts";
 import { install, archiveOnly, parseDefinition, type Lock } from "../../packages/pkgm/src/index.ts";
-import { distributionCommands } from "../../os/usr/lib/commands/index.ts";
+import { distroCommands } from "../../os/usr/lib/commands/index.ts";
 import {
   base,
   desktop,
@@ -8,14 +8,14 @@ import {
   workstation,
   makePlan,
   runtimeRoot,
-} from "../../os/usr/lib/runtime/distribution.ts";
+} from "../../os/usr/lib/runtime/distro.ts";
 import { compiler } from "./executables.ts";
 
 export async function installation(lock: Lock, archive: Files, os: Files) {
   const { files, artifacts } = await install(lock, archive, archiveOnly);
   const builder = compiler();
   const isBuild = lock.kind === "build";
-  const bindings = distributionCommands().keys().toArray();
+  const bindings = distroCommands().keys().toArray();
 
   const commands = isBuild
     ? bindings.filter((item) => ["build", "check", "verify"].includes(item.name))

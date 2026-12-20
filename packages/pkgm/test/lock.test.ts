@@ -8,7 +8,7 @@ import {
   resolveLock,
   verifyLock,
   type CatalogEntry,
-  type Distribution,
+  type Distro,
 } from "../src/index.ts";
 
 const payload = encode('export const name = "fixture";');
@@ -42,7 +42,7 @@ const kernel = entry("kernel", {
   provides: ["program@1", "os@1"],
 });
 
-const selection: Distribution = {
+const selection: Distro = {
   core: ["kernel@1.0.0", "fs@1.0.0"],
   apps: [],
   build: ["fs@1.0.0", "kernel@1.0.0"],

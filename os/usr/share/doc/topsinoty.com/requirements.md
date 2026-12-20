@@ -173,7 +173,7 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
 - **R20.1** The auth service MUST rebuild and validate the diff itself and refuse any change it did not show for
   approval. — _unverified_
 - **R20.2** Sign-in MUST use random `state` and PKCE S256. — _unverified_
-- **R20.3** Only distribution source under `os/` MUST be accepted; path escapes, links, personal mounts, generated
+- **R20.3** Only distro source under `os/` MUST be accepted; path escapes, links, personal mounts, generated
   output, installed packages and detected secrets MUST be refused. — `packages/release/test/changes.test.ts`
   (server side _unverified_)
 - **R20.4** The token MUST stay server-side for at most ten minutes and be revoked on completion, cancellation or

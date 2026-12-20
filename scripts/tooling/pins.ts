@@ -1,10 +1,9 @@
 import { readFile, writeFile } from "node:fs/promises";
-import { format, resolveConfig } from "prettier";
-import { parse, stringify } from "smol-toml";
-import { fingerprint, type Files } from "../../packages/core/src/index.ts";
+import { parse } from "smol-toml";
+import { canonicalBytes, decode, fingerprint, type Files } from "../../packages/core/src/index.ts";
 import {
   catalogSchema,
-  distributionSchema,
+  distroSchema,
   lockBytes,
   packageKey,
   resolveLock,
@@ -16,7 +15,7 @@ import {
 import { compilePackage, descriptors } from "./compile.ts";
 import { git } from "./git.ts";
 
-const catalogPath = "os/etc/catalog.toml";
+const catalogPath = "os/etc/catalog.json";
 
 export const repository = "topsinoty/portfolio";
 
@@ -38,13 +37,8 @@ export async function publishedEntry(
   };
 }
 
-async function catalogText(packages: Array<CatalogEntry>): Promise<string> {
-  const options = await resolveConfig(catalogPath);
-
-  return format(stringify({ packages }), {
-    ...options,
-    filepath: catalogPath,
-  });
+function catalogText(packages: Array<CatalogEntry>): string {
+  return decode(canonicalBytes({ packages }));
 }
 
 async function fromSources(
@@ -52,7 +46,7 @@ async function fromSources(
 ): Promise<{ packages: Array<CatalogEntry>; archive: Files }> {
   const catalog = shouldWrite
     ? []
-    : catalogSchema.parse(parse(await readFile(catalogPath, "utf8"))).packages;
+    : catalogSchema.parse(JSON.parse(await readFile(catalogPath, "utf8"))).packages;
 
   const all = await descriptors();
   const archive = new Map<string, Uint8Array>();
@@ -99,11 +93,11 @@ export async function preparePackages(
   }
 
   const { packages, archive } = await fromSources(shouldWrite);
-  const source = await readFile("os/etc/distribution.toml", "utf8");
-  const distribution = distributionSchema.parse(parse(source));
-  const build = await resolveLock("build", distribution, packages);
-  const browser = await resolveLock("browser", distribution, packages);
-  const catalog = await catalogText(packages);
+  const source = await readFile("os/etc/distro.toml", "utf8");
+  const distro = distroSchema.parse(parse(source));
+  const build = await resolveLock("build", distro, packages);
+  const browser = await resolveLock("browser", distro, packages);
+  const catalog = catalogText(packages);
 
   if (shouldWrite) {
     await writeFile(catalogPath, catalog);
