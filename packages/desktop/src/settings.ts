@@ -4,8 +4,7 @@ import { parse } from "smol-toml";
 import type * as z from "zod/mini";
 import { decode, messageOf } from "../../core/src/index.ts";
 import type { FileSystem } from "../../fs/src/index.ts";
-
-const home = "/home/visitor";
+import { home } from "./shared.ts";
 
 export const wmDefaults: WmSettings = {
   gap: 12,

@@ -30,7 +30,7 @@ export const desktop: ReadonlyArray<Component> = [
     server: true,
     driver: "picker",
     read: ["/"],
-    write: ["/home/visitor/.local/state/picker"],
+    write: ["~/.local/state/picker"],
   },
   {
     name: "wm",

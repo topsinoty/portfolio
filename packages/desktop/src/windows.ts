@@ -12,10 +12,7 @@ export async function openTerminal(shared: Shared, line?: string) {
   const display = connectTerminal(channel.port2);
   const opener = activeElement();
 
-  const ticket = options.kernel.spawn("sh", [], {
-    ...tty.attach(),
-    cwd: home,
-  });
+  const ticket = options.kernel.spawn("sh", [], tty.attach());
 
   const id = wm.create({
     pid: ticket.pid,

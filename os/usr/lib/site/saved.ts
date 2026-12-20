@@ -3,7 +3,7 @@ import { parse } from "smol-toml";
 import { decode } from "../../../../packages/core/src/index.ts";
 import type { FileSystem } from "../../../../packages/fs/src/index.ts";
 import { invoke, type ProgramContext } from "../../../../packages/kernel/src/index.ts";
-import { home } from "../../../../packages/shell/src/index.ts";
+import { inHome } from "../../../../packages/shell/src/index.ts";
 import {
   build,
   type BuildOptions,
@@ -12,14 +12,16 @@ import {
 import { isSiteInput, checkOutcome } from "./inputs.ts";
 import { optionsSchema } from "./contract.ts";
 
-export const buildSettings = `${home}/.config/build.toml`;
+export const buildSettings = "~/.config/build.toml";
 
-export async function savedProfile(fs: Pick<FileSystem, "stat" | "read">) {
-  if (!(await fs.stat(buildSettings))) {
+export async function savedProfile(context: Pick<ProgramContext, "fs" | "env">) {
+  const path = inHome(context, buildSettings);
+
+  if (!(await context.fs.stat(path))) {
     return undefined;
   }
 
-  const bytes = await fs.read(buildSettings);
+  const bytes = await context.fs.read(path);
 
   return preferences.parse(parse(decode(bytes))).profile;
 }

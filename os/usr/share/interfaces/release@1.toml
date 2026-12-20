@@ -24,6 +24,6 @@ exports = [
 [methods.staged]
 
 [methods.read]
-params = {path='string'}
+params = { path = 'string' }
 
 [methods.changes]

@@ -142,7 +142,7 @@ export type Registration = Grants &
 export type Schedule = (run: Cancel, delay: number) => Cancel;
 
 export type ProcessPolicy = Readonly<{
-  cwd: string;
+  home: string;
   readyMs: number;
   stopMs: number;
   schedule: Schedule;
@@ -221,7 +221,7 @@ export type Launch = Pick<ProgramContext, "pid" | "signal"> &
     fail: Failure;
   }>;
 
-export type MountPorts = Pick<KernelPorts, "fs" | "logs"> &
+export type MountPorts = Pick<KernelPorts, "fs" | "logs" | "home"> &
   Pick<KernelPorts, "bootLog" | "virtual">;
 
 export type Owner = Client &

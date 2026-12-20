@@ -113,7 +113,8 @@ export function createProcess(launch: ProcessStart, services: Services): Runtime
   let cancelDeadline: Cancel = noop;
   let windowId: string | undefined;
   let measuredBytes: number | undefined;
-  let cwd = normalize(options.cwd ?? services.options.cwd);
+  const { home } = services.options;
+  let cwd = normalize(options.cwd ?? home);
   const publicArguments = registration.publicArgs?.(args) ?? [];
 
   function info(): Process {
@@ -220,7 +221,10 @@ export function createProcess(launch: ProcessStart, services: Services): Runtime
     get cwd() {
       return cwd;
     },
-    env: { ...options.env },
+    env: {
+      HOME: home,
+      ...options.env,
+    },
     stdin: channels(streams.stdin ?? empty, subscriptions, signal),
     stdout: streams.stdout ?? silent,
     stderr: streams.stderr ?? silent,

@@ -23,7 +23,7 @@ export function createKernel(options: KernelOptions = {}) {
     readyMs: 10_000,
     stopMs: 2000,
     retainMs: 60_000,
-    cwd: "/home/visitor",
+    home: "/home/visitor",
     version: "local",
     virtual: (files, directories) =>
       createOverlay(memoryBase(files, directories), { readOnly: true }),

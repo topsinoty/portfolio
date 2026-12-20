@@ -25,7 +25,7 @@ export const { spec, run } = createCommand(
     sources: ["", "profiles"],
   },
   async ({ context, flags, print }) => {
-    const named = flags.get("--profile") ?? (await savedProfile(context.fs));
+    const named = flags.get("--profile") ?? (await savedProfile(context));
 
     const profile =
       named === undefined || flags.has("--all") ? undefined : await knownProfile(context.fs, named);

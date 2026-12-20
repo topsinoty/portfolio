@@ -6,10 +6,9 @@ import {
   type Edit,
   type FileSystem,
 } from "../../fs/src/index.ts";
-import { canonicalBytes, encode, isWithin, normalize } from "../../core/src/index.ts";
+import { canonicalBytes, encode, expandHome, isWithin, normalize } from "../../core/src/index.ts";
 
 const generated = ["/proc", "/sys", "/dev", "/var/log"];
-const privatePaths = ["/home/visitor", "/usr/src"];
 
 function liveFiles(
   state: SystemState,
@@ -121,7 +120,11 @@ function mountPoint(key: string, custom: ReadonlyMap<string, FileSystem>) {
   return path;
 }
 
-function mountList(root: FileSystem, custom: ReadonlyMap<string, FileSystem>): Array<Mount> {
+function mountList(
+  root: FileSystem,
+  custom: ReadonlyMap<string, FileSystem>,
+  home: string,
+): Array<Mount> {
   const status = root.status();
 
   const entries: Array<Mount> = [
@@ -133,7 +136,7 @@ function mountList(root: FileSystem, custom: ReadonlyMap<string, FileSystem>): A
     },
   ];
 
-  for (const path of privatePaths) {
+  for (const path of [home, "/usr/src"]) {
     entries.push({
       path,
       source: status.backend,
@@ -167,7 +170,7 @@ function mountList(root: FileSystem, custom: ReadonlyMap<string, FileSystem>): A
 
 export function createMounts(
   snapshot: () => SystemState,
-  { logs, fs: root, bootLog: boot, virtual }: MountPorts,
+  { logs, fs: root, bootLog: boot, virtual, home }: MountPorts,
 ) {
   type Target = Readonly<{
     adapter: FileSystem;
@@ -175,7 +178,7 @@ export function createMounts(
   }>;
   const custom = new Map<string, FileSystem>();
 
-  const mounts = () => mountList(root, custom);
+  const mounts = () => mountList(root, custom, home);
 
   function mount(key: string, adapter: FileSystem) {
     custom.set(mountPoint(key, custom), adapter);
@@ -205,8 +208,8 @@ export function createMounts(
   }
 
   function scope(program: Registration, signal: AbortSignal): FileSystem {
-    const read = program.read ?? [];
-    const write = program.write ?? [];
+    const read = (program.read ?? []).map((path) => expandHome(path, home));
+    const write = (program.write ?? []).map((path) => expandHome(path, home));
 
     function live() {
       if (signal.aborted) {
