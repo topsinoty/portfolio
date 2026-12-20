@@ -1,6 +1,6 @@
 import { logger } from "../packages/core/node/index.ts";
 import { install, archiveOnly } from "../packages/pkgm/src/index.ts";
-import { preparePackages } from "./tooling/index.ts";
+import { preparePackages } from "../packages/pkgm/node/index.ts";
 
 const { archive, build, browser } = await preparePackages(process.argv.includes("--write"));
 

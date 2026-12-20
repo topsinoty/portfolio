@@ -5,7 +5,8 @@ import { once } from "node:events";
 import { mkdir } from "node:fs/promises";
 import { AxeBuilder } from "@axe-core/playwright";
 import type { Browser, Page } from "playwright";
-import { folder, staticServer } from "../scripts/tooling/index.ts";
+import { folder } from "../os/boot/node/index.ts";
+import { staticServer } from "../packages/site-worker/node/index.ts";
 import { forBrowsers } from "./browsers.ts";
 
 const site = await folder("dist");

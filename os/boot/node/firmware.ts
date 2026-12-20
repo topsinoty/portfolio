@@ -1,6 +1,6 @@
-import { canonicalBytes, sha256 } from "../../packages/core/src/index.ts";
+import { canonicalBytes, sha256 } from "../../../packages/core/src/index.ts";
 import type { installation } from "./installation.ts";
-import { bundle } from "./compile.ts";
+import { bundle } from "../../../packages/pkgm/node/index.ts";
 
 export async function firmware(
   os: Map<string, Uint8Array>,

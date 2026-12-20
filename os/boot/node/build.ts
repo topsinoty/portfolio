@@ -1,9 +1,9 @@
-import type { Files } from "../../packages/core/src/index.ts";
-import type { ReleaseInputs } from "../../packages/release/src/index.ts";
-import type { BuildOptions } from "../../packages/site-build/src/index.ts";
+import type { Files } from "../../../packages/core/src/index.ts";
+import type { ReleaseInputs } from "../../../packages/release/src/index.ts";
+import type { BuildOptions } from "../../../packages/site-build/src/index.ts";
 import { nodeHost } from "./node-host.ts";
 import type { Installed } from "./types.ts";
-import type { Binding } from "../../packages/shell/src/index.ts";
+import type { Binding } from "../../../packages/shell/src/index.ts";
 
 export function isSiteCommand({ name }: Binding) {
   return ["build", "check", "verify"].includes(name);

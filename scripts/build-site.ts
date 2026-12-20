@@ -4,17 +4,19 @@ import { logger } from "../packages/core/node/index.ts";
 import { canonicalBytes } from "../packages/core/src/index.ts";
 import {
   assembleRelease,
-  firmware,
-  installation,
-  preparePackages,
-  buildPages,
-  folder,
-  isSiteCommand,
-  localOrigins,
   releaseIdOf,
   sourceIdentity,
   type ReleaseOptions,
-} from "./tooling/index.ts";
+} from "../packages/release/node/index.ts";
+import {
+  firmware,
+  installation,
+  buildPages,
+  folder,
+  isSiteCommand,
+} from "../os/boot/node/index.ts";
+import { preparePackages } from "../packages/pkgm/node/index.ts";
+import { localOrigins } from "../packages/site-worker/node/index.ts";
 
 const os = await folder("os");
 

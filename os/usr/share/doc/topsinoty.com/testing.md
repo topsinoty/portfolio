@@ -16,7 +16,7 @@ Which checks to run, and when a test earns its place. Script names are in `packa
 
 - Run everything through `mise exec node@26.15.1 pnpm@12.28.0 --`.
 - WebKit needs `WEBKIT_EXECUTABLE="$PWD/build/webkit/pw_run.sh"`; without it only Chromium runs.
-- The browser suites build into `build/system-dist` and serve on the test origins in `scripts/tooling/origins.ts`,
+- The browser suites build into `build/system-dist` and serve on the test origins in `packages/site-worker/node/origins.ts`,
   apart from `pnpm dev`.
 - Every complete lint run also lints a deliberately invalid sample, proving the gate still rejects.
 - Fix a finding rather than suppressing it.

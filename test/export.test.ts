@@ -10,7 +10,7 @@ import {
   renderPatch,
   zipChanges,
 } from "../packages/release/src/index.ts";
-import { git } from "../scripts/tooling/index.ts";
+import { git } from "../packages/core/node/index.ts";
 
 const encode = (value: string) => new TextEncoder().encode(value);
 const edited = "one\n2\nthree\n";

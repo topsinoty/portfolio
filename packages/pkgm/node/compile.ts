@@ -2,13 +2,8 @@ import { readFile, readdir } from "node:fs/promises";
 import { build, type BuildOptions } from "esbuild";
 import { parse as parseModule } from "es-module-lexer/js";
 import { parse } from "smol-toml";
-import { comparePaths, decode, encode } from "../../packages/core/src/index.ts";
-import {
-  descriptorSchema,
-  parseDefinition,
-  linkModule,
-  type Descriptor,
-} from "../../packages/pkgm/src/index.ts";
+import { comparePaths, decode, encode } from "../../core/src/index.ts";
+import { descriptorSchema, parseDefinition, linkModule, type Descriptor } from "../src/index.ts";
 
 export async function descriptors(): Promise<Array<Descriptor>> {
   const entries = await readdir("packages", { withFileTypes: true });

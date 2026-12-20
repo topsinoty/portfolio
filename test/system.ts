@@ -5,11 +5,11 @@ import type { Browser, Page } from "playwright";
 import { logger } from "../packages/core/node/index.ts";
 import {
   buildFor,
-  folder,
   localServices,
   startOrigins,
   testOrigins,
-} from "../scripts/tooling/index.ts";
+} from "../packages/site-worker/node/index.ts";
+import { folder } from "../os/boot/node/index.ts";
 import { forBrowsers } from "./browsers.ts";
 
 const reports = "build/reports/";

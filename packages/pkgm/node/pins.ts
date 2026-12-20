@@ -1,6 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { parse } from "smol-toml";
-import { canonicalBytes, decode, fingerprint, type Files } from "../../packages/core/src/index.ts";
+import { canonicalBytes, decode, fingerprint, type Files } from "../../core/src/index.ts";
 import {
   catalogSchema,
   distroSchema,
@@ -11,9 +11,9 @@ import {
   type CatalogEntry,
   type Descriptor,
   type Lock,
-} from "../../packages/pkgm/src/index.ts";
+} from "../src/index.ts";
 import { compilePackage, descriptors } from "./compile.ts";
-import { git } from "./git.ts";
+import { git } from "../../core/node/index.ts";
 
 const catalogPath = "os/etc/catalog.json";
 

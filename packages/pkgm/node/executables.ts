@@ -8,9 +8,9 @@ import {
   fingerprint,
   sequence,
   type Files,
-} from "../../packages/core/src/index.ts";
-import { linkModule, type Lock } from "../../packages/pkgm/src/index.ts";
-import type { Archive, ModuleFile, Executable } from "../../os/usr/lib/runtime/executable.ts";
+} from "../../core/src/index.ts";
+import { linkModule, type Lock } from "../src/index.ts";
+import type { Archive, ModuleFile, Executable } from "../../../os/usr/lib/runtime/executable.ts";
 import { bundle } from "./compile.ts";
 
 export function compiler() {

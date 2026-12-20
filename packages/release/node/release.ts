@@ -6,9 +6,9 @@ import {
   fingerprint,
   sha256,
   type Files,
-} from "../../packages/core/src/index.ts";
-import { createManifest } from "../../packages/release/src/index.ts";
-import { git } from "./git.ts";
+} from "../../core/src/index.ts";
+import { createManifest } from "../src/index.ts";
+import { git } from "../../core/node/index.ts";
 
 const lockFiles = ["os/etc/build.lock", "os/etc/packages.lock", "pnpm-lock.yaml"];
 

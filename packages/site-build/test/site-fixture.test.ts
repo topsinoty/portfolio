@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { folder, siteInputs } from "../../../scripts/tooling/index.ts";
+import { folder, siteInputs } from "../../../os/boot/node/index.ts";
 import { decode } from "../../core/src/index.ts";
 import { build } from "../src/index.ts";
 

@@ -1,5 +1,5 @@
 import { parseArgs } from "node:util";
-import { runLine } from "./tooling/index.ts";
+import { runLine } from "../os/boot/node/index.ts";
 
 const { positionals } = parseArgs({ allowPositionals: true });
 const [line] = positionals;

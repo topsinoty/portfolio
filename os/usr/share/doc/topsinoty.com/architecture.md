@@ -120,7 +120,7 @@ Published, live and personal information stay apart; a save, build or preview ne
 | runner  | Frames for apps and modified systems, on a separate site | Nothing: each frame gets one checked channel         |
 | auth    | GitHub sign-in and pull requests                         | Nothing a client claims: it revalidates every change |
 
-Local origins are defined in `scripts/tooling/origins.ts`.
+Local origins are defined in `packages/site-worker/node/origins.ts`.
 
 ## Today
 

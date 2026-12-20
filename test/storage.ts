@@ -3,7 +3,8 @@ import { logger } from "../packages/core/node/index.ts";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import type { Browser, Page } from "playwright";
-import { bundle, staticServer } from "../scripts/tooling/index.ts";
+import { bundle } from "../packages/pkgm/node/index.ts";
+import { staticServer } from "../packages/site-worker/node/index.ts";
 import { forBrowsers } from "./browsers.ts";
 
 const server = staticServer(

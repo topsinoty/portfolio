@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import type { Files } from "../../packages/core/src/index.ts";
+import type { Files } from "../../core/src/index.ts";
 
 const types = new Map<string, string>([
   ["html", "text/html; charset=utf-8"],

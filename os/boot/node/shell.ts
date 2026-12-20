@@ -1,8 +1,8 @@
 import type { Output } from "./types.ts";
 import { installation } from "./installation.ts";
 import { nodeHost } from "./node-host.ts";
-import { localOrigins } from "./origins.ts";
-import { preparePackages } from "./pins.ts";
+import { localOrigins } from "../../../packages/site-worker/node/index.ts";
+import { preparePackages } from "../../../packages/pkgm/node/index.ts";
 import { folder } from "./snapshot.ts";
 
 const identity = {

@@ -1,6 +1,6 @@
 import type { Inputs } from "./types.ts";
-import { memoryBase } from "../../packages/fs/src/index.ts";
-import type { Storage, Volume } from "../../os/usr/lib/runtime/storage.ts";
+import { memoryBase } from "../../../packages/fs/src/index.ts";
+import type { Storage, Volume } from "../../usr/lib/runtime/storage.ts";
 
 export function readOnly({ os, identity, options }: Pick<Inputs, "os" | "identity" | "options">) {
   const base = memoryBase(os);

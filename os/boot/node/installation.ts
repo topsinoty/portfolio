@@ -1,7 +1,12 @@
-import { decode, type Files } from "../../packages/core/src/index.ts";
-import { install, archiveOnly, parseDefinition, type Lock } from "../../packages/pkgm/src/index.ts";
-import { distroCommands } from "../../os/usr/lib/commands/index.ts";
-import type { Binding } from "../../packages/shell/src/index.ts";
+import { decode, type Files } from "../../../packages/core/src/index.ts";
+import {
+  install,
+  archiveOnly,
+  parseDefinition,
+  type Lock,
+} from "../../../packages/pkgm/src/index.ts";
+import { distroCommands } from "../../usr/lib/commands/index.ts";
+import type { Binding } from "../../../packages/shell/src/index.ts";
 import {
   base,
   desktop,
@@ -9,8 +14,8 @@ import {
   workstation,
   makePlan,
   runtimeRoot,
-} from "../../os/usr/lib/runtime/distro.ts";
-import { compiler } from "./executables.ts";
+} from "../../usr/lib/runtime/distro.ts";
+import { compiler } from "../../../packages/pkgm/node/index.ts";
 
 export async function installation(
   lock: Lock,

@@ -3,10 +3,10 @@ import { execFile } from "node:child_process";
 import { once } from "node:events";
 import { promisify } from "node:util";
 import { createServer, type IncomingMessage, type Server } from "node:http";
-import type { Files } from "../../packages/core/src/index.ts";
-import { createPreviewWorker } from "../../packages/preview/src/index.ts";
-import { createSiteWorker, type ReleaseStore } from "../../packages/site-worker/src/index.ts";
-import { bundle } from "./compile.ts";
+import type { Files } from "../../core/src/index.ts";
+import { createPreviewWorker } from "../../preview/src/index.ts";
+import { createSiteWorker, type ReleaseStore } from "../src/index.ts";
+import { bundle } from "../../pkgm/node/index.ts";
 
 const run = promisify(execFile);
 
