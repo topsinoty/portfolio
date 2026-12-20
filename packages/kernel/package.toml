@@ -1,0 +1,11 @@
+id = "kernel"
+version = "0.1.0"
+stub = false
+license = "MIT"
+format = "js-module"
+entry = "dist/kernel.js"
+provides = ["program@1"]
+requires = ["fs@1"]
+uses = []
+commands = []
+memory = "8MB"
