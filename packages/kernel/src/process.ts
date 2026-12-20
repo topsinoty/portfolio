@@ -1,12 +1,14 @@
 import type { FileSystem } from "../../fs/src/index.ts";
 import { normalize, type Logger } from "../../foundation/src/index.ts";
 import type { Owner } from "./resources.ts";
+import type { ProgramHost } from "./host.ts";
 import type {
   Cancel,
   ExitResult,
   Handle,
   Input,
-  KernelOptions,
+  ProcessPolicy,
+  Schedule,
   Process,
   ProgramContext,
   Registration,
@@ -16,35 +18,34 @@ import type {
   SystemEvent,
 } from "./types.ts";
 
-export interface Runtime {
-  readonly owner: Owner;
-  readonly ready: Promise<boolean>;
-  readonly result: Promise<ExitResult>;
-  readonly parentPid: number;
-  readonly children: Set<number>;
+export type Runtime = Readonly<{
+  owner: Owner;
+  ready: Promise<boolean>;
+  result: Promise<ExitResult>;
+  parentPid: number;
+  children: Set<number>;
   info(): Process;
   start(): void;
   stop(reason: StopReason, code: number): Promise<ExitResult>;
   setWindow(id?: string): void;
   measure(bytes: number): void;
-}
-interface Services {
-  readonly logger: Logger;
-  readonly options: KernelOptions;
-  readonly sys: Omit<Sys, "chdir">;
+}>;
+type Services = Readonly<{
+  logger: Logger;
+  options: ProcessPolicy;
+  host: ProgramHost;
+  sys: Omit<Sys, "chdir">;
   scope(program: Registration, signal: AbortSignal): FileSystem;
   notify(kind: SystemEvent["kind"], pid: number): void;
   request(owner: Owner, name: string, reason?: string): Promise<Handle>;
   release(owner: Owner): void;
   exited(result: ExitResult): void;
-}
-interface Launch {
-  readonly registration: Registration;
-  readonly pid: number;
-  readonly parentPid: number;
-  readonly args: ReadonlyArray<string>;
-  readonly options: SpawnOptions;
-}
+}>;
+type Launch = Pick<ProgramContext, "pid" | "parentPid" | "args"> &
+  Readonly<{
+    registration: Registration;
+    options: SpawnOptions;
+  }>;
 const noop = () => undefined;
 
 function noInput() {
@@ -92,11 +93,15 @@ function channels(input: Input, subscriptions: Set<Cancel>, signal: AbortSignal)
   };
 }
 
-async function bounded(operation: () => void | Promise<void>, ms: number): Promise<void> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
+async function bounded(
+  operation: () => void | Promise<void>,
+  ms: number,
+  schedule: Schedule,
+): Promise<void> {
+  let cancel: Cancel = noop;
 
   const limit = new Promise<undefined>((resolve) => {
-    timer = setTimeout(() => {
+    cancel = schedule(() => {
       resolve(undefined);
     }, ms);
   });
@@ -106,7 +111,7 @@ async function bounded(operation: () => void | Promise<void>, ms: number): Promi
   } catch {
     return;
   } finally {
-    clearTimeout(timer);
+    cancel();
   }
 }
 
@@ -115,7 +120,10 @@ export function createProcess(launch: Launch, services: Services): Runtime {
   const { name, version, memory } = registration;
   const controller = new AbortController();
   const { signal } = controller;
-  const program = registration.create();
+
+  const program = services.host.create(registration, (reason) => {
+    void stop(reason, 1);
+  });
 
   const owner: Owner = {
     pid,
@@ -128,16 +136,17 @@ export function createProcess(launch: Launch, services: Services): Runtime {
 
   const ready = Promise.withResolvers<boolean>();
   const result = Promise.withResolvers<ExitResult>();
-  const startedAt = (services.options.clock ?? Date.now)();
+  const { schedule, clock, readyMs, stopMs } = services.options;
+  const startedAt = clock();
   const timers = new Set<Cancel>();
   const subscriptions = new Set<Cancel>();
   const children = new Set<number>();
   const fs = services.scope(registration, signal);
   let state: Process["state"] = "starting";
-  let deadline: ReturnType<typeof setTimeout> | undefined;
+  let cancelDeadline: Cancel = noop;
   let windowId: string | undefined;
   let measuredBytes: number | undefined;
-  let cwd = normalize(options.cwd ?? "/home/visitor");
+  let cwd = normalize(options.cwd ?? services.options.cwd);
   const publicArguments = registration.publicArgs?.(args) ?? [];
 
   function info(): Process {
@@ -159,7 +168,14 @@ export function createProcess(launch: Launch, services: Services): Runtime {
   }
 
   async function cleanup(reason: StopReason, code: number) {
-    await bounded(() => program.stop(reason), services.options.stopMs ?? 2000);
+    await bounded(() => program.stop(reason), stopMs, schedule);
+
+    try {
+      program.terminate?.();
+    } catch {
+      services.logger.warn("Host release failed.");
+    }
+
     cancelAll(timers, services.logger);
     cancelAll(subscriptions, services.logger);
     services.release(owner);
@@ -178,7 +194,7 @@ export function createProcess(launch: Launch, services: Services): Runtime {
   function stop(reason: StopReason, code: number) {
     if (!signal.aborted) {
       state = "stopping";
-      clearTimeout(deadline);
+      cancelDeadline();
       ready.resolve(false);
       controller.abort(new Error("CANCELLED"));
       services.notify("stopping", pid);
@@ -202,7 +218,7 @@ export function createProcess(launch: Launch, services: Services): Runtime {
   function setTimer(callback: Cancel, ms: number) {
     signal.throwIfAborted();
 
-    const id = setTimeout(() => {
+    const stopTimer = schedule(() => {
       cancel();
 
       if (!signal.aborted) {
@@ -215,7 +231,7 @@ export function createProcess(launch: Launch, services: Services): Runtime {
         return;
       }
 
-      clearTimeout(id);
+      stopTimer();
       services.notify("caps", pid);
     }
 
@@ -261,7 +277,7 @@ export function createProcess(launch: Launch, services: Services): Runtime {
         return;
       }
 
-      clearTimeout(deadline);
+      cancelDeadline();
       state = "running";
       services.notify("running", pid);
       ready.resolve(true);
@@ -288,9 +304,9 @@ export function createProcess(launch: Launch, services: Services): Runtime {
       subscriptions.add(() => options.signal?.removeEventListener("abort", cancelStart));
     }
 
-    deadline = setTimeout(() => {
+    cancelDeadline = schedule(() => {
       void stop("timeout", 1);
-    }, services.options.readyMs ?? 10_000);
+    }, readyMs);
 
     queueMicrotask(() => {
       if (!signal.aborted) {

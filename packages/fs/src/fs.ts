@@ -30,17 +30,21 @@ function copyEdit(item: Edit): Edit {
     : { ...item };
 }
 
+function paths(tree: Tree, include: Selection = () => true) {
+  return tree
+    .keys()
+    .filter((path) => tree.get(path)?.type === "file" && include(path))
+    .toArray()
+    .toSorted(comparePaths);
+}
+
 async function freeze(
   tree: Tree,
   base: Base,
   revision: number,
   include: Selection,
 ): Promise<FsSnapshot> {
-  const selected = tree
-    .keys()
-    .filter((path) => tree.get(path)?.type === "file" && include(path))
-    .toArray()
-    .toSorted(comparePaths);
+  const selected = paths(tree, include);
 
   const entries = await Promise.all(
     selected.map(async (path): Promise<[string, Uint8Array]> => [
@@ -49,6 +53,13 @@ async function freeze(
     ]),
   );
 
+  return immutableSnapshot(revision, entries);
+}
+
+export function immutableSnapshot(
+  revision: number,
+  entries: ReturnType<FsSnapshot["entries"]>,
+): FsSnapshot {
   const files = new Map(entries);
 
   const snapshot: FsSnapshot = {
@@ -151,15 +162,24 @@ export function createOverlay(base: Base, options: OverlayOptions = {}): FsAdapt
     }
   }
 
-  function snapshot(at = revision, include: Selection = () => true): Promise<FsSnapshot> {
+  function atRevision(at: number) {
     const tree = history.get(at);
 
-    return tree ? freeze(tree, base, at, include) : Promise.reject(new Error("REVISION_NOT_FOUND"));
+    if (!tree) {
+      throw new Error("REVISION_NOT_FOUND");
+    }
+
+    return tree;
+  }
+
+  async function snapshot(at = revision, include: Selection = () => true): Promise<FsSnapshot> {
+    return freeze(atRevision(at), base, at, include);
   }
 
   return {
     commit,
     snapshot,
+    paths: (at = revision) => Promise.try(() => paths(atRevision(at))),
     read: (path) => read(current, base, path),
     write: (path, value) =>
       commit(revision, [

@@ -1,3 +1,4 @@
+import { listeners } from "../../foundation/src/index.ts";
 import type { Cancel, Input, Output } from "../../kernel/src/index.ts";
 import { createScreen, type Screen } from "./screen.ts";
 
@@ -20,29 +21,6 @@ export interface Tty {
   size(): TtySize;
   readonly screen: Screen;
   onChange(listener: (text: string) => void): Cancel;
-}
-
-function listeners<T extends ReadonlyArray<unknown>>() {
-  const set = new Set<(...values: T) => void>();
-
-  return {
-    add(listener: (...values: T) => void): Cancel {
-      set.add(listener);
-
-      return () => {
-        set.delete(listener);
-      };
-    },
-    emit(...values: T) {
-      for (const listener of set) {
-        listener(...values);
-      }
-    },
-    clear() {
-      set.clear();
-    },
-    hasListeners: () => set.size > 0,
-  };
 }
 
 export function createTty(columns = 80, rows = 24): Tty {

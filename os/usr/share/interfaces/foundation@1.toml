@@ -19,5 +19,8 @@ exports = [
   'backspaceKey',
   'cursorKeys',
   'controlKey',
+  'link',
+  'watch',
+  'listeners',
   'isDigits'
 ]

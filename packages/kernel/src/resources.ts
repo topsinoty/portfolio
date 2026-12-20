@@ -13,16 +13,16 @@ import type {
   Registration,
 } from "./types.ts";
 
-export interface Owner extends Client {
-  readonly program: Registration;
-  readonly handles: Map<Handle, string>;
-}
-interface Service {
-  readonly provider: Provider;
-  readonly handles: Map<Handle, number>;
-  readonly ownerPid?: number;
-  isOpening: boolean;
-}
+export type Owner = Client &
+  Readonly<{
+    program: Registration;
+    handles: Map<Handle, string>;
+  }>;
+type Service = Readonly<{
+  provider: Provider;
+  handles: Map<Handle, number>;
+  ownerPid?: number;
+}> & { isOpening: boolean };
 
 function assertLive(client: Client): void {
   if (client.signal.aborted) {
@@ -33,7 +33,7 @@ function assertLive(client: Client): void {
 function checkAccess(program: Registration, provider: Provider) {
   const { access, name } = provider;
 
-  if (access === "system" && !program.system) {
+  if (access === "system" && (!program.system || (program.uses && !program.uses.includes(name)))) {
     throw new Error("PERMISSION_DENIED");
   }
 

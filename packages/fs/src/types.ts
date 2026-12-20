@@ -2,63 +2,64 @@ import type { missing } from "./missing.ts";
 
 export type Backend = "memory" | "http" | "node" | "opfs" | "indexeddb";
 
-export interface FileInfo {
-  readonly type: "directory" | "file";
-  readonly size: number;
-}
-export interface DirectoryEntry extends FileInfo {
-  readonly name: string;
-}
-export interface IndexedFile {
-  readonly path: string;
-  readonly size: number;
-}
-export interface Base {
-  readonly index: ReadonlyArray<IndexedFile>;
-  readonly directories?: ReadonlyArray<string>;
+export type FileInfo = Readonly<{
+  type: "directory" | "file";
+  size: number;
+}>;
+export type DirectoryEntry = FileInfo &
+  Readonly<{
+    name: string;
+  }>;
+export type IndexedFile = Readonly<{
+  path: string;
+  size: number;
+}>;
+export type Base = Readonly<{
+  index: ReadonlyArray<IndexedFile>;
+  directories?: ReadonlyArray<string>;
   read(path: string): Promise<Uint8Array>;
-}
+}>;
 
 export type StoredChange =
-  | { readonly type: "write"; readonly path: string; readonly value: Uint8Array }
-  | { readonly type: "remove" | "mkdir"; readonly path: string };
+  | Readonly<{ type: "write"; path: string; value: Uint8Array }>
+  | Readonly<{ type: "remove" | "mkdir"; path: string }>;
 export type Edit =
   | StoredChange
-  | { readonly type: "rename"; readonly path: string; readonly to: string }
-  | { readonly type: "restore"; readonly path: string };
-export interface OverlayOptions {
-  readonly backend?: Backend;
-  readonly readOnly?: boolean;
-  readonly reason?: string;
-  readonly revision?: number;
-  readonly changes?: ReadonlyArray<StoredChange>;
-  readonly persist?: (
+  | Readonly<{ type: "rename"; path: string; to: string }>
+  | Readonly<{ type: "restore"; path: string }>;
+export type OverlayOptions = Readonly<{
+  backend?: Backend;
+  readOnly?: boolean;
+  reason?: string;
+  revision?: number;
+  changes?: ReadonlyArray<StoredChange>;
+  persist?: (
     expected: number,
     revision: number,
     changes: ReadonlyArray<StoredChange>,
   ) => Promise<void>;
-  readonly freeBytes?: () => number | undefined;
-}
-export interface FsStatus {
-  readonly backend: Backend;
-  readonly revision: number;
-  readonly readOnly: boolean;
-  readonly reason?: string;
-  readonly error?: string;
-  readonly freeBytes?: number;
-}
-export interface FsSnapshot {
-  readonly revision: number;
+  freeBytes?: () => number | undefined;
+}>;
+export type FsStatus = Readonly<{
+  backend: Backend;
+  revision: number;
+  readOnly: boolean;
+  reason?: string;
+  error?: string;
+  freeBytes?: number;
+}>;
+export type FsSnapshot = Readonly<{
+  revision: number;
   read(path: string): Uint8Array | undefined;
   entries(): ReadonlyArray<readonly [string, Uint8Array]>;
-}
-export interface FsTransaction {
-  readonly baseRevision: number;
+}>;
+export type FsTransaction = Readonly<{
+  baseRevision: number;
   read(path: string): Uint8Array | undefined;
   write(path: string, value: Uint8Array): void;
   remove(path: string): void;
   commit(): Promise<number>;
-}
+}>;
 export type Selection = (path: string) => boolean;
 export interface FileSystem {
   read(path: string): Promise<Uint8Array>;
@@ -70,6 +71,7 @@ export interface FileSystem {
   rename(from: string, to: string): Promise<number>;
   commit(expectedRevision: number, edits: ReadonlyArray<Edit>): Promise<number>;
   status(): FsStatus;
+  paths(revision?: number): Promise<Array<string>>;
   snapshot(revision?: number, shouldInclude?: Selection): Promise<FsSnapshot>;
 }
 export interface FsAdapter extends FileSystem {

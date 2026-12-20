@@ -2,6 +2,7 @@ import { createCommand, structured } from "../lib/command/index.ts";
 
 export const { spec, run } = createCommand(
   {
+    grants: { write: ["/"] },
     name: "json",
     usage: "json get|set path key [value]",
     description: "Read or update a JSON value",

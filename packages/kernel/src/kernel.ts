@@ -1,11 +1,13 @@
-import { createLogBuffer, type Logger } from "../../foundation/src/index.ts";
+import type { Logger } from "../../foundation/src/index.ts";
 import { createMounts } from "./mounts.ts";
 import { createProcess, type Runtime } from "./process.ts";
 import { createResources } from "./resources.ts";
 import type {
   ExitResult,
   Kernel,
-  KernelOptions,
+  KernelPorts,
+  Cancel,
+  Schedule,
   Process,
   Registration,
   SpawnOptions,
@@ -66,11 +68,6 @@ function createEvents(logger: Logger) {
   };
 }
 
-interface Completed {
-  readonly outcome: ExitResult;
-  readonly timer: ReturnType<typeof setTimeout>;
-}
-
 interface ProcessHost {
   get(pid: number): Runtime;
   spawn(
@@ -93,25 +90,32 @@ function controls(pid: number, host: ProcessHost): Omit<Sys, "chdir"> {
   }
 
   return {
-    spawn(name, parameters, input = {}) {
+    spawn: (name, parameters, input = {}) =>
+      Promise.try(() => {
+        const task = parent();
+
+        if (!(task.owner.program.system && task.owner.program.canSpawn)) {
+          throw new Error("PERMISSION_DENIED");
+        }
+
+        const ticket = host.spawn(name, parameters, input, pid);
+
+        task.children.add(ticket.pid);
+
+        return ticket;
+      }),
+    async wait(id) {
       const task = parent();
 
-      if (!(task.owner.program.system && task.owner.program.canSpawn)) {
+      if (!task.children.has(id)) {
         throw new Error("PERMISSION_DENIED");
       }
 
-      const ticket = host.spawn(name, parameters, input, pid);
-
-      task.children.add(ticket.pid);
-
-      return ticket;
-    },
-    async wait(id) {
-      if (!parent().children.delete(id)) {
-        throw new Error("PERMISSION_DENIED");
+      try {
+        return await host.wait(id);
+      } finally {
+        task.children.delete(id);
       }
-
-      return host.wait(id);
     },
     async kill(id) {
       const task = parent();
@@ -130,7 +134,11 @@ interface ProcessTable {
   exited(result: ExitResult): void;
 }
 
-function lifecycle(table: ProcessTable, retainMs: number) {
+function lifecycle(table: ProcessTable, retainMs: number, schedule: Schedule) {
+  type Completed = Readonly<{
+    outcome: ExitResult;
+    cancel: Cancel;
+  }>;
   const completed = new Map<number, Completed>();
   const waiting = new Set<number>();
   let isClosing = false;
@@ -139,7 +147,7 @@ function lifecycle(table: ProcessTable, retainMs: number) {
     const done = completed.get(pid);
 
     if (done) {
-      clearTimeout(done.timer);
+      done.cancel();
       completed.delete(pid);
 
       return done.outcome;
@@ -172,12 +180,12 @@ function lifecycle(table: ProcessTable, retainMs: number) {
     const wasWaiting = waiting.delete(pid);
 
     if (!wasWaiting && !isClosing) {
-      const timer = setTimeout(() => {
+      const cancel = schedule(() => {
         completed.delete(pid);
       }, retainMs);
 
       completed.set(pid, {
-        timer,
+        cancel,
         outcome: result,
       });
     }
@@ -192,8 +200,8 @@ function lifecycle(table: ProcessTable, retainMs: number) {
     close() {
       isClosing = true;
 
-      for (const { timer } of completed.values()) {
-        clearTimeout(timer);
+      for (const { cancel } of completed.values()) {
+        cancel();
       }
 
       completed.clear();
@@ -201,14 +209,14 @@ function lifecycle(table: ProcessTable, retainMs: number) {
   };
 }
 
-function kernelInfo(startedAt: number, isClosing: boolean): Process {
+function kernelInfo(startedAt: number, isClosing: boolean, version: string): Process {
   const kernel: Process = {
     startedAt,
+    version,
     pid: 1,
     parentPid: 0,
     name: "kernel",
     package: "kernel",
-    version: "0.1.0",
     state: isClosing ? "stopping" : "running",
     args: [],
     timers: 0,
@@ -218,12 +226,12 @@ function kernelInfo(startedAt: number, isClosing: boolean): Process {
   return kernel;
 }
 
-export function createKernel(options: KernelOptions = {}): Kernel {
-  const startedAt = (options.clock ?? Date.now)();
+export function kernelCore(options: KernelPorts): Kernel {
+  const startedAt = options.clock();
   const registry = new Map<string, Registration>();
   const active = new Map<number, Runtime>();
 
-  const logs = options.logs ?? createLogBuffer();
+  const { logs, host } = options;
   const { logger } = logs;
   const events = createEvents(logger);
   const { notify } = events;
@@ -232,7 +240,7 @@ export function createKernel(options: KernelOptions = {}): Kernel {
     notify("caps", pid);
   });
 
-  const table = createMounts(snapshot, logs, options.fs, options.bootLog);
+  const table = createMounts(snapshot, options);
   let counter = 1;
   let isClosing = false;
   let hasExited = false;
@@ -243,7 +251,7 @@ export function createKernel(options: KernelOptions = {}): Kernel {
       return [];
     }
 
-    const kernel = kernelInfo(startedAt, isClosing);
+    const kernel = kernelInfo(startedAt, isClosing, options.version);
 
     const processes = active
       .values()
@@ -280,7 +288,7 @@ export function createKernel(options: KernelOptions = {}): Kernel {
     };
   }
 
-  const { programs = [], providers = [] } = options;
+  const { programs, providers } = options;
 
   for (const program of programs) {
     register(program);
@@ -308,7 +316,8 @@ export function createKernel(options: KernelOptions = {}): Kernel {
         notify("exited", result.pid, result);
       },
     },
-    options.retainMs ?? 60_000,
+    options.retainMs,
+    options.schedule,
   );
 
   const { wait, kill, exited } = lifetimes;
@@ -343,6 +352,7 @@ export function createKernel(options: KernelOptions = {}): Kernel {
       },
       {
         options,
+        host,
         notify,
         exited,
         logger,

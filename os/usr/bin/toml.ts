@@ -2,6 +2,7 @@ import { createCommand, structured } from "../lib/command/index.ts";
 
 export const { spec, run } = createCommand(
   {
+    grants: { write: ["/"] },
     name: "toml",
     usage: "toml get|set path key [value]",
     description: "Read or update a TOML value",

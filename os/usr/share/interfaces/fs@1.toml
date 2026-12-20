@@ -2,7 +2,17 @@ name = 'fs'
 version = '1.0'
 access = 'system'
 description = 'Read files and commit atomic workspace revisions'
-exports = ['createFs', 'createOverlay', 'memoryBase', 'httpBase', 'openWorkspace', 'compareNames']
+exports = [
+  'createFs',
+  'createOverlay',
+  'memoryBase',
+  'httpBase',
+  'openWorkspace',
+  'compareNames',
+  'fileMethods',
+  'remoteFiles',
+  'immutableSnapshot'
+]
 
 [methods.read]
 
@@ -21,5 +31,7 @@ exports = ['createFs', 'createOverlay', 'memoryBase', 'httpBase', 'openWorkspace
 [methods.commit]
 
 [methods.status]
+
+[methods.paths]
 
 [methods.snapshot]

@@ -1,21 +1,14 @@
 import {
   compareNames,
-  createFs,
-  createOverlay,
-  memoryBase,
   missing,
   type DirectoryEntry,
   type Edit,
   type FileSystem,
 } from "../../fs/src/index.ts";
-import {
-  type LogBuffer,
-  canonicalBytes,
-  encode,
-  isWithin,
-  normalize,
-} from "../../foundation/src/index.ts";
-import type { Mount, Registration, SystemState } from "./types.ts";
+import { canonicalBytes, encode, isWithin, normalize } from "../../foundation/src/index.ts";
+import type { KernelPorts, Mount, Registration, SystemState } from "./types.ts";
+
+type MountPorts = Pick<KernelPorts, "fs" | "logs"> & Pick<KernelPorts, "bootLog" | "virtual">;
 
 const generated = ["/proc", "/sys", "/dev", "/var/log"];
 const privatePaths = ["/home/visitor", "/usr/src"];
@@ -24,6 +17,7 @@ function liveFiles(
   state: SystemState,
   logs: ReadonlyArray<string>,
   boot: ReadonlyArray<string>,
+  virtual: KernelPorts["virtual"],
 ): FileSystem {
   const files = new Map<string, Uint8Array>();
 
@@ -58,7 +52,7 @@ function liveFiles(
     files.set("/var/log/boot.log", encode(boot.join("\n")));
   }
 
-  return createOverlay(memoryBase(files, ["/sys/interfaces", "/proc"]), { readOnly: true });
+  return virtual(files, ["/sys/interfaces", "/proc"]);
 }
 
 function isGenerated(path: string) {
@@ -94,11 +88,6 @@ function mapEdit(edit: Edit, convert: (path: string) => string): Edit {
       };
 }
 
-interface Target {
-  readonly adapter: FileSystem;
-  readonly path: string;
-}
-
 function childMounts(path: string, entries: Array<DirectoryEntry>, mounts: Array<Mount>) {
   const names = new Map(entries.map((entry) => [entry.name, entry]));
 
@@ -119,78 +108,86 @@ function childMounts(path: string, entries: Array<DirectoryEntry>, mounts: Array
   return names.values().toArray().toSorted(compareNames);
 }
 
-export function createMounts(
-  snapshot: () => SystemState,
-  logs: LogBuffer,
-  root: FileSystem = createFs(),
-  boot: ReadonlyArray<string> = [],
-) {
-  const custom = new Map<string, FileSystem>();
+function mountPoint(key: string, custom: ReadonlyMap<string, FileSystem>) {
+  const path = absolute(key);
 
-  function mounts(): Array<Mount> {
-    const status = root.status();
-
-    const entries: Array<Mount> = [
-      {
-        path: "/",
-        source: `release + ${status.backend}`,
-        writable: !status.readOnly,
-        exportable: true,
-      },
-    ];
-
-    for (const path of privatePaths) {
-      entries.push({
-        path,
-        source: status.backend,
-        writable: !status.readOnly,
-        exportable: false,
-      });
-    }
-
-    for (const path of generated) {
-      entries.push({
-        path,
-        source: path === "/var/log" ? "tab" : "kernel",
-        writable: false,
-        exportable: false,
-      });
-    }
-
-    for (const [path, adapter] of custom) {
-      const { backend, readOnly } = adapter.status();
-
-      entries.push({
-        path,
-        source: backend,
-        writable: !readOnly,
-        exportable: false,
-      });
-    }
-
-    return entries;
+  if (
+    path === "/" ||
+    isGenerated(path) ||
+    custom.has(path) ||
+    generated.some((item) => isWithin(item, path))
+  ) {
+    throw new Error("CONFLICT");
   }
 
+  return path;
+}
+
+function mountList(root: FileSystem, custom: ReadonlyMap<string, FileSystem>): Array<Mount> {
+  const status = root.status();
+
+  const entries: Array<Mount> = [
+    {
+      path: "/",
+      source: `release + ${status.backend}`,
+      writable: !status.readOnly,
+      exportable: true,
+    },
+  ];
+
+  for (const path of privatePaths) {
+    entries.push({
+      path,
+      source: status.backend,
+      writable: !status.readOnly,
+      exportable: false,
+    });
+  }
+
+  for (const path of generated) {
+    entries.push({
+      path,
+      source: path === "/var/log" ? "tab" : "kernel",
+      writable: false,
+      exportable: false,
+    });
+  }
+
+  for (const [path, adapter] of custom) {
+    const { backend, readOnly } = adapter.status();
+
+    entries.push({
+      path,
+      source: backend,
+      writable: !readOnly,
+      exportable: false,
+    });
+  }
+
+  return entries;
+}
+
+export function createMounts(
+  snapshot: () => SystemState,
+  { logs, fs: root, bootLog: boot, virtual }: MountPorts,
+) {
+  type Target = Readonly<{
+    adapter: FileSystem;
+    path: string;
+  }>;
+  const custom = new Map<string, FileSystem>();
+
+  const mounts = () => mountList(root, custom);
+
   function mount(key: string, adapter: FileSystem) {
-    const path = absolute(key);
-
-    if (
-      path === "/" ||
-      isGenerated(path) ||
-      custom.has(path) ||
-      generated.some((item) => isWithin(item, path))
-    ) {
-      throw new Error("CONFLICT");
-    }
-
-    custom.set(path, adapter);
+    custom.set(mountPoint(key, custom), adapter);
   }
 
   function resolve(path: string): Target {
     if (isGenerated(path)) {
       return {
         path,
-        adapter: liveFiles(snapshot(), logs.lines(), boot),
+        adapter: liveFiles(snapshot(), logs.lines(), boot, virtual),
       };
     }
 
@@ -217,6 +214,14 @@ export function createMounts(
       if (signal.aborted) {
         throw new Error("CANCELLED");
       }
+    }
+
+    function isVisible(path: string) {
+      return (
+        !isGenerated(path) &&
+        resolve(path).adapter === root &&
+        read.some((key) => isWithin(path, key))
+      );
     }
 
     function get(path: string) {
@@ -329,16 +334,20 @@ export function createMounts(
           to,
           type: "rename",
         }),
+      async paths(revision) {
+        live();
+        const keys = await root.paths(revision);
+
+        live();
+
+        return keys.filter((path) => isVisible(path));
+      },
       async snapshot(revision, shouldInclude = () => true) {
         live();
 
         const files = await root.snapshot(
           revision,
-          (path) =>
-            !isGenerated(path) &&
-            resolve(path).adapter === root &&
-            read.some((key) => isWithin(path, key)) &&
-            shouldInclude(path),
+          (path) => isVisible(path) && shouldInclude(path),
         );
 
         live();

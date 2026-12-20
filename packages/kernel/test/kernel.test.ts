@@ -143,16 +143,16 @@ void test("commands belong to the parent while windows belong to the session", a
   const kernel = createKernel({ programs: [parent.program, child.program, app.program] });
   const { pid } = kernel.spawn("host", []);
   const context = await parent.context;
-  const process = context.sys.spawn("demo", []);
+  const process = await context.sys.spawn("demo", []);
 
-  context.sys.spawn("app", []);
+  await context.sys.spawn("app", []);
   const commandContext = await child.context;
 
   assert.equal(commandContext.parentPid, pid);
   const appContext = await app.context;
 
   assert.equal(appContext.parentPid, 1);
-  assert.throws(() => context.sys.spawn("missing", []), { message: "NOT_FOUND" });
+  await assert.rejects(async () => context.sys.spawn("missing", []), { message: "NOT_FOUND" });
   await kernel.kill(pid);
   const result = await kernel.wait(process.pid);
 
