@@ -20,6 +20,7 @@ build = [
   'fs@0.2.1',
   'kernel@0.3.0',
   'shell@0.4.0',
+  'prompt@0.1.0',
   'core@0.3.0',
   'site-build@0.1.1',
   'release@0.1.1',
