@@ -28,11 +28,11 @@ requires = ['fs@1', 'os@1', 'shell@1', 'tty@1', 'window@1', 'editor@1']
 uses = []
 commands = []
 memory = '32MB'
-commit = 'd4db56d800f1f1819b13112edf0694c4c6543ecd'
+commit = '5ff4946da61448e488727c5dc032dc5a0a5c42b3'
 url = 'https://github.com/topsinoty/portfolio/releases/download/package-desktop@0.0.1/package.bin'
 repo = 'topsinoty/portfolio'
-size = 435
-sha256 = 'b1626895ea6acd46fa85a4a734a39246ae8f8a3df1ec386cb06af64989dc6e50'
+size = 462
+sha256 = 'f9c4a845d4762993124393cede6f6b38bb0d0313f40f2bf7b76ff56b0dc9f64b'
 
 [[packages]]
 version = '0.1.0'
@@ -186,15 +186,15 @@ license = 'MIT'
 format = 'js-module'
 entry = 'dist/index.js'
 provides = ['shell@1', 'command@1']
-requires = ['fs@1', 'os@1']
-uses = []
+requires = ['fs@1', 'os@1', 'foundation@1']
+uses = ['prompt@1', 'workspace@1', 'session@1']
 commands = ['sh']
 memory = '8MB'
-commit = 'd4db56d800f1f1819b13112edf0694c4c6543ecd'
+commit = '436e7496c1fe943c5952b20547e51303ddfd9269'
 url = 'https://github.com/topsinoty/portfolio/releases/download/package-shell@0.0.1/package.bin'
 repo = 'topsinoty/portfolio'
-size = 665
-sha256 = '2a3dd4cf94e2ecefea476f480c5b3c76c91dfa7c9b26c5d9adbd4cf4c66a5ba9'
+size = 92443
+sha256 = 'c99b80786339a1aeaf2c84225e0790c5e0d08cc57ef18e121fe1766d26a4e578'
 
 [[packages]]
 version = '0.1.0'
