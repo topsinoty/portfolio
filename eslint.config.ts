@@ -3,25 +3,10 @@ import style from "@stylistic/eslint-plugin";
 import { defineConfig } from "eslint/config";
 import sonar, { configs } from "eslint-plugin-sonarjs";
 import globals from "globals";
-import type { Rule } from "eslint";
 import imports from "eslint-plugin-import-x";
 import unicorn from "eslint-plugin-unicorn";
 import ts from "typescript-eslint";
-
-const noComments: Rule.RuleModule = {
-  create(context) {
-    function inspect() {
-      for (const comment of context.sourceCode.getAllComments()) {
-        context.report({
-          loc: comment.loc ?? context.sourceCode.getLocFromIndex(0),
-          message: "Express intent in names, structure and tests.",
-        });
-      }
-    }
-
-    return { Program: inspect };
-  },
-};
+import { noComments } from "./scripts/no-comments.ts";
 
 const notApplicable = new Set([
   "file-header",
@@ -72,6 +57,7 @@ export default defineConfig(
       local: { rules: { "no-comments": noComments } },
     },
     rules: {
+      "one-var": ["error", "never"],
       ...Object.fromEntries(activeSonar),
       "local/no-comments": "error",
       "sonarjs/arrow-function-convention": ["error", { requireParameterParentheses: true }],
