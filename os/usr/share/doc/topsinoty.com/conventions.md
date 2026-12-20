@@ -30,6 +30,8 @@ How code, types, dependencies, docs and commits are written here. Lint enforces 
   access and `satisfies`. A shape is written once.
 - **Shapes live apart.** A folder's types go in its `types.ts` and its schemas in `schema.ts`, so implementation
   files hold behaviour only.
+- **One declaration per statement.** `@endo/module-source` 1.5.0 reads an exported binding as undefined when a
+  later declarator in the same statement uses it, so lint enforces `one-var` and bundles skip syntax minification.
 - **Immutability on the type.** Write `Readonly<{ … }>` and `ReadonlyArray<T>`, not `readonly` on every member.
 - **Narrow needs.** A command, tool or program declares the slice of the system it uses, such as
   `Pick<ProgramContext, "fs" | "stdout">`, never the whole context.
