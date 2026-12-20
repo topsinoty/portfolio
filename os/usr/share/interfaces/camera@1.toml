@@ -1,0 +1,13 @@
+name = 'camera'
+version = '1.0'
+access = 'ask'
+description = 'Frames from the visitor’s camera'
+exports = []
+
+[methods.start]
+params = { width = 'number?', height = 'number?' }
+
+[methods.stop]
+
+[events.frame]
+data = 'image/jpeg'

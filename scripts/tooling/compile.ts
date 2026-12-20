@@ -2,11 +2,10 @@ import { readFile, readdir } from 'node:fs/promises';
 import { build } from 'esbuild';
 import { parse as parseModule } from 'es-module-lexer/js';
 import { parse } from 'smol-toml';
-import { z } from 'zod';
 import { comparePaths, decode, encode } from '../../packages/foundation/src/index.ts';
 import {
   descriptorSchema,
-  interfaceName,
+  parseDefinition,
   linkModule,
   type Descriptor,
 } from '../../packages/pkgm/src/index.ts';
@@ -29,22 +28,14 @@ export async function descriptors(): Promise<Descriptor[]> {
   );
 }
 
-const definition = z.strictObject({
-  name: interfaceName,
-  exports: z.array(z.string()),
-  methods: z.array(z.string()),
-});
 async function checkExports(item: Descriptor, source: string): Promise<void> {
   const [, exported] = parseModule(source);
   const names = new Set(exported.map((record) => ('name' in record ? record.name : '')));
   const contracts = [...item.provides, ...item.requires, ...item.uses];
   for (const contract of contracts) {
-    const path = `os/usr/share/interfaces/${contract}.json`;
+    const path = `os/usr/share/interfaces/${contract}.toml`;
     const data = await readFile(path, 'utf8');
-    const spec = definition.parse(JSON.parse(data));
-    if (contract !== spec.name) {
-      throw new Error('Invalid contract ' + path);
-    }
+    const spec = parseDefinition(contract, data);
     if (!item.provides.includes(contract)) {
       continue;
     }

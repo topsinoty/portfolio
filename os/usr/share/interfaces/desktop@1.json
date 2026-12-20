@@ -1,5 +1,0 @@
-{
-  "name": "desktop@1",
-  "exports": ["createDesktop"],
-  "methods": []
-}

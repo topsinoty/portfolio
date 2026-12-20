@@ -1,0 +1,9 @@
+name = 'picker'
+version = '1.0'
+access = 'system'
+description = 'Filter and choose an item'
+exports = ['createPicker']
+
+[methods.filter]
+
+[methods.select]

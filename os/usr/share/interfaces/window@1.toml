@@ -1,0 +1,13 @@
+name = 'window'
+version = '1.0'
+access = 'system'
+description = 'Manage windows and workspaces'
+exports = ['createWindowManager']
+
+[methods.open]
+
+[methods.focus]
+
+[methods.close]
+
+[methods.switchWorkspace]

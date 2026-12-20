@@ -1,0 +1,5 @@
+name = 'pkgm'
+version = '1.0'
+access = 'system'
+description = 'Install verified packages from a lock'
+exports = ['install', 'resolveLock', 'parseDefinition']

@@ -1,0 +1,14 @@
+name = 'session'
+version = '1.0'
+access = 'system'
+description = 'Run reviewed desktop commands'
+exports = []
+
+[methods.execute]
+params = { name = 'string', args = 'string[]' }
+
+[methods.complete]
+params = { source = 'string' }
+
+[methods.inspect]
+params = { name = 'string' }

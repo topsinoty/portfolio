@@ -1,5 +1,0 @@
-{
-  "name": "release@1",
-  "exports": ["createManifest", "verifyManifest"],
-  "methods": []
-}

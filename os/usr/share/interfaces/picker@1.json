@@ -1,5 +1,0 @@
-{
-  "name": "picker@1",
-  "exports": ["createPicker"],
-  "methods": ["filter", "select"]
-}

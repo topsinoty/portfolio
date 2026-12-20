@@ -1,5 +1,0 @@
-{
-  "name": "shell@1",
-  "exports": ["createShell"],
-  "methods": ["run"]
-}

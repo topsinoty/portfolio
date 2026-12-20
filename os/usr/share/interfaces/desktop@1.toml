@@ -1,0 +1,5 @@
+name = 'desktop'
+version = '1.0'
+access = 'system'
+description = 'Start the reviewed desktop'
+exports = ['createDesktop']

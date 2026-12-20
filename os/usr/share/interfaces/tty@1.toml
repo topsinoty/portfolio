@@ -1,0 +1,11 @@
+name = 'tty'
+version = '1.0'
+access = 'system'
+description = 'Terminal input and output'
+exports = ['createTty']
+
+[methods.write]
+
+[methods.input]
+
+[methods.close]

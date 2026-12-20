@@ -1,5 +1,0 @@
-{
-  "name": "pkgm@1",
-  "exports": ["install", "resolveLock"],
-  "methods": []
-}

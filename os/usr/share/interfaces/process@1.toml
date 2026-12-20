@@ -1,0 +1,7 @@
+name = 'process'
+version = '1.0'
+access = 'system'
+description = 'Inspect processes, mounts and memory'
+exports = []
+
+[methods.snapshot]

@@ -1,0 +1,25 @@
+name = 'fs'
+version = '1.0'
+access = 'system'
+description = 'Read files and commit atomic workspace revisions'
+exports = ['createFs', 'createOverlay', 'memoryBase', 'httpBase', 'openWorkspace', 'compareNames']
+
+[methods.read]
+
+[methods.write]
+
+[methods.list]
+
+[methods.stat]
+
+[methods.mkdir]
+
+[methods.remove]
+
+[methods.rename]
+
+[methods.commit]
+
+[methods.status]
+
+[methods.snapshot]

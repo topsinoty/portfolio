@@ -1,0 +1,25 @@
+name = 'os'
+version = '1.0'
+access = 'system'
+description = 'Run programs and manage their resources'
+exports = ['createKernel', 'invoke', 'service']
+
+[methods.spawn]
+
+[methods.kill]
+
+[methods.wait]
+
+[methods.ps]
+
+[methods.mount]
+
+[methods.snapshot]
+
+[methods.subscribe]
+
+[methods.register]
+
+[methods.provide]
+
+[methods.shutdown]

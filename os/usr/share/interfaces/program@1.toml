@@ -1,0 +1,9 @@
+name = 'program'
+version = '1.0'
+access = 'system'
+description = 'Process startup and cleanup'
+exports = []
+
+[methods.start]
+
+[methods.stop]

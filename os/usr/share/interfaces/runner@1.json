@@ -1,5 +1,0 @@
-{
-  "name": "runner@1",
-  "exports": ["checkApp"],
-  "methods": []
-}

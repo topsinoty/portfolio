@@ -1,0 +1,10 @@
+name = 'workspace'
+version = '1.0'
+access = 'open'
+description = 'Release and revision details, storage and last build'
+exports = []
+
+[methods.status]
+
+[methods.effect]
+params = { path = 'string' }

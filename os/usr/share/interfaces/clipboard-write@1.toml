@@ -1,0 +1,8 @@
+name = 'clipboard-write'
+version = '1.0'
+access = 'declared'
+description = 'Copy text to the clipboard'
+exports = []
+
+[methods.write]
+params = { text = 'string' }

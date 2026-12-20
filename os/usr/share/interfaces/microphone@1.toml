@@ -1,0 +1,13 @@
+name = 'microphone'
+version = '1.0'
+access = 'ask'
+description = 'Audio from the visitor’s microphone'
+exports = []
+
+[methods.start]
+params = { sampleRate = 'number?' }
+
+[methods.stop]
+
+[events.samples]
+data = 'float32[]'

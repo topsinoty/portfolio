@@ -1,0 +1,7 @@
+name = 'clipboard-read'
+version = '1.0'
+access = 'ask'
+description = 'Read text from the clipboard'
+exports = []
+
+[methods.read]
