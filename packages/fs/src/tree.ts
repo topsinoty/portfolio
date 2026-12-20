@@ -81,6 +81,9 @@ function sortKey(name: string): string {
   }
   return name.slice(index).toLowerCase();
 }
+export function compareNames(a: DirectoryEntry, b: DirectoryEntry): number {
+  return comparePaths(sortKey(a.name), sortKey(b.name)) || comparePaths(a.name, b.name);
+}
 export function list(tree: Tree, key: string): DirectoryEntry[] {
   const path = absolute(key);
   const item = tree.get(path);
@@ -96,9 +99,7 @@ export function list(tree: Tree, key: string): DirectoryEntry[] {
       entries.push({ name: nameOf(child), type: node.type, size: node.size });
     }
   }
-  return entries.toSorted(
-    (a, b) => comparePaths(sortKey(a.name), sortKey(b.name)) || comparePaths(a.name, b.name),
-  );
+  return entries.toSorted(compareNames);
 }
 function write(tree: Tree, path: string, value: Uint8Array): void {
   if (tree.get(path)?.type === 'directory') {

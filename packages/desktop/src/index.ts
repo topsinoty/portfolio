@@ -16,7 +16,7 @@ export interface Desktop {
 
 export function createDesktop(): Desktop {
   const fs = createFs();
-  const kernel = createKernel();
+  const kernel = createKernel({ fs });
   const tty = createTty({ columns: 80, rows: 24, write: () => undefined, read: () => undefined });
   return {
     fs,

@@ -1,5 +1,16 @@
 {
   "name": "os@1",
   "exports": ["createKernel"],
-  "methods": ["spawn", "stop", "mount", "processes"]
+  "methods": [
+    "spawn",
+    "kill",
+    "wait",
+    "ps",
+    "mount",
+    "snapshot",
+    "subscribe",
+    "register",
+    "provide",
+    "shutdown"
+  ]
 }

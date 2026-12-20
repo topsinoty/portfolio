@@ -1,0 +1,4 @@
+[limits]
+apps_memory = '512MB'
+max_app_size = '10MB'
+app_storage = '50MB'

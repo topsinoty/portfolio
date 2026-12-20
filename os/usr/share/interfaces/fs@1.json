@@ -1,6 +1,13 @@
 {
   "name": "fs@1",
-  "exports": ["createFs", "createOverlay", "memoryBase", "httpBase", "openWorkspace"],
+  "exports": [
+    "createFs",
+    "createOverlay",
+    "memoryBase",
+    "httpBase",
+    "openWorkspace",
+    "compareNames"
+  ],
   "methods": [
     "read",
     "write",

@@ -1,98 +1,301 @@
-export interface ProcessSpec {
-  name: string;
-  command: string;
-}
+import { createMounts } from './mounts.ts';
+import { createProcess, type Runtime } from './process.ts';
+import { createResources } from './resources.ts';
+import type {
+  ExitResult,
+  Kernel,
+  KernelOptions,
+  Process,
+  Registration,
+  SpawnOptions,
+  Sys,
+  SystemEvent,
+  SystemState,
+  Ticket,
+} from './types.ts';
 
-export interface Process {
-  readonly pid: number;
-  readonly name: string;
-  readonly command: string;
-  readonly startedAt: number;
-  readonly status: 'running' | 'stopped';
-  readonly exitCode?: number;
-}
-
-export interface Mount {
-  readonly path: string;
-  readonly source: string;
-  readonly writable: boolean;
-}
-
-export interface Grant {
-  readonly handle: number;
-  readonly pid: number;
-  readonly interface: string;
-}
-
-export interface Kernel {
-  spawn(spec: ProcessSpec): number;
-  stop(pid: number, exitCode: number): void;
-  processes(): readonly Process[];
-  mount(mount: Mount): void;
-  mounts(): readonly Mount[];
-  grant(pid: number, interfaceName: string): number;
-  grants(pid: number): readonly Grant[];
-}
-
-export function createKernel(clock: () => number = Date.now): Kernel {
-  let nextPid = 1;
-  let nextHandle = 1;
-  const processTable = new Map<number, Process>();
-  const mountTable: Mount[] = [];
-  const grantTable = new Map<number, Grant[]>();
-
-  const getProcess = (pid: number): Process => {
-    const process = processTable.get(pid);
-    if (!process) {
-      throw new Error('PROCESS_NOT_FOUND');
+function createEvents() {
+  let sequence = 0;
+  const listeners = new Set<(event: SystemEvent) => void>();
+  const pending: SystemEvent[] = [];
+  let isDispatching = false;
+  function notify(kind: SystemEvent['kind'], pid: number, result?: ExitResult) {
+    sequence += 1;
+    pending.push(Object.freeze({ kind, pid, sequence, ...(result && { result }) }));
+    if (isDispatching) {
+      return;
     }
-    return process;
-  };
-
-  return {
-    spawn(spec) {
-      const pid = nextPid;
-      nextPid += 1;
-      processTable.set(pid, {
-        pid,
-        name: spec.name,
-        command: spec.command,
-        startedAt: clock(),
-        status: 'running',
-      });
-      grantTable.set(pid, []);
-      return pid;
-    },
-    stop(pid, exitCode) {
-      const process = getProcess(pid);
-      processTable.set(pid, { ...process, status: 'stopped', exitCode });
-      processTable.delete(pid);
-      grantTable.delete(pid);
-    },
-    processes() {
-      return processTable
-        .values()
-        .map((process) => ({ ...process }))
-        .toArray();
-    },
-    mount(mount) {
-      if (!mount.path.startsWith('/') || mount.path.includes('..')) {
-        throw new Error('INVALID_MOUNT');
+    isDispatching = true;
+    for (const event of pending) {
+      for (const listener of listeners) {
+        try {
+          listener(event);
+        } catch {
+          continue;
+        }
       }
-      mountTable.push({ ...mount });
+    }
+    pending.length = 0;
+    isDispatching = false;
+  }
+  return {
+    notify,
+    sequence: () => sequence,
+    subscribe(listener: (event: SystemEvent) => void) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
     },
-    mounts() {
-      return mountTable.map((mount) => ({ ...mount }));
+  };
+}
+interface Completed {
+  readonly outcome: ExitResult;
+  readonly timer: ReturnType<typeof setTimeout>;
+}
+export function createKernel(options: KernelOptions = {}): Kernel {
+  const startedAt = (options.clock ?? Date.now)();
+  const registry = new Map<string, Registration>();
+  const active = new Map<number, Runtime>();
+  const completed = new Map<number, Completed>();
+  const waiting = new Set<number>();
+  const events = createEvents();
+  const { notify } = events;
+  const resources = createResources(options.permission, (pid) => {
+    notify('caps', pid);
+  });
+  const table = createMounts(options.fs, snapshot);
+  let counter = 1;
+  let isClosing = false;
+  let hasExited = false;
+  let shutdown: Promise<void> | undefined;
+  function ps(): Process[] {
+    if (hasExited) {
+      return [];
+    }
+    const kernel: Process = {
+      pid: 1,
+      parentPid: 0,
+      name: 'kernel',
+      package: 'kernel',
+      version: '0.1.0',
+      startedAt,
+      state: isClosing ? 'stopping' : 'running',
+      args: [],
+      timers: 0,
+      handles: [],
+    };
+    const processes = active
+      .values()
+      .map((item) => item.info())
+      .toArray();
+    return [kernel, ...processes];
+  }
+  function snapshot(): SystemState {
+    return {
+      sequence: events.sequence(),
+      processes: ps(),
+      mounts: table.mounts(),
+      ...resources.state(),
+    };
+  }
+  function register(program: Registration) {
+    if (isClosing) {
+      throw new Error('UNAVAILABLE');
+    }
+    if (registry.has(program.name)) {
+      throw new Error('CONFLICT');
+    }
+    registry.set(program.name, program);
+    return () => {
+      if (registry.get(program.name) === program) {
+        registry.delete(program.name);
+      }
+    };
+  }
+  const { programs = [], providers = [] } = options;
+  for (const program of programs) {
+    register(program);
+  }
+  for (const provider of providers) {
+    resources.provide(provider);
+  }
+  function get(pid: number) {
+    const runtime = active.get(pid);
+    if (!runtime) {
+      throw new Error('NOT_FOUND');
+    }
+    return runtime;
+  }
+  async function wait(pid: number) {
+    const done = completed.get(pid);
+    if (done) {
+      clearTimeout(done.timer);
+      completed.delete(pid);
+      return done.outcome;
+    }
+    const task = get(pid);
+    if (waiting.has(pid)) {
+      throw new Error('BUSY');
+    }
+    waiting.add(pid);
+    return task.result;
+  }
+  async function kill(pid: number): Promise<ExitResult> {
+    if (pid === 1) {
+      throw new Error('PERMISSION_DENIED');
+    }
+    const task = get(pid);
+    return task.stop('killed', 130);
+  }
+  function exited(result: ExitResult) {
+    const { pid } = result;
+    active.delete(pid);
+    const wasWaiting = waiting.delete(pid);
+    if (!wasWaiting && !isClosing) {
+      const timer = setTimeout(() => {
+        completed.delete(pid);
+      }, options.retainMs ?? 60_000);
+      completed.set(pid, { outcome: result, timer });
+    }
+    notify('exited', pid, result);
+  }
+  function controls(pid: number): Omit<Sys, 'chdir'> {
+    function parent() {
+      const task = get(pid);
+      task.owner.signal.throwIfAborted();
+      return task;
+    }
+    return {
+      spawn(name, arguments_, input = {}) {
+        const task = parent();
+        if (!(task.owner.program.system && task.owner.program.canSpawn)) {
+          throw new Error('PERMISSION_DENIED');
+        }
+        const ticket = spawn(name, arguments_, input, pid);
+        task.children.add(ticket.pid);
+        return ticket;
+      },
+      async wait(id) {
+        if (!parent().children.delete(id)) {
+          throw new Error('PERMISSION_DENIED');
+        }
+        return wait(id);
+      },
+      async kill(id) {
+        const task = parent();
+        if (
+          !task.children.has(id) &&
+          !(task.owner.program.canManage && task.owner.program.system)
+        ) {
+          throw new Error('PERMISSION_DENIED');
+        }
+        return kill(id);
+      },
+    };
+  }
+  function spawn(
+    name: string,
+    arguments_: readonly string[] = [],
+    input: SpawnOptions = {},
+    caller = 1,
+  ): Ticket {
+    if (isClosing) {
+      throw new Error('UNAVAILABLE');
+    }
+    const registration = registry.get(name);
+    if (!registration) {
+      throw new Error('NOT_FOUND');
+    }
+    counter += 1;
+    const pid = counter;
+    const parentPid = registration.kind === 'command' ? caller : 1;
+    const task = createProcess(
+      { registration, pid, parentPid, args: [...arguments_], options: input },
+      {
+        options,
+        sys: controls(pid),
+        scope: table.scope,
+        notify,
+        request: resources.request,
+        release: resources.release,
+        exited,
+      },
+    );
+    active.set(pid, task);
+    task.owner.signal.addEventListener(
+      'abort',
+      () => {
+        for (const child of active.values()) {
+          if (child.parentPid === pid) {
+            void child.stop('killed', 130);
+          }
+        }
+      },
+      { once: true },
+    );
+    notify('starting', pid);
+    task.start();
+    return { pid, ready: task.ready };
+  }
+  async function close() {
+    isClosing = true;
+    notify('stopping', 1);
+    const results = active
+      .values()
+      .map((task) => task.stop('shutdown', 0))
+      .toArray();
+    await Promise.all(results);
+    for (const { timer } of completed.values()) {
+      clearTimeout(timer);
+    }
+    completed.clear();
+    try {
+      await options.flush?.();
+    } finally {
+      hasExited = true;
+      notify('exited', 1, { pid: 1, reason: 'shutdown', code: 0 });
+    }
+  }
+  return {
+    spawn,
+    kill,
+    wait,
+    ps,
+    snapshot,
+    register,
+    subscribe: (listener) => events.subscribe(listener),
+    log(text) {
+      table.log(text);
+      notify('log', 1);
     },
-    grant(pid, interfaceName) {
-      getProcess(pid);
-      const grant = { handle: nextHandle, pid, interface: interfaceName };
-      nextHandle += 1;
-      grantTable.get(pid)?.push(grant);
-      return grant.handle;
+    mount(path, adapter) {
+      table.mount(path, adapter);
+      notify('mounts', 1);
     },
-    grants(pid) {
-      return (grantTable.get(pid) ?? []).map((grant) => ({ ...grant }));
+    provide(provider, pid) {
+      if (isClosing) {
+        throw new Error('UNAVAILABLE');
+      }
+      const unregister = resources.provide(
+        provider,
+        pid === undefined ? undefined : get(pid).owner,
+      );
+      notify('interfaces', pid ?? 1);
+      return () => {
+        unregister();
+        notify('interfaces', pid ?? 1);
+      };
+    },
+    setWindow(pid, id) {
+      get(pid).setWindow(id);
+    },
+    measure(pid, bytes) {
+      get(pid).measure(bytes);
+    },
+    shutdown() {
+      shutdown ??= close();
+      return shutdown;
     },
   };
 }
