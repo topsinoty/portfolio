@@ -97,7 +97,8 @@ export function start(port: MessagePort, services: MessagePort) {
     });
 
     const key = await windowOf(pid);
-    const replay = key === undefined ? "" : (kept.get(key) ?? "");
+    const transcript = key === undefined ? "" : (kept.get(key) ?? "");
+    const replay = transcript.slice(0, transcript.lastIndexOf("\n") + 1);
 
     attached.set(pid, {
       tty,

@@ -58,16 +58,15 @@ export function start(port: MessagePort, services: MessagePort) {
   serveProgram(port, {
     async start(context) {
       const display = link<Changes<Desk>>(await system.call("driver"));
-
-      const size: { area: Area } = {
-        area: {
-          width: 1280,
-          height: 720,
-        },
-      };
+      const measured = Promise.withResolvers<undefined>();
+      const size: { area?: Area } = {};
 
       const wm = createWindowManager({
-        area: () => size.area,
+        area: () =>
+          size.area ?? {
+            width: 0,
+            height: 0,
+          },
         stop(pid) {
           void context.sys.kill(pid);
         },
@@ -85,11 +84,9 @@ export function start(port: MessagePort, services: MessagePort) {
       display.expose<WindowCommands>(
         commands(wm, desk.open, (area) => {
           size.area = area;
+          measured.resolve(undefined);
         }),
       );
-
-      await desk.restore();
-      wm.subscribe(() => void desk.save());
 
       publish(display, {
         state: () => deskOf(wm),
@@ -97,6 +94,9 @@ export function start(port: MessagePort, services: MessagePort) {
       });
 
       context.ready();
+      await measured.promise;
+      await desk.restore();
+      wm.subscribe(() => void desk.save());
     },
     stop() {
       system.close();
