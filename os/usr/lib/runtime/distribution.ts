@@ -33,12 +33,6 @@ export const desktop: ReadonlyArray<Component> = [
     driver: "terminal",
   },
   {
-    name: "prompt",
-    package: "prompt",
-    kind: "session",
-    server: true,
-  },
-  {
     name: "picker",
     globals: ["clock"],
     package: "picker",
@@ -92,7 +86,6 @@ export const workstation = {
   "editor@1": "wm",
   "site@1": "wm",
   "picker@1": "picker",
-  "prompt@1": "prompt",
   "desktop@1": "wm",
 };
 
