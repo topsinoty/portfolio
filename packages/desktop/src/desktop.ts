@@ -7,7 +7,7 @@ import { shortcuts } from "./keys.ts";
 import { createPreviewState, nextPreview, showPreview, startPreview } from "./preview.ts";
 import { pickApps, pickFiles, search } from "./search.ts";
 import { loadPicker, loadWm } from "./settings.ts";
-import { forget } from "./shared.ts";
+import { attempt, forget } from "./shared.ts";
 import { openEditor, openTerminal, showEditor, showTerminal, unsaved } from "./windows.ts";
 
 function division(className: string) {
@@ -93,9 +93,9 @@ export async function createDesktop(options: DesktopOptions): Promise<Desktop> {
       status: () => fs.status(),
     },
     {
-      terminal: () => void openTerminal(shared),
-      search: () => void search(shared),
-      exit: () => void requestExit(shared),
+      terminal: attempt(shared, openTerminal),
+      search: attempt(shared, search),
+      exit: attempt(shared, requestExit),
       fullscreen: () => void document.documentElement.requestFullscreen().catch(() => undefined),
     },
   );

@@ -1,6 +1,6 @@
 import type { Direction } from "../../wm/src/index.ts";
 import { search } from "./search.ts";
-import { focusWindow } from "./shared.ts";
+import { attempt, focusWindow } from "./shared.ts";
 import type { Shared } from "./types.ts";
 import { openTerminal } from "./windows.ts";
 
@@ -40,8 +40,8 @@ function actionFor(shared: Shared, key: string): (() => void) | undefined {
   }
 
   const actions = new Map<string, () => void>([
-    ["Enter", () => void openTerminal(shared)],
-    [" ", () => void search(shared)],
+    ["Enter", attempt(shared, openTerminal)],
+    [" ", attempt(shared, search)],
     [
       "q",
       () => {

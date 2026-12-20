@@ -1,3 +1,4 @@
+import { messageOf } from "../../core/src/index.ts";
 import type { Shared } from "./types.ts";
 
 export const home = "/home/visitor";
@@ -56,4 +57,16 @@ export async function windowOf(shared: Shared, pid: number) {
   } finally {
     stop();
   }
+}
+
+export function attempt(shared: Shared, task: (shared: Shared) => Promise<unknown>) {
+  return () => {
+    void (async () => {
+      try {
+        await task(shared);
+      } catch (error) {
+        shared.announce(messageOf(error));
+      }
+    })();
+  };
 }
