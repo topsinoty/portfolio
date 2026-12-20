@@ -2,9 +2,6 @@ import { logger } from "../packages/core/node/index.ts";
 import { ESLint } from "eslint";
 import config from "../eslint.config.ts";
 
-import { checkSources } from "./boundaries.ts";
-
-await checkSources();
 const isFix = process.argv.includes("--fix");
 const targets = process.argv.slice(2).filter((argument) => argument !== "--fix");
 

@@ -6,6 +6,7 @@ import globals from "globals";
 import imports from "eslint-plugin-import-x";
 import unicorn from "eslint-plugin-unicorn";
 import ts from "typescript-eslint";
+import { boundaries, domain } from "./scripts/boundaries.ts";
 import { noComments } from "./scripts/no-comments.ts";
 
 const notApplicable = new Set([
@@ -273,7 +274,6 @@ export default defineConfig(
       "scripts/tooling/release.ts",
       "scripts/tooling/pins.ts",
       "scripts/tooling/compile.ts",
-      "scripts/boundaries.ts",
     ],
     rules: { "max-lines": "off" },
   },
@@ -289,4 +289,6 @@ export default defineConfig(
       ],
     },
   },
+  boundaries,
+  domain,
 );
