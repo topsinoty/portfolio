@@ -1,0 +1,23 @@
+[packages.fs]
+version = '0.0.1'
+provides = ['fs@1']
+
+[packages.kernel]
+version = '0.0.1'
+provides = ['program@1']
+
+[packages.shell]
+version = '0.0.1'
+provides = ['shell@1', 'command@1']
+
+[packages.tty]
+version = '0.0.1'
+provides = ['tty@1']
+
+[packages.wm]
+version = '0.0.1'
+provides = ['window@1']
+
+[packages.web-editor]
+version = '0.0.1'
+provides = ['editor@1']

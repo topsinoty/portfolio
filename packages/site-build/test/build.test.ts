@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { build } from '../src/build.ts';
+import { build } from '../src/index.ts';
+import type { BuildOptions } from '../src/index.ts';
 
-const encoder = new globalThis.TextEncoder();
+const encoder = new TextEncoder();
 const snapshot = new Map([
   [
     '/srv/site/content/site.json',
@@ -21,7 +22,7 @@ const snapshot = new Map([
     ),
   ],
 ]);
-const options = {
+const options: BuildOptions = {
   profiles: 'all',
   sourceDateEpoch: 0,
   releaseId: 'fixture',
@@ -30,19 +31,16 @@ const options = {
   features: {},
 };
 
-test('build renders deterministic bytes without changing the snapshot', async () => {
+void test('build renders deterministic bytes without changing the snapshot', async () => {
   const first = await build(snapshot, options);
   const second = await build(snapshot, options);
   assert.equal(first.ok, true);
   assert.deepEqual(first, second);
-  assert.match(
-    new globalThis.TextDecoder().decode(first.files.get('/index.html')),
-    /Fixture Person/,
-  );
+  assert.ok(new TextDecoder().decode(first.files.get('/index.html')).includes('Fixture Person'));
   assert.equal(snapshot.size, 3);
 });
 
-test('build refuses duplicate project IDs with no output', async () => {
+void test('build refuses duplicate project IDs with no output', async () => {
   const changed = new Map(snapshot);
   changed.set(
     '/srv/site/content/projects/two.md',
@@ -50,6 +48,6 @@ test('build refuses duplicate project IDs with no output', async () => {
   );
   const result = await build(changed, options);
   assert.equal(result.ok, false);
-  assert.equal(result.diagnostics[0].code, 'E_REF');
+  assert.equal(result.diagnostics[0]?.code, 'E_REF');
   assert.equal('files' in result, false);
 });

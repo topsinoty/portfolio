@@ -1,0 +1,11 @@
+id = 'web-editor'
+version = '0.0.1'
+stub = true
+license = 'MIT'
+format = 'js-module'
+entry = 'dist/index.js'
+provides = ['editor@1']
+requires = ['fs@1', 'window@1']
+uses = []
+commands = []
+memory = '16MB'

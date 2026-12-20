@@ -1,0 +1,4 @@
+name = 'topsinoty.com'
+version = '0.1.0'
+core = ['fs', 'kernel', 'shell', 'tty', 'wm', 'web-editor']
+apps = []

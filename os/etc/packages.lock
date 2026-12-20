@@ -1,0 +1,1 @@
+core = ["fs@0.0.1", "kernel@0.0.1", "shell@0.0.1", "tty@0.0.1", "wm@0.0.1", "web-editor@0.0.1"]

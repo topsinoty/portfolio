@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createKernel } from '../src/kernel.ts';
+import { createKernel } from '../src/index.ts';
 
-test('kernel owns process IDs, mounts and interface cleanup', () => {
+void test('kernel owns process IDs, mounts and interface cleanup', () => {
   const kernel = createKernel();
   const pid = kernel.spawn({ name: 'shell', command: 'shell' });
   kernel.mount({ path: '/home/visitor', source: 'memory', writable: true });
@@ -17,7 +17,7 @@ test('kernel owns process IDs, mounts and interface cleanup', () => {
   assert.equal(kernel.grants(pid).length, 0);
 });
 
-test('kernel refuses access for unknown processes', () => {
+void test('kernel refuses access for unknown processes', () => {
   const kernel = createKernel();
-  assert.throws(() => kernel.grant(99, 'camera@1'), /PROCESS_NOT_FOUND/);
+  assert.throws(() => kernel.grant(99, 'camera@1'), { message: 'PROCESS_NOT_FOUND' });
 });

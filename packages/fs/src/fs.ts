@@ -17,19 +17,20 @@ export interface FsAdapter {
   snapshot(revision?: number): Promise<FsSnapshot>;
 }
 
-type Store = Map<string, Uint8Array>;
-
 function copy(value: Uint8Array): Uint8Array {
-  return value.slice();
+  return new Uint8Array(value);
 }
 
-function validPath(path: string): boolean {
+function isValidPath(path: string): boolean {
   return path.startsWith('/') && !path.includes('\0') && !path.split('/').includes('..');
 }
 
 export function createFs(initial: Readonly<Record<string, Uint8Array>> = {}): FsAdapter {
-  const revisions: Store[] = [new Map(Object.entries(initial).map(([path, value]) => [path, copy(value)]))];
-  let locked = false;
+  type Store = Map<string, Uint8Array>;
+  const revisions: Store[] = [
+    new Map(Object.entries(initial).map(([path, value]) => [path, copy(value)])),
+  ];
+  let isLocked = false;
 
   const getStore = (revision: number): Store => {
     const store = revisions[revision];
@@ -45,7 +46,7 @@ export function createFs(initial: Readonly<Record<string, Uint8Array>> = {}): Fs
     return Promise.resolve({
       revision,
       read: (path) => frozen.get(path)?.slice(),
-      entries: () => [...frozen].map(([path, value]) => [path, value.slice()] as const),
+      entries: () => [...frozen].map(([path, value]): [string, Uint8Array] => [path, copy(value)]),
     });
   };
 
@@ -57,30 +58,30 @@ export function createFs(initial: Readonly<Record<string, Uint8Array>> = {}): Fs
         baseRevision,
         read: (path) => working.get(path)?.slice(),
         write(path, value) {
-          if (!validPath(path)) {
+          if (!isValidPath(path)) {
             throw new Error('INVALID_PATH');
           }
           working.set(path, copy(value));
         },
         remove(path) {
-          if (!validPath(path)) {
+          if (!isValidPath(path)) {
             throw new Error('INVALID_PATH');
           }
           working.delete(path);
         },
         commit() {
-          if (locked) {
+          if (isLocked) {
             return Promise.reject(new Error('REVISION_LOCKED'));
           }
           if (baseRevision !== revisions.length - 1) {
             return Promise.reject(new Error('REVISION_CONFLICT'));
           }
-          locked = true;
+          isLocked = true;
           try {
             revisions.push(new Map([...working].map(([path, value]) => [path, copy(value)])));
             return Promise.resolve(revisions.length - 1);
           } finally {
-            locked = false;
+            isLocked = false;
           }
         },
       });

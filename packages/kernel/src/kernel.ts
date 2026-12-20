@@ -53,7 +53,13 @@ export function createKernel(clock: () => number = Date.now): Kernel {
     spawn(spec) {
       const pid = nextPid;
       nextPid += 1;
-      processTable.set(pid, { pid, name: spec.name, command: spec.command, startedAt: clock(), status: 'running' });
+      processTable.set(pid, {
+        pid,
+        name: spec.name,
+        command: spec.command,
+        startedAt: clock(),
+        status: 'running',
+      });
       grantTable.set(pid, []);
       return pid;
     },
@@ -64,7 +70,10 @@ export function createKernel(clock: () => number = Date.now): Kernel {
       grantTable.delete(pid);
     },
     processes() {
-      return [...processTable.values()].map((process) => ({ ...process }));
+      return processTable
+        .values()
+        .map((process) => ({ ...process }))
+        .toArray();
     },
     mount(mount) {
       if (!mount.path.startsWith('/') || mount.path.includes('..')) {
