@@ -1,13 +1,35 @@
 # Requirements
 
 What the system must do. Keywords follow RFC 2119. Each requirement names the check that verifies it, or is marked
-_unverified_ until one exists. Numbers follow the original specification's sections and are never reused.
+_unverified_ until one exists. Numbers group requirements by topic and are never reused. `architecture.md` describes how the target is built.
 
 ## 2. The CV comes first
 
 - **R2.1** The CV MUST read completely with JavaScript off. — `test/site.ts`
 - **R2.2** No system code MUST download before Enter system is clicked. — `test/site.ts`
 - **R2.3** A release with an empty `packages.lock` MUST serve the CV with no system entry. — `test/sh.test.ts`
+
+## 4. The running system
+
+- **R4.1** The stateful version MUST execute only code it loaded from its release or the visitor's installation and
+  verified by hash. — _unverified_
+- **R4.2** No program code MUST run on the tab's main thread; it runs only firmware. — _unverified_
+- **R4.3** Every process MUST run in its own compartment inside a host Worker, or in a runner frame, and see only the
+  globals and ports the kernel granted. — _unverified_
+- **R4.4** No process MUST hold the kernel or another process's objects; data MUST cross processes only by
+  structured clone or transfer. — _unverified_
+- **R4.5** A program MUST run unchanged in every placement: shared host, own host or runner frame. — _unverified_
+- **R4.6** A host that misses its liveness deadline MUST be terminated within 5 s, its processes MUST exit through
+  the single cleanup path with the reason `hung`, and the tab MUST stay responsive. — _unverified_
+- **R4.7** A terminated server MUST restart from its verified artifact; a kernel that stops answering MUST be stopped
+  by firmware, which then offers Retry, recovery and export. — _unverified_
+- **R4.8** A host over its `/etc/os.toml` memory budget MUST be stopped. — _unverified_
+- **R4.9** Boot MUST report each step and loaded artifact with its size and time, and MUST undo finished steps when
+  one fails. — `test/system.ts` (artifacts _unverified_)
+- **R4.10** CI MUST build the site by booting the same kernel on Node providers and running `check` and `build` as
+  programs. — _unverified_
+- **R4.11** All system logic MUST run in the client; hosting Workers MUST only serve bytes and guard trust
+  boundaries. — _unverified_
 
 ## 7. Releases
 
@@ -36,6 +58,8 @@ _unverified_ until one exists. Numbers follow the original specification's secti
   (auth _unverified_)
 - **R9.2** Every cross-origin message MUST be schema-checked for version, sender and instance. —
   `packages/app-protocol/test/protocol.test.ts`, `packages/runner/test/runner.test.ts`
+- **R9.3** The runner MUST be on a separate site from topsinoty.com, so its frames get their own renderer process. —
+  _unverified_
 
 ## 10. Packages
 
@@ -71,6 +95,9 @@ _unverified_ until one exists. Numbers follow the original specification's secti
 - **R12.4** A grant that arrives after exit MUST be closed at once. — `packages/kernel/test/kernel.test.ts`
 - **R12.5** `/proc`, `/sys` and `/dev` MUST be read-only and made from kernel state. —
   `packages/kernel/test/kernel.test.ts`
+- **R12.6** Every interface MUST have a definition in `os/usr/share/interfaces/{name}@{major}.toml` and a registered
+  provider before a program can open it; its access level MUST be open, declared, ask or system. —
+  `packages/pkgm/test/interfaces.test.ts` (providers _unverified_)
 
 ## 13. Filesystem
 
@@ -87,6 +114,8 @@ _unverified_ until one exists. Numbers follow the original specification's secti
 - **R14.4** Every error MUST say what went wrong and what to type next. — _unverified_
 - **R14.5** The prompt MUST stay under 5 KB compressed and render in under 5 ms. — `packages/prompt/test/prompt.test.ts`
 - **R14.6** The same shell MUST run on the checkout through `pnpm sh`. — `test/sh.test.ts`
+- **R14.7** The shell MUST look up builtins, then `/usr/local/bin`, `/usr/bin`, `/bin` and `~/.local/bin`, and an
+  installed app MUST NOT shadow a system command. — _unverified_
 
 ## 15. Terminal
 
@@ -104,13 +133,20 @@ _unverified_ until one exists. Numbers follow the original specification's secti
   permissions. — `packages/desktop/test/desktop.test.ts`
 - **R16.5** The desktop MUST pass an automated accessibility check and work by keyboard alone. — `test/system.ts`
   (keyboard-only _unverified_)
+- **R16.6** A reload or new tab MUST start at the public page; processes, unsaved memory and device grants MUST NOT be
+  revived. — _unverified_
+- **R16.7** Exit system MUST offer unsaved work, stop every process, media track and host, leave full screen and
+  restore the current public page. — `test/system.ts`
 
 ## 17. Editor and local systems
 
 - **R17.1** The editor MUST save through fs and show saved, pending, memory-only or failed. —
   `packages/web-editor/test/editor.test.ts`
 - **R17.2** Builds MUST run in a worker, and an older result MUST be discarded. — _unverified_
-- **R17.3** `reboot` MUST boot a modified installation in a separate frame with recovery outside it. — _unverified_
+- **R17.3** `reboot` MUST rebuild the modified installation and boot it in a runner frame, with Return to published
+  system outside it. — _unverified_
+- **R17.4** Recovery MUST work even if the visitor deleted the shell, package manager or kernel, and MUST never run
+  local code. — _unverified_
 
 ## 18. Preview and export
 
@@ -128,7 +164,8 @@ _unverified_ until one exists. Numbers follow the original specification's secti
   `packages/app-protocol/test/protocol.test.ts`
 - **R19.2** The runner MUST check the app's hash and refuse unsupported or oversized apps. —
   `packages/runner/test/runner.test.ts`
-- **R19.3** An app MUST have no network access, top-level navigation or storage outside its handles. — _unverified_
+- **R19.3** An app MUST run in a runner frame and have no network access, top-level navigation or storage outside
+  its handles. — _unverified_
 - **R19.4** `/r/{id}` MUST redirect to the same page and store nothing. — `packages/site-worker/test/site-worker.test.ts`
 
 ## 20. Contributions
@@ -136,6 +173,11 @@ _unverified_ until one exists. Numbers follow the original specification's secti
 - **R20.1** The auth service MUST rebuild and validate the diff itself and refuse any change it did not show for
   approval. — _unverified_
 - **R20.2** Sign-in MUST use random `state` and PKCE S256. — _unverified_
+- **R20.3** Only distribution source under `os/` MUST be accepted; path escapes, links, personal mounts, generated
+  output, installed packages and detected secrets MUST be refused. — `packages/release/test/changes.test.ts`
+  (server side _unverified_)
+- **R20.4** The token MUST stay server-side for at most ten minutes and be revoked on completion, cancellation or
+  expiry; retries MUST resume by request ID without a second pull request. — _unverified_
 
 ## 21. Hosting
 
@@ -145,6 +187,8 @@ _unverified_ until one exists. Numbers follow the original specification's secti
   `packages/site-worker/test/site-worker.test.ts`
 - **R21.3** Deployment MUST publish the exact validated output and keep the old release live on failure. —
   _unverified_
+- **R21.4** Validation MUST build twice from clean and compare, run `check` and `verify`, and test in Chromium and
+  WebKit on every push and pull request; pull requests MUST run without deployment credentials. — _unverified_
 
 ## 22. Quality targets
 
@@ -170,5 +214,5 @@ unverified. — _unverified_ unless named
 
 Not part of the first version: merging a workspace into a newer release, signed build records, restore drills,
 GitHub activity on the CV, pull requests to package repos, past sites, games, BPM by listening and a native shell
-core. Open: remaining CV content, what the surprise link shows, hostnames and storage costs, the browser compiler
-for local builds.
+core. Open: remaining CV content, what the surprise link shows, the runner's site and other hostnames, archive storage
+costs, the browser compiler for local builds.

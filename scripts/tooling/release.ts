@@ -1,4 +1,3 @@
-import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import {
   canonicalBytes,
@@ -35,33 +34,26 @@ const lockFiles = ["os/etc/build.lock", "os/etc/packages.lock", "pnpm-lock.yaml"
 
 function trackedEntry(line: string): readonly [string, string, string] {
   const [meta = "", path = ""] = line.split("\t", 2);
-  const [mode = "", blob = ""] = meta.split(" ", 2);
+  const [mode = "", , blob = ""] = meta.split(" ", 3);
 
   return [path, mode, blob];
 }
 
 export async function sourceIdentity(): Promise<SourceIdentity> {
-  const listing = await git("ls-files", "-s");
-
-  const entries = listing
-    .split("\n")
-    .filter(Boolean)
-    .map((line) => trackedEntry(line));
-
-  const difference = await git("diff", "--name-only", "HEAD");
-  const changed = new Set(difference.split("\n").filter(Boolean));
-  const present = entries.filter(([path]) => !changed.has(path) || existsSync(path));
-  const edited = present.filter(([path]) => changed.has(path)).map(([path]) => path);
-  const hashed = edited.length > 0 ? await git("hash-object", "--", ...edited) : "";
-  const hashes = hashed.split("\n");
-  const current = new Map(edited.map((path, place) => [path, hashes[place] ?? ""]));
+  const commit = await git("rev-parse", "HEAD");
+  const working = await git("stash", "create");
+  const listing = await git("ls-tree", "-r", working || commit);
 
   return {
-    commit: await git("rev-parse", "HEAD"),
+    commit,
     sourceDateEpoch: Number(await git("show", "-s", "--format=%ct", "HEAD")),
-    isDirty: changed.size > 0,
+    isDirty: working !== "",
     tracked: new Map(
-      present.map(([path, mode, blob]) => [path, `${mode} ${current.get(path) ?? blob}`]),
+      listing
+        .split("\n")
+        .filter(Boolean)
+        .map((line) => trackedEntry(line))
+        .map(([path, mode, blob]) => [path, `${mode} ${blob}`]),
     ),
   };
 }

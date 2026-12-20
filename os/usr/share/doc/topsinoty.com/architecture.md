@@ -1,0 +1,138 @@
+# Architecture
+
+How the system is built and where a change goes. Why it exists is in `foundation.md`. What it must do is in
+`requirements.md`. Sections describe the target; "Today" at the end lists where the code still differs.
+
+## Two versions, one tree
+
+- **Static:** `pnpm build` runs the site build over `os/` and writes an immutable release (pages, `_os/index.json`,
+  the tracked tree, package artifacts, `manifest.json`) plus the `/_build.json` pointer. The site Worker serves it.
+- **Stateful:** Enter system loads firmware from that release. Firmware boots the kernel, servers and programs from
+  the release's verified artifacts and the visitor's installation. The CV becomes workspace 1 of the running desktop.
+
+Both read the same tree. The static pages are what the build program wrote when the system built itself in CI.
+
+## Layers
+
+| Layer     | Runs on                                   | Holds                                                                                     | Never                                           |
+| --------- | ----------------------------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Firmware  | The tab's main thread                     | Drivers (DOM compositor, input, devices), the loader, the watchdog, the recovery controls | Runs program code or kernel logic               |
+| Kernel    | Its own Worker                            | Process table, message router, capabilities, permission checks, the state store           | Touches the DOM or holds a program's objects    |
+| Servers   | One host Worker each                      | fs, wm, tty                                                                               | Hold the kernel or another server's objects     |
+| Programs  | Pooled host Workers, one compartment each | Shell, prompt, commands, editor and picker logic, site build, verify, pkgm                | See any global or port the kernel did not grant |
+| Untrusted | A runner frame on a separate site         | Apps, or a visitor's modified system with its own kernel                                  | Reach the site origin                           |
+
+Hosting Workers (site, preview, runner, auth) only serve bytes and guard trust boundaries. No system logic runs on a
+server.
+
+## Processes
+
+- **One shape.** To its program, every process is Worker-shaped: `postMessage`, `onmessage`, `terminate`. The same
+  program runs unchanged wherever it is placed.
+- **Hosts.** A host is a real Worker. It runs one or more processes, each in its own SES Compartment that sees only
+  the endowments and ports the kernel granted.
+- **Placement is policy,** set per program in the distribution: servers get their own host; short commands share a
+  pooled host; a visitor's modified programs get their own host or a runner frame.
+- **Messages only.** Data crosses processes by structured clone or transfer, never by reference. A process reaches
+  anything beyond itself only through a port the kernel handed it. Holding a port is the capability.
+- **Kernel state** is a store: only the kernel changes it, and it publishes a snapshot plus numbered events. `ps`,
+  `/proc`, `/sys` and the bar read that. A reader subscribes, takes the snapshot, drops older events and resyncs on a
+  gap.
+
+## Catching itself
+
+- **Liveness.** The watchdog pings the kernel; the kernel pings every host. A host that misses its deadline is
+  terminated, and its processes exit through the kernel's single cleanup path with the reason `hung`.
+- **Restart.** A terminated server restarts from its verified artifact. If the kernel stops answering, firmware stops
+  it and offers Retry, recovery and export.
+- **Memory.** Budgets from `/etc/os.toml` are checked per host, and a host over budget is stopped.
+- **Containment,** smallest to largest: process (compartment), host (Worker), runner frame (its own renderer process,
+  because it is a separate site), tab. The main thread runs only firmware, so it always answers.
+
+## Loading
+
+1. Firmware reads the manifest and index from the pinned release and checks their hashes.
+2. For each program the kernel spawns, the loader finds its artifact by path, in the release lock or the visitor's
+   installation, fetches it by hash and verifies it.
+3. The loader links the artifact's imports to verified URLs (`linkModule` in `packages/pkgm`) and gives it to a host.
+4. Boot reports each step and artifact with its size and time.
+
+Edits to code, `/boot` or the locks take effect through a local rebuild and `reboot`, which starts the modified
+installation in a runner frame.
+
+## Where each part lives
+
+| Part                            | Layer                                       | Source                                                                        |
+| ------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------- |
+| Boot, drivers, loader, watchdog | Firmware                                    | `os/boot`, display parts of `packages/wm`, `packages/tty`, `packages/desktop` |
+| Kernel                          | Kernel                                      | `packages/kernel`                                                             |
+| Filesystem, overlay, storage    | Server                                      | `packages/fs`                                                                 |
+| Windows, workspaces, bar        | Server, drawing through the display driver  | `packages/wm`, `packages/desktop`                                             |
+| Terminal                        | Server, drawing through the display driver  | `packages/tty`                                                                |
+| Shell and prompt                | Program                                     | `packages/shell`, `packages/prompt`                                           |
+| Commands                        | Program, one file each                      | `os/bin`, `os/usr/bin`, `os/usr/local/bin`                                    |
+| Editor and picker               | Program, drawing through the display driver | `packages/web-editor`, `packages/picker`                                      |
+| Site build                      | Program                                     | `packages/site-build`, `os/usr/lib/site/build`                                |
+| Releases, verify, changes       | Program                                     | `packages/release`                                                            |
+| Package manager and linker      | Program and loader                          | `packages/pkgm`                                                               |
+| App protocol and runner         | Untrusted boundary                          | `packages/app-protocol`, `packages/runner`                                    |
+| Site and preview hosting        | Hosting Worker                              | `packages/site-worker`, `packages/preview`                                    |
+| Shared helpers                  | Linked into every artifact                  | `packages/foundation`                                                         |
+
+Each package's `provides` and `requires` in `package.toml` form the dependency graph. Interface definitions live in
+`os/usr/share/interfaces/{name}@{major}.toml`. Imports never point upward: the kernel knows nothing above it, and the
+site build knows only snapshots. `scripts/boundaries.ts` enforces this.
+
+## Where a change goes
+
+| Change                                            | Home                                                                                     |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| What a command does                               | Its own file in `os/bin`, `os/usr/bin` or `os/usr/local/bin`, exporting `spec` and `run` |
+| Argument parsing shared by commands               | `os/usr/lib/command`                                                                     |
+| Boot steps and firmware composition               | `os/boot`                                                                                |
+| Public pages: content, schemas, templates, styles | `os/srv/site`                                                                            |
+| Defaults the visitor can override                 | `os/etc/*.toml`, overridden by `~/.config/*.toml`                                        |
+| Package selection and pins                        | `os/etc/distribution.toml`, `catalog.toml`, `build.lock`, `packages.lock`                |
+| A new interface                                   | A definition in `os/usr/share/interfaces` plus a provider                                |
+| Local servers and builds                          | `scripts/`                                                                               |
+| Documentation, the spec                           | `os/usr/share/doc/topsinoty.com`, linked from the repository root as `docs/`             |
+
+The system uses its own programs. Anything that needs what a command does runs that command, or asks the server that
+owns the behaviour, through a port.
+
+## Information and ownership
+
+Published, live and personal information stay apart; a save, build or preview never means published.
+
+| Fact                                 | Owner       |
+| ------------------------------------ | ----------- |
+| Release content and build output     | The release |
+| Processes, ports, mounts, interfaces | The kernel  |
+| Windows, focus, workspaces           | wm          |
+| Saved revision and storage health    | fs          |
+| Unsaved text                         | The editor  |
+
+## Origins
+
+| Origin  | Serves                                                   | Trusts                                               |
+| ------- | -------------------------------------------------------- | ---------------------------------------------------- |
+| site    | Releases, the CV and the firmware                        | Only code from the pinned release; edits are data    |
+| preview | Private renders of edited pages                          | Nothing: pages run without scripts                   |
+| runner  | Frames for apps and modified systems, on a separate site | Nothing: each frame gets one checked channel         |
+| auth    | GitHub sign-in and pull requests                         | Nothing a client claims: it revalidates every change |
+
+Local origins are defined in `scripts/tooling/origins.ts`.
+
+## Today
+
+The code does not yet run the target. Known gaps:
+
+- `boot.js` is one bundle that statically imports the kernel, fs, shell, desktop and every command; nothing is loaded
+  from the tree or the locks.
+- The kernel and all programs share the main thread and realm; programs start by direct call.
+- The desktop receives the kernel object itself; fs is an adapter inside the kernel rather than a server.
+- Only the `session` and `processes` interfaces have providers; the site commands are stubs whose work happens in
+  `os/boot/session.ts`.
+- There is no watchdog, so a looping program freezes the tab.
+- CI builds the site by calling `build()` from `scripts/build-site.ts` instead of booting the kernel.
+- The runner origin is local only; its separate site is not yet chosen.

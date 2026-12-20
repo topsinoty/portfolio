@@ -52,7 +52,8 @@ and Python never reimplements package logic.
 
 ## Docs
 
-Each fact has one home, chosen by who reads it:
+The docs ship in the tree at `/usr/share/doc/topsinoty.com`; `docs/` at the repository root links there. Each fact
+has one home, chosen by who reads it:
 
 | Doc                           | Reader                | Holds                                                                          |
 | ----------------------------- | --------------------- | ------------------------------------------------------------------------------ |

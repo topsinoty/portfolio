@@ -1,2 +1,2 @@
-- Import across packages through `src/index.ts`. Node-only code goes through `node/index.ts`.
-- Exports must match `os/usr/share/interfaces/{name}@{major}.toml`. Lock changes follow docs/runbooks/lock-packages.md.
+- Each package is a part of a layer in docs/architecture.md and meets others only through its interface (`os/usr/share/interfaces`). Import across packages through `src/index.ts`; Node-only code through `node/index.ts`.
+- Lock changes follow docs/runbooks/lock-packages.md.
