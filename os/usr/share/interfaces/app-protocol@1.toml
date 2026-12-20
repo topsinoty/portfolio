@@ -2,4 +2,4 @@ name = 'app-protocol'
 version = '1.0'
 access = 'system'
 description = 'Versioned messages on one private channel'
-exports = ['encodeMessage', 'decodeMessage']
+exports = ['encodeMessage', 'decodeMessage', 'decodeSystemMessage', 'connectApp', 'hasRoomFor']
