@@ -198,21 +198,21 @@ sha256 = 'a884b0f1ab15a439ebe9dcd6a101af8339eb826c6b2fe59fcb82286a8a34080e'
 
 [[packages]]
 id = 'site-build'
-version = '0.0.1'
-stub = true
+version = '0.1.0'
+stub = false
 license = 'MIT'
 format = 'js-module'
 entry = 'dist/index.js'
 provides = ['site@1']
-requires = []
+requires = ['foundation@1']
 uses = []
 commands = ['build', 'check']
 memory = '16MB'
-commit = '8da6c22365237f9450d69ad653cf0c997a023f2d'
+commit = '7e775dcb28e135bde74499cecd931e141c187860'
 repo = 'topsinoty/portfolio'
-url = 'https://github.com/topsinoty/portfolio/releases/download/package-site-build@0.0.1/package.bin'
-size = 176414
-sha256 = '53299995a75727b30d1dd867bab48a83104b8928bfe8a45505776d33778c3f48'
+url = 'https://github.com/topsinoty/portfolio/releases/download/package-site-build@0.1.0/package.bin'
+size = 596190
+sha256 = '44be642bf5f5b72e584253589652830686c7d9cc595a04ac6a3dba630c86c374'
 
 [[packages]]
 id = 'site-worker'
