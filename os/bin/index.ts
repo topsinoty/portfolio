@@ -1,0 +1,12 @@
+export * as ls from "./ls.ts";
+export * as tree from "./tree.ts";
+export * as pwd from "./pwd.ts";
+export * as cat from "./cat.ts";
+export * as head from "./head.ts";
+export * as wc from "./wc.ts";
+export * as echo from "./echo.ts";
+export * as grep from "./grep.ts";
+export * as rm from "./rm.ts";
+export * as ps from "./ps.ts";
+export * as kill from "./kill.ts";
+export * as mount from "./mount.ts";
