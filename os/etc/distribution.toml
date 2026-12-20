@@ -1,5 +1,5 @@
 core = [
-  'fs@0.0.1',
+  'fs@0.1.0',
   'kernel@0.0.1',
   'shell@0.0.1',
   'tty@0.0.1',
@@ -16,7 +16,7 @@ core = [
   'runner@0.0.1'
 ]
 build = [
-  'fs@0.0.1',
+  'fs@0.1.0',
   'kernel@0.0.1',
   'shell@0.0.1',
   'foundation@0.1.0',
