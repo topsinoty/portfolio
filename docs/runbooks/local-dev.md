@@ -4,11 +4,11 @@
 
 **When.** Before checking a change in a browser.
 
-**Prerequisites.** mise with Node and npm at the versions pinned in `package.json`; `npm ci --ignore-scripts` has run.
+**Prerequisites.** mise with Node and pnpm at the versions pinned in `package.json`; `pnpm install --frozen-lockfile --ignore-scripts` has run.
 
 **Steps.**
 
-1. `mise exec node@26.15.1 -- npm run dev`. This builds into `dist/` and serves the local origins defined in
+1. `mise exec node@26.15.1 pnpm@12.28.0 -- pnpm dev`. This builds into `dist/` and serves the local origins defined in
    `scripts/tooling/origins.ts`.
 2. Open the site origin and choose Enter system on a window at least 760 px wide.
 

@@ -45,9 +45,9 @@ _unverified_ until one exists. Numbers follow the original specification's secti
   routes, and stale selections. — `packages/pkgm/test/lock.test.ts`
 - **R10.3** pkgm MUST NOT run package code while installing and MUST refuse bytes that fail their size or hash. —
   `packages/pkgm/test/lock.test.ts`, `packages/foundation/test/foundation.test.ts`
-- **R10.4** A package's exports MUST match its interface definition. — `npm run check:packages`
+- **R10.4** A package's exports MUST match its interface definition. — `pnpm check:packages`
 - **R10.5** `pkgm install|update|remove|replace|list` MUST work in the browser as specified. — _unverified_
-- **R10.6** A stub MUST be versioned `0.0.1`, say `stub = true` and never fake output. — `npm run check:packages`
+- **R10.6** A stub MUST be versioned `0.0.1`, say `stub = true` and never fake output. — `pnpm check:packages`
 
 ## 11. Content and the site build
 
@@ -86,7 +86,7 @@ _unverified_ until one exists. Numbers follow the original specification's secti
 - **R14.3** Exit codes MUST follow 0, 1, 2, 126, 127 and 130. — `packages/shell/test/shell.test.ts`
 - **R14.4** Every error MUST say what went wrong and what to type next. — _unverified_
 - **R14.5** The prompt MUST stay under 5 KB compressed and render in under 5 ms. — `packages/prompt/test/prompt.test.ts`
-- **R14.6** The same shell MUST run on the checkout through `npm run sh`. — `test/sh.test.ts`
+- **R14.6** The same shell MUST run on the checkout through `pnpm sh`. — `test/sh.test.ts`
 
 ## 15. Terminal
 

@@ -5,17 +5,17 @@ can edit their own copy, rebuild the CV and propose changes back.
 
 ## Install
 
-Requires [mise](https://mise.jdx.dev). Node and npm versions are pinned in `package.json`.
+Requires [mise](https://mise.jdx.dev). Node and pnpm versions are pinned in `package.json`.
 
 ```sh
-mise exec node@26.15.1 -- npm ci --ignore-scripts
+mise exec node@26.15.1 pnpm@12.28.0 -- pnpm install --frozen-lockfile --ignore-scripts
 ```
 
 ## Usage
 
 ```sh
-mise exec node@26.15.1 -- npm run dev     # build and serve locally
-mise exec node@26.15.1 -- npm run check   # the full gate
+mise exec node@26.15.1 pnpm@12.28.0 -- pnpm dev     # build and serve locally
+mise exec node@26.15.1 pnpm@12.28.0 -- pnpm check   # the full gate
 ```
 
 ## Documentation

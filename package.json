@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "npm run build && npm start",
+    "dev": "pnpm build && pnpm start",
     "build": "node scripts/build-site.ts",
     "start": "node scripts/serve.ts",
     "lint": "node scripts/lint.ts",
@@ -12,7 +12,7 @@
     "typecheck": "tsc --noEmit",
     "format:check": "prettier --check .",
     "format": "prettier --write .",
-    "check": "npm run typecheck && npm run lint && npm run lint:css && npm run format:check && npm run check:packages && npm run check:schemas && npm test",
+    "check": "pnpm typecheck && pnpm lint && pnpm lint:css && pnpm format:check && pnpm check:packages && pnpm check:schemas && pnpm test",
     "test": "node --test --test-isolation=none 'packages/**/*.test.ts' 'test/**/*.test.ts'",
     "build:site": "node scripts/build-site.ts",
     "sh": "node scripts/sh.ts",
@@ -79,7 +79,7 @@
   },
   "engines": {
     "node": ">=26.7.0 <27",
-    "npm": ">=11.19.0 <13"
+    "pnpm": "12.28.0"
   },
-  "packageManager": "npm@12.2.3"
+  "packageManager": "pnpm@12.28.0"
 }

@@ -5,7 +5,7 @@ const { positionals } = parseArgs({ allowPositionals: true });
 const [line] = positionals;
 
 if (line === undefined) {
-  throw new Error('Usage: npm run sh -- "<line>"');
+  throw new Error('Usage: pnpm sh "<line>"');
 }
 
 process.exitCode = await runLine("os", line, process.stdout);

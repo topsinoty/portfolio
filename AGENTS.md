@@ -2,7 +2,7 @@
 
 A framework-free CV that boots into a browser OS. Read docs/foundation.md for what it is and docs/architecture.md for where code goes.
 
-- Toolchain: run Node and npm through `mise exec node@26.15.1 --`. Install with `npm ci --ignore-scripts`. Gate with `npm run check`.
+- Toolchain: run Node and pnpm through `mise exec node@26.15.1 pnpm@12.28.0 --`. Install with `pnpm install --frozen-lockfile --ignore-scripts`. Gate with `pnpm check`.
 - Put behaviour in its owner. The system calls its own commands and never keeps a second copy.
 - Use native APIs and installed dependencies before writing any helper. Keep one implementation per behaviour.
 - Aim for files of about 150 lines; lint refuses more than 300. Derive types instead of restating them. Details: docs/conventions.md.

@@ -114,7 +114,7 @@ export async function preparePackages(
   const actual = await readFile(catalogPath, "utf8");
 
   if (actual !== catalog) {
-    throw new Error("Stale catalog. Run npm run lock after committing package changes.");
+    throw new Error("Stale catalog. Run pnpm lock after committing package changes.");
   }
 
   verifyLock(await readFile("os/etc/build.lock"), build);

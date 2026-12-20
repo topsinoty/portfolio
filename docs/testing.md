@@ -4,21 +4,21 @@ Which checks to run, and when a test earns its place. Script names are in `packa
 
 ## Checks
 
-| Run                                         | When                                         | Covers                                                                                                         |
-| ------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `npm run check`                             | Every change                                 | Types, lint, CSS, format, package contracts, schemas, unit tests                                               |
-| `npm run test:system`                       | `os/`, boot, a Worker or the desktop changed | The browser OS in Chromium and WebKit: boot, commands, editing, preview, changes, tampering                    |
-| `npm run test:site`                         | Pages, templates or styles changed           | Public pages at 390, 768 and 1280 px with JavaScript on and off, the pre-entry network boundary, accessibility |
-| `npm run test:storage`                      | `packages/fs` storage changed                | Persistence, read-only tabs, fallback                                                                          |
-| `npm run test:parity`                       | The site build changed                       | Node and browser build output are identical                                                                    |
-| `npm run build`, `lint:html`, `check:links` | Before a release                             | Generated HTML, routes, assets and fragments, offline                                                          |
-| `npm run lint:unused`                       | Before a release                             | Unused files, exports and dependencies (Knip)                                                                  |
-| `npm run check:external`                    | Optional, online                             | External URLs                                                                                                  |
+| Run                                      | When                                         | Covers                                                                                                         |
+| ---------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `pnpm check`                             | Every change                                 | Types, lint, CSS, format, package contracts, schemas, unit tests                                               |
+| `pnpm test:system`                       | `os/`, boot, a Worker or the desktop changed | The browser OS in Chromium and WebKit: boot, commands, editing, preview, changes, tampering                    |
+| `pnpm test:site`                         | Pages, templates or styles changed           | Public pages at 390, 768 and 1280 px with JavaScript on and off, the pre-entry network boundary, accessibility |
+| `pnpm test:storage`                      | `packages/fs` storage changed                | Persistence, read-only tabs, fallback                                                                          |
+| `pnpm test:parity`                       | The site build changed                       | Node and browser build output are identical                                                                    |
+| `pnpm build`, `lint:html`, `check:links` | Before a release                             | Generated HTML, routes, assets and fragments, offline                                                          |
+| `pnpm lint:unused`                       | Before a release                             | Unused files, exports and dependencies (Knip)                                                                  |
+| `pnpm check:external`                    | Optional, online                             | External URLs                                                                                                  |
 
-- Run everything through `mise exec node@26.15.1 --`.
+- Run everything through `mise exec node@26.15.1 pnpm@12.28.0 --`.
 - WebKit needs `WEBKIT_EXECUTABLE="$PWD/build/webkit/pw_run.sh"`; without it only Chromium runs.
 - The browser suites build into `build/system-dist` and serve on the test origins in `scripts/tooling/origins.ts`,
-  apart from `npm run dev`.
+  apart from `pnpm dev`.
 - Every complete lint run also lints a deliberately invalid sample, proving the gate still rejects.
 - Fix a finding rather than suppressing it.
 - Keep the full output and real exit status of every check. Never report a pass from truncated output.

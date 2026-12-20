@@ -66,7 +66,7 @@ The mount table is the kernel's (`packages/kernel/src/mounts.ts`); `mount` print
 
 ## Releases
 
-`npm run build` writes `dist/releases/{id}/` (pages, `boot.js`, `build-worker.js`, `_os/index.json`, the tracked
+`pnpm build` writes `dist/releases/{id}/` (pages, `boot.js`, `build-worker.js`, `_os/index.json`, the tracked
 tree and `manifest.json`) and `dist/_build.json`, the only pointer that changes between releases. The ID is computed in
 `scripts/tooling/release.ts`; the manifest format and verification are in `packages/release`.
 

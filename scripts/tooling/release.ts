@@ -31,7 +31,7 @@ export interface OsEntry {
   readonly blob?: string;
 }
 
-const lockFiles = ["os/etc/build.lock", "os/etc/packages.lock", "package-lock.json"];
+const lockFiles = ["os/etc/build.lock", "os/etc/packages.lock", "pnpm-lock.yaml"];
 
 function trackedEntry(line: string): readonly [string, string, string] {
   const [meta = "", path = ""] = line.split("\t", 2);

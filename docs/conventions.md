@@ -35,7 +35,7 @@ How code, types, dependencies, docs and commits are written here. Lint enforces 
 
 - Cross-package imports go through `src/index.ts`. Node-only code goes through `node/index.ts`, and domain packages
   never import Node or project host code.
-- A package's exports match `os/usr/share/interfaces/{name}@{major}.toml`. `npm run check:packages` checks them and
+- A package's exports match `os/usr/share/interfaces/{name}@{major}.toml`. `pnpm check:packages` checks them and
   rejects undeclared dependencies.
 - Lock changes follow `runbooks/lock-packages.md`.
 
