@@ -17,7 +17,7 @@ size = 29202
 sha256 = '8e1fc9c88413506db9b4704951b6099e9fedf0a082370ec67a75a3e175ebe3be'
 
 [[packages]]
-version = '0.2.0'
+version = '0.3.0'
 id = 'core'
 stub = false
 license = 'MIT'
@@ -28,11 +28,11 @@ requires = []
 uses = []
 commands = []
 memory = '4MB'
-commit = '4910f0d94ca98f64966d254679a45a9b357cf82a'
-url = 'https://github.com/topsinoty/portfolio/releases/download/package-core@0.2.0/package.bin'
+commit = '5f5d2065f0bff73c6d1004cd22b59907c94420ba'
+url = 'https://github.com/topsinoty/portfolio/releases/download/package-core@0.3.0/package.bin'
 repo = 'topsinoty/portfolio'
-size = 7052
-sha256 = '4db1ed646ccfc7237d3c351df4581245583c1a2b8d6bd78e1d13370e15167729'
+size = 7393
+sha256 = '42bfc9c4eb81fa81ccf77a57fb931f6f9b2617532c17d2736f90162ddddd89af'
 
 [[packages]]
 version = '0.1.1'
