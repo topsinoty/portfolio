@@ -1,47 +1,185 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createTty } from "../src/index.ts";
+import { escapeCode } from "../../foundation/src/index.ts";
+import { createScreen, createTty, keyAction, runs } from "../src/index.ts";
 
-void test("tty forwards output and input through its streams", () => {
-  const output: Array<string> = [];
-  const input: Array<string> = [];
+function text(screen: ReturnType<typeof createScreen>) {
+  return screen
+    .lines()
+    .map((line) => line.map((cell) => cell.char).join(""))
+    .join("\n");
+}
 
-  const tty = createTty({
-    columns: 80,
-    rows: 24,
-    write: (value) => {
-      output.push(value);
+const bell = String.fromCodePoint(7);
+
+const plain = {
+  ctrlKey: false,
+  altKey: false,
+  metaKey: false,
+};
+
+void test("screen keeps known styles and drops unknown escape codes", () => {
+  const screen = createScreen(20, 5);
+
+  screen.write(
+    `a${escapeCode}[1;31mb${escapeCode}[0mc${escapeCode}]0;title${bell}${escapeCode}[?25ld\n`,
+  );
+
+  assert.equal(text(screen), "abc0;titled\n");
+
+  assert.deepEqual(runs(screen.lines()[0] ?? []).slice(0, 3), [
+    {
+      text: "a",
+      style: "",
     },
-    read: (value) => {
-      input.push(value);
+    {
+      text: "b",
+      style: "bold fg-31",
     },
-  });
-
-  tty.write("hello");
-  tty.input("ls\n");
-  assert.deepEqual(output, ["hello"]);
-  assert.deepEqual(input, ["ls\n"]);
-
-  assert.deepEqual(tty.size(), {
-    columns: 80,
-    rows: 24,
-  });
+    {
+      text: "c0;titled",
+      style: "",
+    },
+  ]);
 });
 
-void test("tty stops forwarding after close", () => {
-  let writes = 0;
+void test("screen handles carriage return, erase, cursor moves, wrap and clear", () => {
+  const screen = createScreen(4, 3);
 
-  const tty = createTty({
-    columns: 80,
-    rows: 24,
-    write: () => {
-      writes += 1;
-    },
-    read: () => undefined,
+  screen.write("abcdef");
+  assert.equal(text(screen), "abcd\nef");
+  screen.write(`\rX${escapeCode}[K`);
+  assert.equal(text(screen), "abcd\nX");
+  screen.write(`${escapeCode}[2D${escapeCode}[1CY`);
+  assert.equal(text(screen), "abcd\nXY");
+  screen.write(`${escapeCode}[2J${escapeCode}[Hok`);
+  assert.equal(text(screen), "ok\n");
+});
+
+void test("escape sequences split across writes are joined", () => {
+  const screen = createScreen();
+
+  screen.write(`a${escapeCode}[`);
+  screen.write("1mb");
+  assert.equal(runs(screen.lines()[0] ?? []).at(-1)?.style, "bold");
+});
+
+void test("scrollback keeps the last 5000 lines and reports dropped lines", () => {
+  const screen = createScreen();
+
+  screen.take();
+  screen.write("x\n".repeat(6000));
+  const { length } = screen.lines();
+
+  assert.ok(length >= 5000, String(length));
+  assert.ok(length <= 5100, String(length));
+  assert.ok(screen.take().dropped > 0);
+});
+
+void test("tty routes keys, resize and interrupt to the attached program", () => {
+  const tty = createTty();
+  const { stdin, stdout } = tty.attach();
+  const seen: Array<string> = [];
+
+  stdin.onData((data) => {
+    seen.push(data);
   });
 
-  tty.close();
-  tty.write("ignored");
-  assert.equal(writes, 0);
+  stdin.onResize((columns, rows) => {
+    seen.push(`${String(columns)}x${String(rows)}`);
+  });
+
+  stdin.onInterrupt(() => {
+    seen.push("^C");
+  });
+
+  tty.input("ls\r");
+  tty.resize(100, 30);
+  tty.interrupt();
+  stdout.write("done");
+  assert.deepEqual(seen, ["ls\r", "100x30", "^C"]);
+  assert.equal(text(tty.screen), "done");
+  tty.dispose();
+  tty.input("ignored");
+  stdout.write("ignored");
+  assert.equal(seen.length, 3);
   assert.equal(tty.closed(), true);
+});
+
+void test("keys map to terminal sequences and Ctrl+C copies a selection", () => {
+  assert.deepEqual(
+    keyAction(
+      {
+        ...plain,
+        key: "ArrowUp",
+      },
+      false,
+    ),
+    {
+      kind: "data",
+      data: `${escapeCode}[A`,
+    },
+  );
+
+  assert.deepEqual(
+    keyAction(
+      {
+        ...plain,
+        key: "c",
+        ctrlKey: true,
+      },
+      false,
+    ),
+    { kind: "interrupt" },
+  );
+
+  assert.deepEqual(
+    keyAction(
+      {
+        ...plain,
+        key: "c",
+        ctrlKey: true,
+      },
+      true,
+    ),
+    { kind: "ignore" },
+  );
+
+  assert.deepEqual(
+    keyAction(
+      {
+        ...plain,
+        key: "l",
+        ctrlKey: true,
+      },
+      false,
+    ),
+    {
+      kind: "data",
+      data: "\f",
+    },
+  );
+
+  assert.deepEqual(
+    keyAction(
+      {
+        ...plain,
+        key: "Shift",
+      },
+      false,
+    ),
+    { kind: "ignore" },
+  );
+
+  assert.deepEqual(
+    keyAction(
+      {
+        ...plain,
+        key: "1",
+        altKey: true,
+      },
+      false,
+    ),
+    { kind: "ignore" },
+  );
 });

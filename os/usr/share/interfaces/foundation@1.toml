@@ -10,5 +10,12 @@ exports = [
   'normalize',
   'sequence',
   'createLogger',
-  'createLogBuffer'
+  'createLogBuffer',
+  'escapeCode',
+  'csi',
+  'rubout',
+  'backspaceKey',
+  'cursorKeys',
+  'controlKey',
+  'isDigits'
 ]

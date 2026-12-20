@@ -1,11 +1,17 @@
 name = 'tty'
 version = '1.0'
 access = 'system'
-description = 'Terminal input and output'
-exports = ['createTty']
+description = 'A terminal that shows program output and sends typed keys'
+exports = ['createTty', 'mountTerminal', 'keyAction']
 
-[methods.write]
+[methods.attach]
 
 [methods.input]
+params = { data = 'string' }
 
-[methods.close]
+[methods.resize]
+params = { columns = 'number', rows = 'number' }
+
+[methods.interrupt]
+
+[methods.dispose]

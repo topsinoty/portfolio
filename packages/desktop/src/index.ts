@@ -21,12 +21,7 @@ export function createDesktop(): Desktop {
     programs: [shellRegistration({ commands: () => [] })],
   });
 
-  const tty = createTty({
-    columns: 80,
-    rows: 24,
-    write: () => undefined,
-    read: () => undefined,
-  });
+  const tty = createTty();
 
   return {
     fs,
