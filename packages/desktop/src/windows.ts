@@ -1,12 +1,14 @@
 import { messageOf } from "../../core/src/index.ts";
 import type { ProgramContext, Registration } from "../../kernel/src/index.ts";
-import { createTty, mountTerminal } from "../../tty/src/index.ts";
+import { connectTerminal, mountTerminal, serveTty } from "../../tty/src/index.ts";
 import { createEditor, mountEditor, type Editor } from "../../web-editor/src/index.ts";
 import { activeElement, closed, focusWindow, home, type Shared } from "./shared.ts";
 
 export async function openTerminal(shared: Shared, line?: string) {
   const { wm, windows, opened, options, announce } = shared;
-  const tty = createTty();
+  const channel = new MessageChannel();
+  const tty = serveTty(channel.port1);
+  const display = connectTerminal(channel.port2);
   const opener = activeElement();
 
   const ticket = options.kernel.spawn("sh", [], {
@@ -21,7 +23,7 @@ export async function openTerminal(shared: Shared, line?: string) {
   });
 
   const body = windows.content(id);
-  const view = body ? mountTerminal(body, tty, `Terminal ${String(ticket.pid)}`) : undefined;
+  const view = body ? mountTerminal(body, display, `Terminal ${String(ticket.pid)}`) : undefined;
 
   options.kernel.setWindow(ticket.pid, String(id));
 
@@ -30,6 +32,7 @@ export async function openTerminal(shared: Shared, line?: string) {
     cleanup() {
       view?.dispose();
       tty.dispose();
+      display.close();
     },
   });
 

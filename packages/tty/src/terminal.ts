@@ -1,50 +1,38 @@
 import { listeners } from "../../core/src/index.ts";
-import type { Cancel, Input, Output } from "../../kernel/src/index.ts";
-import { createScreen, type Screen } from "./screen.ts";
+import type { Input, Output } from "../../kernel/src/index.ts";
+import type { Screen } from "./screen.ts";
 
-export interface TtySize {
-  readonly columns: number;
-  readonly rows: number;
-}
-export interface Attached {
-  readonly stdin: Input;
-  readonly stdout: Output;
-  readonly stderr: Output;
-}
-export interface Tty {
+export type Attached = Readonly<{
+  stdin: Input;
+  stdout: Output;
+  stderr: Output;
+}>;
+export type TtyDisplay = Pick<Screen, "write" | "resize">;
+export type Tty = Readonly<{
   attach(): Attached;
   input(data: string): void;
   resize(columns: number, rows: number): void;
   interrupt(): void;
   dispose(): void;
   closed(): boolean;
-  size(): TtySize;
-  readonly screen: Screen;
-  onChange(listener: (text: string) => void): Cancel;
-}
+}>;
 
-export function createTty(columns = 80, rows = 24): Tty {
-  const screen = createScreen(columns, rows);
+export function createTty(display: TtyDisplay): Tty {
   const data = listeners<[string]>();
   const resized = listeners<[number, number]>();
   const interrupts = listeners<[]>();
-  const changes = listeners<[string]>();
   const pending: Array<string> = [];
   let isClosed = false;
 
   const output: Output = {
     write(text) {
-      if (isClosed) {
-        return;
+      if (!isClosed) {
+        display.write(text);
       }
-
-      screen.write(text);
-      changes.emit(text);
     },
   };
 
   return {
-    screen,
     attach: () => ({
       stdin: {
         onData(consume) {
@@ -73,9 +61,9 @@ export function createTty(columns = 80, rows = 24): Tty {
         pending.push(value);
       }
     },
-    resize(nextColumns, nextRows) {
-      screen.resize(nextColumns, nextRows);
-      resized.emit(nextColumns, nextRows);
+    resize(columns, rows) {
+      display.resize(columns, rows);
+      resized.emit(columns, rows);
     },
     interrupt() {
       if (!isClosed) {
@@ -85,12 +73,10 @@ export function createTty(columns = 80, rows = 24): Tty {
     dispose() {
       isClosed = true;
 
-      for (const item of [data, resized, interrupts, changes]) {
+      for (const item of [data, resized, interrupts]) {
         item.clear();
       }
     },
     closed: () => isClosed,
-    size: () => screen.size(),
-    onChange: (listener) => changes.add(listener),
   };
 }

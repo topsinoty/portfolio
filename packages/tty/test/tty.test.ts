@@ -77,7 +77,8 @@ void test("scrollback keeps the last 5000 lines and reports dropped lines", () =
 });
 
 void test("tty routes keys, resize and interrupt to the attached program", () => {
-  const tty = createTty();
+  const screen = createScreen();
+  const tty = createTty(screen);
   const { stdin, stdout } = tty.attach();
   const seen: Array<string> = [];
 
@@ -98,7 +99,7 @@ void test("tty routes keys, resize and interrupt to the attached program", () =>
   tty.interrupt();
   stdout.write("done");
   assert.deepEqual(seen, ["ls\r", "100x30", "^C"]);
-  assert.equal(text(tty.screen), "done");
+  assert.equal(text(screen), "done");
   tty.dispose();
   tty.input("ignored");
   stdout.write("ignored");
@@ -185,7 +186,7 @@ void test("keys map to terminal sequences and Ctrl+C copies a selection", () => 
 });
 
 void test("keys typed before the program reads are kept in order", () => {
-  const tty = createTty();
+  const tty = createTty(createScreen());
   const seen: Array<string> = [];
 
   tty.input("c");

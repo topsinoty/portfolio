@@ -1,12 +1,12 @@
-import { escapeCode } from "../../core/src/index.ts";
+import { escapeCode, type listeners } from "../../core/src/index.ts";
 import { keyAction } from "./keys.ts";
-import { runs, type Cell } from "./screen.ts";
+import { runs, type Cell, type Screen } from "./screen.ts";
 import type { Tty } from "./terminal.ts";
 
-export type TerminalDisplay = Pick<Tty, "input" | "interrupt"> &
-  Pick<Tty, "resize" | "onChange"> &
+export type TerminalDisplay = Pick<Tty, "input" | "interrupt" | "resize"> &
   Readonly<{
-    screen: Pick<Tty["screen"], "take" | "lines" | "cursor">;
+    screen: Pick<Screen, "take" | "lines" | "cursor">;
+    onChange: ReturnType<typeof listeners<[string]>>["add"];
   }>;
 
 export interface TerminalView {
