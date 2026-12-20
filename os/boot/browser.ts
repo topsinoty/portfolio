@@ -36,7 +36,7 @@ function pageDriver(
 
   return (name: string) => {
     const { port1, port2 } = new MessageChannel();
-    const page = link(port1);
+    const page = link<WindowCommands>(port1);
 
     switch (name) {
       case "storage": {
@@ -46,11 +46,9 @@ function pageDriver(
       }
 
       case "display": {
-        const server = link<WindowCommands>(port1);
-
         display({
-          server,
-          desk: mirror<Desk>(server),
+          server: page,
+          desk: mirror<Desk>(page),
         });
 
         break;
