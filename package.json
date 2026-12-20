@@ -14,7 +14,10 @@
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run check:packages && npm test",
     "test": "node --test --test-isolation=none 'packages/**/*.test.ts'",
     "build:site": "node scripts/build-site.ts",
-    "check:packages": "node scripts/validate-packages.ts"
+    "check:packages": "node scripts/validate-packages.ts",
+    "lock": "node scripts/pins.ts --write",
+    "check:locks": "node scripts/pins.ts",
+    "package": "node scripts/package.ts"
   },
   "dependencies": {
     "@cfworker/json-schema": "4.1.9",
