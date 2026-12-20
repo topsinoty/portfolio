@@ -13,7 +13,10 @@ To present a CV that stands on its own, and to let anyone run, change and verify
 
 - **Static version:** The published pages of a release, served as files. Nothing executes beyond the click that offers
   Enter system.
-- **Stateful version:** The system running in a visitor's tab after Enter system.
+- **Stateful version:** The system running in a visitor's tab after Enter system. Its session (windows, terminal
+  scrollback, working folders, open files) is one saved state that the page only draws.
+- **Session state:** The one store the kernel keeps under `~/.local/state`: everything needed to put the session back
+  exactly as it was. Each server owns its part of it.
 - **Release:** One published version of the site, identified by the hash of everything that went into it and kept
   forever.
 - **Distro:** The file tree in `os/`: boot code, configuration, commands, package selection and locks.
@@ -38,6 +41,10 @@ To present a CV that stands on its own, and to let anyone run, change and verify
 
 ## Principles
 
+- The state is the system. The session is one saved state, written on every change; the page is drawn from it and
+  holds none of its own. Reload test: once Enter system is chosen, a reload boots back in with no click, and the same
+  windows return in the same places, terminals with their scrollback and working folder, until the visitor chooses
+  Exit. Persisted files alone do not pass it.
 - The CV comes first. It is complete without the system, is never covered when it loads, and no system code downloads
   until someone chooses Enter system. Loading the system may take visible time; the static version is the fast path.
 - It is a real system. The stateful version executes only code it loaded from its own tree or installation, by hash,
@@ -80,6 +87,7 @@ To present a CV that stands on its own, and to let anyone run, change and verify
 - Boot firmware, then the kernel, servers and programs from verified artifacts of the installation.
 - Isolate every process, carry its messages and grant interfaces only through ports.
 - Detect a part that stopped answering, stop it, release what it held and restart or report it.
+- Keep the session in one saved state and restore it exactly on reload, until Exit.
 
 ### Change
 
