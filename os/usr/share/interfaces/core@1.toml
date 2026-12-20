@@ -22,5 +22,7 @@ exports = [
   'link',
   'watch',
   'listeners',
-  'isDigits'
+  'isDigits',
+  'publish',
+  'mirror'
 ]
