@@ -7,3 +7,4 @@ export * from "./missing.ts";
 export * from "./browser.ts";
 export * from "./platform.ts";
 export * from "./port.ts";
+export * from "./schema.ts";

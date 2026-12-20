@@ -8,7 +8,7 @@ import type { Problem, Editor } from "../../web-editor/src/index.ts";
 import type { WindowManager, WindowsView } from "../../wm/src/index.ts";
 
 import type * as z from "zod/mini";
-import type { wmSchema, pickerSchema } from "./settings.ts";
+import type { wmSchema, pickerSchema } from "./schema.ts";
 
 export type BarActions = Readonly<{
   terminal: () => void;

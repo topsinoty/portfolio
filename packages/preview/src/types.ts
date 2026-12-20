@@ -1,7 +1,7 @@
 import type { DefaultTreeAdapterMap } from "parse5";
 
 import type * as z from "zod/mini";
-import type { deliverySchema, requestSchema, replySchema } from "./protocol.ts";
+import type { deliverySchema, requestSchema, replySchema } from "./schema.ts";
 
 export type Delivery = z.infer<typeof deliverySchema>;
 

@@ -6,3 +6,4 @@ export * from "./shared.ts";
 export * from "./dialog.ts";
 export * from "./preview.ts";
 export * from "./types.ts";
+export * from "./schema.ts";

@@ -1,7 +1,6 @@
 import type { z } from "zod";
-import type { definition } from "./interfaces.ts";
+import type { definition, CatalogEntry } from "./schema.ts";
 import type { Files } from "../../core/src/index.ts";
-import type { CatalogEntry } from "./schema.ts";
 
 export type Installation = Readonly<{
   artifacts: Files;

@@ -1,14 +1,15 @@
+import {
+  version,
+  instance,
+  text,
+  format,
+  bytes,
+  sha256,
+  words,
+  environment,
+  maxBytes,
+} from "./schema.ts";
 import * as z from "zod/mini";
-
-const version = z.literal(1);
-const instance = z.string().check(z.minLength(1), z.maxLength(128));
-const text = z.string();
-const format = z.enum(["html", "js", "wasm"]);
-const bytes = z.instanceof(Uint8Array);
-const sha256 = z.string().check(z.length(64));
-const words = z.array(z.string());
-const environment = z.record(z.string(), z.string());
-const maxBytes = z.int().check(z.positive());
 
 function kind<K extends string>(type: K) {
   return {

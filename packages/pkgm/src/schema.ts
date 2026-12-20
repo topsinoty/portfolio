@@ -1,5 +1,6 @@
-import valid from "semver/functions/valid.js";
 import { z } from "zod";
+
+import valid from "semver/functions/valid.js";
 import { isFilePath } from "../../core/src/index.ts";
 
 const slug = z.string().slugify();
@@ -127,3 +128,20 @@ export const lockSchema = z.strictObject({
   apps: z.array(appSelectionSchema),
 });
 export type Lock = z.infer<typeof lockSchema>;
+
+export const type = z.string().min(1).max(80);
+
+export const method = z.strictObject({
+  params: z.record(z.string(), type).optional(),
+  result: type.optional(),
+});
+
+export const definition = z.strictObject({
+  name: identifier,
+  version: z.string(),
+  access: z.enum(["system", "open", "declared", "ask"]),
+  description: z.string().min(1),
+  exports: z.array(z.string().min(1)).refine(isUnique),
+  methods: z.record(z.string(), method).default({}),
+  events: z.record(z.string(), z.strictObject({ data: type })).default({}),
+});

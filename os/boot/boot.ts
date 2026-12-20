@@ -1,6 +1,6 @@
+import { manifestSchema, indexSchema, originsSchema } from "./schema.ts";
 import type { BootSettings, Running, BootLog } from "./types.ts";
 import * as patterns from "minimatch";
-import * as z from "zod/mini";
 import { checked, sequence } from "../../packages/core/src/index.ts";
 import { createDesktop } from "../../packages/desktop/src/index.ts";
 import {
@@ -17,34 +17,7 @@ import { createBootLog } from "./log.ts";
 import { isSiteInput } from "../usr/lib/site/inputs.ts";
 import { browserHost } from "./session.ts";
 
-const hash = z.string().check(z.length(64));
 const manifestName = "The manifest";
-const natural = z.int().check(z.minimum(0));
-const kinds = z.enum(["tracked", "generated", "installed"]);
-const blob = z.optional(z.string());
-
-const fingerprint = z.object({
-  path: z.string(),
-  size: natural,
-  sha256: hash,
-});
-
-export const manifestSchema = z.object({
-  releaseId: hash,
-  commit: z.string().check(z.length(40)),
-  sourceDateEpoch: z.int(),
-  files: z.array(fingerprint),
-});
-
-export const indexSchema = z.array(
-  z.object({
-    path: z.string(),
-    size: natural,
-    sha256: hash,
-    kind: kinds,
-    blob,
-  }),
-);
 
 const state = { isRunning: false };
 
@@ -224,13 +197,6 @@ async function exitSystem(run: Running, settings: BootSettings) {
 }
 
 const originsPath = "/etc/origins.json";
-
-const originsSchema = z.object({
-  site: z.url(),
-  preview: z.url(),
-  runner: z.url(),
-  auth: z.url(),
-});
 
 async function readOrigins(fs: FsAdapter) {
   const info = await fs.stat(originsPath);

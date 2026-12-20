@@ -1,25 +1,7 @@
+import { record } from "./schema.ts";
 import type { Source } from "./types.ts";
-import * as z from "zod/mini";
 import { checked, decode } from "../../packages/core/src/index.ts";
 import type { Archive, LoadedModule, ModuleFile, Image } from "../usr/lib/runtime/executable.ts";
-
-const name = z.string();
-const names = z.array(name);
-
-const liveExport = z.tuple([name, z.boolean()]);
-const reexport = z.tuple([name, name]);
-
-const record = z.object({
-  imports: names,
-  exports: names,
-  reexports: names,
-  __syncModuleProgram__: name,
-  __liveExportMap__: z.record(name, liveExport),
-  __fixedExportMap__: z.record(name, z.tuple([name])),
-  __reexportMap__: z.record(name, z.array(reexport)),
-  __needsImport__: z.literal(false),
-  __needsImportMeta__: z.boolean(),
-});
 
 export function createLoader(archive: Archive, source: Source) {
   const available = new Map(archive.modules.map((item) => [item.sha256, item]));

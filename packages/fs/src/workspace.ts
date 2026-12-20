@@ -1,3 +1,4 @@
+import { natural } from "./schema.ts";
 import type {
   WorkspaceRecord,
   WorkspaceBase,
@@ -21,7 +22,6 @@ function isHex(value: string): boolean {
 }
 
 const hash = z.string().check(z.length(64), z.refine(isHex));
-const natural = z.int().check(z.minimum(0));
 
 export const recordSchema = z.strictObject({
   id: z.uuid(),

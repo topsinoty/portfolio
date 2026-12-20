@@ -1,4 +1,4 @@
-import { helloSchema } from "./protocol.ts";
+import { helloSchema } from "./schema.ts";
 
 const site = document.documentElement.dataset["site"] ?? "";
 

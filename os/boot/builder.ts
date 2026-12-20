@@ -1,41 +1,7 @@
+import { resultSchema } from "./schema.ts";
 import type { Built, Builder, BuilderOptions } from "./types.ts";
-import * as z from "zod/mini";
 import type { BuildResult } from "../../packages/site-build/src/index.ts";
 import { siteInputs } from "../usr/lib/site/inputs.ts";
-
-const diagnostic = z.object({
-  code: z.enum([
-    "E_PARSE",
-    "E_SCHEMA",
-    "E_REF",
-    "E_FACT",
-    "E_TEMPLATE",
-    "E_MISSING",
-    "E_PROFILE",
-    "E_PATH",
-    "E_LIMIT",
-    "E_TODO",
-  ]),
-  severity: z.enum(["error", "warning"]),
-  path: z.string(),
-  message: z.string(),
-  line: z.number(),
-  column: z.number(),
-});
-
-const outputFiles = z.map(z.string(), z.instanceof(Uint8Array));
-
-const resultSchema = z.union([
-  z.object({
-    ok: z.literal(true),
-    files: outputFiles,
-    diagnostics: z.array(diagnostic),
-  }),
-  z.object({
-    ok: z.literal(false),
-    diagnostics: z.array(diagnostic),
-  }),
-]);
 
 async function runWorker(url: string, message: unknown): Promise<unknown> {
   const worker = new Worker(url, { type: "module" });

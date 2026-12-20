@@ -1,7 +1,7 @@
-import * as z from "zod/mini";
+import { sessionsSchema, requestSchema } from "./schema.ts";
 import { contentType, decode, encode } from "../../core/src/index.ts";
 import { keepInside } from "./links.ts";
-import { previewHeaders, requestSchema } from "./protocol.ts";
+import { previewHeaders } from "./protocol.ts";
 import type { Reply, PreviewCache, Session } from "./types.ts";
 import { invoke, isExtendable, isFetch, isPortMessage } from "./scope.ts";
 import { createPreviewStore } from "./store.ts";
@@ -9,13 +9,6 @@ import { createPreviewStore } from "./store.ts";
 const site = new URL(location.href).searchParams.get("site") ?? "";
 const cacheName = "preview";
 const sessionsKey = "/__sessions";
-
-const sessionSchema = z.object({
-  generation: z.int(),
-  seen: z.number(),
-});
-
-const sessionsSchema = z.array(z.tuple([z.string(), sessionSchema]));
 
 function keyOf(path: string) {
   return new Request(new URL(path, location.origin));

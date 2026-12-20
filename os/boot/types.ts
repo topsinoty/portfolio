@@ -9,7 +9,7 @@ import type { Kernel, Schedule } from "../../packages/kernel/src/index.ts";
 import type { CommandRegistry, CommandHost, ActionResult } from "../usr/lib/commands/index.ts";
 
 import type { Desktop } from "../../packages/desktop/src/index.ts";
-import type { manifestSchema, indexSchema } from "./boot.ts";
+import type { manifestSchema, indexSchema } from "./schema.ts";
 
 import type { BuildResult } from "../../packages/site-build/src/index.ts";
 

@@ -1,5 +1,5 @@
+import { preferences } from "./schema.ts";
 import { parse } from "smol-toml";
-import * as z from "zod/mini";
 import { decode } from "../../../../packages/core/src/index.ts";
 import type { FileSystem } from "../../../../packages/fs/src/index.ts";
 import { invoke, type ProgramContext } from "../../../../packages/kernel/src/index.ts";
@@ -13,7 +13,6 @@ import { isSiteInput, checkOutcome } from "./inputs.ts";
 import { optionsSchema } from "./contract.ts";
 
 export const buildSettings = `${home}/.config/build.toml`;
-const preferences = z.object({ profile: z.exactOptional(z.string()) });
 
 export async function savedProfile(fs: Pick<FileSystem, "stat" | "read">) {
   if (!(await fs.stat(buildSettings))) {

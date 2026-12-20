@@ -1,29 +1,23 @@
+import {
+  version,
+  identifier,
+  handle,
+  name,
+  reason,
+  stream,
+  exitCode,
+  parameters,
+  anything,
+  words,
+  environment,
+  size,
+} from "./schema.ts";
 import type { AppMessage, SystemMessage } from "./types.ts";
 import * as z from "zod/mini";
 
 export const messageLimit = 16_000;
 export const argumentLimit = 8000;
-
-const version = z.literal(1);
-const identifier = z.optional(z.string().check(z.minLength(1), z.maxLength(128)));
-const handle = z.int().check(z.nonnegative());
-const name = z.string().check(z.minLength(1), z.maxLength(128));
 const text = z.string().check(z.maxLength(messageLimit));
-const reason = z.string().check(z.maxLength(1024));
-const stream = z.enum(["stdout", "stderr"]);
-const exitCode = z.int().check(z.minimum(-255), z.maximum(255));
-const parameters = z.record(z.string(), z.unknown());
-const anything = z.optional(z.unknown());
-const words = z.array(z.string());
-const environment = z.record(z.string(), z.string());
-const positive = z.int().check(z.positive());
-
-const size = z.optional(
-  z.strictObject({
-    columns: positive,
-    rows: positive,
-  }),
-);
 
 function shape<K extends string, T extends z.core.$ZodLooseShape>(type: K, fields: T) {
   return z.strictObject({

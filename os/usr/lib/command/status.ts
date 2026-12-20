@@ -1,43 +1,8 @@
-import * as z from "zod/mini";
+import { type processInfo, state, bindings } from "./schema.ts";
+import type * as z from "zod/mini";
 import { invoke } from "../../../../packages/kernel/src/index.ts";
 import { describe, locate, UsageError } from "../../../../packages/shell/src/index.ts";
 import type { Invocation } from "./types.ts";
-
-const processInfo = z.object({
-  pid: z.number(),
-  parentPid: z.number(),
-  name: z.string(),
-  state: z.string(),
-  package: z.string(),
-  declaredMemory: z.optional(z.string()),
-  measuredBytes: z.optional(z.number()),
-});
-
-const mountInfo = z.object({
-  path: z.string(),
-  source: z.string(),
-  writable: z.boolean(),
-  exportable: z.boolean(),
-});
-
-const state = z.object({
-  processes: z.array(processInfo),
-  mounts: z.array(mountInfo),
-});
-
-const descriptions = z.record(z.string(), z.string());
-
-const bindings = z.array(
-  z.object({
-    name: z.string(),
-    path: z.string(),
-    description: z.string(),
-    usage: z.string(),
-    package: z.string(),
-    flags: z._default(descriptions, {}),
-    subcommands: z._default(descriptions, {}),
-  }),
-);
 
 export async function inspect({ context, argument, print, name }: Invocation) {
   const commands = bindings.parse(await invoke(context, "session@1", "inspect"));

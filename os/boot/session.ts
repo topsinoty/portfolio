@@ -1,6 +1,6 @@
+import { buildFile } from "./schema.ts";
 import type { SessionParts, Handler } from "./types.ts";
 import { parse, stringify } from "smol-toml";
-import * as z from "zod/mini";
 import { decode, encode, messageOf, sha256 } from "../../packages/core/src/index.ts";
 import type { FileSystem } from "../../packages/fs/src/index.ts";
 import {
@@ -17,8 +17,6 @@ import { checkOutcome } from "../usr/lib/site/inputs.ts";
 const home = "/home/visitor";
 const buildSettings = `${home}/.config/build.toml`;
 const profiles = "/srv/site/content/profiles";
-
-const buildFile = z.object({ profile: z.optional(z.string()) });
 
 function done(output?: string): ActionResult {
   return output === undefined

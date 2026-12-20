@@ -1,17 +1,6 @@
-import * as z from "zod/mini";
+import { hosts } from "./schema.ts";
 import { parse } from "smol-toml";
 import type { WatchPolicy } from "../../../../packages/core/src/index.ts";
-
-const positive = z.int().check(z.minimum(1));
-
-const hosts = z.strictObject({
-  interval_ms: positive,
-  deadline_ms: positive,
-  memory_mb: positive,
-  pool: z.string().check(z.minLength(1)),
-  memory: z.record(z.string(), positive),
-  placement: z.record(z.string(), z.enum(["own", "pool"])),
-});
 
 export function hostPolicy(source: string) {
   const values = hosts.parse(parse(source)["hosts"]);

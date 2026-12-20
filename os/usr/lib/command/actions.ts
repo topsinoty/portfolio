@@ -1,13 +1,7 @@
-import * as z from "zod/mini";
+import { response } from "./schema.ts";
 import { invoke } from "../../../../packages/kernel/src/index.ts";
 import { UsageError } from "../../../../packages/shell/src/index.ts";
 import type { Invocation } from "./types.ts";
-
-const response = z.strictObject({
-  code: z.int(),
-  output: z.optional(z.string()),
-  error: z.optional(z.string()),
-});
 
 function actionArguments(input: Invocation) {
   const { name, parameters, flags, path } = input;

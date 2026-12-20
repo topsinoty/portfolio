@@ -1,24 +1,6 @@
+import { definition, interfaceName } from "./schema.ts";
 import type { Definition } from "./types.ts";
 import { parse } from "smol-toml";
-import { z } from "zod";
-import { identifier, interfaceName, isUnique } from "./schema.ts";
-
-const type = z.string().min(1).max(80);
-
-const method = z.strictObject({
-  params: z.record(z.string(), type).optional(),
-  result: type.optional(),
-});
-
-export const definition = z.strictObject({
-  name: identifier,
-  version: z.string(),
-  access: z.enum(["system", "open", "declared", "ask"]),
-  description: z.string().min(1),
-  exports: z.array(z.string().min(1)).refine(isUnique),
-  methods: z.record(z.string(), method).default({}),
-  events: z.record(z.string(), z.strictObject({ data: type })).default({}),
-});
 
 export function parseDefinition(contract: string, text: string): Definition {
   const spec = definition.parse(parse(text));

@@ -1,16 +1,16 @@
 import "ses";
 import * as z from "zod/mini";
+import { entrySchema } from "./schema.ts";
 import { link, type Pulse } from "../../packages/core/src/index.ts";
-import type { Host, Image, Start } from "../usr/lib/runtime/executable.ts";
+import type { Host, Image } from "../usr/lib/runtime/executable.ts";
 
 const { lockdown } = globalThis;
 
 lockdown({ reporting: "none" });
-const { harden } = globalThis;
 const compartmentClass = z.custom<typeof Compartment>((value) => typeof value === "function");
+
 const runtime = z.object({ Compartment: compartmentClass }).parse(globalThis);
-const entryPoint = z.custom<Start>((value) => typeof value === "function");
-const entrySchema = z.object({ start: entryPoint });
+const { harden } = globalThis;
 
 function grants(isKernel: boolean, permissions: ReadonlyArray<string> = []) {
   const subtle = { digest: crypto.subtle.digest.bind(crypto.subtle) };
