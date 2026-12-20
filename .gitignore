@@ -2,6 +2,7 @@
 /coverage
 /build
 /dist
+/.next
 
 .DS_Store
 *.pem
