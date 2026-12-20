@@ -28,17 +28,17 @@ function grants(isKernel: boolean, permissions: ReadonlyArray<string> = []) {
     Intl,
     ...((isKernel || permissions.includes("clock")) && { Date }),
     ...(permissions.includes("math") && { Math }),
-    atob,
-    btoa,
-    structuredClone,
-    queueMicrotask,
+    atob: atob.bind(globalThis),
+    btoa: btoa.bind(globalThis),
+    structuredClone: structuredClone.bind(globalThis),
+    queueMicrotask: queueMicrotask.bind(globalThis),
     crypto: {
       subtle,
       ...(permissions.includes("uuid") && { randomUUID: crypto.randomUUID.bind(crypto) }),
     },
     ...(isKernel && {
-      setTimeout,
-      clearTimeout,
+      setTimeout: setTimeout.bind(globalThis),
+      clearTimeout: clearTimeout.bind(globalThis),
     }),
   };
 
