@@ -1,3 +1,4 @@
+import * as patterns from "minimatch";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { decode, encode, sha256 } from "../packages/core/src/index.ts";
@@ -46,6 +47,7 @@ async function terminal() {
 
   kernel.register(
     shellRegistration({
+      patterns,
       commands: registry.commands,
       connected(_pid, shell) {
         resolve(shell);

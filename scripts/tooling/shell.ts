@@ -1,3 +1,4 @@
+import * as patterns from "minimatch";
 import { nodeFs } from "../../packages/fs/node/index.ts";
 import type { FsAdapter } from "../../packages/fs/src/index.ts";
 import { createKernel } from "../../packages/kernel/src/index.ts";
@@ -52,6 +53,7 @@ export async function runLine(root: string, line: string, output: Output): Promi
 
   kernel.register(
     shellRegistration({
+      patterns,
       commands: registry.commands,
       connected(_pid, shell) {
         resolve(shell);

@@ -1,3 +1,4 @@
+import * as patterns from "minimatch";
 import * as z from "zod/mini";
 import { checked, sequence } from "../../packages/core/src/index.ts";
 import { createDesktop, type Desktop } from "../../packages/desktop/src/index.ts";
@@ -169,6 +170,7 @@ function registerPrograms(root: string, run: Running) {
 
   kernel.register(
     shellRegistration({
+      patterns,
       interactive: true,
       commands: registry.commands,
     }),
