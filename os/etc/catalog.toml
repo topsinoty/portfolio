@@ -92,11 +92,11 @@ requires = ['fs@1', 'foundation@1']
 uses = []
 commands = []
 memory = '8MB'
-commit = '2348fdd07344050a380b77d78870be8141b7d1b8'
+commit = '33c753b0c7a2bcd6203be57e14b4d7c21f12a17d'
 url = 'https://github.com/topsinoty/portfolio/releases/download/package-kernel@0.1.0/package.bin'
 repo = 'topsinoty/portfolio'
-size = 12835
-sha256 = 'a55dbd3745881f264de1f2d7e4479f84f09c2715cff867cb63b88068fd9a6a64'
+size = 12971
+sha256 = '423805807cb0c47d1a28eb7e9cda56a928a4ff5ccbb7e537eeda6deef31c3dda'
 
 [[packages]]
 version = '0.1.0'
@@ -218,11 +218,11 @@ requires = ['fs@1', 'os@1', 'foundation@1']
 uses = ['prompt@1', 'workspace@1', 'session@1']
 commands = ['sh']
 memory = '8MB'
-commit = '2348fdd07344050a380b77d78870be8141b7d1b8'
+commit = '33c753b0c7a2bcd6203be57e14b4d7c21f12a17d'
 url = 'https://github.com/topsinoty/portfolio/releases/download/package-shell@0.1.0/package.bin'
 repo = 'topsinoty/portfolio'
-size = 95948
-sha256 = '9e60b5d8e82d31ad5f05bd490dfb578262be905dfa976762a375d8d86f915ddf'
+size = 97500
+sha256 = '3ac96b63eae644dacb9ad37d839074b21b398aaa758af2d33c85b95ab8e69784'
 
 [[packages]]
 version = '0.1.0'
