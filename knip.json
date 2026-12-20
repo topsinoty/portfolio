@@ -6,8 +6,11 @@
     "packages/**/*.test.ts",
     "scripts/*.ts",
     "os/**/*.ts",
-    "test/*.ts"
+    "test/*.ts",
+    "packages/preview/src/{host,sw}.ts",
+    "packages/runner/src/host.ts"
   ],
   "project": ["packages/**/*.ts", "scripts/**/*.ts", "os/**/*.ts", "test/**/*.ts"],
-  "ignoreExportsUsedInFile": true
+  "ignoreExportsUsedInFile": true,
+  "ignoreDependencies": ["@types/babel__generator", "@types/babel__traverse"]
 }
