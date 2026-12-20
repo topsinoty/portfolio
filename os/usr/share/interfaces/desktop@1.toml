@@ -3,3 +3,9 @@ version = '1.0'
 access = 'system'
 description = 'Attach the reviewed desktop to the page'
 exports = ['createDesktop']
+
+[methods.choose]
+
+[methods.download]
+
+[methods.logout]

@@ -134,6 +134,7 @@ export type Registration = Grants &
     system?: boolean;
     memory?: string;
     publicArgs?(parameters: ReadonlyArray<string>): ReadonlyArray<string>;
+    streams?(pid: number, signal: AbortSignal): Streams;
     create?(): Program;
   }>;
 export type Schedule = (run: Cancel, delay: number) => Cancel;

@@ -1,11 +1,5 @@
 import * as z from "zod/mini";
-import {
-  canonicalBytes,
-  contentType,
-  encode,
-  plainText,
-  sha256,
-} from "../../core/src/index.ts";
+import { canonicalBytes, contentType, encode, plainText, sha256 } from "../../core/src/index.ts";
 import { verifyManifest } from "../../release/src/index.ts";
 
 export interface ReleaseStore {
@@ -133,7 +127,18 @@ export function createSiteWorker(store: ReleaseStore, origins: Origins): SiteWor
       return missing(path);
     }
 
+    const segments = stored.split("/");
+    const isHost = segments[1] === "releases" && segments[3] === "_hosts" && segments.length === 5;
+
+    if (isHost && segments[4] !== `${await sha256(bytes)}.js`) {
+      return missing(path);
+    }
+
     return respond(200, bytes, {
+      ...(isHost && {
+        "Content-Security-Policy":
+          "default-src 'none'; script-src 'unsafe-eval'; frame-ancestors 'none'",
+      }),
       "Content-Type": contentType(filePath(stored)),
       "Cache-Control": cache,
       ...(!isIndexed(path) && { "X-Robots-Tag": "noindex" }),

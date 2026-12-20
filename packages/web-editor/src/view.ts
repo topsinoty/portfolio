@@ -1,5 +1,7 @@
 import type { Editor, EditorStatus } from "./model.ts";
 
+export type EditorDisplay = Omit<Editor, "open" | "setProblems">;
+
 export interface EditorView {
   focus(): void;
   dispose(): void;
@@ -30,7 +32,11 @@ function lineOffset(text: string, line: number) {
   return offset;
 }
 
-function renderProblems(list: HTMLElement, editor: Editor, area: HTMLTextAreaElement) {
+function renderProblems(
+  list: HTMLElement,
+  editor: Pick<Editor, "problems">,
+  area: HTMLTextAreaElement,
+) {
   const items = editor.problems().map((problem) => {
     const item = document.createElement("li");
     const jump = document.createElement("button");
@@ -54,7 +60,7 @@ function renderProblems(list: HTMLElement, editor: Editor, area: HTMLTextAreaEle
   list.hidden = items.length === 0;
 }
 
-export function mountEditor(host: HTMLElement, editor: Editor): EditorView {
+export function mountEditor(host: HTMLElement, editor: EditorDisplay): EditorView {
   const header = document.createElement("header");
   const name = document.createElement("code");
   const status = document.createElement("span");

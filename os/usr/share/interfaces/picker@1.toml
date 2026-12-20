@@ -9,3 +9,7 @@ params = { query = 'string' }
 
 [methods.select]
 params = { value = 'string' }
+
+[methods.pick]
+
+[methods.search]

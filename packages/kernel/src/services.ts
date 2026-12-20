@@ -1,7 +1,7 @@
 import type { Handle, ProgramContext, Client, Provider } from "./types.ts";
 
 export async function invoke(
-  context: ProgramContext,
+  context: Pick<ProgramContext, "request">,
   name: string,
   method: string,
   parameters?: unknown,

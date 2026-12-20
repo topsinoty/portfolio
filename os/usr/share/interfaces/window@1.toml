@@ -20,3 +20,5 @@ params = { id = 'number', state = 'string' }
 params = { id = 'number' }
 
 [methods.list]
+
+[methods.reload]

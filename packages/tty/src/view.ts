@@ -3,6 +3,12 @@ import { keyAction } from "./keys.ts";
 import { runs, type Cell } from "./screen.ts";
 import type { Tty } from "./terminal.ts";
 
+export type TerminalDisplay = Pick<Tty, "input" | "interrupt"> &
+  Pick<Tty, "resize" | "onChange"> &
+  Readonly<{
+    screen: Pick<Tty["screen"], "take" | "lines" | "cursor">;
+  }>;
+
 export interface TerminalView {
   focus(): void;
   fit(): void;
@@ -59,7 +65,11 @@ function visible(text: string) {
   return result;
 }
 
-export function mountTerminal(host: HTMLElement, tty: Tty, label: string): TerminalView {
+export function mountTerminal(
+  host: HTMLElement,
+  tty: TerminalDisplay,
+  label: string,
+): TerminalView {
   const output = document.createElement("div");
   const live = document.createElement("div");
   const measure = document.createElement("span");

@@ -1,12 +1,17 @@
 import type { Entry, Match, Picker } from "./model.ts";
 
-export interface PickRequest {
-  readonly title: string;
-  readonly picker: Picker;
-  readonly multiple?: boolean;
-  readonly lines?: number;
-  readonly position?: "top" | "centre";
-}
+type Filter = Picker["filter"];
+
+export type PickRequest = Readonly<{
+  title: string;
+  picker: {
+    filter(...parameters: Parameters<Filter>): ReturnType<Filter> | Promise<ReturnType<Filter>>;
+  };
+  multiple?: boolean;
+  lines?: number;
+  position?: "top" | "centre";
+  signal?: AbortSignal;
+}>;
 
 interface View {
   readonly dialog: HTMLDialogElement;
@@ -57,7 +62,6 @@ function option(view: View, match: Match, index: number) {
 function render(view: View) {
   const { list, input } = view;
 
-  view.matches = view.request.picker.filter(input.value, view.request.lines ?? 12);
   view.active = Math.min(view.active, Math.max(view.matches.length - 1, 0));
   list.replaceChildren(...view.matches.map((match, index) => option(view, match, index)));
 
@@ -65,6 +69,24 @@ function render(view: View) {
 
   input.setAttribute("aria-activedescendant", active);
   list.children.item(view.active)?.scrollIntoView({ block: "nearest" });
+}
+
+async function filter(view: View) {
+  const { input, request } = view;
+  const query = input.value;
+
+  view.matches = [];
+
+  try {
+    const matches = await request.picker.filter(query, request.lines ?? 12);
+
+    if (query === input.value && view.dialog.open) {
+      view.matches = matches;
+      render(view);
+    }
+  } catch {
+    view.dialog.close();
+  }
 }
 
 function current(view: View) {
@@ -109,7 +131,7 @@ function keys(view: View, finish: (values: ReadonlyArray<string>) => void) {
         "Tab",
         () => {
           view.input.value = entry?.label ?? view.input.value;
-          render(view);
+          void filter(view);
         },
       ],
       [
@@ -186,7 +208,7 @@ export async function pick(
 
   input.addEventListener("input", () => {
     view.active = 0;
-    render(view);
+    void filter(view);
   });
 
   input.addEventListener("keydown", keys(view, finish));
@@ -203,7 +225,14 @@ export async function pick(
     finish(chooseAll(view));
   });
 
+  function close() {
+    dialog.close();
+  }
+
+  request.signal?.addEventListener("abort", close, { once: true });
+
   dialog.addEventListener("close", () => {
+    request.signal?.removeEventListener("abort", close);
     resolve([]);
     dialog.remove();
 
@@ -212,8 +241,8 @@ export async function pick(
     }
   });
 
-  render(view);
   dialog.showModal();
+  void filter(view);
   input.focus();
 
   return promise;
