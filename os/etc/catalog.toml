@@ -207,7 +207,7 @@ size = 31285
 sha256 = '7b7c9f905c96f07865432f7347ef2bb45fc98fde4e64dbef003967b96b5e2592'
 
 [[packages]]
-version = '0.3.0'
+version = '0.4.0'
 id = 'shell'
 stub = false
 license = 'MIT'
@@ -218,11 +218,11 @@ requires = ['fs@1', 'os@1', 'core@1']
 uses = ['prompt@1', 'workspace@1', 'desktop@1']
 commands = ['sh']
 memory = '8MB'
-commit = 'a0aa8b1e3e2c67df67a67fc970f4689eaccbfd04'
-url = 'https://github.com/topsinoty/portfolio/releases/download/package-shell@0.3.0/package.bin'
+commit = 'e919f0dd04ef53464de99a2ac89141bdaae1728a'
+url = 'https://github.com/topsinoty/portfolio/releases/download/package-shell@0.4.0/package.bin'
 repo = 'topsinoty/portfolio'
-size = 97610
-sha256 = '12611bc4a0cb864cf230eed6645e3170da1db3858510c2050592d80429e34ee7'
+size = 62628
+sha256 = '9d9f823abb56421764f8cd75c3630b0fe4c9451fa7856815177430c43dad3198'
 
 [[packages]]
 version = '0.1.1'
