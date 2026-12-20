@@ -47,3 +47,7 @@ export interface WindowEvents {
   exited(pid: number): void;
   restore(pids: ReadonlyArray<number>): void;
 }
+
+export interface TerminalDriver {
+  open(pid: number, port: MessagePort): void;
+}
