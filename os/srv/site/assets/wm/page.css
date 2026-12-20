@@ -345,14 +345,33 @@ a {
 
 #boot {
   position: fixed;
-  inset: auto 16px calc(var(--bar) + 16px) auto;
-  max-inline-size: min(36rem, 92vw);
-  background: var(--panel);
-  border: 2px solid var(--edge);
-  border-radius: var(--curve);
-  box-shadow: var(--shadow);
-  padding: 20px;
+  inset: 0;
   z-index: 90;
+  display: grid;
+  place-content: center;
+  gap: 16px;
+  padding: var(--gutter);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+#boot h2 {
+  margin: 0;
+  font: 700 1.5rem/1.2 var(--display);
+}
+
+.boot-steps {
+  margin: 0;
+  padding-inline-start: 20px;
+  font: 500 0.85rem/1.6 var(--mono);
+}
+
+.boot-steps [data-state='done'] {
+  color: var(--muted);
+}
+
+.boot-steps [data-state='failed'] {
+  color: var(--signal);
 }
 
 #boot button {

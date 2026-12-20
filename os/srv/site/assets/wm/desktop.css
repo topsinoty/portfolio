@@ -474,16 +474,6 @@
   gap: 8px;
 }
 
-.boot-steps {
-  margin: 0 0 12px;
-  padding-inline-start: 20px;
-  font: 500 0.85rem/1.6 var(--mono);
-}
-
-.boot-steps [data-state='failed'] {
-  color: var(--signal);
-}
-
 .window-controls button {
   border-radius: 6px;
   font-size: 1.1rem;

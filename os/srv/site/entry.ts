@@ -150,6 +150,10 @@ async function start(button: HTMLButtonElement, release: string): Promise<void> 
   status.id = "boot";
   status.setAttribute("role", "status");
   status.setAttribute("aria-label", "Starting the system");
+  const heading = document.createElement("h2");
+
+  heading.textContent = "Starting the system";
+  status.append(heading);
   document.body.append(status);
 
   try {

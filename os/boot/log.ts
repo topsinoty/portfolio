@@ -12,7 +12,7 @@ export function createBootLog(status: HTMLElement): BootLog {
   const lines: Array<string> = [];
 
   list.className = "boot-steps";
-  status.replaceChildren(list);
+  status.append(list);
 
   return {
     lines: () => lines,
