@@ -218,11 +218,11 @@ requires = ['fs@1', 'os@1', 'core@1']
 uses = ['prompt@1', 'workspace@1', 'desktop@1']
 commands = ['sh']
 memory = '8MB'
-commit = 'fff8d94ecf24d8dadb0c2c660a5c6745619cc242'
+commit = '5f7948825616ba8dcbc30c44745a4a7fd448539f'
 url = 'https://github.com/topsinoty/portfolio/releases/download/package-shell@0.4.0/package.bin'
 repo = 'topsinoty/portfolio'
-size = 62628
-sha256 = '9d9f823abb56421764f8cd75c3630b0fe4c9451fa7856815177430c43dad3198'
+size = 62617
+sha256 = '46272aeab5ae08f9e2ca7628b53fe615444f085d42250e04cc77fdf3de639dc0'
 
 [[packages]]
 version = '0.1.1'
