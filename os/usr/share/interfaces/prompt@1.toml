@@ -5,3 +5,5 @@ description = 'Render prompt modules from measured state'
 exports = ['createPrompt']
 
 [methods.render]
+
+[methods.configure]
