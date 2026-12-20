@@ -267,6 +267,15 @@ void test("mounts hide their backing paths and refuse writes and cross-device re
   const { fs } = await context;
 
   assert.equal(decode(await fs.read("/scratch/x")), "file");
+  const top = await fs.list("/");
+
+  assert.ok(top.some((entry) => entry.name === "home" && entry.type === "directory"));
+
+  assert.deepEqual(await fs.stat("/home"), {
+    type: "directory",
+    size: 0,
+  });
+
   await assert.rejects(fs.rename("/a", "/scratch/b"), { message: "CONFLICT" });
   await assert.rejects(fs.read("/proc/hidden"));
   await assert.rejects(fs.read("/var/log/private"));

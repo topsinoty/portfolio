@@ -3,6 +3,7 @@ import {
   createFs,
   createOverlay,
   memoryBase,
+  missing,
   type DirectoryEntry,
   type Edit,
   type FileSystem,
@@ -12,9 +13,7 @@ import {
   canonicalBytes,
   encode,
   isWithin,
-  nameOf,
   normalize,
-  parentOf,
 } from "../../foundation/src/index.ts";
 import type { Mount, Registration, SystemState } from "./types.ts";
 
@@ -103,11 +102,13 @@ interface Target {
 function childMounts(path: string, entries: Array<DirectoryEntry>, mounts: Array<Mount>) {
   const names = new Map(entries.map((entry) => [entry.name, entry]));
 
-  const children = mounts.filter((mount) => mount.path !== "/" && parentOf(mount.path) === path);
+  const prefix = path === "/" ? "/" : `${path}/`;
 
-  for (const mount of children) {
-    const name = nameOf(mount.path);
+  const children = mounts
+    .filter((mount) => mount.path !== path && mount.path.startsWith(prefix))
+    .map((mount) => mount.path.slice(prefix.length).split("/", 1)[0] ?? "");
 
+  for (const name of children) {
     names.set(name, {
       name,
       type: "directory",
@@ -288,8 +289,15 @@ export function createMounts(
       },
       async stat(path) {
         const target = get(path);
+        const info = await target.adapter.stat(target.path);
+        const prefix = `${absolute(path)}/`;
 
-        return target.adapter.stat(target.path);
+        return info === missing && mounts().some((entry) => entry.path.startsWith(prefix))
+          ? {
+              type: "directory",
+              size: 0,
+            }
+          : info;
       },
       async list(path) {
         const target = get(path);

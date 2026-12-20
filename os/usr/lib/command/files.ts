@@ -178,4 +178,6 @@ export async function createFile(input: Invocation) {
       value: new Uint8Array(),
     },
   ]);
+
+  input.context.stdout.write(`Created ${path}. Type open ${path} to edit it.\n`);
 }
