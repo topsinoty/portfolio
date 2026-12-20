@@ -4,7 +4,7 @@ Work is on `feat/browser-os` in the current checkout. The starting point on `mai
 
 ## Where to resume
 
-The latest tested implementation is `5ff4946`. The shell runs under the kernel. It accepts a line and executes registered commands, but only the test harness registers example commands. Next, implement the distribution commands in `os/bin`, `os/usr/bin` and `os/usr/local/bin`. Connect the shared command registry to a Node host for `npm run sh` and the browser host. Then connect interactive line editing to tty. The shell descriptor still marks this unfinished package as a stub. Its locks need regenerating after the source milestone is committed.
+The distribution commands in `os/bin`, `os/usr/bin` and `os/usr/local/bin` run through the shared registry in `os/usr/lib/commands`. `npm run sh -- "<line>"` runs the same shell on the checkout through `scripts/tooling/shell.ts`. That Node host implements `check`. Other session actions exit 1 and tell the user to use the browser system; `verify` waits for the release work. Next, connect the registry to the browser host and connect interactive line editing to tty. The shell descriptor still marks this unfinished package as a stub.
 
 ## Working pieces
 
