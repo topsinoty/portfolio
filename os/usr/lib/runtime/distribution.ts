@@ -8,7 +8,7 @@ import type { CatalogEntry, Definition } from "../../../../packages/pkgm/src/ind
 import { hostPolicy } from "./policy.ts";
 import { plan } from "./plan.ts";
 
-type Component = Readonly<{ globals?: ReadonlyArray<string> }> &
+type Component = Pick<Binding, "globals"> &
   Pick<Registration, "name" | "package" | "kind"> &
   Partial<Pick<Registration, "read" | "write" | "uses">> &
   Readonly<{ driver?: string; server?: boolean; canSpawn?: boolean; canManage?: boolean }>;
@@ -139,6 +139,7 @@ export function makePlan(input: Distribution) {
     ...commandDefinition(item, shell.version),
     path: item.path,
     policy: policies.command(item.name),
+    ...(item.globals && { globals: item.globals }),
   }));
 
   const services = Object.entries(input.services).map(([name, provider]) => {
