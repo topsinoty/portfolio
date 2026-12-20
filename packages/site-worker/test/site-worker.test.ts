@@ -84,7 +84,11 @@ void test("public paths follow the pointer and release paths stay immutable", as
   assert.equal(await archived.text(), "one");
   assert.ok(archived.headers.get(cache)?.includes("immutable"));
   assert.equal(archived.headers.get(robots), "noindex");
-  assert.equal(await bodyAt(worker, `/r/${one}/`), "one");
+  const surprise = await worker.fetch(new Request(`${site}/r/anything-at-all`));
+
+  assert.equal(surprise.status, 302);
+  assert.equal(surprise.headers.get("location"), "/curious/");
+  assert.equal(surprise.headers.get(robots), "noindex");
   const gone = await worker.fetch(new Request(`${site}/dev/`));
 
   assert.equal(gone.status, 404);

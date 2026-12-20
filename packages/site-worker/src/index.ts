@@ -48,6 +48,7 @@ const manifestSchema = z.object({
 const pointerPath = "/_build.json";
 const immutable = "public, max-age=31536000, immutable";
 const releasePrefix = "/releases/";
+const surprise = "/curious/";
 
 export function securityHeaders(origins: Origins): Record<string, string> {
   return {
@@ -209,9 +210,15 @@ export function createSiteWorker(store: ReleaseStore, origins: Origins): SiteWor
       }
 
       if (pathname.startsWith("/r/")) {
-        const rest = pathname.slice("/r/".length);
-
-        return serve(`${releasePrefix}${rest}`, pathname, "no-cache");
+        return new Response(undefined, {
+          status: 302,
+          headers: {
+            ...headers,
+            Location: surprise,
+            "Cache-Control": "no-store",
+            "X-Robots-Tag": "noindex",
+          },
+        });
       }
 
       const live = await pointer();
