@@ -17,7 +17,7 @@ export type Ticket = Readonly<{
   ready: Promise<boolean>;
 }>;
 type ProcessState = "starting" | "running" | "stopping" | "exited";
-type EventKind = ProcessState | "caps" | "mounts" | "interfaces" | "log";
+type EventKind = ProcessState | "caps" | "cwd" | "mounts" | "interfaces" | "log";
 export type Process = Pick<Registration, "name" | "package" | "version"> &
   Readonly<{
     pid: number;
@@ -25,6 +25,7 @@ export type Process = Pick<Registration, "name" | "package" | "version"> &
     startedAt: number;
     state: ProcessState;
     args: ReadonlyArray<string>;
+    cwd: string;
     handles: ReadonlyArray<string>;
     timers: number;
     window?: string;
@@ -93,6 +94,7 @@ export type SpawnOptions = Partial<Streams> &
     cwd?: string;
     env?: Readonly<Record<string, string>>;
     signal?: AbortSignal;
+    window?: string;
   }>;
 export interface Sys extends Pick<Kernel, "wait" | "kill"> {
   spawn(...parameters: Parameters<Kernel["spawn"]>): Promise<Ticket>;

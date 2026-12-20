@@ -38,6 +38,7 @@ function control(channel: Link<SystemCalls>, initial: Initial) {
         parameters,
         options.cwd ?? cwd,
         options.env ?? initial.env,
+        options.window,
       );
 
       if (signal) {

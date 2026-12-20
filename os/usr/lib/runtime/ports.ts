@@ -23,8 +23,6 @@ export interface Control {
   log(lines: ReadonlyArray<string>): void;
   snapshot(): Frame;
   run(name: string, parameters: ReadonlyArray<string>): Promise<ExitResult>;
-  spawn(name: string, parameters: ReadonlyArray<string>): Promise<number>;
-  kill(pid: number): Promise<ExitResult>;
   files(): MessagePort;
   shutdown(): Promise<void>;
 }
@@ -54,7 +52,7 @@ export interface WindowSession extends Session {
 
 export interface WindowEvents {
   exited(pid: number): void;
-  restore(pids: ReadonlyArray<number>): void;
+  moved(pid: number): void;
 }
 
 export interface TerminalDriver {

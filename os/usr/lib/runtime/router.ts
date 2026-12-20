@@ -10,6 +10,7 @@ import type {
   FilesystemSession,
 } from "./ports.ts";
 import { connections } from "./streams.ts";
+import { stateEntry, stateKey } from "./schema.ts";
 
 export function createRouter(plan: Plan, ports: Ports) {
   const endpoints = new Map<string, Link<Endpoint>>();
@@ -115,6 +116,20 @@ export function createRouter(plan: Plan, ports: Ports) {
     return port2;
   }
 
+  const kernelServices = new Map<string, (input: unknown) => unknown>([
+    ["process@1.snapshot", () => ports.kernel().snapshot()],
+    ["session@1.inspect", () => plan.commands],
+    ["state@1.read", async (input) => ports.state.read(stateKey.parse(input))],
+    [
+      "state@1.write",
+      async (input) => {
+        const { key, value } = stateEntry.parse(input);
+
+        await ports.state.write(key, value);
+      },
+    ],
+  ]);
+
   const providers = plan.services.map(({ methods, ...spec }) =>
     service(spec, (method, input, client): unknown => {
       const { provider, name } = spec;
@@ -123,14 +138,10 @@ export function createRouter(plan: Plan, ports: Ports) {
         throw new Error("NOT_FOUND");
       }
 
-      if (provider === "kernel") {
-        if (name === "process@1" && method === "snapshot") {
-          return ports.kernel().snapshot();
-        }
+      const answer = provider === "kernel" ? kernelServices.get(`${name}.${method}`) : undefined;
 
-        if (name === "session@1" && method === "inspect") {
-          return plan.commands;
-        }
+      if (answer) {
+        return answer(input);
       }
 
       const server = ["platform", "kernel"].includes(provider) ? platform : endpoints.get(provider);
@@ -157,14 +168,8 @@ export function createRouter(plan: Plan, ports: Ports) {
     exited(pid: number) {
       current.wm?.send("exited", pid);
     },
-    restore() {
-      current.wm?.send(
-        "restore",
-        ports
-          .kernel()
-          .snapshot()
-          .processes.map(({ pid }) => pid),
-      );
+    moved(pid: number) {
+      current.wm?.send("moved", pid);
     },
   };
 }

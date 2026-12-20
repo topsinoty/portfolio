@@ -21,6 +21,17 @@ export const desktop: ReadonlyArray<Component> = [
     kind: "session",
     server: true,
     driver: "terminal",
+    uses: ["state@1", "process@1"],
+  },
+  {
+    name: "wm",
+    globals: ["uuid"],
+    package: "wm",
+    kind: "session",
+    server: true,
+    driver: "display",
+    canSpawn: true,
+    uses: ["state@1", "process@1"],
   },
   {
     name: "edit",
@@ -39,6 +50,7 @@ export const desktop: ReadonlyArray<Component> = [
 export const essential = {
   "session@1": "kernel",
   "process@1": "kernel",
+  "state@1": "kernel",
   "workspace@1": "fs",
   "release@1": "fs",
 };

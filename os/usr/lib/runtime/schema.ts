@@ -65,3 +65,44 @@ export const commandModule = z.object({
   run,
   spec,
 });
+
+export const stateKey = z.string().check(z.minLength(1));
+
+export const stateEntry = z.object({
+  key: stateKey,
+  value: z.unknown(),
+});
+
+export const rect = z.object({
+  x: z.number(),
+  y: z.number(),
+  w: z.number(),
+  h: z.number(),
+});
+
+export const placement = z.object({
+  rect,
+  key: word,
+  program: word,
+  args: z.array(z.string()),
+  cwd: word,
+  title: z.string(),
+  workspace: z.int(),
+  state: z.enum(["normal", "maximized", "minimized"]),
+  z: z.int(),
+});
+
+export const savedDesk = z.object({
+  workspace: z.int(),
+  windows: z.array(placement),
+});
+
+export const running = z.object({
+  pid: z.int(),
+  cwd: z.string(),
+  window: z.exactOptional(z.string()),
+});
+
+export const processList = z.object({ processes: z.array(running) });
+
+export const transcripts = z.record(z.string(), z.string());

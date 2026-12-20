@@ -1,5 +1,5 @@
 import type { Desktop, DesktopOptions, Shared } from "./types.ts";
-import { createWindowManager, mountWindows } from "../../wm/src/index.ts";
+import { mountWindows } from "../../wm/src/index.ts";
 import { mountBar } from "./bar.ts";
 import { choose, download } from "./dialog.ts";
 import { requestExit } from "./exit.ts";
@@ -7,7 +7,7 @@ import { shortcuts } from "./keys.ts";
 import { createPreviewState, nextPreview, showPreview, startPreview } from "./preview.ts";
 import { pickApps, pickFiles, search } from "./search.ts";
 import { loadPicker, loadWm } from "./settings.ts";
-import { closed } from "./shared.ts";
+import { forget } from "./shared.ts";
 import { openEditor, openTerminal, showEditor, showTerminal, unsaved } from "./windows.ts";
 
 function division(className: string) {
@@ -56,16 +56,17 @@ export async function createDesktop(options: DesktopOptions): Promise<Desktop> {
   page.bar.before(space, layer, narrow, live);
   document.documentElement.dataset["system"] = "running";
 
-  const wm = createWindowManager({
-    gap: wmLoaded.value.gap,
-    area: () => ({
+  const wm = options.windows;
+
+  const area = new ResizeObserver(() => {
+    wm.resize({
       width: layer.clientWidth,
       height: layer.clientHeight,
-    }),
-    stop(pid) {
-      void system.kill(pid);
-    },
+    });
   });
+
+  area.observe(layer);
+  wm.configure(wmLoaded.value.gap);
 
   const shared: Shared = {
     options,
@@ -107,15 +108,12 @@ export async function createDesktop(options: DesktopOptions): Promise<Desktop> {
   }
 
   const stopWm = wm.subscribe(() => {
+    forget(shared);
     showSpace();
     bar.render();
   });
 
-  const stopKernel = system.subscribe((event) => {
-    if (event.kind === "exited") {
-      closed(shared, event.pid);
-    }
-
+  const stopKernel = system.subscribe(() => {
     bar.render();
   });
 
@@ -142,9 +140,7 @@ export async function createDesktop(options: DesktopOptions): Promise<Desktop> {
     search: async () => search(shared),
     announce: shared.announce,
     unsaved: () => unsaved(shared),
-    showTerminal: (pid, port) => {
-      showTerminal(shared, pid, port);
-    },
+    showTerminal: async (pid, port) => showTerminal(shared, pid, port),
     async showWindow(name, pid, parameters) {
       await (name === "preview" ? startPreview(shared, pid) : showEditor(shared, pid, parameters));
     },
@@ -169,6 +165,7 @@ export async function createDesktop(options: DesktopOptions): Promise<Desktop> {
       size.removeEventListener("change", fit);
       stopWm();
       stopKernel();
+      area.disconnect();
 
       for (const item of shared.opened.values()) {
         item.cleanup();

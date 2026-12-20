@@ -1,0 +1,9 @@
+name = 'state'
+version = '1.0'
+access = 'system'
+description = 'Read and write the persisted system state'
+exports = []
+
+[methods.read]
+
+[methods.write]

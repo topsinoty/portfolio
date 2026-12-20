@@ -1,3 +1,4 @@
+import type { createStateStore } from "./state.ts";
 import type { Kernel, Registration } from "../../../../packages/kernel/src/index.ts";
 import type { Link } from "../../../../packages/core/src/index.ts";
 import type { Platform } from "./ports.ts";
@@ -7,6 +8,7 @@ import type { Binding } from "../../../../packages/shell/src/index.ts";
 import type { CatalogEntry, Definition } from "../../../../packages/pkgm/src/index.ts";
 import type * as z from "zod/mini";
 import type { plan } from "./plan.ts";
+import type { placement } from "./schema.ts";
 
 export type Plan = Readonly<z.infer<typeof plan>>;
 
@@ -45,4 +47,9 @@ export type Ports = Readonly<{
   kernel: () => Pick<Kernel, "snapshot" | "setWindow">;
   platform: Link<Platform>;
   revision: (status: FsStatus) => void;
+  state: ReturnType<typeof createStateStore>;
 }>;
+
+export type Placement = z.infer<typeof placement>;
+
+export type Launch = Pick<Placement, "key" | "program" | "args">;

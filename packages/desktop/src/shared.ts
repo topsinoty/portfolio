@@ -13,28 +13,47 @@ export function focusWindow(shared: Shared, id: number | undefined) {
   target?.focus();
 }
 
-export function closed(shared: Shared, pid: number) {
+export function forget(shared: Shared) {
   const { wm, opened, options, announce } = shared;
-  const window = wm.byPid(pid);
 
-  if (!window) {
-    return;
+  const gone = opened.entries().filter(([id]) => !wm.get(id));
+
+  for (const [id, entry] of gone) {
+    entry.cleanup();
+    opened.delete(id);
+    announce("Window closed");
+
+    const next = wm.focused();
+
+    if (next !== undefined) {
+      focusWindow(shared, next);
+    } else if (entry.opener instanceof HTMLElement && entry.opener.isConnected) {
+      entry.opener.focus();
+    } else {
+      options.page.main.focus();
+    }
   }
+}
 
-  const entry = opened.get(window.id);
+export async function windowOf(shared: Shared, pid: number) {
+  const { wm } = shared;
+  const { promise, resolve } = Promise.withResolvers<number>();
 
-  entry?.cleanup();
-  opened.delete(window.id);
-  wm.remove(window.id);
-  announce(`${window.title} closed`);
+  const check = () => {
+    const window = wm.byPid(pid);
 
-  const next = wm.focused();
+    if (window) {
+      resolve(window.id);
+    }
+  };
 
-  if (next !== undefined) {
-    focusWindow(shared, next);
-  } else if (entry?.opener instanceof HTMLElement && entry.opener.isConnected) {
-    entry.opener.focus();
-  } else {
-    options.page.main.focus();
+  const stop = wm.subscribe(check);
+
+  check();
+
+  try {
+    return await promise;
+  } finally {
+    stop();
   }
 }

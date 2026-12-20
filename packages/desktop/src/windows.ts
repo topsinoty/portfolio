@@ -1,7 +1,7 @@
 import { messageOf } from "../../core/src/index.ts";
 import { connectTerminal, mountTerminal, type TerminalDisplay } from "../../tty/src/index.ts";
 import { createEditor, mountEditor, type Editor } from "../../web-editor/src/index.ts";
-import { activeElement, focusWindow, home } from "./shared.ts";
+import { activeElement, focusWindow, home, windowOf } from "./shared.ts";
 import type { Shared } from "./types.ts";
 
 function terminalOf(shared: Shared, pid: number) {
@@ -12,16 +12,11 @@ function terminalOf(shared: Shared, pid: number) {
   return pending;
 }
 
-export function showTerminal(shared: Shared, pid: number, port: MessagePort) {
-  const { wm, windows, opened, announce } = shared;
+export async function showTerminal(shared: Shared, pid: number, port: MessagePort) {
+  const { windows, opened, announce } = shared;
   const display = connectTerminal(port);
   const opener = activeElement();
-
-  const id = wm.create({
-    pid,
-    title: "Terminal",
-    workspace: wm.workspace(),
-  });
+  const id = await windowOf(shared, pid);
 
   const body = windows.content(id);
   const view = body ? mountTerminal(body, display, `Terminal ${String(pid)}`) : undefined;
@@ -42,7 +37,7 @@ export function showTerminal(shared: Shared, pid: number, port: MessagePort) {
 }
 
 export async function openTerminal(shared: Shared, line?: string) {
-  const pid = await shared.options.system.spawn("sh", []);
+  const pid = await shared.wm.open("sh", []);
 
   if (line !== undefined) {
     const display = await terminalOf(shared, pid).promise;
@@ -77,18 +72,14 @@ async function check(shared: Shared, editor: Editor) {
 }
 
 export async function showEditor(shared: Shared, pid: number, parameters: ReadonlyArray<string>) {
-  const { wm, windows, opened, options, announce } = shared;
+  const { windows, opened, options, announce } = shared;
   const [path = `${home}/notes.txt`, line = "1"] = parameters;
   const editor = createEditor(options.fs);
   const opener = activeElement();
 
   await editor.open(path, Number(line) || 1);
 
-  const id = wm.create({
-    pid,
-    title: path.split("/").at(-1) ?? path,
-    workspace: 2,
-  });
+  const id = await windowOf(shared, pid);
 
   const body = windows.content(id);
   const view = body ? mountEditor(body, editor) : undefined;
@@ -129,7 +120,7 @@ export async function openEditor(shared: Shared, path: string, line = 1) {
     return;
   }
 
-  await shared.options.system.spawn("edit", [path, String(line)]);
+  await shared.wm.open("edit", [path, String(line)]);
 }
 
 export function unsaved(shared: Shared) {

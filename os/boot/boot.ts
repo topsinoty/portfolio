@@ -234,6 +234,7 @@ async function attachDesktop(run: Running, settings: BootSettings) {
 
   const desktop = await createDesktop({
     system: machine.system,
+    windows: machine.windows,
     fs,
     ...(origins && { preview: origins.preview }),
     release: settings.release,

@@ -4,6 +4,8 @@ import { localProgramHost } from "./host.ts";
 import { kernelCore } from "./kernel.ts";
 import type { KernelOptions, Schedule } from "./types.ts";
 
+export const defaultHome = "/home/visitor";
+
 export const schedule: Schedule = (run, delay) => {
   const timer = setTimeout(run, delay);
 
@@ -23,7 +25,7 @@ export function createKernel(options: KernelOptions = {}) {
     readyMs: 10_000,
     stopMs: 2000,
     retainMs: 60_000,
-    home: "/home/visitor",
+    home: defaultHome,
     version: "local",
     virtual: (files, directories) =>
       createOverlay(memoryBase(files, directories), { readOnly: true }),

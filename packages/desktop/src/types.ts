@@ -6,7 +6,7 @@ import type { FileSystem, FsStatus } from "../../fs/src/index.ts";
 import type { Binding } from "../../shell/src/index.ts";
 import type { Problem, Editor } from "../../web-editor/src/index.ts";
 
-import type { WindowManager, WindowsView } from "../../wm/src/index.ts";
+import type { Windows, WindowsView } from "../../wm/src/index.ts";
 
 import type * as z from "zod/mini";
 import type { wmSchema, pickerSchema } from "./schema.ts";
@@ -31,14 +31,10 @@ export type BarParts = Readonly<{
   full: HTMLButtonElement;
 }>;
 
-export type System = Pick<Kernel, "snapshot" | "subscribe"> &
-  Readonly<{
-    spawn(name: string, parameters: ReadonlyArray<string>): Promise<number>;
-    kill(pid: number): Promise<unknown>;
-  }>;
+export type System = Pick<Kernel, "snapshot" | "subscribe">;
 
 export type BarSources = Readonly<{
-  wm: WindowManager;
+  wm: Windows;
   system: Pick<System, "snapshot">;
   release: string;
   status: () => FsStatus;
@@ -89,6 +85,7 @@ export type PageParts = Readonly<{
 
 export type DesktopOptions = Readonly<{
   system: System;
+  windows: Windows;
   fs: FileSystem;
   release: string;
   page: PageParts;
@@ -114,7 +111,7 @@ export interface Settings {
 
 export type Shared = Readonly<{
   options: DesktopOptions;
-  wm: WindowManager;
+  wm: Windows;
   windows: WindowsView;
   opened: Map<number, Opened>;
   settings: Settings;
@@ -141,7 +138,7 @@ export interface Desktop {
   choose: typeof choose;
   download: typeof download;
   unsaved(): ReadonlyArray<Readonly<{ path: string; text: string }>>;
-  showTerminal(pid: number, port: MessagePort): void;
+  showTerminal(pid: number, port: MessagePort): Promise<void>;
   showWindow(name: string, pid: number, parameters: ReadonlyArray<string>): Promise<void>;
   nextPreview(): Readonly<{ generation: number; base: string }>;
   showPreview(

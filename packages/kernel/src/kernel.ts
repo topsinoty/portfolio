@@ -205,6 +205,7 @@ function kernelInfo(startedAt: number, isClosing: boolean, version: string): Pro
     package: "kernel",
     state: isClosing ? "stopping" : "running",
     args: [],
+    cwd: "/",
     timers: 0,
     handles: [],
   };

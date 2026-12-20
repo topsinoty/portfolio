@@ -1,0 +1,125 @@
+import type { Launch, Placement } from "./types.ts";
+import { processList, savedDesk } from "./schema.ts";
+import { sequence } from "../../../../packages/core/src/index.ts";
+import { invoke, type ProgramContext } from "../../../../packages/kernel/src/index.ts";
+import type { WindowManager } from "../../../../packages/wm/src/index.ts";
+
+const titles = new Map([
+  ["sh", "Terminal"],
+  ["edit", "Editor"],
+  ["preview", "Preview"],
+]);
+
+async function running(context: ProgramContext) {
+  const snapshot = await invoke(context, "process@1", "snapshot");
+
+  return processList.parse(snapshot).processes;
+}
+
+export function createDesk(context: ProgramContext, wm: WindowManager) {
+  const launches = new Map<number, Launch>();
+
+  async function save() {
+    const processes = await running(context);
+    const cwds = new Map(processes.map((item) => [item.pid, item.cwd]));
+
+    const windows = wm.list().flatMap((item) => {
+      const launch = launches.get(item.id);
+      const { title, workspace, rect, state, z } = item;
+      const cwd = cwds.get(item.pid) ?? "~";
+
+      return launch
+        ? {
+            ...launch,
+            title,
+            workspace,
+            rect,
+            state,
+            z,
+            cwd,
+          }
+        : [];
+    });
+
+    await invoke(context, "state@1", "write", {
+      key: "wm",
+      value: {
+        workspace: wm.workspace(),
+        windows,
+      },
+    });
+  }
+
+  function place(pid: number, launch: Launch, saved?: Placement) {
+    const id = wm.create({
+      pid,
+      title: saved?.title ?? titles.get(launch.program) ?? launch.program,
+      workspace: saved?.workspace ?? wm.workspace(),
+      ...(saved && { rect: saved.rect }),
+    });
+
+    launches.set(id, launch);
+
+    if (saved && saved.state !== "normal") {
+      wm.setState(id, saved.state);
+    }
+  }
+
+  async function open(program: string, parameters: ReadonlyArray<string>, saved?: Placement) {
+    const launch = {
+      program,
+      key: saved?.key ?? crypto.randomUUID(),
+      args: [...parameters],
+    };
+
+    const ticket = await context.sys.spawn(program, parameters, {
+      window: launch.key,
+      ...(saved && { cwd: saved.cwd }),
+    });
+
+    place(ticket.pid, launch, saved);
+
+    return ticket.pid;
+  }
+
+  async function restore() {
+    const saved = savedDesk.safeParse(await invoke(context, "state@1", "read", "wm"));
+
+    if (!saved.success) {
+      return;
+    }
+
+    const alive = await running(context);
+    const windows = saved.data.windows.toSorted((a, b) => a.z - b.z);
+
+    await sequence(windows, async (item) => {
+      const live = alive.find((entry) => entry.window === item.key);
+
+      if (live) {
+        place(live.pid, item, item);
+      } else {
+        await open(item.program, item.args, item);
+      }
+    });
+
+    wm.switchWorkspace(saved.data.workspace);
+  }
+
+  function exited(pid: number) {
+    const window = wm.byPid(pid);
+
+    if (!window) {
+      return;
+    }
+
+    launches.delete(window.id);
+    wm.remove(window.id);
+  }
+
+  return {
+    open,
+    save,
+    restore,
+    exited,
+  };
+}

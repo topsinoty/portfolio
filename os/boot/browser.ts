@@ -1,5 +1,6 @@
 import { runtimeSchema } from "./schema.ts";
-import { decode, link, type Link } from "../../packages/core/src/index.ts";
+import { decode, link, mirror, type Link, type Observed } from "../../packages/core/src/index.ts";
+import { remoteWindows, type Desk, type WindowCommands } from "../../packages/wm/src/index.ts";
 import type { Desktop, System } from "../../packages/desktop/src/index.ts";
 import { remoteFiles, type FsStatus } from "../../packages/fs/src/index.ts";
 import type { SystemEvent } from "../../packages/kernel/src/index.ts";
@@ -22,7 +23,13 @@ export type MachineParts = Pick<Platform, "invoke" | "report" | "failed"> &
     fetchBytes: (url: string) => Promise<Uint8Array>;
   }>;
 
-function pageDriver(storage: Storage, desktop: Promise<Desktop>) {
+type Display = Readonly<{ server: Link<WindowCommands>; desk: Promise<Observed<Desk>> }>;
+
+function pageDriver(
+  storage: Storage,
+  desktop: Promise<Desktop>,
+  display: (found: Display) => void,
+) {
   async function shown() {
     return desktop;
   }
@@ -38,12 +45,23 @@ function pageDriver(storage: Storage, desktop: Promise<Desktop>) {
         break;
       }
 
+      case "display": {
+        const server = link<WindowCommands>(port1);
+
+        display({
+          server,
+          desk: mirror<Desk>(server),
+        });
+
+        break;
+      }
+
       case "terminal": {
         page.expose<TerminalDriver>({
           async open(pid, port) {
             const screen = await shown();
 
-            screen.showTerminal(pid, port);
+            await screen.showTerminal(pid, port);
           },
         });
 
@@ -75,6 +93,7 @@ export async function startMachine(parts: MachineParts) {
   const { root, fetchBytes, status } = parts;
   const runtime = await readRuntime(root, fetchBytes);
   const desktop = Promise.withResolvers<Desktop>();
+  const display = Promise.withResolvers<Display>();
   const listeners = new Set<(event: SystemEvent) => void>();
   let frame: Frame | undefined;
   const connection: { client?: Link<FileClient> } = {};
@@ -88,7 +107,7 @@ export async function startMachine(parts: MachineParts) {
   }, status);
 
   const machine = await powerOn(runtime.plan, status, {
-    driver: pageDriver(parts.storage, desktop.promise),
+    driver: pageDriver(parts.storage, desktop.promise, display.resolve),
     invoke: parts.invoke,
     report: parts.report,
     failed: parts.failed,
@@ -134,8 +153,6 @@ export async function startMachine(parts: MachineParts) {
   files.update(first.storage);
 
   const system: System = {
-    spawn: async (name, parameters) => machine.kernel.call("spawn", name, parameters),
-    kill: async (pid) => machine.kernel.call("kill", pid),
     snapshot: () => (frame ?? first).state,
     subscribe(listener) {
       listeners.add(listener);
@@ -146,8 +163,12 @@ export async function startMachine(parts: MachineParts) {
     },
   };
 
+  const { server, desk } = await display.promise;
+  const windows = remoteWindows(server, await desk);
+
   return {
     system,
+    windows,
     plan: runtime.plan,
     fs: files.fs,
     attach: desktop.resolve,

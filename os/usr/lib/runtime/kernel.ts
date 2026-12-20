@@ -1,7 +1,14 @@
-import { link, messageOf, sequence, type Link } from "../../../../packages/core/src/index.ts";
+import {
+  expandHome,
+  link,
+  messageOf,
+  sequence,
+  type Link,
+} from "../../../../packages/core/src/index.ts";
 import { remoteFiles, type FsStatus } from "../../../../packages/fs/src/index.ts";
 import {
   createKernel,
+  defaultHome,
   schedule,
   supervise,
   type Kernel,
@@ -10,6 +17,9 @@ import {
 import type { Plan } from "./types.ts";
 import type { Control, Platform } from "./ports.ts";
 import { createRouter } from "./router.ts";
+import { createStateStore } from "./state.ts";
+
+const statePath = "~/.local/state/system.json";
 
 function boot(plan: Plan, status: FsStatus, platform: Link<Platform>) {
   const installed = new Map(plan.programs.map((item) => [item.name, item]));
@@ -36,6 +46,7 @@ function boot(plan: Plan, status: FsStatus, platform: Link<Platform>) {
       hosts.revision(next);
       kernel.log(`Workspace revision ${String(next.revision)}`);
     },
+    state: createStateStore(() => files.fs, expandHome(statePath, defaultHome)),
   });
 
   const files = remoteFiles(() => router.files(), status);
@@ -110,10 +121,6 @@ function boot(plan: Plan, status: FsStatus, platform: Link<Platform>) {
 
     servers.set(pid, name);
 
-    if (lookup(name).driver === "display") {
-      router.restore();
-    }
-
     platform.send("report", `Started ${name}`);
   }
 
@@ -130,6 +137,10 @@ function boot(plan: Plan, status: FsStatus, platform: Link<Platform>) {
 
   function publish(event: SystemEvent) {
     platform.send("changed", event, snapshot());
+
+    if (event.kind === "cwd") {
+      router.moved(event.pid);
+    }
 
     if (isClosing || event.kind !== "exited") {
       return;
@@ -166,16 +177,6 @@ function boot(plan: Plan, status: FsStatus, platform: Link<Platform>) {
     log(lines: ReadonlyArray<string>) {
       log.splice(0, log.length, ...lines);
     },
-    async spawn(name: string, parameters: ReadonlyArray<string>) {
-      const { pid, ready } = kernel.spawn(name, parameters, { stderr: output });
-
-      if (!(await ready)) {
-        throw new Error(`Could not start ${name}`);
-      }
-
-      return pid;
-    },
-    kill: async (pid: number) => kernel.kill(pid),
     files() {
       const { port1, port2 } = new MessageChannel();
 
@@ -231,8 +232,6 @@ export function start(port: MessagePort, services: MessagePort) {
     },
     snapshot: () => active().snapshot(),
     run: (name, parameters) => active().run(name, parameters),
-    spawn: (name, parameters) => active().spawn(name, parameters),
-    kill: (pid) => active().kill(pid),
     files: () => active().files(),
     shutdown: () => active().shutdown(),
   });

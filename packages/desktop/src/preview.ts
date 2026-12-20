@@ -1,6 +1,6 @@
 import type { PreviewState, Shared } from "./types.ts";
 import { connectPreview, previewBase } from "../../preview/src/index.ts";
-import { activeElement } from "./shared.ts";
+import { activeElement, windowOf } from "./shared.ts";
 
 export function createPreviewState(): PreviewState {
   return {
@@ -38,15 +38,11 @@ function frameFor(body: HTMLElement) {
 }
 
 export async function startPreview(shared: Shared, pid: number) {
-  const { wm, windows, opened, options, preview } = shared;
+  const { windows, opened, options, preview } = shared;
   const origin = options.preview ?? "";
   const opener = activeElement();
 
-  const id = wm.create({
-    pid,
-    title: "Preview",
-    workspace: 2,
-  });
+  const id = await windowOf(shared, pid);
 
   const body = windows.content(id);
 
@@ -89,7 +85,7 @@ export async function showPreview(
   files: ReadonlyMap<string, Uint8Array>,
 ) {
   if (!shared.preview.delivered) {
-    await shared.options.system.spawn("preview", []);
+    await shared.wm.open("preview", []);
   }
 
   const { delivered, view } = shared.preview;

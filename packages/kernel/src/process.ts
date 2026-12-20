@@ -111,7 +111,7 @@ export function createProcess(launch: ProcessStart, services: Services): Runtime
   const fs = services.scope(registration, signal);
   let state: Process["state"] = "starting";
   let cancelDeadline: Cancel = noop;
-  let windowId: string | undefined;
+  let windowId = options.window;
   let measuredBytes: number | undefined;
   const { home } = services.options;
   let cwd = normalize(options.cwd ?? home);
@@ -127,6 +127,7 @@ export function createProcess(launch: ProcessStart, services: Services): Runtime
       state,
       package: registration.package,
       args: [...publicArguments],
+      cwd,
       handles: owner.handles.values().toArray(),
       timers: timers.size,
       ...(windowId && { window: windowId }),
@@ -243,6 +244,7 @@ export function createProcess(launch: ProcessStart, services: Services): Runtime
         }
 
         cwd = target;
+        services.notify("cwd", pid);
       },
     },
     ready() {
