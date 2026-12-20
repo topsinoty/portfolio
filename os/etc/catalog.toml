@@ -215,22 +215,22 @@ size = 596301
 sha256 = '14fe283658436e2c3fd57e604b27dacf5a3ca37994c0316b6baf80940be9172a'
 
 [[packages]]
-version = '0.0.1'
+version = '0.1.0'
 id = 'site-worker'
-stub = true
+stub = false
 license = 'MIT'
 format = 'js-module'
 entry = 'dist/index.js'
 provides = ['site-worker@1']
-requires = ['release@1']
+requires = ['release@1', 'foundation@1']
 uses = []
 commands = []
 memory = '8MB'
-commit = 'd4db56d800f1f1819b13112edf0694c4c6543ecd'
-url = 'https://github.com/topsinoty/portfolio/releases/download/package-site-worker@0.0.1/package.bin'
+commit = '670b640b323ec59c8664a76d3a3117e9681d09ab'
+url = 'https://github.com/topsinoty/portfolio/releases/download/package-site-worker@0.1.0/package.bin'
 repo = 'topsinoty/portfolio'
-size = 805
-sha256 = 'f7fc1f045a9872f654867ddc5ffb98d82a307cdc21522d102f4a8f1954f0cf3a'
+size = 19816
+sha256 = '90a16a5f89f7ea9a2792b44550d89a5e9080043638a36b567ce7aaad644d68d3'
 
 [[packages]]
 version = '0.1.0'
