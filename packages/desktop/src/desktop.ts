@@ -1,6 +1,7 @@
 import type { Registration } from "../../kernel/src/index.ts";
 import { createWindowManager, mountWindows } from "../../wm/src/index.ts";
 import { mountBar } from "./bar.ts";
+import { choose, download } from "./dialog.ts";
 import { requestExit } from "./exit.ts";
 import { shortcuts } from "./keys.ts";
 import { pickApps, pickFiles, search } from "./search.ts";
@@ -16,6 +17,8 @@ export interface Desktop {
   search(): Promise<void>;
   reload(): Promise<string | undefined>;
   announce(text: string): void;
+  choose: typeof choose;
+  download: typeof download;
   unsaved(): ReadonlyArray<{ readonly path: string; readonly text: string }>;
   editorRegistration(): Registration;
   dispose(): void;
@@ -142,6 +145,8 @@ export async function createDesktop(options: DesktopOptions): Promise<Desktop> {
   showSpace();
 
   return {
+    choose,
+    download,
     openTerminal: async (line) => openTerminal(shared, line),
     openEditor: async (path, line) => openEditor(shared, path, line),
     pickFiles: async (start, isMultiple) => pickFiles(shared, start, isMultiple),

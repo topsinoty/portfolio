@@ -12,7 +12,7 @@ core = [
   'desktop@0.1.0',
   'site-build@0.1.0',
   'app-protocol@0.0.1',
-  'release@0.0.1',
+  'release@0.1.0',
   'runner@0.0.1'
 ]
 build = [
@@ -21,7 +21,7 @@ build = [
   'shell@0.1.0',
   'foundation@0.1.0',
   'site-build@0.1.0',
-  'release@0.0.1',
+  'release@0.1.0',
   'pkgm@0.1.0'
 ]
 apps = []

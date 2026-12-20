@@ -1,7 +1,15 @@
 import { parse, stringify } from "smol-toml";
 import * as z from "zod/mini";
 import { decode, encode, messageOf } from "../../packages/foundation/src/index.ts";
-import type { FileSystem } from "../../packages/fs/src/index.ts";
+import type { FileSystem, StoredChange } from "../../packages/fs/src/index.ts";
+import {
+  collectChanges,
+  groupByRepository,
+  isText,
+  renderPatch,
+  zipChanges,
+  type Collected,
+} from "../../packages/release/src/index.ts";
 import type { Desktop } from "../../packages/desktop/src/index.ts";
 import type { Action, ActionResult, CommandHost } from "../usr/lib/commands/index.ts";
 import { checkOutcome } from "../usr/lib/site/inputs.ts";
@@ -13,6 +21,10 @@ const profiles = "/srv/site/content/profiles";
 
 export interface SessionParts {
   readonly desktop: Desktop;
+  readonly changes: () => ReadonlyArray<StoredChange>;
+  readonly readBase: (path: string) => Promise<Uint8Array | undefined>;
+  readonly release: string;
+  readonly commit: string;
   readonly builder: Builder;
   readonly fs: FileSystem;
   readonly apps: () => ReadonlyArray<{ readonly name: string; readonly description: string }>;
@@ -71,7 +83,127 @@ async function chosenProfiles(parts: SessionParts, parameters: ReadonlyArray<str
   return named === undefined ? "all" : [named];
 }
 
+function collected(parts: SessionParts) {
+  return collectChanges(parts.changes());
+}
+
+async function patchOf(parts: SessionParts, set: Collected) {
+  return renderPatch(set.changes, async (path) => {
+    const bytes = await parts.readBase(path);
+
+    return bytes && isText(bytes) ? decode(bytes) : undefined;
+  });
+}
+
+function skippedLines(set: Collected) {
+  return set.skipped.map((item) => `Left out ${item.path}: ${item.reason}`);
+}
+
+async function showDiff(parts: SessionParts) {
+  const set = collected(parts);
+  const short = parts.release.slice(0, 12);
+
+  if (set.changes.length === 0 && set.skipped.length === 0) {
+    return done(`No changes since release ${short}`);
+  }
+
+  const groups = await Promise.all(
+    groupByRepository(set.changes)
+      .entries()
+      .map(async ([repository, changes]) => {
+        const patch = await patchOf(parts, {
+          changes,
+          skipped: [],
+        });
+
+        return `${repository} against ${short}\n${patch}`;
+      }),
+  );
+
+  return done([...groups, ...skippedLines(set)].join("\n"));
+}
+
+async function exportChanges(parts: SessionParts, parameters: ReadonlyArray<string>) {
+  const set = collected(parts);
+
+  if (set.changes.length === 0) {
+    return failed(
+      ["Nothing to export. Edit a file under /srv or /etc first.", ...skippedLines(set)].join("\n"),
+    );
+  }
+
+  const short = parts.release.slice(0, 12);
+
+  if (parameters.includes("--patch")) {
+    parts.desktop.download(`changes-${short}.patch`, await patchOf(parts, set), "text/x-diff");
+  } else {
+    const archive = zipChanges({
+      baseRelease: parts.release,
+      baseCommit: parts.commit,
+      files: [...set.changes],
+    });
+
+    parts.desktop.download(`changes-${short}.zip`, new Uint8Array(archive), "application/zip");
+  }
+
+  const noun = set.changes.length === 1 ? "file" : "files";
+
+  return done([`Exported ${String(set.changes.length)} ${noun}`, ...skippedLines(set)].join("\n"));
+}
+
+async function resetWorkspace(parts: SessionParts) {
+  type ResetChoice = "export" | "discard" | "cancel";
+  const all = parts.changes();
+
+  if (all.length === 0) {
+    return done("Nothing to reset");
+  }
+
+  const choice = await parts.desktop.choose<ResetChoice>(
+    `Reset discards ${String(all.length)} saved changes, including files in your home folder.`,
+    all.map((change) => `${change.type} ${change.path}`),
+    [
+      {
+        value: "export",
+        label: "Export a ZIP first",
+      },
+      {
+        value: "discard",
+        label: "Discard changes",
+      },
+      {
+        value: "cancel",
+        label: "Keep them",
+      },
+    ],
+    "cancel",
+  );
+
+  if (choice === "cancel") {
+    return failed("Reset cancelled. Nothing changed.");
+  }
+
+  if (choice === "export") {
+    return exportChanges(parts, ["--zip"]);
+  }
+
+  const revision = parts.fs.status().revision;
+
+  await parts.fs.commit(
+    revision,
+    all.map((change) => ({
+      type: "restore",
+      path: change.path,
+    })),
+  );
+
+  return done(`Reset to release ${parts.release.slice(0, 12)}`);
+}
+
 const handlers = new Map<string, Handler>([
+  ["diff", showDiff],
+  ["export", exportChanges],
+  ["reset", resetWorkspace],
   [
     "open",
     async (parts, [path = ""]) => {

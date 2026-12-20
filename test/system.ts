@@ -9,6 +9,8 @@ import { forBrowsers } from "./browsers.ts";
 
 const reports = "build/reports/";
 const focusedTty = ".window.focused .tty";
+const editorStatus = ".window.focused .editor-status";
+const editorText = ".window.focused .editor-text";
 const enterButton = "#enter-system";
 const cv = "#workspace";
 const site = createSiteWorker(filesStore(await folder("dist")), localOrigins);
@@ -56,14 +58,43 @@ async function useTerminal(page: Page) {
 
 async function useEditor(page: Page) {
   await type(page, "open /home/visitor/notes.txt");
-  const editor = page.locator(".window.focused .editor-text");
+  const editor = page.locator(editorText);
 
   await editor.waitFor();
   assert.equal(await page.locator(cv).isVisible(), false);
   await editor.fill("hello from the editor");
-  await page.locator(".window.focused .editor-status").filter({ hasText: "Not saved" }).waitFor();
+  await page.locator(editorStatus).filter({ hasText: "Not saved" }).waitFor();
   await page.keyboard.press("Control+s");
-  await page.locator(".window.focused .editor-status").filter({ hasText: "Saved" }).waitFor();
+  await page.locator(editorStatus).filter({ hasText: "Saved" }).waitFor();
+}
+
+async function useChanges(page: Page) {
+  await page.keyboard.press("Alt+1");
+  await page.locator(focusedTty).click();
+  await type(page, "open /etc/os.toml");
+  const editor = page.locator(editorText);
+
+  await editor.waitFor();
+  await editor.fill("changed = true\n");
+  await page.keyboard.press("Control+s");
+  await page.locator(editorStatus).filter({ hasText: "Saved" }).waitFor();
+  await page.keyboard.press("Alt+1");
+  await page.locator(focusedTty).click();
+  await type(page, "diff");
+  await terminalText(page, "+changed = true");
+  await terminalText(page, "Left out /home/visitor/notes.txt");
+  const download = page.waitForEvent("download");
+
+  await type(page, "export --patch");
+  const file = await download;
+
+  assert.ok(file.suggestedFilename().endsWith(".patch"));
+  await type(page, "reset");
+  await page.locator("dialog").getByRole("button", { name: "Discard changes" }).click();
+  await terminalText(page, "Reset to release");
+  await type(page, "clear");
+  await type(page, "diff");
+  await terminalText(page, "No changes since release");
 }
 
 async function closeWindows(page: Page) {
@@ -181,6 +212,7 @@ async function visit(browser: Browser, origin: string) {
     await useEditor(page);
     await capture(page, `${reports}${name}-system-editor.png`);
     await accessible(page);
+    await useChanges(page);
     await closeWindows(page);
     await exit(page);
     assert.deepEqual(problems, []);

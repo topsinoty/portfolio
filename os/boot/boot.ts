@@ -26,6 +26,7 @@ export interface BootSettings {
 }
 
 const hash = z.string().check(z.length(64));
+const manifestName = "The manifest";
 const natural = z.int().check(z.minimum(0));
 const kinds = z.enum(["tracked", "generated", "installed"]);
 const blob = z.optional(z.string());
@@ -67,6 +68,7 @@ interface Running {
   builder?: Builder;
   desktop?: Desktop;
   host?: CommandHost;
+  readBase?: (path: string) => Promise<Uint8Array | undefined>;
 }
 
 const state = { isRunning: false };
@@ -110,7 +112,7 @@ async function checkManifest(root: string, release: string, run: Running) {
 }
 
 async function mountStorage(root: string, release: string, run: Running) {
-  const manifest = need(run.manifest, "The manifest");
+  const manifest = need(run.manifest, manifestName);
   const index = need(run.index, "The file index");
 
   const workspace = await openWorkspace({
@@ -125,6 +127,9 @@ async function mountStorage(root: string, release: string, run: Running) {
   });
 
   const base = httpBase(index, async (path) => fetch(`${root}/_os${path}`));
+  const listed = new Set(index.map((file) => file.path));
+
+  run.readBase = async (path) => (listed.has(path) ? base.read(path) : undefined);
 
   run.fs = createOverlay(base, workspace.options);
 
@@ -149,7 +154,7 @@ function startKernel(run: Running, log: BootLog) {
 
 function registerPrograms(root: string, run: Running) {
   const kernel = need(run.kernel, "The kernel");
-  const manifest = need(run.manifest, "The manifest");
+  const manifest = need(run.manifest, manifestName);
 
   const registry = registerCommands(kernel, {
     execute: async (action, client) => need(run.host, "The desktop").execute(action, client),
@@ -278,10 +283,16 @@ async function attachDesktop(run: Running, settings: BootSettings) {
 
   kernel.register(desktop.editorRegistration());
 
+  const manifest = need(run.manifest, manifestName);
+
   run.host = browserHost({
     desktop,
     builder,
     fs,
+    changes: () => fs.changes(),
+    readBase: need(run.readBase, "The base files"),
+    release: manifest.releaseId,
+    commit: manifest.commit,
     apps: () => [],
     launch: (name) =>
       Promise.resolve({

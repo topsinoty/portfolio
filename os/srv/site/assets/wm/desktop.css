@@ -493,3 +493,11 @@
   background: var(--highlight);
   color: var(--ink);
 }
+
+.dialog-list {
+  max-block-size: 40vh;
+  margin: 0 0 16px;
+  padding-inline-start: 20px;
+  overflow: auto;
+  font: 500 0.85rem/1.6 var(--mono);
+}
