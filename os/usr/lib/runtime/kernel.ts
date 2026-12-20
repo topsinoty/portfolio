@@ -166,6 +166,23 @@ function boot(plan: Plan, status: FsStatus, platform: Link<Platform>) {
     log(lines: ReadonlyArray<string>) {
       log.splice(0, log.length, ...lines);
     },
+    async spawn(name: string, parameters: ReadonlyArray<string>) {
+      const { pid, ready } = kernel.spawn(name, parameters, { stderr: output });
+
+      if (!(await ready)) {
+        throw new Error(`Could not start ${name}`);
+      }
+
+      return pid;
+    },
+    kill: async (pid: number) => kernel.kill(pid),
+    files() {
+      const { port1, port2 } = new MessageChannel();
+
+      router.files().send("connect", port1);
+
+      return port2;
+    },
     async run(name: string, parameters: ReadonlyArray<string>) {
       const { pid } = kernel.spawn(name, parameters, {
         stdout: output,
@@ -214,6 +231,9 @@ export function start(port: MessagePort, services: MessagePort) {
     },
     snapshot: () => active().snapshot(),
     run: (name, parameters) => active().run(name, parameters),
+    spawn: (name, parameters) => active().spawn(name, parameters),
+    kill: (pid) => active().kill(pid),
+    files: () => active().files(),
     shutdown: () => active().shutdown(),
   });
 }

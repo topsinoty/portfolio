@@ -22,6 +22,18 @@ export const desktop: ReadonlyArray<Component> = [
     server: true,
     driver: "terminal",
   },
+  {
+    name: "edit",
+    package: "web-editor",
+    kind: "window",
+    driver: "editor",
+  },
+  {
+    name: "preview",
+    package: "preview",
+    kind: "window",
+    driver: "preview",
+  },
 ];
 
 export const essential = {

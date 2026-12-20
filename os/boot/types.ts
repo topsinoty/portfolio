@@ -1,12 +1,10 @@
 import type * as z from "zod/mini";
-import type {
-  Workspace,
-  FsAdapter,
-  StoredChange,
-  FileSystem,
-} from "../../packages/fs/src/index.ts";
-import type { Kernel, Schedule } from "../../packages/kernel/src/index.ts";
-import type { CommandRegistry, CommandHost, ActionResult } from "../usr/lib/commands/index.ts";
+import type { StoredChange, FileSystem } from "../../packages/fs/src/index.ts";
+import type { Schedule } from "../../packages/kernel/src/index.ts";
+import type { ActionResult } from "../usr/lib/commands/index.ts";
+import type { browserHost } from "./session.ts";
+import type { browserVolume } from "./storage.ts";
+import type { startMachine } from "./browser.ts";
 
 import type { Desktop } from "../../packages/desktop/src/index.ts";
 import type { manifestSchema, indexSchema } from "./schema.ts";
@@ -77,7 +75,7 @@ export type Done = Readonly<{
 
 export type SessionParts = Readonly<{
   desktop: Desktop;
-  changes: () => ReadonlyArray<StoredChange>;
+  changes: () => Promise<ReadonlyArray<StoredChange>>;
   readBase: (path: string) => Promise<Uint8Array | undefined>;
   release: string;
   commit: string;
@@ -108,12 +106,10 @@ export interface Running {
   readonly undo: Array<() => Promise<void> | void>;
   manifest?: Manifest;
   index?: Index;
-  workspace?: Workspace;
-  fs?: FsAdapter;
-  kernel?: Kernel;
-  registry?: CommandRegistry;
+  volume?: ReturnType<typeof browserVolume>;
+  machine?: Awaited<ReturnType<typeof startMachine>>;
   builder?: Builder;
   desktop?: Desktop;
-  host?: CommandHost;
+  host?: ReturnType<typeof browserHost>;
   readBase?: (path: string) => Promise<Uint8Array | undefined>;
 }

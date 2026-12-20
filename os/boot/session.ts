@@ -11,7 +11,7 @@ import {
   zipChanges,
   type Collected,
 } from "../../packages/release/src/index.ts";
-import type { Action, ActionResult, CommandHost } from "../usr/lib/commands/index.ts";
+import type { Action, ActionResult } from "../usr/lib/commands/index.ts";
 import { checkOutcome } from "../usr/lib/site/inputs.ts";
 
 const home = "/home/visitor";
@@ -66,8 +66,8 @@ async function chosenProfiles(parts: SessionParts, parameters: ReadonlyArray<str
   return named === undefined ? "all" : [named];
 }
 
-function collected(parts: SessionParts) {
-  return collectChanges(parts.changes());
+async function collected(parts: SessionParts) {
+  return collectChanges(await parts.changes());
 }
 
 async function patchOf(parts: SessionParts, set: Collected) {
@@ -83,7 +83,7 @@ function skippedLines(set: Collected) {
 }
 
 async function showDiff(parts: SessionParts) {
-  const set = collected(parts);
+  const set = await collected(parts);
   const short = parts.release.slice(0, 12);
 
   if (set.changes.length === 0 && set.skipped.length === 0) {
@@ -107,7 +107,7 @@ async function showDiff(parts: SessionParts) {
 }
 
 async function exportChanges(parts: SessionParts, parameters: ReadonlyArray<string>) {
-  const set = collected(parts);
+  const set = await collected(parts);
 
   if (set.changes.length === 0) {
     return failed(
@@ -136,7 +136,7 @@ async function exportChanges(parts: SessionParts, parameters: ReadonlyArray<stri
 
 async function resetWorkspace(parts: SessionParts) {
   type ResetChoice = "export" | "discard" | "cancel";
-  const all = parts.changes();
+  const all = await parts.changes();
 
   if (all.length === 0) {
     return done("Nothing to reset");
@@ -339,7 +339,7 @@ const handlers = new Map<string, Handler>([
   ],
 ]);
 
-export function browserHost(parts: SessionParts): CommandHost {
+export function browserHost(parts: SessionParts) {
   return {
     async execute(action: Action) {
       const handler = handlers.get(action.name);

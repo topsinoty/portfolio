@@ -1,5 +1,6 @@
 import type { choose, download } from "./dialog.ts";
-import type { Registration, Kernel } from "../../kernel/src/index.ts";
+import type { Kernel } from "../../kernel/src/index.ts";
+import type { TerminalDisplay } from "../../tty/src/index.ts";
 
 import type { FileSystem, FsStatus } from "../../fs/src/index.ts";
 import type { Binding } from "../../shell/src/index.ts";
@@ -30,9 +31,15 @@ export type BarParts = Readonly<{
   full: HTMLButtonElement;
 }>;
 
+export type System = Pick<Kernel, "snapshot" | "subscribe"> &
+  Readonly<{
+    spawn(name: string, parameters: ReadonlyArray<string>): Promise<number>;
+    kill(pid: number): Promise<unknown>;
+  }>;
+
 export type BarSources = Readonly<{
   wm: WindowManager;
-  kernel: Kernel;
+  system: Pick<System, "snapshot">;
   release: string;
   status: () => FsStatus;
 }>;
@@ -81,7 +88,7 @@ export type PageParts = Readonly<{
 }>;
 
 export type DesktopOptions = Readonly<{
-  kernel: Kernel;
+  system: System;
   fs: FileSystem;
   release: string;
   page: PageParts;
@@ -113,6 +120,7 @@ export type Shared = Readonly<{
   settings: Settings;
   announce: (text: string) => void;
   preview: PreviewState;
+  terminals: Map<number, PromiseWithResolvers<TerminalDisplay>>;
 }>;
 
 export type Exit = "download" | "discard" | "cancel";
@@ -133,8 +141,8 @@ export interface Desktop {
   choose: typeof choose;
   download: typeof download;
   unsaved(): ReadonlyArray<Readonly<{ path: string; text: string }>>;
-  editorRegistration(): Registration;
-  previewRegistration(): Registration;
+  showTerminal(pid: number, port: MessagePort): void;
+  showWindow(name: string, pid: number, parameters: ReadonlyArray<string>): Promise<void>;
   nextPreview(): Readonly<{ generation: number; base: string }>;
   showPreview(
     generation: number,

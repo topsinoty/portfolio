@@ -79,10 +79,10 @@ function renderTabs(parts: BarParts, sources: BarSources) {
 }
 
 function renderDetails(parts: BarParts, sources: BarSources) {
-  const { kernel, release, status } = sources;
+  const { system, release, status } = sources;
   const list = document.createElement("dl");
   const fs = status();
-  const state = kernel.snapshot();
+  const state = system.snapshot();
   const running = state.processes.map((item) => `${item.name} (${String(item.pid)})`);
   const devices = state.devices.filter((item) => item.pids.length > 0).map((item) => item.name);
 

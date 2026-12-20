@@ -4,11 +4,11 @@ import { mountBar } from "./bar.ts";
 import { choose, download } from "./dialog.ts";
 import { requestExit } from "./exit.ts";
 import { shortcuts } from "./keys.ts";
-import { createPreviewState, nextPreview, previewRegistration, showPreview } from "./preview.ts";
+import { createPreviewState, nextPreview, showPreview, startPreview } from "./preview.ts";
 import { pickApps, pickFiles, search } from "./search.ts";
 import { loadPicker, loadWm } from "./settings.ts";
 import { closed } from "./shared.ts";
-import { editorRegistration, openEditor, openTerminal, unsaved } from "./windows.ts";
+import { openEditor, openTerminal, showEditor, showTerminal, unsaved } from "./windows.ts";
 
 function division(className: string) {
   const created = document.createElement("div");
@@ -43,7 +43,7 @@ function narrowNotice(notice: HTMLElement, width: number, isWide: boolean) {
 }
 
 export async function createDesktop(options: DesktopOptions): Promise<Desktop> {
-  const { kernel, fs, page } = options;
+  const { system, fs, page } = options;
   const wmLoaded = await loadWm(fs);
   const pickerLoaded = await loadPicker(fs);
   const layer = division("desktop-layer");
@@ -63,7 +63,7 @@ export async function createDesktop(options: DesktopOptions): Promise<Desktop> {
       height: layer.clientHeight,
     }),
     stop(pid) {
-      void kernel.kill(pid);
+      void system.kill(pid);
     },
   });
 
@@ -80,13 +80,14 @@ export async function createDesktop(options: DesktopOptions): Promise<Desktop> {
       live.textContent = text;
     },
     preview: createPreviewState(),
+    terminals: new Map(),
   };
 
   const bar = mountBar(
     page.tasks,
     {
       wm,
-      kernel,
+      system,
       release: options.release,
       status: () => fs.status(),
     },
@@ -110,7 +111,7 @@ export async function createDesktop(options: DesktopOptions): Promise<Desktop> {
     bar.render();
   });
 
-  const stopKernel = kernel.subscribe((event) => {
+  const stopKernel = system.subscribe((event) => {
     if (event.kind === "exited") {
       closed(shared, event.pid);
     }
@@ -141,8 +142,12 @@ export async function createDesktop(options: DesktopOptions): Promise<Desktop> {
     search: async () => search(shared),
     announce: shared.announce,
     unsaved: () => unsaved(shared),
-    editorRegistration: () => editorRegistration(shared),
-    previewRegistration: () => previewRegistration(shared),
+    showTerminal: (pid, port) => {
+      showTerminal(shared, pid, port);
+    },
+    async showWindow(name, pid, parameters) {
+      await (name === "preview" ? startPreview(shared, pid) : showEditor(shared, pid, parameters));
+    },
     nextPreview: () => nextPreview(shared),
     showPreview: async (generation, files) => showPreview(shared, generation, files),
     async reload() {

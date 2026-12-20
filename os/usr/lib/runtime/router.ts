@@ -2,21 +2,27 @@ import type { Ports, Plan, Installed, TerminalControl } from "./types.ts";
 import { link, type Link } from "../../../../packages/core/src/index.ts";
 import type { FileMethods } from "../../../../packages/fs/src/index.ts";
 import { service, type Launch } from "../../../../packages/kernel/src/index.ts";
-import type { Endpoint, WindowSession, WindowEvents, FilesystemSession } from "./ports.ts";
+import type {
+  Endpoint,
+  FileClients,
+  WindowSession,
+  WindowEvents,
+  FilesystemSession,
+} from "./ports.ts";
 import { connections } from "./streams.ts";
 
 export function createRouter(plan: Plan, ports: Ports) {
   const endpoints = new Map<string, Link<Endpoint>>();
   const terminals = connections();
   const windows = new Map<number, Link<{ inspect(): unknown }>>();
-  const current: { fs?: Link<FileMethods>; wm?: Link<WindowEvents> } = {};
+  const current: { fs?: Link<FileMethods & FileClients>; wm?: Link<WindowEvents> } = {};
   const { platform } = ports;
 
   function connect(item: Installed, process: Launch) {
     const { port1, port2 } = new MessageChannel();
 
     const channel = link<
-      Endpoint & FileMethods & TerminalControl & WindowEvents & { inspect(): unknown }
+      Endpoint & FileMethods & FileClients & TerminalControl & WindowEvents & { inspect(): unknown }
     >(port1);
 
     const { name, driver } = item;

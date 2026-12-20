@@ -3,7 +3,7 @@ import type {
   SystemState,
   ExitResult,
 } from "../../../../packages/kernel/src/index.ts";
-import type { FsStatus } from "../../../../packages/fs/src/index.ts";
+import type { FileMethods, FsStatus, StoredChange } from "../../../../packages/fs/src/index.ts";
 import type { HostMethods } from "./executable.ts";
 import type { Plan } from "./types.ts";
 
@@ -23,6 +23,9 @@ export interface Control {
   log(lines: ReadonlyArray<string>): void;
   snapshot(): Frame;
   run(name: string, parameters: ReadonlyArray<string>): Promise<ExitResult>;
+  spawn(name: string, parameters: ReadonlyArray<string>): Promise<number>;
+  kill(pid: number): Promise<ExitResult>;
+  files(): MessagePort;
   shutdown(): Promise<void>;
 }
 
@@ -33,6 +36,12 @@ export interface Endpoint {
 export interface Session {
   driver(): Promise<MessagePort>;
   commands(): Plan["commands"];
+}
+
+export type FileClient = FileMethods & Readonly<{ changes(): ReadonlyArray<StoredChange> }>;
+
+export interface FileClients {
+  connect(port: MessagePort): void;
 }
 
 export interface FilesystemSession extends Session {
@@ -49,5 +58,9 @@ export interface WindowEvents {
 }
 
 export interface TerminalDriver {
-  open(pid: number, port: MessagePort): void;
+  open(pid: number, port: MessagePort): Promise<void>;
+}
+
+export interface WindowDriver {
+  open(pid: number, parameters: ReadonlyArray<string>): Promise<void>;
 }

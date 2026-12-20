@@ -1,5 +1,4 @@
 import type { PreviewState, Shared } from "./types.ts";
-import type { Registration, ProgramContext } from "../../kernel/src/index.ts";
 import { connectPreview, previewBase } from "../../preview/src/index.ts";
 import { activeElement } from "./shared.ts";
 
@@ -38,13 +37,13 @@ function frameFor(body: HTMLElement) {
   };
 }
 
-async function startPreview(shared: Shared, context: ProgramContext) {
+export async function startPreview(shared: Shared, pid: number) {
   const { wm, windows, opened, options, preview } = shared;
   const origin = options.preview ?? "";
   const opener = activeElement();
 
   const id = wm.create({
-    pid: context.pid,
+    pid,
     title: "Preview",
     workspace: 2,
   });
@@ -82,24 +81,6 @@ async function startPreview(shared: Shared, context: ProgramContext) {
       cleanup: () => undefined,
     });
   }
-
-  options.kernel.setWindow(context.pid, String(id));
-  context.ready();
-}
-
-export function previewRegistration(shared: Shared): Registration {
-  return {
-    name: "preview",
-    package: "preview",
-    version: "0.1.0",
-    kind: "window",
-    read: [],
-    write: [],
-    create: () => ({
-      start: async (context) => startPreview(shared, context),
-      stop: () => undefined,
-    }),
-  };
 }
 
 export async function showPreview(
@@ -108,9 +89,7 @@ export async function showPreview(
   files: ReadonlyMap<string, Uint8Array>,
 ) {
   if (!shared.preview.delivered) {
-    const ticket = shared.options.kernel.spawn("preview", []);
-
-    await ticket.ready;
+    await shared.options.system.spawn("preview", []);
   }
 
   const { delivered, view } = shared.preview;

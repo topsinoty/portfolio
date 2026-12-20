@@ -1,5 +1,6 @@
 import * as z from "zod/mini";
 import type { Start } from "../usr/lib/runtime/executable.ts";
+import { plan } from "../usr/lib/runtime/plan.ts";
 
 export const diagnostic = z.object({
   code: z.enum([
@@ -98,3 +99,29 @@ export const record = z.object({
 export const entryPoint = z.custom<Start>((value) => typeof value === "function");
 
 export const entrySchema = z.object({ start: entryPoint });
+
+export const strings = z.array(z.string());
+
+export const moduleFile = z.object({
+  label: z.string(),
+  size: natural,
+  sha256: hash,
+  imports: strings,
+});
+
+export const executable = z.object({
+  entry: z.string(),
+  grants: z.exactOptional(strings),
+  target: z.exactOptional(z.string()),
+});
+
+export const archive = z.object({
+  modules: z.array(moduleFile),
+  paths: z.record(z.string(), executable),
+});
+
+export const runtimeSchema = z.object({
+  plan,
+  archive,
+  host: hash,
+});

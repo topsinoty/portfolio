@@ -1,17 +1,11 @@
 import { manifestSchema, indexSchema, originsSchema } from "./schema.ts";
-import type { BootSettings, Running, BootLog } from "./types.ts";
-import * as patterns from "minimatch";
+import type { BootSettings, Running } from "./types.ts";
 import { checked, sequence } from "../../packages/core/src/index.ts";
 import { createDesktop } from "../../packages/desktop/src/index.ts";
-import {
-  createOverlay,
-  httpBase,
-  openWorkspace,
-  type FsAdapter,
-} from "../../packages/fs/src/index.ts";
-import { createKernel } from "../../packages/kernel/src/index.ts";
-import { shellRegistration } from "../../packages/shell/src/index.ts";
-import { registerCommands } from "../usr/lib/commands/index.ts";
+import { httpBase, openWorkspace, type FileSystem } from "../../packages/fs/src/index.ts";
+import { platformCall } from "./platform.ts";
+import { startMachine } from "./browser.ts";
+import { browserVolume } from "./storage.ts";
 import { createBuilder } from "./builder.ts";
 import { createBootLog } from "./log.ts";
 import { isSiteInput } from "../usr/lib/site/inputs.ts";
@@ -68,8 +62,6 @@ async function mountStorage(root: string, release: string, run: Running) {
     baseCommit: manifest.commit,
   });
 
-  run.workspace = workspace;
-
   run.undo.push(() => {
     workspace.close();
   });
@@ -79,60 +71,60 @@ async function mountStorage(root: string, release: string, run: Running) {
 
   run.readBase = async (path) => (listed.has(path) ? base.read(path) : undefined);
 
-  run.fs = createOverlay(base, workspace.options);
+  run.volume = browserVolume({
+    base,
+    workspace,
+    manifest,
+    options: {
+      profiles: "all",
+      origin: location.origin,
+      base: "/",
+      features: { system: true },
+      releaseId: manifest.releaseId,
+      sourceDateEpoch: manifest.sourceDateEpoch,
+    },
+  });
 
-  const status = run.fs.status();
+  const status = run.volume.status();
 
   return {
     detail: status.readOnly ? `${status.backend}, read only` : status.backend,
   };
 }
 
-function startKernel(run: Running, log: BootLog) {
-  const kernel = createKernel({
-    fs: need(run.fs, "Storage"),
-    bootLog: log.lines(),
+async function startSystem(root: string, run: Running) {
+  const { storage, status } = need(run.volume, "Storage");
+
+  const machine = await startMachine({
+    root,
+    storage,
+    fetchBytes,
+    status: status(),
+    invoke: async (service, method, parameters) => platformCall(run, service, method, parameters),
+    report(text) {
+      run.desktop?.announce(text);
+    },
+    failed(text) {
+      run.desktop?.announce(text);
+    },
   });
 
-  run.kernel = kernel;
-  run.undo.push(async () => kernel.shutdown());
+  run.machine = machine;
+  run.undo.push(async () => machine.shutdown());
 
-  return Promise.resolve({});
-}
-
-function registerPrograms(root: string, run: Running) {
-  const kernel = need(run.kernel, "The kernel");
   const manifest = need(run.manifest, manifestName);
 
-  const registry = registerCommands(kernel, {
-    execute: async (action, client) => need(run.host, "The desktop").execute(action, client),
-  });
-
-  run.registry = registry;
-
-  run.undo.push(() => {
-    registry.dispose();
-  });
-
-  kernel.register(
-    shellRegistration({
-      patterns,
-      interactive: true,
-      commands: registry.commands,
-    }),
-  );
-
   run.builder = createBuilder({
-    fs: need(run.fs, "Storage"),
+    fs: machine.fs,
     workerUrl: `${root}/build-worker.js`,
     releaseId: manifest.releaseId,
     sourceDateEpoch: manifest.sourceDateEpoch,
     origin: location.origin,
   });
 
-  return Promise.resolve({
-    detail: `${String(registry.commands().length)} commands`,
-  });
+  return {
+    detail: `${String(machine.plan.commands.length)} commands`,
+  };
 }
 
 async function loadStyles() {
@@ -198,7 +190,7 @@ async function exitSystem(run: Running, settings: BootSettings) {
 
 const originsPath = "/etc/origins.json";
 
-async function readOrigins(fs: FsAdapter) {
+async function readOrigins(fs: FileSystem) {
   const info = await fs.stat(originsPath);
 
   if (!info) {
@@ -228,10 +220,9 @@ async function baseFiles(run: Running) {
 }
 
 async function attachDesktop(run: Running, settings: BootSettings) {
-  const kernel = need(run.kernel, "The kernel");
-  const fs = need(run.fs, "Storage");
+  const machine = need(run.machine, "The machine");
+  const { fs } = machine;
   const builder = need(run.builder, "The builder");
-  const registry = need(run.registry, "The command registry");
   const link = await loadStyles();
 
   run.undo.push(() => {
@@ -241,12 +232,12 @@ async function attachDesktop(run: Running, settings: BootSettings) {
   const origins = await readOrigins(fs);
 
   const desktop = await createDesktop({
-    kernel,
+    system: machine.system,
     fs,
     ...(origins && { preview: origins.preview }),
     release: settings.release,
     page: pageParts(),
-    commands: registry.commands,
+    commands: () => machine.plan.commands,
     async check(path) {
       const built = await builder.run({
         profiles: "all",
@@ -264,8 +255,7 @@ async function attachDesktop(run: Running, settings: BootSettings) {
     desktop.dispose();
   });
 
-  kernel.register(desktop.editorRegistration());
-  kernel.register(desktop.previewRegistration());
+  machine.attach(desktop);
 
   const manifest = need(run.manifest, manifestName);
 
@@ -273,7 +263,7 @@ async function attachDesktop(run: Running, settings: BootSettings) {
     desktop,
     builder,
     fs,
-    changes: () => fs.changes(),
+    changes: machine.changes,
     readBase: need(run.readBase, "The base files"),
     baseFiles: async () => baseFiles(run),
     manifest: manifest.files,
@@ -309,8 +299,7 @@ export async function boot(settings: BootSettings): Promise<void> {
       mountStorage(root, settings.release, run),
     );
 
-    await log.step("Start the kernel", async () => startKernel(run, log));
-    await log.step("Register the installed programs", async () => registerPrograms(root, run));
+    await log.step("Start the kernel and servers", async () => startSystem(root, run));
     await log.step("Attach wm to the page", async () => attachDesktop(run, settings));
     await log.step("Ready", () => Promise.resolve({}));
   } catch (error) {

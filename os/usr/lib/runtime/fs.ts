@@ -113,14 +113,24 @@ async function mount(system: Link<FilesystemSession>, storage: Link<Storage>, ho
     };
   }
 
-  system.expose({
+  const files = {
     ...api,
-    ...releaseMethods(volume, fs, base, storage),
     write: mutation(api.write),
     commit: mutation(api.commit),
     mkdir: mutation(api.mkdir),
     rename: mutation(api.rename),
     remove: mutation(api.remove),
+  };
+
+  system.expose({
+    ...files,
+    ...releaseMethods(volume, fs, base, storage),
+    connect(client: MessagePort) {
+      link(client).expose({
+        ...files,
+        changes: () => fs.changes(),
+      });
+    },
   });
 
   system.send("changed", fs.status());
