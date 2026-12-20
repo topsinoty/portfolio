@@ -41,11 +41,9 @@ export default defineConfig(
     ignores: [
       "node_modules/**",
       ".next/**",
-      "out/**",
       "build/**",
       "dist/**",
       "coverage/**",
-      "next-env.d.ts",
     ],
   },
   {
