@@ -232,7 +232,7 @@ export function createKernel(options: KernelOptions = {}): Kernel {
     notify("caps", pid);
   });
 
-  const table = createMounts(snapshot, logs, options.fs);
+  const table = createMounts(snapshot, logs, options.fs, options.bootLog);
   let counter = 1;
   let isClosing = false;
   let hasExited = false;

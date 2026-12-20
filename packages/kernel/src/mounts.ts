@@ -21,7 +21,11 @@ import type { Mount, Registration, SystemState } from "./types.ts";
 const generated = ["/proc", "/sys", "/dev", "/var/log"];
 const privatePaths = ["/home/visitor", "/usr/src"];
 
-function liveFiles(state: SystemState, logs: ReadonlyArray<string>): FileSystem {
+function liveFiles(
+  state: SystemState,
+  logs: ReadonlyArray<string>,
+  boot: ReadonlyArray<string>,
+): FileSystem {
   const files = new Map<string, Uint8Array>();
 
   for (const process of state.processes) {
@@ -50,6 +54,10 @@ function liveFiles(state: SystemState, logs: ReadonlyArray<string>): FileSystem 
 
   files.set("/dev/null", new Uint8Array());
   files.set("/var/log/system.log", encode(logs.join("\n")));
+
+  if (boot.length > 0) {
+    files.set("/var/log/boot.log", encode(boot.join("\n")));
+  }
 
   return createOverlay(memoryBase(files, ["/sys/interfaces", "/proc"]), { readOnly: true });
 }
@@ -114,6 +122,7 @@ export function createMounts(
   snapshot: () => SystemState,
   logs: LogBuffer,
   root: FileSystem = createFs(),
+  boot: ReadonlyArray<string> = [],
 ) {
   const custom = new Map<string, FileSystem>();
 
@@ -180,7 +189,7 @@ export function createMounts(
     if (isGenerated(path)) {
       return {
         path,
-        adapter: liveFiles(snapshot(), logs.lines()),
+        adapter: liveFiles(snapshot(), logs.lines(), boot),
       };
     }
 

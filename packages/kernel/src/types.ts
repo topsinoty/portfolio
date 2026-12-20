@@ -149,6 +149,7 @@ export interface KernelOptions {
   readonly providers?: ReadonlyArray<Provider>;
   readonly permission?: Permission;
   readonly fs?: FileSystem;
+  readonly bootLog?: ReadonlyArray<string>;
   readonly clock?: () => number;
   readonly readyMs?: number;
   readonly stopMs?: number;

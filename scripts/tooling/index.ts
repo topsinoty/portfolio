@@ -4,3 +4,4 @@ export * from "./pins.ts";
 export * from "./snapshot.ts";
 export * from "./server.ts";
 export * from "./shell.ts";
+export * from "./release.ts";

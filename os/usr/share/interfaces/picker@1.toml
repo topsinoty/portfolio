@@ -1,9 +1,11 @@
 name = 'picker'
 version = '1.0'
 access = 'system'
-description = 'Filter and choose an item'
-exports = ['createPicker']
+description = 'One line that filters apps, commands and files as you type'
+exports = ['createPicker', 'pick']
 
 [methods.filter]
+params = { query = 'string' }
 
 [methods.select]
+params = { value = 'string' }

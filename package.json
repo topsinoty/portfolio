@@ -28,7 +28,8 @@
     "lint:html": "html-validate 'dist/**/*.html' --max-warnings 0",
     "test:parity": "node test/parity.ts",
     "test:site": "node test/site.ts",
-    "test:storage": "node test/storage.ts"
+    "test:storage": "node test/storage.ts",
+    "test:system": "node test/system.ts"
   },
   "dependencies": {
     "@cfworker/json-schema": "4.1.9",

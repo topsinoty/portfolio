@@ -2,20 +2,16 @@ import { nodeFs } from "../../packages/fs/node/index.ts";
 import type { FsAdapter } from "../../packages/fs/src/index.ts";
 import { createKernel } from "../../packages/kernel/src/index.ts";
 import { shellRegistration, type Shell } from "../../packages/shell/src/index.ts";
-import { build, type Diagnostic } from "../../packages/site-build/src/index.ts";
+import { build } from "../../packages/site-build/src/index.ts";
 import {
   registerCommands,
   type Action,
   type ActionResult,
 } from "../../os/usr/lib/commands/index.ts";
-import { siteInputs } from "./snapshot.ts";
+import { checkOutcome, siteInputs } from "../../os/usr/lib/site/inputs.ts";
 
 interface Output {
   write(value: string): void;
-}
-
-function describe({ path, line, column, severity, code, message }: Diagnostic) {
-  return `${path}:${String(line)}:${String(column)} ${severity} ${code} ${message}`;
 }
 
 async function check(fs: FsAdapter, parameters: ReadonlyArray<string>): Promise<ActionResult> {
@@ -32,20 +28,7 @@ async function check(fs: FsAdapter, parameters: ReadonlyArray<string>): Promise<
     features: { system: true },
   });
 
-  const problems = result.diagnostics.filter((item) => item.path.startsWith(target));
-
-  if (problems.length === 0) {
-    return {
-      code: 0,
-      output: "No problems found",
-    };
-  }
-
-  return {
-    code: problems.some((item) => item.severity === "error") ? 1 : 0,
-    output: problems.map((item) => describe(item)).join("\n"),
-    error: "Fix the listed files, then type check",
-  };
+  return checkOutcome(result.diagnostics, target);
 }
 
 function hostAction(fs: FsAdapter) {

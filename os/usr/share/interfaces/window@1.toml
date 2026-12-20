@@ -1,13 +1,22 @@
 name = 'window'
 version = '1.0'
 access = 'system'
-description = 'Manage windows and workspaces'
-exports = ['createWindowManager']
+description = 'Floating windows that each belong to a process, on two workspaces'
+exports = ['createWindowManager', 'mountWindows']
 
-[methods.open]
+[methods.create]
+params = { pid = 'number', title = 'string' }
 
 [methods.focus]
+params = { id = 'number' }
+
+[methods.move]
+params = { id = 'number' }
+
+[methods.setState]
+params = { id = 'number', state = 'string' }
 
 [methods.close]
+params = { id = 'number' }
 
-[methods.switchWorkspace]
+[methods.list]

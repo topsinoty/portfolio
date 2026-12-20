@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import type { Files } from "../../packages/foundation/src/index.ts";
 
-const types = new Map([
+const types = new Map<string, string>([
   ["html", "text/html; charset=utf-8"],
   ["js", "text/javascript; charset=utf-8"],
   ["css", "text/css; charset=utf-8"],
@@ -9,6 +9,11 @@ const types = new Map([
   ["png", "image/png"],
   ["woff2", "font/woff2"],
   ["xml", "application/xml"],
+  ["json", "application/json"],
+  ...["ts", "toml", "md", "liquid"].map((extension): [string, string] => [
+    extension,
+    "text/plain; charset=utf-8",
+  ]),
 ]);
 
 export function staticServer(files: Files) {
