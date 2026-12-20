@@ -1,5 +1,16 @@
 {
   "name": "fs@1",
-  "exports": ["createFs"],
-  "methods": ["begin", "snapshot"]
+  "exports": ["createFs", "createOverlay", "memoryBase", "httpBase"],
+  "methods": [
+    "read",
+    "write",
+    "list",
+    "stat",
+    "mkdir",
+    "remove",
+    "rename",
+    "commit",
+    "status",
+    "snapshot"
+  ]
 }

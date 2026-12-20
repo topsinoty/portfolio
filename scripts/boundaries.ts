@@ -19,8 +19,11 @@ function checkReference(file: string, reference: string): void {
   }
   const isLocal =
     target === packageName(file) && file.startsWith(join('packages', target, 'src') + sep);
-  if (!isLocal && path !== resolve('packages', target, 'src', 'index.ts')) {
-    throw new Error(`${file}: import ${target} through src/index.ts (${reference})`);
+  const isBarrel = ['src', 'node'].some(
+    (root) => path === resolve('packages', target, root, 'index.ts'),
+  );
+  if (!isLocal && !isBarrel) {
+    throw new Error(`${file}: import ${target} through its public index.ts (${reference})`);
   }
 }
 
