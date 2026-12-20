@@ -2,7 +2,8 @@
   "compilerOptions": {
     "target": "ES2023",
     "lib": ["dom", "dom.iterable", "esnext"],
-    "skipLibCheck": true,
+    "types": ["node", "@total-typescript/ts-reset/dom"],
+    "skipLibCheck": false,
     "strict": true,
     "noEmit": true,
     "esModuleInterop": true,
