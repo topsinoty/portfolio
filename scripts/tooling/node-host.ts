@@ -1,11 +1,11 @@
 import type { Installed, Inputs } from "./types.ts";
 import { Worker, MessagePort as NodePort } from "node:worker_threads";
 import { link } from "../../packages/core/src/index.ts";
-import { memoryBase } from "../../packages/fs/src/index.ts";
-import type { Storage, Volume } from "../../os/usr/lib/runtime/storage.ts";
+import { readOnly } from "./storage.ts";
 import { createLoader } from "../../os/boot/loader.ts";
 import { powerOn } from "../../os/boot/machine.ts";
 import { deliverySchema } from "../../os/usr/lib/site/contract.ts";
+import { actionRequest } from "../../os/usr/lib/commands/index.ts";
 
 function open(name: string, port: MessagePort, failed: () => void) {
   if (!(port instanceof NodePort)) {
@@ -23,29 +23,9 @@ function open(name: string, port: MessagePort, failed: () => void) {
 }
 
 export async function nodeHost(system: Installed, input: Inputs) {
-  const base = memoryBase(input.os);
-  const { manifest, options } = input;
+  const { options, deliver } = input;
 
-  const status: Volume["status"] = {
-    backend: "node",
-    revision: 0,
-    readOnly: true,
-  };
-
-  const storage: Storage = {
-    mount: () => ({
-      manifest,
-      options,
-      status,
-      index: base.index,
-      changes: [],
-    }),
-    read: (path) => base.read(path),
-    save() {
-      throw new Error("READ_ONLY");
-    },
-    staged: () => input.staged(),
-  };
+  const { volume, storage } = readOnly(input);
 
   const load = createLoader(system.archive, {
     read({ sha256 }) {
@@ -60,7 +40,7 @@ export async function nodeHost(system: Installed, input: Inputs) {
     report: (_file, read) => read(),
   });
 
-  return powerOn(system.plan, status, {
+  return powerOn(system.plan, volume, {
     open,
     load,
     schedule(run, delay) {
@@ -98,8 +78,17 @@ export async function nodeHost(system: Installed, input: Inputs) {
         };
       }
 
-      if (name === "site@1" && method === "deliver") {
-        input.deliver(deliverySchema.parse(parameters).files);
+      if (name === "session@1" && method === "execute") {
+        const { name: command } = actionRequest.parse(parameters);
+
+        return {
+          code: 1,
+          error: `${command} needs the browser system. Open the site, choose Enter system, then type ${command}`,
+        };
+      }
+
+      if (name === "site@1" && method === "deliver" && deliver) {
+        deliver(deliverySchema.parse(parameters).files);
 
         return "";
       }

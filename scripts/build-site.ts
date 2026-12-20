@@ -9,6 +9,7 @@ import {
   preparePackages,
   buildPages,
   folder,
+  isSiteCommand,
   localOrigins,
   releaseIdOf,
   sourceIdentity,
@@ -48,7 +49,7 @@ os.set("/etc/origins.json", canonicalBytes(origins));
 
 const release = hasSystem ? await installation(browser, archive, os) : undefined;
 const runtime = await firmware(os, release);
-const builder = await installation(build, archive, os);
+const builder = await installation(build, archive, os, isSiteCommand);
 const { commit, sourceDateEpoch } = source;
 
 const pages = await buildPages(

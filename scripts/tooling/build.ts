@@ -2,10 +2,15 @@ import type { Files } from "../../packages/core/src/index.ts";
 import type { ReleaseInputs } from "../../packages/release/src/index.ts";
 import type { BuildOptions } from "../../packages/site-build/src/index.ts";
 import { nodeHost } from "./node-host.ts";
-import type { installation } from "./installation.ts";
+import type { Installed } from "./types.ts";
+import type { Binding } from "../../packages/shell/src/index.ts";
+
+export function isSiteCommand({ name }: Binding) {
+  return ["build", "check", "verify"].includes(name);
+}
 
 export async function buildPages(
-  system: Awaited<ReturnType<typeof installation>>,
+  system: Installed,
   os: Files,
   options: BuildOptions,
   identity: ReleaseInputs,
@@ -16,18 +21,12 @@ export async function buildPages(
   const machine = await nodeHost(system, {
     os,
     options,
-    manifest: {
-      ...identity,
-      files: [],
-    },
+    identity,
     write(text) {
       messages.push(text);
     },
     deliver(files) {
       pages = files;
-    },
-    staged() {
-      throw new Error("No staged release");
     },
   });
 

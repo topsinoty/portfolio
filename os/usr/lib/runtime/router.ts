@@ -125,11 +125,9 @@ export function createRouter(plan: Plan, ports: Ports) {
         if (name === "session@1" && method === "inspect") {
           return plan.commands;
         }
-
-        throw new Error("NOT_FOUND");
       }
 
-      const server = provider === "platform" ? platform : endpoints.get(provider);
+      const server = ["platform", "kernel"].includes(provider) ? platform : endpoints.get(provider);
 
       if (!server) {
         throw new Error("UNAVAILABLE");

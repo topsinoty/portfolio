@@ -33,7 +33,7 @@ export type CommandRegistry = Readonly<{
   dispose(): void;
 }>;
 
-const request = z.strictObject({
+export const actionRequest = z.strictObject({
   name: z.string(),
   args: z.array(z.string()),
   cwd: z._default(z.string(), "/home/visitor"),
@@ -79,7 +79,7 @@ function install(kernel: Kernel, host: CommandHost, bindings: Map<string, Bindin
     (method, input, client): unknown => {
       switch (method) {
         case "execute": {
-          return host.execute(request.parse(input), client);
+          return host.execute(actionRequest.parse(input), client);
         }
 
         case "inspect": {
