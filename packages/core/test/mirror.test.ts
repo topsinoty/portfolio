@@ -9,7 +9,7 @@ void test("a mirror holds the latest published snapshot and stops when the port 
   const server = link(port1);
 
   publish(server, {
-    snapshot: () => count,
+    state: () => count,
     subscribe: changes.add,
   });
 

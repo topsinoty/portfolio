@@ -1,45 +1,43 @@
 import { listeners } from "./listeners.ts";
 import type { Link } from "./port.ts";
 
-type Changes<State> = Readonly<{ changed(state: State): void }>;
-type Exposing = Pick<Link<Changes<unknown>>, "expose">;
-
-export type Source<State> = Readonly<{
-  snapshot(): State;
-  subscribe(listener: () => void): () => void;
-}>;
-
-export type Mirror<State> = Readonly<{
+export type Observed<State> = Readonly<{
   state(): State;
   subscribe(listener: () => void): () => void;
 }>;
 
-export function publish<State>(channel: Link<Changes<State>>, source: Source<State>) {
+interface Changes<State> {
+  changed(state: State): void;
+}
+
+export function publish<State>(channel: Link<Changes<State>>, source: Observed<State>) {
   function push() {
-    channel.send("changed", source.snapshot());
+    channel.send("changed", source.state());
   }
 
   push();
   channel.signal.addEventListener("abort", source.subscribe(push), { once: true });
 }
 
-export async function mirror<State>(channel: Exposing): Promise<Mirror<State>> {
+export async function mirror<State>(
+  channel: Pick<Link<Changes<State>>, "expose">,
+): Promise<Observed<State>> {
   const changes = listeners<[]>();
-  const { promise, resolve } = Promise.withResolvers<State>();
-  const latest: { state?: State } = {};
+  const first = Promise.withResolvers<State>();
+  let current: State | undefined;
 
   channel.expose<Changes<State>>({
     changed(state) {
-      latest.state = state;
-      resolve(state);
+      current = state;
+      first.resolve(state);
       changes.emit();
     },
   });
 
-  const first = await promise;
+  const initial = await first.promise;
 
   return {
-    state: () => latest.state ?? first,
+    state: () => current ?? initial,
     subscribe: changes.add,
   };
 }
