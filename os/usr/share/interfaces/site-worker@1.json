@@ -1,0 +1,5 @@
+{
+  "name": "site-worker@1",
+  "exports": ["createSiteWorker"],
+  "methods": []
+}

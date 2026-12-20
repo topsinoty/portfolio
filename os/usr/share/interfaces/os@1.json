@@ -1,0 +1,5 @@
+{
+  "name": "os@1",
+  "exports": ["createKernel"],
+  "methods": ["spawn", "stop", "mount", "processes"]
+}

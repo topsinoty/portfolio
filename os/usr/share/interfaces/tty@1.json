@@ -1,0 +1,5 @@
+{
+  "name": "tty@1",
+  "exports": ["createTty"],
+  "methods": ["write", "input", "close"]
+}

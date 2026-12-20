@@ -1,0 +1,5 @@
+{
+  "name": "command@1",
+  "exports": [],
+  "methods": ["run"]
+}

@@ -1,0 +1,5 @@
+{
+  "name": "site@1",
+  "exports": ["build"],
+  "methods": []
+}

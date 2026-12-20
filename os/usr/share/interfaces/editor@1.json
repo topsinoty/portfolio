@@ -1,0 +1,5 @@
+{
+  "name": "editor@1",
+  "exports": ["createEditor"],
+  "methods": ["open", "save"]
+}

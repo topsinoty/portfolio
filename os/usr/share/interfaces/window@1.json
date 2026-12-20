@@ -1,0 +1,5 @@
+{
+  "name": "window@1",
+  "exports": ["createWindowManager"],
+  "methods": ["open", "focus", "close", "switchWorkspace"]
+}

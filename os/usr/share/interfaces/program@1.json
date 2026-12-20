@@ -1,0 +1,5 @@
+{
+  "name": "program@1",
+  "exports": [],
+  "methods": ["start", "stop"]
+}

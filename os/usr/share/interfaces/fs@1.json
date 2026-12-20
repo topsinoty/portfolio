@@ -1,0 +1,5 @@
+{
+  "name": "fs@1",
+  "exports": ["createFs"],
+  "methods": ["begin", "snapshot"]
+}

@@ -1,0 +1,5 @@
+{
+  "name": "app-protocol@1",
+  "exports": ["encodeMessage", "decodeMessage"],
+  "methods": []
+}

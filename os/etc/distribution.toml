@@ -1,4 +1,27 @@
-name = 'topsinoty.com'
-version = '0.1.0'
-core = ['fs', 'kernel', 'shell', 'tty', 'wm', 'web-editor']
+core = [
+  'fs@0.0.1',
+  'kernel@0.0.1',
+  'shell@0.0.1',
+  'tty@0.0.1',
+  'wm@0.0.1',
+  'picker@0.0.1',
+  'prompt@0.0.1',
+  'web-editor@0.0.1',
+  'foundation@0.1.0',
+  'pkgm@0.1.0',
+  'desktop@0.0.1',
+  'site-build@0.0.1',
+  'app-protocol@0.0.1',
+  'release@0.0.1',
+  'runner@0.0.1'
+]
+build = [
+  'fs@0.0.1',
+  'kernel@0.0.1',
+  'shell@0.0.1',
+  'foundation@0.1.0',
+  'site-build@0.0.1',
+  'release@0.0.1',
+  'pkgm@0.1.0'
+]
 apps = []

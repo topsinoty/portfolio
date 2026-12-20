@@ -1,0 +1,5 @@
+{
+  "name": "foundation@1",
+  "exports": ["encode", "decode", "sha256", "checked", "normalize"],
+  "methods": []
+}
