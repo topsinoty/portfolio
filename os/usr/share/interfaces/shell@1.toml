@@ -2,6 +2,10 @@ name = 'shell'
 version = '1.0'
 access = 'system'
 description = 'Parse commands and offer completions'
-exports = ['createShell']
+exports = ['createShell', 'shellRegistration', 'commandRegistration']
 
-[methods.run]
+[methods.execute]
+
+[methods.complete]
+
+[methods.interrupt]

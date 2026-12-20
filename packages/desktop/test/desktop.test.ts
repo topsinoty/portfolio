@@ -6,9 +6,12 @@ void test("desktop boots the foundation packages as one system", async () => {
   const desktop = createDesktop();
 
   assert.equal(desktop.kernel.ps()[0]?.pid, 1);
-  const result = await desktop.shell.run("pwd");
+  const ticket = desktop.kernel.spawn("sh", ["help"]);
 
-  assert.equal(result.output, "/home/visitor");
+  assert.ok(await ticket.ready);
+  const result = await desktop.kernel.wait(ticket.pid);
+
+  assert.equal(result.code, 0);
   assert.equal(desktop.wm.workspace(), 1);
   desktop.editor.open("/home/visitor/notes.txt");
   desktop.editor.setText("hello");
