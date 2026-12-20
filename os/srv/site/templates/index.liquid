@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="{{ site.intro }}">
+    <title>{{ site.name }} · CV</title>
+    <link rel="stylesheet" href="{{ base }}styles.css">
+  </head>
+  <body>
+    <main class="cv" id="cv">
+      <header>
+        <p class="eyebrow">CURRICULUM VITAE</p>
+        <h1>{{ site.name }}</h1>
+        <p class="intro">{{ site.intro }}</p>
+      </header>
+      <section aria-labelledby="projects-title">
+        <h2 id="projects-title">Selected projects</h2>
+        <div class="projects">
+          {% for project in projects %}
+          <article class="project">
+            <h3><a href="{{ project.href }}">{{ project.title }}</a></h3>
+            <div>{{ project.body }}</div>
+          </article>
+          {% endfor %}
+        </div>
+      </section>
+    </main>
+    <footer class="system-bar">
+      <span>topsinoty.com</span>
+      <button id="enter-system" type="button" hidden>Enter system</button>
+    </footer>
+    <script type="module" src="{{ base }}system-entry.js"></script>
+  </body>
+</html>

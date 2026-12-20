@@ -22,6 +22,16 @@ export default [
   },
   eslint.configs.recommended,
   {
+    files: ['os/**/*.js'],
+    languageOptions: { globals: { document: 'readonly', window: 'readonly' } },
+  },
+  {
+    files: ['scripts/**/*.mjs', 'packages/**/*.mjs'],
+    languageOptions: {
+      globals: { URL: 'readonly', TextDecoder: 'readonly', TextEncoder: 'readonly' },
+    },
+  },
+  {
     files: ['**/*.{ts,tsx,mts}'],
     languageOptions: {
       parser: tsParser,
