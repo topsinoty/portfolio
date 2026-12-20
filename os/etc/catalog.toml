@@ -28,11 +28,11 @@ requires = []
 uses = []
 commands = []
 memory = '4MB'
-commit = '5f5d2065f0bff73c6d1004cd22b59907c94420ba'
+commit = '2672f1c1fe56e423fe21bfe89bba1ac0c2d76a57'
 url = 'https://github.com/topsinoty/portfolio/releases/download/package-core@0.3.0/package.bin'
 repo = 'topsinoty/portfolio'
-size = 7393
-sha256 = '42bfc9c4eb81fa81ccf77a57fb931f6f9b2617532c17d2736f90162ddddd89af'
+size = 7371
+sha256 = 'cbbdca0033c7c1f97afd7073809005dd7fd983aff9e24ef4f5dd868cbf35ccc8'
 
 [[packages]]
 version = '0.1.2'
