@@ -19,8 +19,9 @@ export const { spec, run } = createCommand(
 
     if (name === undefined) {
       const current = (await savedProfile(fs)) ?? "all";
+      const names = await profileNames(fs);
 
-      print(`Building ${current}. Profiles: ${(await profileNames(fs)).join(", ")}`);
+      print(`Building ${current}. Profiles: ${names.join(", ")}`);
 
       return;
     }

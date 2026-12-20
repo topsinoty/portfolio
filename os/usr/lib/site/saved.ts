@@ -33,7 +33,9 @@ export async function profileNames(fs: Pick<FileSystem, "list">) {
 }
 
 export async function knownProfile(fs: Pick<FileSystem, "list">, name: string) {
-  if (!(await profileNames(fs)).includes(name)) {
+  const names = await profileNames(fs);
+
+  if (!names.includes(name)) {
     throw new Error(`Unknown profile ${name}. Type profile to list them.`);
   }
 
