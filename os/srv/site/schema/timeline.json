@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "id": { "type": "string", "minLength": 1, "maxLength": 80 },
+      "title": { "type": "string", "minLength": 1, "maxLength": 500 },
+      "start": { "type": "integer", "minimum": 1900, "maximum": 2200 },
+      "end": { "type": "integer", "minimum": 1900, "maximum": 2200 },
+      "projects": {
+        "maxItems": 100,
+        "type": "array",
+        "items": { "type": "string", "minLength": 1, "maxLength": 80 }
+      }
+    },
+    "required": ["id", "title", "start", "end", "projects"],
+    "additionalProperties": false
+  }
+}

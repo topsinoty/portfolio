@@ -1,0 +1,75 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "id": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "title": { "type": "string", "minLength": 1, "maxLength": 500 },
+    "summary": { "type": "string", "minLength": 1, "maxLength": 500 },
+    "start": { "type": "integer", "minimum": 1900, "maximum": 2200 },
+    "end": { "type": "integer", "minimum": 1900, "maximum": 2200 },
+    "role": { "type": "string", "minLength": 1, "maxLength": 500 },
+    "kind": { "type": "string", "minLength": 1, "maxLength": 500 },
+    "team": { "type": "boolean" },
+    "contribution": { "type": "string", "minLength": 1, "maxLength": 4000 },
+    "outcome": { "type": "string", "minLength": 1, "maxLength": 4000 },
+    "note": { "type": "string", "minLength": 1, "maxLength": 500 },
+    "evidence": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": { "type": "string", "minLength": 1, "maxLength": 500 },
+          "href": { "type": "string", "minLength": 1, "maxLength": 500 }
+        },
+        "required": ["label", "href"],
+        "additionalProperties": false
+      }
+    },
+    "tools": {
+      "maxItems": 100,
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "maxLength": 80 }
+    },
+    "related": {
+      "maxItems": 100,
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "maxLength": 80 }
+    },
+    "metrics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "value": { "type": "number" },
+          "unit": { "type": "string", "minLength": 1, "maxLength": 500 },
+          "period": { "type": "string", "minLength": 1, "maxLength": 500 },
+          "scope": { "type": "string", "minLength": 1, "maxLength": 500 },
+          "source": { "type": "string", "minLength": 1, "maxLength": 500 }
+        },
+        "required": ["value", "unit", "period", "scope", "source"],
+        "additionalProperties": false
+      }
+    },
+    "artwork": { "type": "string", "minLength": 1, "maxLength": 80 }
+  },
+  "required": [
+    "id",
+    "title",
+    "summary",
+    "start",
+    "end",
+    "role",
+    "kind",
+    "team",
+    "contribution",
+    "outcome",
+    "note",
+    "evidence",
+    "tools",
+    "related",
+    "metrics",
+    "artwork"
+  ],
+  "additionalProperties": false
+}

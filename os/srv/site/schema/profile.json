@@ -1,0 +1,19 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "sections": {
+      "minItems": 1,
+      "maxItems": 7,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["projects", "timeline", "tools", "personal", "facts", "apps", "contact"]
+      }
+    },
+    "primary": { "type": "string", "enum": ["resume", "projects", "contact"] },
+    "showNotes": { "type": "boolean" }
+  },
+  "required": ["sections", "primary", "showNotes"],
+  "additionalProperties": false
+}

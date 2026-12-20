@@ -1,0 +1,70 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "sections": {
+      "minItems": 1,
+      "maxItems": 7,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["projects", "timeline", "tools", "personal", "facts", "apps", "contact"]
+      }
+    },
+    "primary": { "type": "string", "enum": ["resume", "projects", "contact"] },
+    "showNotes": { "type": "boolean" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 500 },
+    "title": { "type": "string", "minLength": 1, "maxLength": 500 },
+    "description": { "type": "string", "minLength": 1, "maxLength": 500 },
+    "intro": { "type": "string", "minLength": 1, "maxLength": 4000 },
+    "location": { "type": "string", "minLength": 1, "maxLength": 500 },
+    "contact": { "type": "string", "minLength": 1, "maxLength": 500 },
+    "fixture": { "type": "boolean" },
+    "links": {
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": { "type": "string", "minLength": 1, "maxLength": 500 },
+          "href": { "type": "string", "minLength": 1, "maxLength": 500 }
+        },
+        "required": ["label", "href"],
+        "additionalProperties": false
+      }
+    },
+    "pinned": {
+      "maxItems": 100,
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "maxLength": 80 }
+    },
+    "personal": { "type": "string", "minLength": 1, "maxLength": 4000 },
+    "buttons": {
+      "type": "object",
+      "properties": {
+        "resume": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "projects": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "contact": { "type": "string", "minLength": 1, "maxLength": 500 }
+      },
+      "required": ["resume", "projects", "contact"],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "sections",
+    "primary",
+    "showNotes",
+    "name",
+    "title",
+    "description",
+    "intro",
+    "location",
+    "contact",
+    "fixture",
+    "links",
+    "pinned",
+    "personal",
+    "buttons"
+  ],
+  "additionalProperties": false
+}

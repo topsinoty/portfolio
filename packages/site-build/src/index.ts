@@ -1,3 +1,4 @@
 export * from './build.ts';
 export * from './templates.ts';
 export * from './links.ts';
+export * from './schema.ts';
