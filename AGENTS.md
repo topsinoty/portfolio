@@ -3,7 +3,7 @@
 A framework-free CV that boots into a browser OS. Read docs/foundation.md for what it is and docs/architecture.md for where code goes.
 
 - Toolchain: run Node and pnpm through `mise exec node@26.15.1 pnpm@12.28.0 --`. Install with `pnpm install --frozen-lockfile --ignore-scripts`. Gate with `pnpm check`.
-- The stateful version is a real client-side microkernel: program code runs only in hosts, loaded by hash and reached through ports. Today's gaps: docs/architecture.md, Today.
+- The stateful version is a real client-side microkernel: program code runs only in hosts, loaded by hash and reached through ports. Known gaps are listed in docs/architecture.md under Today.
 - Put behaviour in its owner. The system calls its own commands and never keeps a second copy.
 - Use native APIs and installed dependencies before writing any helper. Keep one implementation per behaviour.
 - Aim for files of about 150 lines; lint refuses more than 300. Derive types instead of restating them. Details: docs/conventions.md.
