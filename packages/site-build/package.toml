@@ -1,0 +1,11 @@
+id = "site-build"
+version = "0.1.0"
+stub = false
+license = "MIT"
+format = "js-module"
+entry = "dist/build.js"
+provides = ["site@1"]
+requires = []
+uses = []
+commands = ["build", "check"]
+memory = "16MB"
