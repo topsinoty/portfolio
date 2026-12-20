@@ -38,13 +38,7 @@ const steps = ["multiline-const", "multiline-let", "multiline-expression", "bloc
 
 export default defineConfig(
   {
-    ignores: [
-      "node_modules/**",
-      ".next/**",
-      "build/**",
-      "dist/**",
-      "coverage/**",
-    ],
+    ignores: ["node_modules/**", ".next/**", "build/**", "dist/**", "coverage/**"],
   },
   {
     linterOptions: {
