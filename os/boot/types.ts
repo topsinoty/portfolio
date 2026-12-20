@@ -96,6 +96,7 @@ export type BootSettings = Readonly<{
   release: string;
   status: HTMLElement;
   button: HTMLButtonElement;
+  left(): void;
 }>;
 
 export type Manifest = z.infer<typeof manifestSchema>;

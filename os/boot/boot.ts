@@ -176,6 +176,7 @@ async function exitSystem(run: Running, settings: BootSettings) {
 
   run.undo.length = 0;
   state.isRunning = false;
+  settings.left();
 
   if (document.fullscreenElement) {
     try {

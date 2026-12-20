@@ -1,7 +1,5 @@
+import type { BootSettings } from "../../boot/types.ts";
+
 export interface SystemEntry {
-  boot(settings: {
-    release: string;
-    status: HTMLElement;
-    button: HTMLButtonElement;
-  }): Promise<void>;
+  boot(settings: BootSettings): Promise<void>;
 }

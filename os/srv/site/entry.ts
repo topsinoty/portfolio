@@ -138,6 +138,8 @@ async function fullscreen(shouldEnter: boolean): Promise<void> {
   }
 }
 
+const clientMode = "system";
+
 async function start(button: HTMLButtonElement, release: string): Promise<void> {
   const request = fullscreen(true);
 
@@ -155,10 +157,15 @@ async function start(button: HTMLButtonElement, release: string): Promise<void> 
 
     await request;
 
+    preference(clientMode, "on");
+
     await module.boot({
       release,
       status,
       button,
+      left() {
+        preference(clientMode, "");
+      },
     });
 
     status.remove();
@@ -207,14 +214,20 @@ if (canStart && release && entry instanceof HTMLButtonElement) {
   update();
   size.addEventListener("change", update);
 
-  entry.addEventListener("click", () => {
+  const enter = () => {
     if (!size.matches || entry.disabled) {
       return;
     }
 
     document.querySelector("#boot")?.remove();
     void start(entry, release);
-  });
+  };
+
+  entry.addEventListener("click", enter);
+
+  if (preference(clientMode) === "on") {
+    enter();
+  }
 }
 
 export {};
