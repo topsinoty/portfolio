@@ -57,7 +57,7 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
 - **R9.1** The site, preview, runner and auth MUST be separate origins with their own Workers. — `test/system.ts`
   (auth _unverified_)
 - **R9.2** Every cross-origin message MUST be schema-checked for version, sender and instance. —
-  `packages/app-protocol/test/protocol.test.ts`, `packages/runner/test/runner.test.ts`
+  _unverified_
 - **R9.3** The runner MUST be on a separate site from topsinoty.com, so its frames get their own renderer process. —
   _unverified_
 
@@ -161,9 +161,9 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
 ## 19. Apps
 
 - **R19.1** App messages MUST be versioned, and unknown, malformed or oversized ones MUST be refused. —
-  `packages/app-protocol/test/protocol.test.ts`
+  _unverified_
 - **R19.2** The runner MUST check the app's hash and refuse unsupported or oversized apps. —
-  `packages/runner/test/runner.test.ts`
+  _unverified_
 - **R19.3** An app MUST run in a runner frame and have no network access, top-level navigation or storage outside
   its handles. — _unverified_
 - **R19.4** `/r/{id}` MUST redirect to the same page and store nothing. — `packages/site-worker/test/site-worker.test.ts`

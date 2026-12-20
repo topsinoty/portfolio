@@ -12,9 +12,7 @@ core = [
   'desktop@0.3.1',
   'preview@0.1.1',
   'site-build@0.1.2',
-  'app-protocol@0.1.0',
-  'release@0.1.1',
-  'runner@0.1.1'
+  'release@0.1.1'
 ]
 build = [
   'fs@0.2.1',

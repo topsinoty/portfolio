@@ -75,7 +75,6 @@ installation in a runner frame.
 | Site build                      | Program                                     | `packages/site-build`, `os/usr/lib/site/build`                                |
 | Releases, verify, changes       | Program                                     | `packages/release`                                                            |
 | Package manager and linker      | Program and loader                          | `packages/pkgm`                                                               |
-| App protocol and runner         | Untrusted boundary                          | `packages/app-protocol`, `packages/runner`                                    |
 | Site and preview hosting        | Hosting Worker                              | `packages/site-worker`, `packages/preview`                                    |
 | Shared helpers                  | Linked into every artifact                  | `packages/core`                                                               |
 

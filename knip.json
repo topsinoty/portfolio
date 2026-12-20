@@ -7,8 +7,7 @@
     "scripts/*.ts",
     "os/**/*.ts",
     "test/*.ts",
-    "packages/preview/src/{host,sw}.ts",
-    "packages/runner/src/host.ts"
+    "packages/preview/src/{host,sw}.ts"
   ],
   "project": ["packages/**/*.ts", "scripts/**/*.ts", "os/**/*.ts", "test/**/*.ts"],
   "ignoreExportsUsedInFile": true,
