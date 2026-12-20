@@ -1,8 +1,8 @@
 core = [
   'fs@0.1.0',
   'kernel@0.1.0',
-  'shell@0.0.1',
-  'tty@0.0.1',
+  'shell@0.1.0',
+  'tty@0.1.0',
   'wm@0.0.1',
   'picker@0.0.1',
   'prompt@0.1.0',
@@ -18,7 +18,7 @@ core = [
 build = [
   'fs@0.1.0',
   'kernel@0.1.0',
-  'shell@0.0.1',
+  'shell@0.1.0',
   'foundation@0.1.0',
   'site-build@0.1.0',
   'release@0.0.1',
