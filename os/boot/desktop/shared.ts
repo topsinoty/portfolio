@@ -1,5 +1,5 @@
 import { messageOf } from "@packages/core";
-import type { Shared } from "./types.ts";
+import type { Shared } from "~/boot/desktop/types";
 
 export const home = "/home/visitor";
 

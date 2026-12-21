@@ -1,15 +1,21 @@
-import type { Desktop, DesktopOptions, Shared } from "./types.ts";
-import { mountWindows } from "./frames.ts";
-import { mountBar } from "./bar.ts";
-import { choose, download } from "./dialog.ts";
-import { requestExit } from "./exit.ts";
-import { shortcuts } from "./keys.ts";
-import { createPreviewState, nextPreview, showPreview, startPreview } from "./preview.ts";
-import { pickApps, pickFiles, search } from "./search.ts";
-import { loadPicker, loadWm } from "./settings.ts";
-import { navigateSite } from "./site.ts";
-import { attempt, forget } from "./shared.ts";
-import { openEditor, openTerminal, showEditor, showTerminal, unsaved } from "./windows.ts";
+import type { Desktop, DesktopOptions, Shared } from "~/boot/desktop/types";
+import { mountWindows } from "~/boot/desktop/frames";
+import { mountBar } from "~/boot/desktop/bar";
+import { choose, download } from "~/boot/desktop/dialog";
+import { requestExit } from "~/boot/desktop/exit";
+import { shortcuts } from "~/boot/desktop/keys";
+import { createPreviewState, nextPreview, showPreview, startPreview } from "~/boot/desktop/preview";
+import { pickApps, pickFiles, search } from "~/boot/desktop/search";
+import { connectDesktop } from "~/boot/desktop/logic";
+import { navigateSite } from "~/boot/desktop/site";
+import { attempt, forget, home } from "~/boot/desktop/shared";
+import {
+  openEditor,
+  openTerminal,
+  showEditor,
+  showTerminal,
+  unsaved,
+} from "~/boot/desktop/windows";
 
 function division(className: string) {
   const created = document.createElement("div");
@@ -45,8 +51,8 @@ function narrowNotice(notice: HTMLElement, width: number, isWide: boolean) {
 
 export async function createDesktop(options: DesktopOptions): Promise<Desktop> {
   const { system, fs, page } = options;
-  const wmLoaded = await loadWm(fs);
-  const pickerLoaded = await loadPicker(fs);
+  const logic = connectDesktop(fs, home);
+  const loaded = await logic.load();
   const layer = division("desktop-layer");
   const space = sourceSpace();
   const live = division("visually-hidden");
@@ -71,16 +77,17 @@ export async function createDesktop(options: DesktopOptions): Promise<Desktop> {
   });
 
   area.observe(layer);
-  wm.send({ configure: { gap: wmLoaded.value.gap } });
+  wm.send({ configure: { gap: loaded.wm.gap } });
 
   const shared: Shared = {
     options,
     wm,
+    logic,
     windows: mountWindows(layer, wm),
     opened: new Map(),
     settings: {
-      wm: wmLoaded.value,
-      picker: pickerLoaded.value,
+      wm: loaded.wm,
+      picker: loaded.picker,
     },
     announce(text) {
       live.textContent = text;
@@ -153,18 +160,17 @@ export async function createDesktop(options: DesktopOptions): Promise<Desktop> {
     nextPreview: () => nextPreview(shared),
     showPreview: async (generation, files) => showPreview(shared, generation, files),
     async reload() {
-      const loaded = await loadWm(fs, shared.settings.wm);
-      const picked = await loadPicker(fs, shared.settings.picker);
+      const next = await logic.load();
 
-      shared.settings.wm = loaded.value;
-      shared.settings.picker = picked.value;
-      wm.send({ configure: { gap: loaded.value.gap } });
+      shared.settings.wm = next.wm;
+      shared.settings.picker = next.picker;
+      wm.send({ configure: { gap: next.wm.gap } });
       size.removeEventListener("change", fit);
       size = query();
       size.addEventListener("change", fit);
       fit();
 
-      return loaded.problem ?? picked.problem;
+      return next.problems[0];
     },
     dispose() {
       document.removeEventListener("keydown", keys, { capture: true });

@@ -1,8 +1,8 @@
 import type { Direction } from "@packages/wm";
-import { search } from "./search.ts";
-import { attempt, focusWindow } from "./shared.ts";
-import type { Shared } from "./types.ts";
-import { openTerminal } from "./windows.ts";
+import { search } from "~/boot/desktop/search";
+import { attempt, focusWindow } from "~/boot/desktop/shared";
+import type { Shared } from "~/boot/desktop/types";
+import { openTerminal } from "~/boot/desktop/windows";
 
 const arrows = new Map<string, Direction>([
   ["ArrowLeft", "left"],

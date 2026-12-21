@@ -10,7 +10,7 @@ import {
 } from "@packages/core";
 import type { Desk } from "@packages/wm";
 import { remoteWindows } from "~/boot/windows";
-import type { Desktop, System } from "@packages/desktop";
+import type { Desktop, System } from "~/boot/desktop/types";
 import { remoteFiles, type FsStatus, type StoredChange } from "@packages/fs";
 import type { SystemEvent } from "@packages/kernel";
 import type {

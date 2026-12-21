@@ -1,8 +1,8 @@
 name = 'desktop'
 version = '1.0'
 access = 'system'
-description = 'Attach the reviewed desktop to the page'
-exports = ['createDesktop']
+description = 'Desktop settings and file search'
+exports = ['create', 'restore']
 
 [methods.choose]
 

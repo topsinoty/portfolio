@@ -6,7 +6,7 @@ import type { browserHost } from "~/boot/session";
 import type { browserVolume } from "~/boot/storage";
 import type { startMachine } from "~/boot/browser";
 
-import type { Desktop } from "@packages/desktop";
+import type { Desktop } from "~/boot/desktop/types";
 import type { manifestSchema, indexSchema } from "~/boot/schema";
 
 import type { BuildResponse } from "@packages/site-build";

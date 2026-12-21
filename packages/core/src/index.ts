@@ -1,3 +1,4 @@
+export type * from "../build/index.js";
 export * from "./bytes.ts";
 export * from "./paths.ts";
 export * from "./sequence.ts";

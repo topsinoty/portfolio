@@ -1,6 +1,7 @@
 import base64
 import json
 import os
+import re
 import subprocess
 import tomllib
 from pathlib import Path
@@ -13,10 +14,8 @@ BINDGEN = TOOLS / "bin/wasm-bindgen"
 def generator():
     packages = tomllib.loads(Path("Cargo.lock").read_text())["package"]
     version = next(p["version"] for p in packages if p["name"] == "wasm-bindgen")
-    if BINDGEN.exists():
-        found = subprocess.check_output([BINDGEN, "--version"], text=True).strip()
-        if found == f"wasm-bindgen {version}":
-            return
+    if BINDGEN.exists() and subprocess.check_output([BINDGEN, "--version"], text=True).strip() == f"wasm-bindgen {version}":
+        return
     subprocess.run([
         "cargo", "install", "wasm-bindgen-cli", "--locked", "--version", version,
         "--bin", "wasm-bindgen", "--root", TOOLS,
@@ -54,22 +53,33 @@ export declare function restore(state: Parameters<typeof Instance.restore>[0]): 
 """
 
 
+def shared(path):
+    core, text = Path("packages/core/build/native.d.ts").read_text(), path.read_text()
+    found = [n for n in re.findall(r"export (?:type|interface) (\w+)", core)
+             if re.search(rf"\b{n}\b", text) and not re.search(rf"export (?:type|interface) {n}\b", text)]
+    if found:
+        names = ", ".join(found)
+        path.write_text(f'import type {{ {names} }} from "../../core/build/native.js";\n'
+                        f"export type {{ {names} }};\n{text}")
+
+
 def bindings(folder):
     manifest = tomllib.loads((folder / "Cargo.toml").read_text())
     if "cdylib" not in manifest.get("lib", {}).get("crate-type", []):
         return
-    crate = manifest["package"]["name"].replace("-", "_")
-    binary = Path("target") / TARGET / "release" / f"{crate}.wasm"
+    binary = Path("target") / TARGET / "release" / f"{manifest['package']['name'].replace('-', '_')}.wasm"
     output = folder / "build"
     subprocess.run([
         BINDGEN, binary, "--target", "web", "--omit-default-module-path",
         "--remove-name-section", "--remove-producers-section", "--ts-typed-array-buffers",
         "--out-dir", output, "--out-name", "native",
     ], check=True)
-    data = (output / "native_bg.wasm").read_bytes()
-    (output / "image.json").write_text(json.dumps(base64.b64encode(data).decode("ascii")))
-    (output / "index.js").write_text(ENTRY)
-    (output / "index.d.ts").write_text(TYPES)
+    image = base64.b64encode((output / "native_bg.wasm").read_bytes()).decode("ascii")
+    (output / "image.json").write_text(json.dumps(image))
+    shared(output / "native.d.ts")
+    package = "class Instance" in (output / "native.d.ts").read_text()
+    (output / "index.js").write_text(ENTRY if package else "export {};\n")
+    (output / "index.d.ts").write_text(TYPES if package else 'export type * from "./native.js";\n')
 
 
 def build():

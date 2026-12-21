@@ -2,31 +2,11 @@ use crate::tree::{Result, normalize};
 use serde::{Deserialize, Serialize};
 use tsify::Tsify;
 
+pub use topsi_core::system::{DirectoryEntry, FileInfo, Kind};
+
 #[derive(Tsify, Serialize, Deserialize, Clone)]
 pub struct IndexedFile {
     pub path: String,
-    pub size: usize,
-}
-
-#[derive(Debug, Tsify, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Kind {
-    Directory,
-    File,
-}
-
-#[derive(Debug, Tsify, Serialize, Deserialize)]
-pub struct FileInfo {
-    #[serde(rename = "type")]
-    pub kind: Kind,
-    pub size: usize,
-}
-
-#[derive(Debug, Tsify, Serialize, Deserialize)]
-pub struct DirectoryEntry {
-    pub name: String,
-    #[serde(rename = "type")]
-    pub kind: Kind,
     pub size: usize,
 }
 

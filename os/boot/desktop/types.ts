@@ -1,4 +1,4 @@
-import type { choose, download } from "./dialog.ts";
+import type { choose, download } from "~/boot/desktop/dialog";
 import type { Kernel } from "@packages/kernel";
 import type { TerminalDisplay } from "@packages/tty";
 
@@ -8,8 +8,8 @@ import type { Problem, Editor } from "@packages/web-editor";
 
 import type { Desk, Message, Rect } from "@packages/wm";
 
-import type * as z from "zod/mini";
-import type { wmSchema, pickerSchema } from "./schema.ts";
+import type { PickerSettings, WmSettings } from "@packages/desktop";
+import type { connectDesktop } from "~/boot/desktop/logic";
 
 export type Windows = Readonly<{
   desk(): Desk;
@@ -80,25 +80,6 @@ export interface PreviewState {
   delivered?: (generation: number, files: ReadonlyMap<string, Uint8Array>) => Promise<string>;
 }
 
-export type WmSettings = z.infer<typeof wmSchema>;
-
-export type PickerSettings = z.infer<typeof pickerSchema>;
-
-export type Loaded<T> = Readonly<{
-  value: T;
-  problem?: string;
-}>;
-
-export type Source = Readonly<{
-  path: string;
-  text: string;
-}>;
-
-export type Layer = Readonly<{
-  value?: unknown;
-  problem?: string;
-}>;
-
 export type AppEntry = Readonly<{
   name: string;
   description: string;
@@ -139,6 +120,7 @@ export interface Settings {
 export type Shared = Readonly<{
   options: DesktopOptions;
   wm: Windows;
+  logic: ReturnType<typeof connectDesktop>;
   windows: WindowsView;
   opened: Map<number, Opened>;
   settings: Settings;
@@ -148,11 +130,6 @@ export type Shared = Readonly<{
 }>;
 
 export type Exit = "download" | "discard" | "cancel";
-
-export type Found = Readonly<{
-  path: string;
-  type: "directory" | "file";
-}>;
 
 export interface Desktop {
   openTerminal(line?: string): Promise<number | undefined>;

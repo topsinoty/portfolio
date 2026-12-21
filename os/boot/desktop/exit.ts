@@ -1,6 +1,6 @@
-import type { Exit, Choice, Shared } from "./types.ts";
-import { choose, download } from "./dialog.ts";
-import { unsaved } from "./windows.ts";
+import type { Exit, Choice, Shared } from "~/boot/desktop/types";
+import { choose, download } from "~/boot/desktop/dialog";
+import { unsaved } from "~/boot/desktop/windows";
 
 const choices: ReadonlyArray<Choice<Exit>> = [
   {

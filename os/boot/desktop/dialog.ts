@@ -1,4 +1,4 @@
-import type { Choice } from "./types.ts";
+import type { Choice } from "~/boot/desktop/types";
 
 export async function choose<T extends string>(
   message: string,

@@ -1,8 +1,8 @@
 import { messageOf } from "@packages/core";
 import { connectTerminal, mountTerminal, type TerminalDisplay } from "@packages/tty";
 import { createEditor, mountEditor, type Editor } from "@packages/web-editor";
-import { activeElement, focusWindow, home, windowOf } from "./shared.ts";
-import type { Shared } from "./types.ts";
+import { activeElement, focusWindow, home, windowOf } from "~/boot/desktop/shared";
+import type { Shared } from "~/boot/desktop/types";
 
 function terminalOf(shared: Shared, pid: number) {
   const pending = shared.terminals.get(pid) ?? Promise.withResolvers<TerminalDisplay>();

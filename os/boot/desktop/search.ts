@@ -7,22 +7,12 @@ import {
   type Entry,
   type Picker,
 } from "@packages/picker";
-import { isKernelPath } from "@packages/web-editor";
-import { walkFiles } from "./files.ts";
-import { home } from "./shared.ts";
-import type { Shared } from "./types.ts";
-import { openEditor, openTerminal } from "./windows.ts";
+import { home } from "~/boot/desktop/shared";
+import type { Shared } from "~/boot/desktop/types";
+import { openEditor, openTerminal } from "~/boot/desktop/windows";
 
 const recentPath = `${home}/.local/state/picker/recent`;
 const browseRoots = [home, "/srv/site", "/etc", "/boot", "/usr/local/bin", "/usr/bin", "/bin"];
-
-function isHiddenPath(path: string) {
-  const parts = path.split("/");
-
-  return (
-    isKernelPath(`${path}/`) || parts.some((part) => part.startsWith(".") && part !== ".config")
-  );
-}
 
 async function recent(shared: Shared) {
   try {
@@ -73,7 +63,7 @@ async function choose(
 }
 
 async function fileEntries(shared: Shared, roots: ReadonlyArray<string>): Promise<Array<Entry>> {
-  const paths = await walkFiles(shared.options.fs, roots, isHiddenPath);
+  const paths = await shared.logic.walk(roots);
 
   return paths.map((path) => ({
     value: `file:${path}`,

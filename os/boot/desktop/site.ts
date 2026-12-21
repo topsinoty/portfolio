@@ -1,4 +1,4 @@
-import type { PageParts } from "./types.ts";
+import type { PageParts } from "~/boot/desktop/types";
 
 function linkOf(event: MouseEvent, page: PageParts) {
   const target = event.target;
