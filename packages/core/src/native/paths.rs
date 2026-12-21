@@ -6,17 +6,22 @@ pub fn parent(path: &str) -> &str {
 }
 
 pub fn within(path: &str, root: &str) -> bool {
-    path == root
+    root == "/"
+        || path == root
         || path
             .strip_prefix(root)
             .is_some_and(|tail| tail.starts_with('/'))
 }
 
+fn safe(path: &str) -> bool {
+    path.encode_utf16().count() <= 4096
+        && !path
+            .chars()
+            .any(|character| character < ' ' || character == '\\' || character == '\u{7f}')
+}
+
 pub fn normalize(input: &str) -> Result<String, &'static str> {
-    if !input.starts_with('/')
-        || input.encode_utf16().count() > 4096
-        || input.chars().any(|c| c < ' ' || c == '\\' || c == '\u{7f}')
-    {
+    if !input.starts_with('/') || !safe(input) {
         return Err("INVALID_PATH");
     }
     let mut parts = Vec::new();
@@ -49,4 +54,16 @@ pub fn absolute(path: &str, cwd: &str) -> Result<String, &'static str> {
 
 pub fn resolve(path: &str, cwd: &str, home: &str) -> Result<String, &'static str> {
     absolute(&expand_home(path, home), cwd)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::within;
+
+    #[test]
+    fn root_contains_every_absolute_path() {
+        assert!(within("/etc/os.toml", "/"));
+        assert!(within("/", "/"));
+    }
+
 }

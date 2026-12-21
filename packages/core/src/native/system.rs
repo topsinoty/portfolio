@@ -30,7 +30,6 @@ pub struct DirectoryEntry {
 pub enum Backend {
     Memory,
     Http,
-    Node,
     Opfs,
     Indexeddb,
 }
