@@ -73,7 +73,9 @@ export async function readLimited(
   });
 
   if (initial.type === "failed") {
-    throw initial.error === "INVALID_LIMIT" ? new RangeError(initial.error) : new Error(initial.error);
+    throw initial.error === "INVALID_LIMIT"
+      ? new RangeError(initial.error)
+      : new Error(initial.error);
   }
 
   if (initial.type !== "size") {
