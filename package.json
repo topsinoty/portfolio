@@ -7,7 +7,7 @@
     "dev": "pnpm build && pnpm start",
     "build": "node scripts/build-site.ts",
     "start": "node scripts/serve.ts",
-    "lint": "node scripts/lint.ts",
+    "lint": "eslint --max-warnings 0 .",
     "lint:unused": "knip --no-progress",
     "typecheck": "tsc --noEmit",
     "format:check": "prettier --check .",

@@ -1,7 +1,7 @@
 # Conventions
 
 How code, types, dependencies, docs and commits are written here. Lint enforces what it can (`eslint.config.ts`,
-`scripts/lint.ts`, `scripts/boundaries.ts`); the rest is checked in review.
+`scripts/boundaries.ts`, `scripts/no-comments.ts`); the rest is checked in review.
 
 ## Code
 
