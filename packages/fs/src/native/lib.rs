@@ -129,4 +129,6 @@ pub enum Effect {
 topsi_core::export!(Files);
 
 #[cfg(test)]
+mod steps;
+#[cfg(test)]
 mod tests;
