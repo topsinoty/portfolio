@@ -1,7 +1,7 @@
 import { canonicalBytes } from "@packages/core";
+import { assembleRelease } from "@packages/release";
 import { preparePackages } from "@packages/pkgm/node";
 import {
-  assembleRelease,
   releaseIdOf,
   type SourceIdentity,
   type ReleaseOptions,

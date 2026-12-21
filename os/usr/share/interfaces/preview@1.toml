@@ -3,6 +3,8 @@ version = '1.0'
 access = 'system'
 description = 'Serve a private build on the preview origin for one tab'
 exports = [
+  'create',
+  'restore',
   'connectPreview',
   'createPreviewWorker',
   'createPreviewStore',

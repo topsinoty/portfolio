@@ -1,117 +1,84 @@
-import type { Session, PreviewCache, Outcome, PreviewStore } from "./types.ts";
-import { isFilePath } from "@packages/core";
-import { idleLimit, maximumBytes, parseAddress } from "./protocol.ts";
+import type { Effect, Session } from "../build/index.js";
+import { restore } from "../build/index.js";
+import type { PreviewCache, PreviewStore } from "./types.ts";
 
-function prefixOf(session: string) {
-  return `/s/${session}/`;
+function instance(sessions: ReadonlyMap<string, Session>) {
+  return restore({ sessions: Object.fromEntries(sessions) });
 }
 
-function refused(reason: string): Outcome {
-  return {
-    type: "refused",
-    reason,
-  };
+async function apply(cache: PreviewCache, effects: ReadonlyArray<Effect>) {
+  let value: Uint8Array | undefined;
+  let result: "stored" | "discarded" | "missing" | "refused" = "missing";
+  let generation = 0;
+  let reason = "";
+
+  for (const effect of effects) {
+    if (typeof effect === "string") {
+      if (effect === "discarded") {
+        result = "discarded";
+      }
+      continue;
+    }
+    if ("put" in effect) {
+      await cache.put(effect.put.key, effect.put.bytes);
+    } else if ("get" in effect) {
+      value = await cache.get(effect.get.key);
+      result = value ? "stored" : "missing";
+    } else if ("drop" in effect) {
+      await cache.drop(effect.drop.prefix);
+    } else if ("save" in effect) {
+      await cache.saveSessions(new Map(Object.entries(effect.save.sessions)));
+    } else if ("stored" in effect) {
+      result = "stored";
+      generation = effect.stored.generation;
+    } else if ("refused" in effect) {
+      result = "refused";
+      reason = effect.refused.reason;
+    }
+  }
+
+  return { result, generation, reason, value };
 }
 
 export function createPreviewStore(cache: PreviewCache, now: () => number): PreviewStore {
-  async function didExpire(sessions: Map<string, Session>) {
-    const stale = sessions
-      .entries()
-      .filter(([, session]) => now() - session.seen > idleLimit)
-      .map(([id]) => id)
-      .toArray();
-
-    await Promise.all(stale.map(async (id) => cache.drop(prefixOf(id))));
-
-    for (const id of stale) {
-      sessions.delete(id);
-    }
-
-    return stale.length > 0;
-  }
-
   return {
     async deliver(delivery) {
-      const sessions = await cache.sessions();
-      const current = sessions.get(delivery.session);
-      const size = delivery.files.reduce((total, [, bytes]) => total + bytes.byteLength, 0);
-
-      if (current && delivery.generation <= current.generation) {
-        return refused(`Generation ${String(delivery.generation)} is older than the preview`);
-      }
-
-      const bad = delivery.files.find(([path]) => !isFilePath(path));
-
-      if (bad) {
-        return refused(`${bad[0]} is not a valid path`);
-      }
-
-      if (size > maximumBytes) {
-        return refused("The build is larger than 64 MB");
-      }
-
-      const base = `${prefixOf(delivery.session)}${String(delivery.generation)}`;
-
-      await Promise.all(delivery.files.map(async ([path, bytes]) => cache.put(base + path, bytes)));
-
-      if (current) {
-        await cache.drop(`${prefixOf(delivery.session)}${String(current.generation)}/`);
-      }
-
-      sessions.set(delivery.session, {
-        generation: delivery.generation,
-        seen: now(),
+      const current = instance(await cache.sessions());
+      const effects: Array<Effect> = current.step({
+        deliver: {
+          session: delivery.session,
+          generation: delivery.generation,
+          files: delivery.files,
+          now: now(),
+        },
       });
+      const answer = await apply(cache, effects);
 
-      await didExpire(sessions);
-      await cache.saveSessions(sessions);
-
-      return {
-        type: "stored",
-        generation: delivery.generation,
-      };
+      return answer.result === "stored"
+        ? { type: "stored", generation: answer.generation }
+        : { type: "refused", reason: answer.reason || "The preview was not stored" };
     },
     async read(pathname) {
-      const address = parseAddress(pathname);
+      const current = instance(await cache.sessions());
+      const effects: Array<Effect> = current.step({ read: { pathname, now: now() } });
+      const answer = await apply(cache, effects);
 
-      if (!address) {
-        return undefined;
-      }
-
-      const sessions = await cache.sessions();
-      const hasExpired = await didExpire(sessions);
-      const session = sessions.get(address.session);
-
-      if (hasExpired) {
-        await cache.saveSessions(sessions);
-      }
-
-      if (session?.generation !== address.generation) {
-        return undefined;
-      }
-
-      sessions.set(address.session, {
-        generation: session.generation,
-        seen: now(),
-      });
-
-      await cache.saveSessions(sessions);
-
-      return cache.get(`${prefixOf(address.session)}${String(address.generation)}${address.path}`);
+      return answer.value;
     },
     async discard(session) {
-      const sessions = await cache.sessions();
+      const current = instance(await cache.sessions());
+      const effects: Array<Effect> = current.step({ discard: { session } });
+      const answer = await apply(cache, effects);
 
-      sessions.delete(session);
-      await cache.drop(prefixOf(session));
-      await cache.saveSessions(sessions);
+      return answer.result === "discarded"
+        ? { type: "discarded" }
+        : { type: "refused", reason: answer.reason || "The preview was not discarded" };
     },
     async sweep() {
-      const sessions = await cache.sessions();
+      const current = instance(await cache.sessions());
+      const effects: Array<Effect> = current.step({ sweep: { now: now() } });
 
-      if (await didExpire(sessions)) {
-        await cache.saveSessions(sessions);
-      }
+      await apply(cache, effects);
     },
   };
 }

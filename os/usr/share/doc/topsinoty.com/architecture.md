@@ -146,9 +146,9 @@ Local origins are defined in `packages/site-worker/node/origins.ts`.
 
 The release boots a Rust/WASM kernel and filesystem as processes. The package lock pins their compiled artifacts. Browser firmware loads and checks the runtime plan and program records; ordinary processes share a host and keep separate compartments, while the kernel and selected workloads have dedicated hosts. TTY and its transcript state are one Rust package. Node builds the CV by starting the same distro and running its check and build commands. Python runs development and release tooling.
 
-Package logic still in TypeScript includes package management and release operations. Preview also keeps session and
-generation rules in TypeScript alongside its Service Worker adapter. Those rules still need a clear Rust owner; the
-Service Worker event and response plumbing stays in TypeScript. `site-build`'s TypeScript schema definitions emit the
-JSON Schema that its Rust builder reads, so schema files are the contract between them.
+Package management and release operations still need Rust owners. Preview session, generation, path, and expiry rules
+run in its Rust package; its TypeScript adapter applies Cache Storage effects and handles Service Worker events and
+responses. `site-build`'s TypeScript schema definitions emit the JSON Schema that its Rust builder reads, so schema
+files are the contract between them.
 
 The browser desktop supports terminal commands, editing, a private preview, change export and reset. Internal page links navigate within the CV workspace while the desktop stays running. The browser test covers this flow and session reload in Chromium and WebKit. Current gaps include modified-system reboot, app installation and the separate runner and auth services.

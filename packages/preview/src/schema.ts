@@ -1,8 +1,8 @@
 import * as z from "zod/mini";
 
-export const sessionSchema = z.uuid();
+export const sessionSchema = z.string();
 
-export const generationSchema = z.int().check(z.positive());
+export const generationSchema = z.number();
 
 export const entrySchema = z.tuple([z.string(), z.instanceof(Uint8Array)]);
 
@@ -35,7 +35,7 @@ export const replySchema = z.union([
 export const helloSchema = z.object({ type: z.literal("ready") });
 
 export const sessionState = z.object({
-  generation: z.int(),
+  generation: z.number(),
   seen: z.number(),
 });
 

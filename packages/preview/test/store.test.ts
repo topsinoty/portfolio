@@ -3,7 +3,6 @@ import { test } from "node:test";
 import { encode } from "@packages/core";
 import {
   createPreviewStore,
-  idleLimit,
   memoryCache,
   parseAddress,
   previewBase,
@@ -14,6 +13,7 @@ import {
 const session = "6f1c2f0e-8c1b-4d0b-9a4e-2f1d3c4b5a69";
 const other = "0b5a3c1d-2e4f-4a6b-8c9d-1e2f3a4b5c6d";
 const home = "/index.html";
+const idleLimit = 30 * 60 * 1000;
 
 function delivery(id: string, generation: number, files: Delivery["files"]): Delivery {
   return {

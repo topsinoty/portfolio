@@ -92,9 +92,9 @@ async function handle(data: unknown): Promise<Reply> {
   }
 
   if (request.data.type === "discard") {
-    await store.discard(request.data.session);
+    const result = await store.discard(request.data.session);
 
-    return { type: "discarded" };
+    return result;
   }
 
   return store.deliver(request.data);

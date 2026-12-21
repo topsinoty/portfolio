@@ -1,0 +1,18 @@
+[package]
+name = "topsi-preview"
+edition = "2024"
+publish = false
+
+[lib]
+path = "src/native/lib.rs"
+crate-type = ["cdylib", "rlib"]
+
+[lints]
+workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_bytes = "0.11"
+topsi-core = { path = "../core" }
+tsify.workspace = true
+wasm-bindgen.workspace = true

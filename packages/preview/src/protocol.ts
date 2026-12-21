@@ -1,34 +1,15 @@
-import { sessionSchema, generationSchema } from "./schema.ts";
 import type { PreviewAddress } from "./types.ts";
-import { isFilePath } from "@packages/core";
-
-export const idleLimit = 30 * 60 * 1000;
-export const maximumBytes = 64 * 1024 * 1024;
+import { create, type Effect } from "../build/index.js";
 
 export function previewBase(session: string, generation: number) {
   return `/s/${session}/${String(generation)}/`;
 }
 
 export function parseAddress(pathname: string): PreviewAddress | undefined {
-  const [empty, prefix, session = "", generation = "", ...rest] = pathname.split("/");
-  const path = `/${rest.join("/")}`;
-  const file = path.endsWith("/") ? `${path}index.html` : path;
-  const number = Number(generation);
+  const effects: Array<Effect> = create({}).step({ address: { pathname } });
+  const result = effects.find((effect) => typeof effect !== "string" && "address" in effect);
 
-  const isShaped = empty === "" && prefix === "s" && isFilePath(file);
-
-  const isNamed =
-    sessionSchema.safeParse(session).success && generationSchema.safeParse(number).success;
-
-  const isValid = isShaped && isNamed;
-
-  return isValid
-    ? {
-        session,
-        generation: number,
-        path: file,
-      }
-    : undefined;
+  return result && "address" in result ? result.address : undefined;
 }
 
 export function previewHeaders(site: string): Record<string, string> {
