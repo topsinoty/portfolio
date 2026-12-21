@@ -1,6 +1,6 @@
 import { createCommand } from "~/usr/lib/command";
 
-import { invoke } from "@packages/kernel";
+import { invoke } from "~/usr/lib/program";
 import { verifyManifest } from "@packages/release";
 import { build } from "~/usr/lib/site/build/run";
 import { optionsFor, printDiagnostics, renderSaved } from "~/usr/lib/site/saved";

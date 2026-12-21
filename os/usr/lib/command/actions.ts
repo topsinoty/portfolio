@@ -1,5 +1,5 @@
 import { response } from "~/usr/lib/command/schema";
-import { invoke } from "@packages/kernel";
+import { invoke } from "~/usr/lib/program";
 import { UsageError } from "~/usr/lib/command/program";
 import type { Invocation } from "~/usr/lib/command/types";
 

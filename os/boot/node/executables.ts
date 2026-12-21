@@ -67,10 +67,12 @@ export function compiler() {
       }
     });
 
-    const helpers = "/usr/lib/command";
+    const command = "/usr/lib/command";
+    const program = "/usr/lib/program";
 
-    imports.set(`~${helpers}`, await entry(`${helpers}/index.ts`));
-    external.push(`~${helpers}`);
+    imports.set(`~${program}`, await entry(`${program}/index.ts`));
+    imports.set(`~${command}`, await entry(`${command}/index.ts`));
+    external.push(`~${command}`, `~${program}`);
   }
 
   async function entry(path: string) {

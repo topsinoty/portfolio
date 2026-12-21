@@ -1,7 +1,7 @@
 import type { Launch, Placement } from "~/usr/lib/runtime/types";
 import { processList, savedDesk } from "~/usr/lib/runtime/schema";
 import { sequence } from "@packages/core";
-import { invoke, type ProgramContext } from "@packages/kernel";
+import { invoke, type ProgramContext } from "~/usr/lib/program";
 import type { Windows } from "~/usr/lib/runtime/wm";
 
 const titles = new Map([

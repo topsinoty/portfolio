@@ -1,5 +1,5 @@
 import { link } from "@packages/core";
-import { serveProgram, type Program } from "@packages/kernel";
+import { serveProgram, type Program } from "~/usr/lib/program";
 import type { Session } from "~/usr/lib/runtime/ports";
 import { shellProgram } from "~/usr/lib/runtime/sh";
 

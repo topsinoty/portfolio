@@ -1,5 +1,5 @@
 import type { CommandSpec } from "~/usr/lib/command/program";
-import type { ProgramContext } from "@packages/kernel";
+import type { ProgramContext } from "~/usr/lib/program";
 
 export type Options = CommandSpec &
   Readonly<{

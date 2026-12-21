@@ -1,6 +1,6 @@
 import { type processInfo, state, bindings } from "~/usr/lib/command/schema";
 import type * as z from "zod/mini";
-import { invoke } from "@packages/kernel";
+import { invoke } from "~/usr/lib/program";
 import { create } from "@packages/shell";
 import { UsageError } from "~/usr/lib/command/program";
 import type { Invocation } from "~/usr/lib/command/types";

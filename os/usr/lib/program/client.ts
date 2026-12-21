@@ -1,83 +1,14 @@
-import { link, listeners, type Link } from "@packages/core";
+import { link, listeners } from "@packages/core";
 import { remoteFiles, type RemoteFiles } from "@packages/fs";
 import type {
   Cancel,
+  ProcessMethods,
   Program,
   ProgramContext,
-  Sys,
-  Initial,
-  ProcessMethods,
   SystemCalls,
-} from "./types.ts";
-import { capability } from "./handle.ts";
-
-async function isRunning(channel: Link<SystemCalls>, pid: number) {
-  try {
-    return await channel.call("running", pid);
-  } catch {
-    return false;
-  }
-}
-
-function control(channel: Link<SystemCalls>, initial: Initial) {
-  let cwd = initial.cwd;
-  const jobs = new Map<number, Cancel>();
-
-  const sys: Sys = {
-    async chdir(path) {
-      cwd = await channel.call("chdir", path);
-    },
-    async spawn(name, parameters, options = {}) {
-      const { signal } = options;
-
-      signal?.throwIfAborted();
-
-      const pid = await channel.call(
-        "spawn",
-        name,
-        parameters,
-        options.cwd ?? cwd,
-        options.env ?? initial.env,
-        options.window,
-      );
-
-      if (signal) {
-        const cancel = () => {
-          channel.send("cancel", pid);
-        };
-
-        signal.addEventListener("abort", cancel, { once: true });
-
-        jobs.set(pid, () => {
-          signal.removeEventListener("abort", cancel);
-        });
-
-        if (signal.aborted) {
-          cancel();
-        }
-      }
-
-      return {
-        pid,
-        ready: isRunning(channel, pid),
-      };
-    },
-    async wait(pid) {
-      try {
-        return await channel.call("wait", pid);
-      } finally {
-        jobs.get(pid)?.();
-        jobs.delete(pid);
-      }
-    },
-    kill: (pid) => channel.call("kill", pid),
-  };
-
-  return {
-    sys,
-    cwd: () => cwd,
-  };
-}
+} from "@packages/kernel";
+import { capability } from "~/usr/lib/program/handle";
+import { control } from "~/usr/lib/program/control";
 
 export function serveProgram(port: MessagePort, program: Program) {
   const channel = link<SystemCalls>(port);

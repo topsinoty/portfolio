@@ -1,7 +1,7 @@
 import type { Session, WindowEvents, WindowServer } from "~/usr/lib/runtime/ports";
 import { createDesk } from "~/usr/lib/runtime/desk";
 import { link, listeners, publish, type Changes } from "@packages/core";
-import { serveProgram, type ProgramContext } from "@packages/kernel";
+import { serveProgram, type ProgramContext } from "~/usr/lib/program";
 import { create, type Desk, type Message } from "@packages/wm";
 
 function manage(context: ProgramContext) {

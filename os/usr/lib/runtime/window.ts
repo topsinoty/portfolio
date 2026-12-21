@@ -1,5 +1,5 @@
 import { link, type Link } from "@packages/core";
-import { serveProgram } from "@packages/kernel";
+import { serveProgram } from "~/usr/lib/program";
 import type { Session, WindowDriver } from "~/usr/lib/runtime/ports";
 
 export function start(port: MessagePort, services: MessagePort) {

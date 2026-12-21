@@ -1,6 +1,6 @@
 import * as z from "zod/mini";
 import type { Call, Reply } from "@packages/core";
-import { invoke, type ProgramContext } from "@packages/kernel";
+import { invoke, type ProgramContext } from "~/usr/lib/program";
 import { perform } from "~/usr/lib/system/call";
 
 type Spawn = Extract<Call, { spawn: unknown }>["spawn"];

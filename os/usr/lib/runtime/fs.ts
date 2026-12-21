@@ -7,7 +7,7 @@ import {
   type Base,
   type StoredChange,
 } from "@packages/fs";
-import { serveProgram } from "@packages/kernel";
+import { serveProgram } from "~/usr/lib/program";
 import { isSiteInput } from "~/usr/lib/site/inputs";
 import type { Endpoint, FilesystemSession } from "~/usr/lib/runtime/ports";
 import type { Storage, Volume } from "~/usr/lib/runtime/storage";

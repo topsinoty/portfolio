@@ -1,5 +1,5 @@
 import { link, listeners } from "@packages/core";
-import type { Input, Output } from "@packages/kernel";
+import type { Input, Output } from "~/usr/lib/program";
 
 export type TtyDisplay = Readonly<{
   write(text: string): void;

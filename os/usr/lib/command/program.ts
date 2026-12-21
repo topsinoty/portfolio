@@ -1,5 +1,6 @@
 import { expandHome, messageOf, normalize, parentOf } from "@packages/core";
-import type { Grants, Program, ProgramContext, Registration } from "@packages/kernel";
+import type { Grants, Registration } from "@packages/kernel";
+import type { Program, ProgramContext } from "~/usr/lib/program";
 import type * as Shell from "@packages/shell";
 
 export class UsageError extends Error {}
