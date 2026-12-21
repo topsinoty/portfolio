@@ -4,6 +4,8 @@ import {
   type Details,
   type Executable,
   type InterfaceState,
+  type HostKind,
+  type HostPolicy,
   type Process as PackageProcess,
   type Provider,
   type Start,
@@ -62,6 +64,21 @@ export function kernelMachine(home: string, version: string, now: number) {
     },
     timedOut(pid: number) {
       return isTimedOut(receive(instance, { timeout: { pid } }));
+    },
+    hostPolicy(source: string, kind: HostKind, name: string): HostPolicy {
+      const effect = receive(instance, {
+        hostPolicy: {
+          source,
+          kind,
+          name,
+        },
+      });
+
+      if (typeof effect !== "string" && "hostPolicy" in effect) {
+        return effect.hostPolicy.policy;
+      }
+
+      throw new Error("INVALID_EFFECT");
     },
     kill(caller: number, pid: number) {
       receive(instance, {

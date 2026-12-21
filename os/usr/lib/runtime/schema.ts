@@ -40,18 +40,6 @@ export const service = z.object({
   methods: words,
 });
 
-export const positive = z.int().check(z.minimum(1));
-
-export const hosts = z.strictObject({
-  interval_ms: positive,
-  deadline_ms: positive,
-  memory_mb: positive,
-  pool: z.string().check(z.minLength(1)),
-  program_pool: z.string().check(z.minLength(1)),
-  memory: z.record(z.string(), positive),
-  placement: z.record(z.string(), z.enum(["own", "pool"])),
-});
-
 export const run = z.custom<Command["run"]>((value) => typeof value === "function");
 
 export const text = z.string();

@@ -1,3 +1,4 @@
+use crate::host_policy::{HostKind, HostPolicy};
 use crate::model::{Details, Executable, Exit, Process, Start};
 use crate::process::Processes;
 use crate::services::{InterfaceState, Provider, Services};
@@ -36,6 +37,11 @@ pub enum Message {
     },
     Timeout {
         pid: u32,
+    },
+    HostPolicy {
+        source: String,
+        kind: HostKind,
+        name: String,
     },
     Kill {
         caller: u32,
@@ -138,6 +144,9 @@ pub enum Effect {
     TimedOut {
         #[serde(rename = "timedOut")]
         timed_out: bool,
+    },
+    HostPolicy {
+        policy: HostPolicy,
     },
     Killed,
     Stopped {

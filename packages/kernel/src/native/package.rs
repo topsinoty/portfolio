@@ -42,6 +42,9 @@ impl Package for Machine {
             Message::Timeout { pid } => Effect::TimedOut {
                 timed_out: self.processes.timed_out(pid),
             },
+            Message::HostPolicy { source, kind, name } => Effect::HostPolicy {
+                policy: crate::host_policy::resolve(&source, kind, &name)?,
+            },
             Message::Kill { caller, pid } => {
                 self.kill(caller, pid).map_err(str::to_string)?;
                 Effect::Killed

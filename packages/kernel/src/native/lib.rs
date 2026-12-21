@@ -1,5 +1,7 @@
 mod contract;
 mod control;
+mod host_policy;
+pub use host_policy::{HostKind, HostPolicy};
 mod leases;
 mod model;
 mod package;
