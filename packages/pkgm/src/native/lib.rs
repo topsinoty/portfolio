@@ -1,4 +1,5 @@
 mod install;
+mod linker;
 mod resolver;
 
 use serde::{Deserialize, Serialize};
@@ -13,6 +14,7 @@ pub struct Config {}
 pub enum Message {
     Resolve { request: String },
     InstallPlan { request: String },
+    Link { request: String },
 }
 
 #[derive(Clone, Serialize, Deserialize, Tsify)]
@@ -20,6 +22,7 @@ pub enum Message {
 pub enum Effect {
     Resolved { result: String },
     Planned { result: String },
+    Linked { result: String },
     Failed { error: String },
 }
 
@@ -47,6 +50,10 @@ impl Package for Pkgm {
             }]),
             Message::InstallPlan { request } => Ok(vec![match install::plan(&request) {
                 Ok(result) => Effect::Planned { result },
+                Err(error) => Effect::Failed { error },
+            }]),
+            Message::Link { request } => Ok(vec![match linker::link(&request) {
+                Ok(result) => Effect::Linked { result },
                 Err(error) => Effect::Failed { error },
             }]),
         }
