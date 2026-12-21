@@ -78,20 +78,8 @@ def bindings(folder):
     shared(output / "native.d.ts")
     bindings = (output / "native.d.ts").read_text()
     name = next((name for name in ("Instance", "CoreInstance") if f"class {name}" in bindings), "")
-    extra = ""
-    extra_types = ""
-    if "function parse_command(" in bindings:
-        extra = ('import { parse_command } from "./native.js";\n'
-                 'export function parseCommand(options, parameters) {\n'
-                 '  ready();\n'
-                 '  return parse_command(options, parameters);\n'
-                 '}\n')
-        extra_types = ('export declare function parseCommand(...args: '
-                       'Parameters<typeof import("./native.js").parse_command>): '
-                       'ReturnType<typeof import("./native.js").parse_command>;\n')
-    (output / "index.js").write_text((ENTRY.replace("Instance", name) + extra) if name else "export {};\n")
-    (output / "index.d.ts").write_text((TYPES.replace("Instance", name) + extra_types)
-                                        if name else 'export type * from "./native.js";\n')
+    (output / "index.js").write_text(ENTRY.replace("Instance", name) if name else "export {};\n")
+    (output / "index.d.ts").write_text(TYPES.replace("Instance", name) if name else 'export type * from "./native.js";\n')
 
 
 def build():
