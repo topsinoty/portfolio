@@ -17,14 +17,14 @@ export function focusWindow(shared: Shared, id: number | undefined) {
 export function forget(shared: Shared) {
   const { wm, opened, options, announce } = shared;
 
-  const gone = opened.entries().filter(([id]) => !wm.get(id));
+  const gone = opened.entries().filter(([id]) => wm.desk().windows.every((item) => item.id !== id));
 
   for (const [id, entry] of gone) {
     entry.cleanup();
     opened.delete(id);
     announce("Window closed");
 
-    const next = wm.focused();
+    const next = wm.desk().focused;
 
     if (next !== undefined) {
       focusWindow(shared, next);
@@ -41,7 +41,7 @@ export async function windowOf(shared: Shared, pid: number) {
   const { promise, resolve } = Promise.withResolvers<number>();
 
   const check = () => {
-    const window = wm.byPid(pid);
+    const window = wm.desk().windows.find((item) => item.pid === pid);
 
     if (window) {
       resolve(window.id);

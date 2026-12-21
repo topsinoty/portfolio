@@ -1,3 +1,4 @@
+import type { Message } from "@packages/wm";
 import type { SystemEvent, SystemState, ExitResult } from "@packages/kernel";
 import type { FileMethods, FsStatus, StoredChange } from "@packages/fs";
 import type { HostMethods } from "~/usr/lib/runtime/executable";
@@ -48,6 +49,11 @@ export interface FilesystemSession extends Session {
 export interface WindowSession extends Session {
   setWindow(pid: number, id: number): void;
   inspect(pid: number): Promise<unknown>;
+}
+
+export interface WindowServer {
+  step(message: Message): void;
+  open(program: string, parameters: ReadonlyArray<string>): Promise<number>;
 }
 
 export interface WindowEvents {

@@ -38,10 +38,10 @@ function renderSpaces(parts: BarParts, sources: BarSources) {
     const space = index + 1;
 
     const element = button(String(space), `Workspace ${String(space)}, ${name}`, () => {
-      sources.wm.switchWorkspace(space);
+      sources.wm.send({ switchWorkspace: { workspace: space } });
     });
 
-    element.setAttribute(pressed, String(sources.wm.workspace() === space));
+    element.setAttribute(pressed, String(sources.wm.desk().workspace === space));
 
     return element;
   });
@@ -52,19 +52,24 @@ function renderSpaces(parts: BarParts, sources: BarSources) {
 function renderTabs(parts: BarParts, sources: BarSources) {
   const { wm } = sources;
 
-  const items = wm.list().map((window) => {
+  const items = wm.desk().windows.map((window) => {
     const item = document.createElement("li");
-    const isFocused = wm.focused() === window.id;
+    const isFocused = wm.desk().focused === window.id;
 
     const element = button(
       window.title,
       `${window.title}, workspace ${String(window.workspace)}`,
       () => {
-        if (isFocused) {
-          wm.setState(window.id, "minimized");
-        } else {
-          wm.focus(window.id);
-        }
+        wm.send(
+          isFocused
+            ? {
+                setState: {
+                  id: window.id,
+                  state: "minimized",
+                },
+              }
+            : { focus: { id: window.id } },
+        );
       },
     );
 

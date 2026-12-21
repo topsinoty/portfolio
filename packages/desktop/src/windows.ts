@@ -114,7 +114,7 @@ export async function openEditor(shared: Shared, path: string, line = 1) {
   if (existing) {
     const [id] = existing;
 
-    shared.wm.focus(id);
+    shared.wm.send({ focus: { id } });
     focusWindow(shared, id);
 
     return;

@@ -2,7 +2,7 @@ import type { Launch, Placement } from "~/usr/lib/runtime/types";
 import { processList, savedDesk } from "~/usr/lib/runtime/schema";
 import { sequence } from "@packages/core";
 import { invoke, type ProgramContext } from "@packages/kernel";
-import type { WindowManager } from "@packages/wm";
+import type { Windows } from "~/usr/lib/runtime/wm";
 
 const titles = new Map([
   ["sh", "Terminal"],
@@ -16,7 +16,7 @@ async function running(context: ProgramContext) {
   return processList.parse(snapshot).processes;
 }
 
-export function createDesk(context: ProgramContext, wm: WindowManager) {
+export function createDesk(context: ProgramContext, wm: Windows) {
   const launches = new Map<number, Launch>();
   let pending: Promise<void> = Promise.resolve();
 
@@ -24,7 +24,7 @@ export function createDesk(context: ProgramContext, wm: WindowManager) {
     const processes = await running(context);
     const cwds = new Map(processes.map((item) => [item.pid, item.cwd]));
 
-    const windows = wm.list().flatMap((item) => {
+    const windows = wm.state().windows.flatMap((item) => {
       const launch = launches.get(item.id);
       const { title, workspace, rect, state, z } = item;
       const cwd = cwds.get(item.pid) ?? "~";
@@ -45,7 +45,7 @@ export function createDesk(context: ProgramContext, wm: WindowManager) {
     await invoke(context, "state@1", "write", {
       key: "wm",
       value: {
-        workspace: wm.workspace(),
+        workspace: wm.state().workspace,
         windows,
       },
     });
@@ -70,17 +70,32 @@ export function createDesk(context: ProgramContext, wm: WindowManager) {
   }
 
   function place(pid: number, launch: Launch, saved?: Placement) {
-    const id = wm.create({
-      pid,
-      title: saved?.title ?? titles.get(launch.program) ?? launch.program,
-      workspace: saved?.workspace ?? (launch.program === "sh" ? wm.workspace() : 2),
-      ...(saved && { rect: saved.rect }),
+    const effects = wm.step({
+      create: {
+        pid,
+        title: saved?.title ?? titles.get(launch.program) ?? launch.program,
+        workspace: saved?.workspace ?? (launch.program === "sh" ? wm.state().workspace : 2),
+        ...(saved && { rect: saved.rect }),
+      },
     });
+
+    const opened = effects.find((effect) => "opened" in effect);
+
+    if (!opened || !("opened" in opened)) {
+      return;
+    }
+
+    const { id } = opened.opened;
 
     launches.set(id, launch);
 
     if (saved && saved.state !== "normal") {
-      wm.setState(id, saved.state);
+      wm.step({
+        setState: {
+          id,
+          state: saved.state,
+        },
+      });
     }
   }
 
@@ -126,18 +141,18 @@ export function createDesk(context: ProgramContext, wm: WindowManager) {
       }
     });
 
-    wm.switchWorkspace(saved.data.workspace);
+    wm.step({ switchWorkspace: { workspace: saved.data.workspace } });
   }
 
   function exited(pid: number) {
-    const window = wm.byPid(pid);
+    const window = wm.state().windows.find((item) => item.pid === pid);
 
     if (!window) {
       return;
     }
 
     launches.delete(window.id);
-    wm.remove(window.id);
+    wm.step({ remove: { id: window.id } });
   }
 
   return {

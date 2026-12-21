@@ -12,20 +12,20 @@ const arrows = new Map<string, Direction>([
 ]);
 
 function closeFocused(shared: Shared) {
-  const focused = shared.wm.focused();
+  const focused = shared.wm.desk().focused;
 
   if (focused !== undefined) {
-    shared.wm.close(focused);
+    shared.wm.send({ close: { id: focused } });
   }
 }
 
 function workspace(shared: Shared, space: number) {
-  shared.wm.switchWorkspace(space);
+  shared.wm.send({ switchWorkspace: { workspace: space } });
 
   if (space === 1) {
     shared.options.page.main.focus();
   } else {
-    focusWindow(shared, shared.wm.focused());
+    focusWindow(shared, shared.wm.desk().focused);
   }
 }
 
@@ -34,8 +34,8 @@ function actionFor(shared: Shared, key: string): (() => void) | undefined {
 
   if (direction) {
     return () => {
-      shared.wm.focusToward(direction);
-      focusWindow(shared, shared.wm.focused());
+      shared.wm.send({ focusToward: { direction } });
+      focusWindow(shared, shared.wm.desk().focused);
     };
   }
 

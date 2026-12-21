@@ -1,56 +1,43 @@
-import type { Session, WindowEvents } from "~/usr/lib/runtime/ports";
+import type { Session, WindowEvents, WindowServer } from "~/usr/lib/runtime/ports";
 import { createDesk } from "~/usr/lib/runtime/desk";
-import { link, publish, type Changes } from "@packages/core";
-import { serveProgram } from "@packages/kernel";
-import {
-  createWindowManager,
-  type Area,
-  type Desk,
-  type WindowCommands,
-  type WindowManager,
-} from "@packages/wm";
+import { link, listeners, publish, type Changes } from "@packages/core";
+import { serveProgram, type ProgramContext } from "@packages/kernel";
+import { create, type Desk, type Message } from "@packages/wm";
 
-function commands(
-  wm: WindowManager,
-  open: WindowCommands["open"],
-  resize: WindowCommands["resize"],
-) {
-  return {
-    open,
-    resize,
-    focus: (id) => {
-      wm.focus(id);
-    },
-    move: (id, rect) => {
-      wm.move(id, rect);
-    },
-    setState: (id, state) => {
-      wm.setState(id, state);
-    },
-    close: (id) => {
-      wm.close(id);
-    },
-    switchWorkspace: (workspace) => {
-      wm.switchWorkspace(workspace);
-    },
-    focusToward: (direction) => {
-      wm.focusToward(direction);
-    },
-    configure: (gap) => {
-      wm.configure(gap);
-    },
-  } satisfies WindowCommands;
-}
+function manage(context: ProgramContext) {
+  const manager = create({});
+  const changed = listeners<[]>();
 
-function deskOf(wm: WindowManager): Desk {
-  const focused = wm.focused();
+  const state: { desk: Desk } = {
+    desk: {
+      windows: [],
+      workspace: 1,
+    },
+  };
 
   return {
-    windows: wm.list(),
-    workspace: wm.workspace(),
-    ...(focused !== undefined && { focused }),
+    state: () => state.desk,
+    subscribe: changed.add,
+    step(message: Message) {
+      const effects = manager.step(message);
+
+      for (const effect of effects) {
+        if ("render" in effect) {
+          state.desk = effect.render;
+          changed.emit();
+        }
+
+        if ("stop" in effect) {
+          void context.sys.kill(effect.stop.pid);
+        }
+      }
+
+      return effects;
+    },
   };
 }
+
+export type Windows = ReturnType<typeof manage>;
 
 export function start(port: MessagePort, services: MessagePort) {
   const system = link<Session>(services);
@@ -59,20 +46,8 @@ export function start(port: MessagePort, services: MessagePort) {
     async start(context) {
       const display = link<Changes<Desk>>(await system.call("driver"));
       const measured = Promise.withResolvers<undefined>();
-      const size: { area?: Area } = {};
-
-      const wm = createWindowManager({
-        area: () =>
-          size.area ?? {
-            width: 0,
-            height: 0,
-          },
-        stop(pid) {
-          void context.sys.kill(pid);
-        },
-      });
-
-      const desk = createDesk(context, wm);
+      const windows = manage(context);
+      const desk = createDesk(context, windows);
 
       system.expose<WindowEvents>({
         exited: desk.exited,
@@ -81,22 +56,22 @@ export function start(port: MessagePort, services: MessagePort) {
         },
       });
 
-      display.expose<WindowCommands>(
-        commands(wm, desk.open, (area) => {
-          size.area = area;
-          measured.resolve(undefined);
-        }),
-      );
+      display.expose<WindowServer>({
+        step(message) {
+          windows.step(message);
 
-      publish(display, {
-        state: () => deskOf(wm),
-        subscribe: (listener) => wm.subscribe(listener),
+          if ("resize" in message) {
+            measured.resolve(undefined);
+          }
+        },
+        open: desk.open,
       });
 
+      publish(display, windows);
       context.ready();
       await measured.promise;
       await desk.restore();
-      wm.subscribe(() => void desk.save());
+      windows.subscribe(() => void desk.save());
     },
     stop() {
       system.close();

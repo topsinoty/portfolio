@@ -846,6 +846,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "topsi-wm"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "topsi-core",
+ "tsify",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "tsify"
 version = "0.5.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"

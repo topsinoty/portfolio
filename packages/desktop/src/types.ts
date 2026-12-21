@@ -6,10 +6,37 @@ import type { FileSystem, FsStatus } from "@packages/fs";
 import type { Binding } from "@packages/shell";
 import type { Problem, Editor } from "@packages/web-editor";
 
-import type { Windows, WindowsView } from "@packages/wm";
+import type { Desk, Message, Rect } from "@packages/wm";
 
 import type * as z from "zod/mini";
 import type { wmSchema, pickerSchema } from "./schema.ts";
+
+export type Windows = Readonly<{
+  desk(): Desk;
+  subscribe(listener: () => void): () => void;
+  send(message: Message): void;
+  open(program: string, parameters: ReadonlyArray<string>): Promise<number>;
+}>;
+
+export interface WindowsView {
+  content(id: number): HTMLElement | undefined;
+  dispose(): void;
+}
+
+export type Frame = Readonly<{
+  root: HTMLElement;
+  heading: HTMLElement;
+  body: HTMLElement;
+  maximize: HTMLButtonElement;
+}>;
+
+export type Drag = Readonly<{
+  id: number;
+  mode: "move" | "resize";
+  startX: number;
+  startY: number;
+  rect: Rect;
+}>;
 
 export type BarActions = Readonly<{
   terminal: () => void;

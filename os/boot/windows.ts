@@ -1,0 +1,15 @@
+import type { Link, Observed } from "@packages/core";
+import type { Windows } from "@packages/desktop";
+import type { Desk } from "@packages/wm";
+import type { WindowServer } from "~/usr/lib/runtime/ports";
+
+export function remoteWindows(server: Link<WindowServer>, desk: Observed<Desk>): Windows {
+  return {
+    desk: desk.state,
+    subscribe: desk.subscribe,
+    send(message) {
+      server.send("step", message);
+    },
+    open: async (program, parameters) => server.call("open", program, parameters),
+  };
+}

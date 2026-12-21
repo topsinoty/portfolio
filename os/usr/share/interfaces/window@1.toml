@@ -2,7 +2,7 @@ name = 'window'
 version = '1.0'
 access = 'system'
 description = 'Floating windows that each belong to a process, on two workspaces'
-exports = ['createWindowManager', 'mountWindows']
+exports = ['create', 'restore']
 
 [methods.create]
 params = { pid = 'number', title = 'string' }

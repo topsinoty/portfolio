@@ -1,5 +1,5 @@
 import type { Desktop, DesktopOptions, Shared } from "./types.ts";
-import { mountWindows } from "@packages/wm";
+import { mountWindows } from "./frames.ts";
 import { mountBar } from "./bar.ts";
 import { choose, download } from "./dialog.ts";
 import { requestExit } from "./exit.ts";
@@ -60,14 +60,18 @@ export async function createDesktop(options: DesktopOptions): Promise<Desktop> {
   const wm = options.windows;
 
   const area = new ResizeObserver(() => {
-    wm.resize({
-      width: layer.clientWidth,
-      height: layer.clientHeight,
+    wm.send({
+      resize: {
+        area: {
+          width: layer.clientWidth,
+          height: layer.clientHeight,
+        },
+      },
     });
   });
 
   area.observe(layer);
-  wm.configure(wmLoaded.value.gap);
+  wm.send({ configure: { gap: wmLoaded.value.gap } });
 
   const shared: Shared = {
     options,
@@ -102,7 +106,7 @@ export async function createDesktop(options: DesktopOptions): Promise<Desktop> {
   );
 
   function showSpace() {
-    const isSource = wm.workspace() === 2;
+    const isSource = wm.desk().workspace === 2;
 
     page.main.hidden = isSource;
     space.hidden = !isSource;
@@ -154,7 +158,7 @@ export async function createDesktop(options: DesktopOptions): Promise<Desktop> {
 
       shared.settings.wm = loaded.value;
       shared.settings.picker = picked.value;
-      wm.configure(loaded.value.gap);
+      wm.send({ configure: { gap: loaded.value.gap } });
       size.removeEventListener("change", fit);
       size = query();
       size.addEventListener("change", fit);

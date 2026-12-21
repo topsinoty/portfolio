@@ -97,7 +97,7 @@ export async function showPreview(
   view.src = await delivered(generation, files);
 
   if (shared.preview.window !== undefined) {
-    shared.wm.focus(shared.preview.window);
+    shared.wm.send({ focus: { id: shared.preview.window } });
   }
 
   return undefined;

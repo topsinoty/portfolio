@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["packages/core", "packages/fs", "packages/kernel", "packages/site-build"]
+members = ["packages/core", "packages/fs", "packages/kernel", "packages/site-build", "packages/wm"]
 
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }

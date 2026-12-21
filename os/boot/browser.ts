@@ -8,7 +8,8 @@ import {
   type Link,
   type Observed,
 } from "@packages/core";
-import { remoteWindows, type Desk, type WindowCommands } from "@packages/wm";
+import type { Desk } from "@packages/wm";
+import { remoteWindows } from "~/boot/windows";
 import type { Desktop, System } from "@packages/desktop";
 import { remoteFiles, type FsStatus, type StoredChange } from "@packages/fs";
 import type { SystemEvent } from "@packages/kernel";
@@ -18,6 +19,7 @@ import type {
   Platform,
   TerminalDriver,
   WindowDriver,
+  WindowServer,
 } from "~/usr/lib/runtime/ports";
 import type { Storage } from "~/usr/lib/runtime/storage";
 import { createLoader } from "~/boot/loader";
@@ -33,7 +35,7 @@ export type MachineParts = Pick<Platform, "invoke" | "report" | "failed"> &
     fetchBytes: (url: string) => Promise<Uint8Array>;
   }>;
 
-type Display = Readonly<{ server: Link<WindowCommands>; desk: Promise<Observed<Desk>> }>;
+type Display = Readonly<{ server: Link<WindowServer>; desk: Promise<Observed<Desk>> }>;
 
 function pageDriver(
   storage: Storage,
@@ -46,7 +48,7 @@ function pageDriver(
 
   return (name: string) => {
     const { port1, port2 } = new MessageChannel();
-    const page = link<WindowCommands>(port1);
+    const page = link<WindowServer>(port1);
 
     switch (name) {
       case "storage": {
