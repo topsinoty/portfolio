@@ -1,6 +1,6 @@
 import * as z from "zod/mini";
 import { service, type Kernel, type Client, type Cancel } from "@packages/kernel";
-import { commandRegistration, type Command, type Binding } from "~/usr/lib/command/program";
+import { commandRegistration, type Command, type Binding } from "~/usr/lib/command";
 import * as core from "~/bin";
 import * as general from "~/usr/bin";
 import * as site from "~/usr/local/bin";

@@ -1,8 +1,7 @@
-import { createCommand } from "~/usr/lib/command";
+import { createCommand, inHome } from "~/usr/lib/command";
 
 import { stringify } from "smol-toml";
 import { encode } from "@packages/core";
-import { inHome } from "~/usr/lib/command/program";
 import { buildSettings, knownProfile, profileNames, savedProfile } from "~/usr/lib/site/saved";
 
 export const { spec, run } = createCommand(

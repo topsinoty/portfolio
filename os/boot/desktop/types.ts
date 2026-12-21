@@ -3,7 +3,7 @@ import type { Kernel } from "@packages/kernel";
 import type { TerminalDisplay } from "~/boot/desktop/terminal";
 
 import type { FileSystem, FsStatus } from "@packages/fs";
-import type { Binding } from "~/usr/lib/command/program";
+import type { Binding } from "~/usr/lib/command";
 import type { Problem } from "@packages/web-editor";
 import type { EditorHandle } from "~/boot/desktop/editing";
 

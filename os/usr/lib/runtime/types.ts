@@ -4,7 +4,7 @@ import type { Link } from "@packages/core";
 import type { Platform } from "~/usr/lib/runtime/ports";
 import type { FsStatus } from "@packages/fs";
 
-import type { Binding } from "~/usr/lib/command/program";
+import type { Binding } from "~/usr/lib/command";
 import type { CatalogEntry, Definition } from "@packages/pkgm";
 import type * as z from "zod/mini";
 import type { plan } from "~/usr/lib/runtime/plan";
