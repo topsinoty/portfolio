@@ -1,49 +1,93 @@
-import type { Effect, Session } from "../build/index.js";
-import { restore } from "../build/index.js";
+import { type Effect, type Session, restore } from "../build/index.js";
 import type { PreviewCache, PreviewStore } from "./types.ts";
 
 function instance(sessions: ReadonlyMap<string, Session>) {
   return restore({ sessions: Object.fromEntries(sessions) });
 }
 
-async function apply(cache: PreviewCache, effects: ReadonlyArray<Effect>) {
-  let value: Uint8Array | undefined;
-  let result: "stored" | "discarded" | "missing" | "refused" = "missing";
-  let generation = 0;
-  let reason = "";
+function puts(effects: ReadonlyArray<Effect>) {
+  return effects
+    .filter((effect) => typeof effect !== "string" && "put" in effect)
+    .map((effect) => effect.put);
+}
 
-  for (const effect of effects) {
-    if (typeof effect === "string") {
-      if (effect === "discarded") {
-        result = "discarded";
-      }
-      continue;
-    }
-    if ("put" in effect) {
-      await cache.put(effect.put.key, effect.put.bytes);
-    } else if ("get" in effect) {
-      value = await cache.get(effect.get.key);
-      result = value ? "stored" : "missing";
-    } else if ("drop" in effect) {
-      await cache.drop(effect.drop.prefix);
-    } else if ("save" in effect) {
-      await cache.saveSessions(new Map(Object.entries(effect.save.sessions)));
-    } else if ("stored" in effect) {
-      result = "stored";
-      generation = effect.stored.generation;
-    } else if ("refused" in effect) {
-      result = "refused";
-      reason = effect.refused.reason;
-    }
+function drops(effects: ReadonlyArray<Effect>) {
+  return effects
+    .filter((effect) => typeof effect !== "string" && "drop" in effect)
+    .map((effect) => effect.drop.prefix);
+}
+
+function saves(effects: ReadonlyArray<Effect>) {
+  return effects
+    .filter((effect) => typeof effect !== "string" && "save" in effect)
+    .map((effect) => effect.save.sessions);
+}
+
+function reads(effects: ReadonlyArray<Effect>) {
+  return effects
+    .filter((effect) => typeof effect !== "string" && "get" in effect)
+    .map((effect) => effect.get.key);
+}
+
+function isStored(effect: Effect): effect is { stored: { generation: number } } {
+  return typeof effect !== "string" && "stored" in effect;
+}
+
+function isRefused(effect: Effect): effect is { refused: { reason: string } } {
+  return typeof effect !== "string" && "refused" in effect;
+}
+
+function outcome(effects: ReadonlyArray<Effect>, value: Uint8Array | undefined) {
+  const stored = effects.find(isStored);
+  const refused = effects.find(isRefused);
+  const isDiscarded = effects.includes("discarded");
+  let result = "missing";
+
+  if (stored) {
+    result = "stored";
   }
 
-  return { result, generation, reason, value };
+  if (isDiscarded) {
+    result = "discarded";
+  }
+
+  if (refused) {
+    result = "refused";
+  }
+
+  return {
+    generation: stored?.stored.generation ?? 0,
+    reason: refused?.refused.reason ?? "",
+    result,
+    value,
+  };
+}
+
+async function apply(cache: PreviewCache, effects: ReadonlyArray<Effect>) {
+  const writeEffects = puts(effects);
+  const dropEffects = drops(effects);
+  const saveEffects = saves(effects);
+  const readEffects = reads(effects);
+
+  await Promise.all(writeEffects.map(async ({ key, bytes }) => cache.put(key, bytes)));
+
+  await Promise.all(dropEffects.map(async (prefix) => cache.drop(prefix)));
+
+  await Promise.all(
+    saveEffects.map(async (sessions) => cache.saveSessions(new Map(Object.entries(sessions)))),
+  );
+
+  const [read] = readEffects;
+  const value = read ? await cache.get(read) : undefined;
+
+  return outcome(effects, value);
 }
 
 export function createPreviewStore(cache: PreviewCache, now: () => number): PreviewStore {
   return {
     async deliver(delivery) {
       const current = instance(await cache.sessions());
+
       const effects: Array<Effect> = current.step({
         deliver: {
           session: delivery.session,
@@ -52,15 +96,29 @@ export function createPreviewStore(cache: PreviewCache, now: () => number): Prev
           now: now(),
         },
       });
+
       const answer = await apply(cache, effects);
 
       return answer.result === "stored"
-        ? { type: "stored", generation: answer.generation }
-        : { type: "refused", reason: answer.reason || "The preview was not stored" };
+        ? {
+            type: "stored",
+            generation: answer.generation,
+          }
+        : {
+            type: "refused",
+            reason: answer.reason || "The preview was not stored",
+          };
     },
     async read(pathname) {
       const current = instance(await cache.sessions());
-      const effects: Array<Effect> = current.step({ read: { pathname, now: now() } });
+
+      const effects: Array<Effect> = current.step({
+        read: {
+          pathname,
+          now: now(),
+        },
+      });
+
       const answer = await apply(cache, effects);
 
       return answer.value;
@@ -72,7 +130,10 @@ export function createPreviewStore(cache: PreviewCache, now: () => number): Prev
 
       return answer.result === "discarded"
         ? { type: "discarded" }
-        : { type: "refused", reason: answer.reason || "The preview was not discarded" };
+        : {
+            type: "refused",
+            reason: answer.reason || "The preview was not discarded",
+          };
     },
     async sweep() {
       const current = instance(await cache.sessions());

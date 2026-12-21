@@ -1,4 +1,4 @@
-import type { PreviewClient, Reply } from "./types.ts";
+import type { PreviewClient, PreviewReply } from "./types.ts";
 import { previewBase } from "./protocol.ts";
 import { replySchema } from "./schema.ts";
 
@@ -28,7 +28,7 @@ async function hello(frame: HTMLIFrameElement, origin: string, timeout: number) 
   }
 }
 
-async function ask(port: MessagePort, request: unknown): Promise<Reply> {
+async function ask(port: MessagePort, request: unknown): Promise<PreviewReply> {
   const channel = new MessageChannel();
   const { promise, resolve } = Promise.withResolvers<unknown>();
 

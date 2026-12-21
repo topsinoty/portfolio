@@ -2,7 +2,7 @@ import { sessionsSchema, requestSchema } from "./schema.ts";
 import { contentType, decode, encode } from "@packages/core";
 import { keepInside } from "./links.ts";
 import { previewHeaders } from "./protocol.ts";
-import type { Reply, PreviewCache, Session } from "./types.ts";
+import type { PreviewReply, PreviewCache, Session } from "./types.ts";
 import { invoke, isExtendable, isFetch, isPortMessage } from "./scope.ts";
 import { createPreviewStore } from "./store.ts";
 
@@ -81,7 +81,7 @@ async function respond(request: Request) {
   });
 }
 
-async function handle(data: unknown): Promise<Reply> {
+async function handle(data: unknown): Promise<PreviewReply> {
   const request = requestSchema.safeParse(data);
 
   if (!request.success) {
@@ -92,9 +92,7 @@ async function handle(data: unknown): Promise<Reply> {
   }
 
   if (request.data.type === "discard") {
-    const result = await store.discard(request.data.session);
-
-    return result;
+    return await store.discard(request.data.session);
   }
 
   return store.deliver(request.data);

@@ -1,5 +1,6 @@
 import type { DefaultTreeAdapterMap } from "parse5";
 import type { Session } from "../build/index.js";
+
 export type { Session } from "../build/index.js";
 
 import type * as z from "zod/mini";
@@ -9,7 +10,7 @@ export type Delivery = z.infer<typeof deliverySchema>;
 
 export type PreviewRequest = z.infer<typeof requestSchema>;
 
-export type Reply = z.infer<typeof replySchema>;
+export type PreviewReply = z.infer<typeof replySchema>;
 
 export type PreviewAddress = Readonly<{
   session: string;
@@ -25,16 +26,18 @@ export type PreviewCache = Readonly<{
   saveSessions: (sessions: ReadonlyMap<string, Session>) => Promise<void>;
 }>;
 
-export type Outcome =
+export type StoreOutcome =
   Readonly<{ type: "stored"; generation: number }> | Readonly<{ type: "refused"; reason: string }>;
 
-export type DiscardOutcome = Readonly<{ type: "discarded" }> | Readonly<{
-  type: "refused";
-  reason: string;
-}>;
+export type DiscardOutcome =
+  | Readonly<{ type: "discarded" }>
+  | Readonly<{
+      type: "refused";
+      reason: string;
+    }>;
 
 export type PreviewStore = Readonly<{
-  deliver: (delivery: Delivery) => Promise<Outcome>;
+  deliver: (delivery: Delivery) => Promise<StoreOutcome>;
   read: (pathname: string) => Promise<Uint8Array | undefined>;
   discard: (session: string) => Promise<DiscardOutcome>;
   sweep: () => Promise<void>;
