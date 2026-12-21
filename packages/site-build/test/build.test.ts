@@ -44,7 +44,7 @@ function failure(code: string, change: Partial<BuildOptions>, path?: string, tex
   });
 
   assert.equal(result.ok, false, code);
-  assert.equal("files" in result, false);
+  assert.equal(result.files.size, 0);
   assert.equal(result.diagnostics[0]?.code, code, JSON.stringify(result.diagnostics));
   assert.ok(result.diagnostics[0].path);
 }

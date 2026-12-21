@@ -23,12 +23,34 @@ def generator():
     ], check=True)
 
 
-ENTRY = """import { initSync } from "./native.js";
+ENTRY = """import { initSync, Instance } from "./native.js";
 import image from "./image.json" with { type: "json" };
 
-initSync({ module: Uint8Array.fromBase64(image) });
+const native = { isReady: false };
 
-export * from "./native.js";
+function ready() {
+  if (!native.isReady) {
+    initSync({ module: Uint8Array.fromBase64(image) });
+    native.isReady = true;
+  }
+}
+
+export function create(config) {
+  ready();
+  return new Instance(config);
+}
+
+export function restore(state) {
+  ready();
+  return Instance.restore(state);
+}
+"""
+
+TYPES = """import { Instance } from "./native.js";
+
+export type * from "./native.js";
+export declare function create(config: ConstructorParameters<typeof Instance>[0]): Instance;
+export declare function restore(state: Parameters<typeof Instance.restore>[0]): Instance;
 """
 
 
@@ -47,7 +69,7 @@ def bindings(folder):
     data = (output / "native_bg.wasm").read_bytes()
     (output / "image.json").write_text(json.dumps(base64.b64encode(data).decode("ascii")))
     (output / "index.js").write_text(ENTRY)
-    (output / "index.d.ts").write_text('export * from "./native.js";\n')
+    (output / "index.d.ts").write_text(TYPES)
 
 
 def build():

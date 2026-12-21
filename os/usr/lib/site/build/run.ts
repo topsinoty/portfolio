@@ -1,8 +1,8 @@
 import type { Files } from "@packages/core";
-import { Instance, type BuildOptions } from "@packages/site-build";
+import { create, type BuildOptions } from "@packages/site-build";
 
 export function build(files: Files, options: BuildOptions) {
-  const result = new Instance({})
+  const result = create({})
     .step({
       build: {
         files: new Map(files),
