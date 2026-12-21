@@ -1,6 +1,6 @@
 import { response } from "~/usr/lib/command/schema";
 import { invoke } from "@packages/kernel";
-import { UsageError } from "@packages/shell";
+import { UsageError } from "~/usr/lib/command/program";
 import type { Invocation } from "~/usr/lib/command/types";
 
 function actionArguments(input: Invocation) {

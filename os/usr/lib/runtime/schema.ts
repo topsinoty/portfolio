@@ -1,5 +1,5 @@
 import * as z from "zod/mini";
-import type { Command } from "@packages/shell";
+import type { Command } from "~/usr/lib/command/program";
 
 export const word = z.string().check(z.minLength(1));
 

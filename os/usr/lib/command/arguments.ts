@@ -1,6 +1,6 @@
 import type { Options, Execute } from "~/usr/lib/command/types";
 import { decode } from "@packages/core";
-import { resolvePath, UsageError, type Command } from "@packages/shell";
+import { resolvePath, UsageError, type Command } from "~/usr/lib/command/program";
 
 function fail(spec: Options): never {
   throw new UsageError(`Use ${spec.usage}`);

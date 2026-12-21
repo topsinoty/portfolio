@@ -1,7 +1,7 @@
 import { decode, type Files } from "@packages/core";
 import { install, archiveOnly, parseDefinition, type Lock } from "@packages/pkgm";
 import { distroCommands } from "~/usr/lib/commands";
-import type { Binding } from "@packages/shell";
+import type { Binding } from "~/usr/lib/command/program";
 import {
   base,
   desktop,

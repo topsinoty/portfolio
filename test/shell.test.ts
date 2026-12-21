@@ -4,13 +4,8 @@ import { test } from "node:test";
 import { encode } from "@packages/core";
 import { createFs } from "@packages/fs";
 import { createKernel } from "@packages/kernel";
-import {
-  commandRegistration,
-  shellRegistration,
-  type Command,
-  type Shell,
-  type Binding,
-} from "@packages/shell";
+import { shellRegistration, type Shell } from "@packages/shell";
+import { commandRegistration, type Binding, type Command } from "~/usr/lib/command/program";
 
 const directory = "/home/visitor";
 const content = `${directory}/docs/data.json`;

@@ -1,4 +1,4 @@
-import type { CommandSpec } from "@packages/shell";
+import type { CommandSpec } from "~/usr/lib/command/program";
 import type { ProgramContext } from "@packages/kernel";
 
 export type Options = CommandSpec &

@@ -1,7 +1,8 @@
 import { type processInfo, state, bindings } from "~/usr/lib/command/schema";
 import type * as z from "zod/mini";
 import { invoke } from "@packages/kernel";
-import { describe, locate, UsageError } from "@packages/shell";
+import { describe, locate } from "@packages/shell";
+import { UsageError } from "~/usr/lib/command/program";
 import type { Invocation } from "~/usr/lib/command/types";
 
 export async function inspect({ context, argument, print, name }: Invocation) {

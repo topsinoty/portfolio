@@ -3,7 +3,7 @@ import type { ReleaseInputs } from "@packages/release";
 import type { BuildOptions } from "@packages/site-build";
 import { nodeHost } from "~/boot/node/node-host";
 import type { Installed } from "~/boot/node/types";
-import type { Binding } from "@packages/shell";
+import type { Binding } from "~/usr/lib/command/program";
 
 export function isSiteCommand({ name }: Binding) {
   return ["build", "check", "verify"].includes(name);

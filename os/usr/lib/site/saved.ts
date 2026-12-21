@@ -3,7 +3,7 @@ import { parse } from "smol-toml";
 import { decode } from "@packages/core";
 import type { FileSystem } from "@packages/fs";
 import { invoke, type ProgramContext } from "@packages/kernel";
-import { inHome } from "@packages/shell";
+import { inHome } from "~/usr/lib/command/program";
 import type { BuildOptions, Diagnostic } from "@packages/site-build";
 import { build } from "~/usr/lib/site/build/run";
 import { isSiteInput, checkOutcome } from "~/usr/lib/site/inputs";
