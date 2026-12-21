@@ -15,6 +15,4 @@ arguments = 'command-arguments@1'
 result = 'command-result@1'
 
 [methods.run.params]
-name = 'command-name'
-arguments = 'command-arguments@1'
-cwd = 'absolute-path'
+input = 'command-run@1'
