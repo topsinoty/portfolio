@@ -6,7 +6,7 @@ export function readOnly({ os, identity, options }: Pick<Inputs, "os" | "identit
   const base = memoryBase(os);
 
   const volume: Volume["status"] = {
-    backend: "node",
+    backend: "memory",
     revision: 0,
     readOnly: true,
   };

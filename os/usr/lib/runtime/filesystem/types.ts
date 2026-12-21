@@ -3,7 +3,7 @@ import type { fileMethods } from "~/usr/lib/runtime/filesystem/port";
 
 import type { missing } from "~/usr/lib/runtime/filesystem/missing";
 
-export type Backend = "memory" | "http" | "node" | "opfs" | "indexeddb";
+export type Backend = "memory" | "http" | "opfs" | "indexeddb";
 
 export type FileInfo = Readonly<Native.FileInfo>;
 export type DirectoryEntry = Readonly<Native.DirectoryEntry>;
