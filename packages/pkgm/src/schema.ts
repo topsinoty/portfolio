@@ -126,6 +126,7 @@ export const lockSchema = z.strictObject({
   packages: z.array(catalogEntrySchema),
   apps: z.array(appSelectionSchema),
 });
+export const installPlanSchema = z.array(z.tuple([z.string(), z.string()]));
 export type Lock = z.infer<typeof lockSchema>;
 
 export const type = z.string().min(1).max(80);

@@ -1,7 +1,7 @@
 import type { Installation, ArtifactSource } from "./types.ts";
-import { canonicalBytes, checked, readChecked, sequence, type Files } from "@packages/core";
-import { isApp, lockSchema, type Lock } from "./schema.ts";
-import { packageKey } from "./lock.ts";
+import { checked, readChecked, sequence, type Files } from "@packages/core";
+import { create } from "../build/index.js";
+import { installPlanSchema, lockSchema, type Lock } from "./schema.ts";
 
 export async function install(
   input: Lock,
@@ -23,29 +23,28 @@ export async function install(
     artifacts.set(item.sha256, bytes);
   });
 
-  for (const app of lock.apps) {
-    const item = packages.find((candidate) => packageKey(candidate) === app.package);
+  const instance = create({});
 
-    if (!item || !isApp(item) || !item.commands.includes(app.command)) {
-      throw new Error("UNRESOLVED_APP");
-    }
+  const effects = instance.step({
+    type: "installPlan",
+    request: JSON.stringify(lock),
+  });
 
-    const path = `/usr/share/applications/${item.id}.json`;
+  const effect = effects[0];
 
-    files.set(
-      path,
-      canonicalBytes({
-        ...app,
-        id: item.id,
-        stub: item.stub,
-        uses: item.uses,
-        version: item.version,
-        sha256: item.sha256,
-      }),
-    );
+  if (effect?.type === "failed") {
+    throw new Error(effect.error);
   }
 
-  files.set("/var/lib/pkg/index.json", canonicalBytes(packages));
+  if (effect?.type !== "planned") {
+    throw new Error("PKGM_NO_PLAN");
+  }
+
+  const generated = installPlanSchema.parse(JSON.parse(effect.result));
+
+  for (const [path, content] of generated) {
+    files.set(path, new TextEncoder().encode(content));
+  }
 
   return {
     artifacts,

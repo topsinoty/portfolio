@@ -1,3 +1,4 @@
+mod install;
 mod resolver;
 
 use serde::{Deserialize, Serialize};
@@ -11,12 +12,14 @@ pub struct Config {}
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum Message {
     Resolve { request: String },
+    InstallPlan { request: String },
 }
 
 #[derive(Clone, Serialize, Deserialize, Tsify)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum Effect {
     Resolved { result: String },
+    Planned { result: String },
     Failed { error: String },
 }
 
@@ -40,6 +43,10 @@ impl Package for Pkgm {
         match message {
             Message::Resolve { request } => Ok(vec![match resolver::resolve(&request) {
                 Ok(result) => Effect::Resolved { result },
+                Err(error) => Effect::Failed { error },
+            }]),
+            Message::InstallPlan { request } => Ok(vec![match install::plan(&request) {
+                Ok(result) => Effect::Planned { result },
                 Err(error) => Effect::Failed { error },
             }]),
         }
