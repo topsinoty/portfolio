@@ -38,6 +38,10 @@ pub enum CoreMessage {
         left: String,
         right: String,
     },
+    CompareNames {
+        left: String,
+        right: String,
+    },
     Canonicalize {
         value: String,
     },

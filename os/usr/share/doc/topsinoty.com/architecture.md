@@ -151,7 +151,7 @@ module linking run in Rust packages. TypeScript keeps structural type descriptio
 module parsing, Fetch, and browser storage. Preview session, generation, path, and expiry rules run in Rust; its
 TypeScript adapter applies Cache Storage effects and handles Service Worker events and responses. `site-build`'s
 TypeScript schema definitions emit the JSON Schema that its Rust builder reads, so schema files are the contract
-between them. Shared path, canonical JSON, terminal, MIME, log-buffer, and watchdog rules run in the Rust core
+between them. Shared path and directory-name ordering, canonical JSON, terminal, MIME, log-buffer, and watchdog rules run in the Rust core
 package; its TypeScript exports translate browser-safe values to and from that contract and supply timer and ping
 effects. Kernel process state also decides whether a startup deadline still applies; TypeScript supplies the timer
 and performs host cleanup. Host pool, placement, memory, and deadline rules are parsed and selected by the Rust

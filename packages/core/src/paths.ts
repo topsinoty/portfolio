@@ -28,6 +28,20 @@ export function comparePaths(left: string, right: string): number {
   return effect.value;
 }
 
+export function compareNames(left: string, right: string): number {
+  const effect = core({
+    type: "compareNames",
+    left,
+    right,
+  });
+
+  if (effect.type !== "compared") {
+    throw new Error("CORE_NO_COMPARISON");
+  }
+
+  return effect.value;
+}
+
 export function normalize(input: string, cwd = "/"): string {
   return path({
     type: "normalize",

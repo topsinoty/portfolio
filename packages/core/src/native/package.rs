@@ -52,7 +52,10 @@ impl Package for Core {
                 value: paths::within(&path, &root),
             },
             M::ComparePaths { left, right } => E::Compared {
-                value: crate::rules::compare_paths(&left, &right),
+                value: paths::compare_paths(&left, &right),
+            },
+            M::CompareNames { left, right } => E::Compared {
+                value: paths::compare_names(&left, &right),
             },
             M::Canonicalize { value } => match serde_json::from_str::<Value>(&value)
                 .ok()

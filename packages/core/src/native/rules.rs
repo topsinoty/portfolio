@@ -12,13 +12,3 @@ pub fn content_type(path: &str) -> &'static str {
         _ => "application/octet-stream",
     }
 }
-
-pub fn compare_paths(left: &str, right: &str) -> i32 {
-    for (a, b) in left.bytes().zip(right.bytes()) {
-        let difference = i32::from(a) - i32::from(b);
-        if difference != 0 {
-            return difference;
-        }
-    }
-    left.len() as i32 - right.len() as i32
-}

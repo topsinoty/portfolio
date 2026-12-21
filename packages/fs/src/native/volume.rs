@@ -38,7 +38,6 @@ impl Volume {
             Some(Node::Directory) => {}
             _ => return Err("NOT_DIRECTORY"),
         }
-        let key = |name: &str| name.trim_start_matches('.').to_lowercase();
         let mut entries: Vec<_> = tree
             .iter()
             .filter(|(p, _)| p.as_str() != "/" && parent(p) == path)
@@ -51,7 +50,7 @@ impl Volume {
                 }
             })
             .collect();
-        entries.sort_by(|a, b| key(&a.name).cmp(&key(&b.name)).then(a.name.cmp(&b.name)));
+        entries.sort_by(|a, b| topsi_core::paths::compare_names(&a.name, &b.name).cmp(&0));
         Ok(entries)
     }
 

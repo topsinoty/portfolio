@@ -1,4 +1,4 @@
-import { normalize, comparePaths } from "@packages/core";
+import { normalize, compareNames as compareNamesInRust } from "@packages/core";
 import type { DirectoryEntry, FsSnapshot } from "~/usr/lib/runtime/filesystem/types";
 
 export function absolute(input: string): string {
@@ -9,18 +9,8 @@ export function absolute(input: string): string {
   return normalize(input);
 }
 
-function sortKey(name: string): string {
-  let index = 0;
-
-  while (name[index] === ".") {
-    index += 1;
-  }
-
-  return name.slice(index).toLowerCase();
-}
-
 export function compareNames(a: DirectoryEntry, b: DirectoryEntry): number {
-  return comparePaths(sortKey(a.name), sortKey(b.name)) || comparePaths(a.name, b.name);
+  return compareNamesInRust(a.name, b.name);
 }
 
 export function immutableSnapshot(
