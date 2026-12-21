@@ -69,7 +69,7 @@ installation in a runner frame.
 | Filesystem, overlay, storage    | Server                                      | `packages/fs`, stores in `os/boot/workspace`                                  |
 | Windows, workspaces, bar        | Server, drawing through the display driver  | `packages/wm`, `packages/desktop`                                             |
 | Terminal                        | Server, drawing through the display driver  | `packages/tty`                                                                |
-| Shell and prompt                | Program                                     | `packages/shell`                                           |
+| Shell and prompt                | Program                                     | `packages/shell`                                                              |
 | Commands                        | Program, one file each                      | `os/bin`, `os/usr/bin`, `os/usr/local/bin`                                    |
 | Editor and picker               | Program, drawing through the display driver | `packages/web-editor`, `packages/picker`                                      |
 | Site build                      | Program                                     | `packages/site-build`, `os/usr/lib/site/build`                                |
