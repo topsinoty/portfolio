@@ -18,8 +18,9 @@ async function running(context: ProgramContext) {
 
 export function createDesk(context: ProgramContext, wm: WindowManager) {
   const launches = new Map<number, Launch>();
+  let pending: Promise<void> = Promise.resolve();
 
-  async function save() {
+  async function persist() {
     const processes = await running(context);
     const cwds = new Map(processes.map((item) => [item.pid, item.cwd]));
 
@@ -48,6 +49,24 @@ export function createDesk(context: ProgramContext, wm: WindowManager) {
         windows,
       },
     });
+  }
+
+  function save() {
+    const previous = pending;
+
+    async function next() {
+      try {
+        await previous;
+      } catch {
+        await Promise.resolve();
+      }
+
+      await persist();
+    }
+
+    pending = next();
+
+    return pending;
   }
 
   function place(pid: number, launch: Launch, saved?: Placement) {

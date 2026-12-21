@@ -32,7 +32,11 @@ export interface Session {
   commands(): Plan["commands"];
 }
 
-export type FileClient = FileMethods & Readonly<{ changes(): ReadonlyArray<StoredChange> }>;
+export type FileClient = FileMethods &
+  Readonly<{
+    changes(): Readonly<{ revision: number; changes: ReadonlyArray<StoredChange> }>;
+    reset(expected: ReadonlyArray<StoredChange>, ignored: string): Promise<number>;
+  }>;
 
 export interface FileClients {
   connect(port: MessagePort): void;

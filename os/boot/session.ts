@@ -1,7 +1,7 @@
 import { buildFile } from "~/boot/schema";
 import type { SessionParts, Handler } from "~/boot/types";
 import { parse, stringify } from "smol-toml";
-import { decode, encode, messageOf, sha256 } from "@packages/core";
+import { decode, encode, messageOf } from "@packages/core";
 import type { FileSystem } from "@packages/fs";
 import {
   collectChanges,
@@ -12,7 +12,6 @@ import {
   type Collected,
 } from "@packages/release";
 import type { Action, ActionResult } from "~/usr/lib/commands";
-import { checkOutcome } from "~/usr/lib/site/inputs";
 
 const home = "/home/visitor";
 const buildSettings = `${home}/.config/build.toml`;
@@ -54,20 +53,10 @@ async function savedProfile(fs: FileSystem) {
   return buildFile.parse(parse(decode(bytes))).profile;
 }
 
-async function chosenProfiles(parts: SessionParts, parameters: ReadonlyArray<string>) {
-  const index = parameters.indexOf("--profile");
-
-  if (parameters.includes("--all")) {
-    return "all";
-  }
-
-  const named = index === -1 ? await savedProfile(parts.fs) : parameters[index + 1];
-
-  return named === undefined ? "all" : [named];
-}
-
 async function collected(parts: SessionParts) {
-  return collectChanges(await parts.changes());
+  const { changes } = await parts.changes();
+
+  return collectChanges(changes.filter((item) => !item.path.startsWith(`${home}/.local/state/`)));
 }
 
 async function patchOf(parts: SessionParts, set: Collected) {
@@ -136,7 +125,8 @@ async function exportChanges(parts: SessionParts, parameters: ReadonlyArray<stri
 
 async function resetWorkspace(parts: SessionParts) {
   type ResetChoice = "export" | "discard" | "cancel";
-  const all = await parts.changes();
+  const initial = await parts.changes();
+  const all = initial.changes.filter((item) => !item.path.startsWith(`${home}/.local/state/`));
 
   if (all.length === 0) {
     return done("Nothing to reset");
@@ -170,83 +160,20 @@ async function resetWorkspace(parts: SessionParts) {
     return exportChanges(parts, ["--zip"]);
   }
 
-  const revision = parts.fs.status().revision;
+  try {
+    await parts.reset(all, `${home}/.local/state/`);
+  } catch (error) {
+    if (error instanceof Error && error.message === "WORKSPACE_CHANGED") {
+      return failed("Changes arrived while the dialog was open. Review reset again.");
+    }
 
-  await parts.fs.commit(
-    revision,
-    all.map((change) => ({
-      type: "restore",
-      path: change.path,
-    })),
-  );
+    throw error;
+  }
 
   return done(`Reset to release ${parts.release.slice(0, 12)}`);
 }
 
-const releaseOnly = ["/_os/", "/boot.js", "/build-worker.js", "/manifest.json"];
-
-async function verifyRelease(parts: SessionParts) {
-  const built = await parts.builder.run({
-    profiles: "all",
-    base: "/",
-    files: await parts.baseFiles(),
-  });
-
-  if (!built.result.ok) {
-    return failed(
-      `The pinned release did not rebuild. ${checkOutcome(built.result.diagnostics).output}`,
-    );
-  }
-
-  const expected = new Map(
-    parts.manifest
-      .filter((file) => releaseOnly.every((prefix) => !file.path.startsWith(prefix)))
-      .map((file) => [file.path, file.sha256]),
-  );
-
-  const outputs = await Promise.all(
-    built.result.files
-      .entries()
-      .map(async ([path, bytes]): Promise<[string, string]> => [path, await sha256(bytes)]),
-  );
-
-  const actual = new Map(outputs);
-
-  const missing = expected
-    .keys()
-    .filter((path) => !actual.has(path))
-    .toArray();
-
-  const extra = actual
-    .keys()
-    .filter((path) => !expected.has(path))
-    .toArray();
-
-  const changed = actual
-    .entries()
-    .filter(([path, hash]) => expected.has(path) && expected.get(path) !== hash)
-    .map(([path]) => path)
-    .toArray();
-
-  const short = parts.release.slice(0, 12);
-
-  if (missing.length + extra.length + changed.length === 0) {
-    return done(
-      `Rebuilt ${String(actual.size)} pages and assets from release ${short}. All match its manifest. Your own edits were left out.`,
-    );
-  }
-
-  const report = [
-    ...missing.map((path) => `missing ${path}`),
-    ...extra.map((path) => `extra   ${path}`),
-    ...changed.map((path) => `changed ${path}`),
-  ];
-
-  return failed([`Release ${short} does not match its manifest:`, ...report].join("\n"));
-}
-
 const handlers = new Map<string, Handler>([
-  ["verify", verifyRelease],
   ["diff", showDiff],
   ["export", exportChanges],
   ["reset", resetWorkspace],
@@ -276,37 +203,6 @@ const handlers = new Map<string, Handler>([
       const problem = await parts.desktop.reload();
 
       return problem === undefined ? done("Window settings applied") : failed(problem);
-    },
-  ],
-  [
-    "check",
-    async (parts, [target = "/"]) => {
-      const built = await parts.builder.run({
-        profiles: "all",
-        base: "/",
-      });
-
-      return checkOutcome(built.result.diagnostics, target);
-    },
-  ],
-  [
-    "build",
-    async (parts, parameters) => {
-      const { generation, base } = parts.desktop.nextPreview();
-
-      const { result, revision } = await parts.builder.run({
-        profiles: await chosenProfiles(parts, parameters),
-        base,
-      });
-
-      if (!result.ok) {
-        return checkOutcome(result.diagnostics);
-      }
-
-      const problem = await parts.desktop.showPreview(generation, result.files);
-      const summary = `Built ${String(result.files.size)} files from saved revision ${String(revision)}. This build is private and not published.`;
-
-      return done(problem === undefined ? summary : `${summary}\n${problem}`);
     },
   ],
   [

@@ -53,7 +53,10 @@ export const { spec, run } = createCommand(
 
     const files = isStaged
       ? manifest.files
-      : manifest.files.filter(({ path }) => !path.startsWith("/_") && path !== "/boot.js");
+      : manifest.files.filter(
+          ({ path }) =>
+            !path.startsWith("/_") && path !== "/boot.js" && path !== "/build-worker.js",
+        );
 
     const report = await verifyManifest(result.files, {
       ...manifest,

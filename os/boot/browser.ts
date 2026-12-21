@@ -10,7 +10,7 @@ import {
 } from "@packages/core";
 import { remoteWindows, type Desk, type WindowCommands } from "@packages/wm";
 import type { Desktop, System } from "@packages/desktop";
-import { remoteFiles, type FsStatus } from "@packages/fs";
+import { remoteFiles, type FsStatus, type StoredChange } from "@packages/fs";
 import type { SystemEvent } from "@packages/kernel";
 import type {
   FileClient,
@@ -184,6 +184,8 @@ export async function startMachine(parts: MachineParts) {
     attach: desktop.resolve,
     log: async () => machine.kernel.call("log", parts.log.lines()),
     changes: async () => connected.call("changes"),
+    reset: (expected: ReadonlyArray<StoredChange>, ignored: string) =>
+      connected.call("reset", expected, ignored),
     async shutdown() {
       connected.close();
       await machine.shutdown();

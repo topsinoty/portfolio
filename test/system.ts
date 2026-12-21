@@ -203,8 +203,15 @@ async function refusesTamperedFile(browser: Browser, origin: string) {
     await enter(page);
     await page.keyboard.press("Alt+Enter");
     await page.locator(focusedTty).waitFor();
+    await terminalText(page, "$");
     await type(page, "cat /etc/os.toml");
-    await terminalText(page, "HASH_MISMATCH");
+
+    try {
+      await terminalText(page, "HASH_MISMATCH");
+    } catch (error) {
+      logger.info(browser.browserType().name(), await page.locator(focusedTty).innerText());
+      throw error;
+    }
   } finally {
     await context.close();
   }
@@ -263,6 +270,20 @@ async function visit(browser: Browser, origin: string) {
     await usePreview(page);
 
     await capture(page, `${reports}${name}-system-preview.png`);
+    const before = await page.locator(".window").count();
+
+    await page.reload();
+    await page.locator("html[data-system=running]").waitFor({ timeout: 30_000 });
+
+    await page.waitForFunction(
+      (count) => document.querySelectorAll(".window").length === count,
+      before,
+    );
+
+    assert.equal(await page.locator(enterButton).isVisible(), false);
+    await page.keyboard.press("Alt+1");
+    await page.locator(focusedTty).waitFor();
+    await terminalText(page, "ls /srv/site");
     await closeWindows(page);
     await exit(page);
     assert.deepEqual(problems, []);

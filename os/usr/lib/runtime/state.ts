@@ -1,7 +1,6 @@
 import * as z from "zod/mini";
 import { decode, encode } from "@packages/core";
 import type { FileSystem } from "@packages/fs";
-import { schedule } from "@packages/kernel";
 
 const values = z.record(z.string(), z.unknown());
 
@@ -10,7 +9,7 @@ export function createStateStore(
   path: string,
 ) {
   let loaded: Promise<Record<string, unknown>> | undefined;
-  let isSaving = false;
+  let pending: Promise<void> = Promise.resolve();
 
   async function load() {
     const files = fs();
@@ -30,13 +29,6 @@ export function createStateStore(
     return loaded;
   }
 
-  async function save() {
-    isSaving = false;
-    const state = await current();
-
-    await fs().write(path, encode(JSON.stringify(state)));
-  }
-
   return {
     async read(key: string) {
       const state = await current();
@@ -47,13 +39,21 @@ export function createStateStore(
       const state = await current();
 
       state[key] = value;
+      const bytes = encode(JSON.stringify(state));
+      const previous = pending;
 
-      if (isSaving) {
-        return;
+      async function save() {
+        try {
+          await previous;
+        } catch {
+          await Promise.resolve();
+        }
+
+        await fs().write(path, bytes);
       }
 
-      isSaving = true;
-      schedule(() => void save(), 0);
+      pending = save();
+      await pending;
     },
   };
 }

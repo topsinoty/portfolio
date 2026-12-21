@@ -234,12 +234,13 @@
 }
 
 .editor-status {
+  background: var(--panel);
   font: 500 0.8rem var(--mono);
   color: var(--muted);
 }
 
 .editor-status:is([data-state='pending'], [data-state='failed']) {
-  color: var(--signal);
+  color: var(--ink);
 }
 
 .editor-bar button,
@@ -278,7 +279,8 @@
 
 .editor-problems button {
   min-block-size: var(--target);
-  color: var(--signal);
+  color: var(--ink);
+  background: var(--panel);
   text-align: start;
 }
 

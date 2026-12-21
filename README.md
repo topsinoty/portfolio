@@ -5,17 +5,17 @@ can edit their own copy, rebuild the CV and propose changes back.
 
 ## Install
 
-Requires [mise](https://mise.jdx.dev). Node and pnpm versions are pinned in `package.json`.
+Requires [mise](https://mise.jdx.dev), Rust 1.99.1 and Python 3.12. Node and pnpm versions are pinned in `package.json`.
 
 ```sh
-mise exec node@26.15.1 pnpm@12.28.0 -- pnpm install --frozen-lockfile --ignore-scripts
+mise exec node@26.15.1 pnpm@12.28.0 python@3.12 -- pnpm install --frozen-lockfile --ignore-scripts
 ```
 
 ## Usage
 
 ```sh
-mise exec node@26.15.1 pnpm@12.28.0 -- pnpm dev     # build and serve locally
-mise exec node@26.15.1 pnpm@12.28.0 -- pnpm check   # the full gate
+mise exec node@26.15.1 pnpm@12.28.0 python@3.12 -- pnpm dev     # build and serve locally
+mise exec node@26.15.1 pnpm@12.28.0 python@3.12 -- pnpm check   # the full gate
 ```
 
 ## Documentation

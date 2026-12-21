@@ -1,6 +1,12 @@
 import * as z from "zod/mini";
 import { link, type Link } from "@packages/core";
-import { createOverlay, fileMethods, type FsAdapter, type Base } from "@packages/fs";
+import {
+  createOverlay,
+  fileMethods,
+  type FsAdapter,
+  type Base,
+  type StoredChange,
+} from "@packages/fs";
 import { serveProgram } from "@packages/kernel";
 import { isSiteInput } from "~/usr/lib/site/inputs";
 import type { Endpoint, FilesystemSession } from "~/usr/lib/runtime/ports";
@@ -14,6 +20,21 @@ async function original(base: Base) {
   );
 
   return new Map(entries);
+}
+
+function isSameChange(left: StoredChange, right: StoredChange) {
+  if (left.path !== right.path || left.type !== right.type) {
+    return false;
+  }
+
+  if (left.type !== "write" || right.type !== "write") {
+    return true;
+  }
+
+  return (
+    left.value.length === right.value.length &&
+    left.value.every((byte, index) => byte === right.value[index])
+  );
 }
 
 function releaseMethods(
@@ -98,13 +119,31 @@ async function mount(system: Link<FilesystemSession>, storage: Link<Storage>, ho
 
   const api = fileMethods(fs);
 
+  let pending: Promise<unknown> = Promise.resolve();
+
   function mutation<P extends Array<unknown>>(edit: (...parameters: P) => Promise<number>) {
-    return async (...parameters: P) => {
-      try {
-        return await edit(...parameters);
-      } finally {
-        system.send("changed", fs.status());
-      }
+    return (...parameters: P) => {
+      const previous = pending;
+
+      const operation = async () => {
+        try {
+          await previous;
+        } catch {
+          await Promise.resolve();
+        }
+
+        try {
+          return await edit(...parameters);
+        } finally {
+          system.send("changed", fs.status());
+        }
+      };
+
+      const result = operation();
+
+      pending = result;
+
+      return result;
     };
   }
 
@@ -117,13 +156,40 @@ async function mount(system: Link<FilesystemSession>, storage: Link<Storage>, ho
     remove: mutation(api.remove),
   };
 
+  const reset = mutation(async (expected: ReadonlyArray<StoredChange>, ignored: string) => {
+    const current = fs.changes().filter((item) => !item.path.startsWith(ignored));
+
+    if (
+      current.length !== expected.length ||
+      current.some((item) => {
+        const known = expected.find((change) => change.path === item.path);
+
+        return known === undefined || !isSameChange(known, item);
+      })
+    ) {
+      throw new Error("WORKSPACE_CHANGED");
+    }
+
+    return fs.commit(
+      fs.status().revision,
+      current.map((item) => ({
+        type: "restore",
+        path: item.path,
+      })),
+    );
+  });
+
   system.expose({
     ...files,
     ...releaseMethods(volume, fs, base, storage),
     connect(client: MessagePort) {
       link(client).expose({
         ...files,
-        changes: () => fs.changes(),
+        changes: () => ({
+          revision: fs.status().revision,
+          changes: fs.changes(),
+        }),
+        reset,
       });
     },
   });

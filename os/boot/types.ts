@@ -71,13 +71,11 @@ export type Done = Readonly<{
 
 export type SessionParts = Readonly<{
   desktop: Desktop;
-  changes: () => Promise<ReadonlyArray<StoredChange>>;
+  changes: () => Promise<Readonly<{ revision: number; changes: ReadonlyArray<StoredChange> }>>;
+  reset: (expected: ReadonlyArray<StoredChange>, ignored: string) => Promise<number>;
   readBase: (path: string) => Promise<Uint8Array | undefined>;
   release: string;
   commit: string;
-  baseFiles: () => Promise<ReadonlyMap<string, Uint8Array>>;
-  manifest: ReadonlyArray<Readonly<{ path: string; sha256: string }>>;
-  builder: Builder;
   fs: FileSystem;
   apps: () => ReadonlyArray<Readonly<{ name: string; description: string }>>;
   launch: (name: string) => Promise<ActionResult>;

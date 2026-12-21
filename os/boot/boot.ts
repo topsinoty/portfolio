@@ -8,7 +8,6 @@ import { startMachine } from "~/boot/browser";
 import { browserVolume } from "~/boot/storage";
 import { createBuilder } from "~/boot/builder";
 import { createBootLog } from "~/boot/log";
-import { isSiteInput } from "~/usr/lib/site/inputs";
 import { browserHost } from "~/boot/session";
 
 const manifestName = "The manifest";
@@ -208,22 +207,6 @@ async function readOrigins(fs: FileSystem) {
   return parsed.success ? parsed.data : undefined;
 }
 
-async function baseFiles(run: Running) {
-  const index = need(run.index, "The file index");
-  const read = need(run.readBase, "The base files");
-
-  const wanted = index.filter((file) => isSiteInput(file.path));
-
-  const entries = await Promise.all(
-    wanted.map(async (file): Promise<[string, Uint8Array]> => [
-      file.path,
-      (await read(file.path)) ?? new Uint8Array(),
-    ]),
-  );
-
-  return new Map(entries);
-}
-
 async function attachDesktop(run: Running, settings: BootSettings) {
   const machine = need(run.machine, "The machine");
   const { fs } = machine;
@@ -267,12 +250,10 @@ async function attachDesktop(run: Running, settings: BootSettings) {
 
   run.host = browserHost({
     desktop,
-    builder,
     fs,
     changes: machine.changes,
+    reset: machine.reset,
     readBase: need(run.readBase, "The base files"),
-    baseFiles: async () => baseFiles(run),
-    manifest: manifest.files,
     release: manifest.releaseId,
     commit: manifest.commit,
     apps: () => [],

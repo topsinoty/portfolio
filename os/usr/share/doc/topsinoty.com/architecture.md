@@ -124,14 +124,6 @@ Local origins are defined in `packages/site-worker/node/origins.ts`.
 
 ## Today
 
-The code does not yet run the target. Known gaps:
+The release boots a Rust/WASM kernel and filesystem in isolated Workers. The package lock pins their compiled artifacts. Browser firmware loads and checks the runtime plan and program records. Node builds the CV by starting the same distro and running its check and build commands. Python runs development and release tooling.
 
-- `boot.js` is one bundle that statically imports the kernel, fs, shell, desktop and every command; nothing is loaded
-  from the tree or the locks.
-- The kernel and all programs share the main thread and realm; programs start by direct call.
-- The desktop receives the kernel object itself; fs is an adapter inside the kernel rather than a server.
-- Only the `session` and `processes` interfaces have providers; the site commands are stubs whose work happens in
-  `os/boot/session.ts`.
-- There is no watchdog, so a looping program freezes the tab.
-- CI builds the site by calling `build()` from `scripts/build-site.ts` instead of booting the kernel.
-- The runner origin is local only; its separate site is not yet chosen.
+The browser desktop supports terminal commands, editing, a private preview, change export and reset. The browser test covers this flow and session reload in Chromium and WebKit. Current gaps include modified-system reboot, app installation and the separate runner and auth services.
