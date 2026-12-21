@@ -1,7 +1,7 @@
 import type { Installation, ArtifactSource } from "./types.ts";
 import { canonicalBytes, checked, readChecked, sequence, type Files } from "@packages/core";
 import { isApp, lockSchema, type Lock } from "./schema.ts";
-import { dependencyOrder, packageKey } from "./lock.ts";
+import { packageKey } from "./lock.ts";
 
 export async function install(
   input: Lock,
@@ -11,7 +11,7 @@ export async function install(
   const lock = lockSchema.parse(input);
   const artifacts = new Map<string, Uint8Array>();
   const files = new Map<string, Uint8Array>();
-  const packages = dependencyOrder(lock.packages);
+  const packages = lock.packages;
 
   await sequence(packages, async (item) => {
     const archived = archive.get(item.sha256) ?? artifacts.get(item.sha256);

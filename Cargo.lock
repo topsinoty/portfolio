@@ -1003,6 +1003,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "topsi-pkgm"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sha2",
+ "topsi-core",
+ "tsify",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "topsi-preview"
 version = "0.0.0"
 dependencies = [

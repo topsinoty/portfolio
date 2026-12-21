@@ -82,8 +82,8 @@ export async function resolvePackages(commits?: Readonly<Record<string, string>>
   const { packages, archive } = await sources(commits);
   const source = await readFile("os/etc/distro.toml", "utf8");
   const distro = distroSchema.parse(parse(source));
-  const build = await resolveLock("build", distro, packages);
-  const browser = await resolveLock("browser", distro, packages);
+  const build = resolveLock("build", distro, packages);
+  const browser = resolveLock("browser", distro, packages);
 
   await sequence([...build.packages, ...browser.packages], async (item) => {
     if (!archive.has(item.sha256)) {

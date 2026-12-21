@@ -58,7 +58,7 @@ export const { spec, run } = createCommand(
             !path.startsWith("/_") && path !== "/boot.js" && path !== "/build-worker.js",
         );
 
-    const report = await verifyManifest(result.files, {
+    const report = verifyManifest(result.files, {
       ...manifest,
       files,
     });

@@ -26,7 +26,7 @@ async function release(files: Record<string, string>, data: Map<string, Uint8Arr
   const payload = new Map(Object.entries(files).map(([path, text]) => [path, encode(text)]));
   const releaseId = await sha256(canonicalBytes(files));
 
-  const manifest = await createManifest(payload, {
+  const manifest = createManifest(payload, {
     releaseId,
     commit: "a".repeat(40),
     sourceDateEpoch: 0,

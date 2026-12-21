@@ -182,7 +182,7 @@ export function createSiteWorker(store: ReleaseStore, origins: Origins): SiteWor
       }),
     );
 
-    const result = await verifyManifest(files, manifest);
+    const result = verifyManifest(files, manifest);
 
     if (manifest.releaseId !== releaseId || !result.ok) {
       throw new Error("RELEASE_VERIFY_FAILED");

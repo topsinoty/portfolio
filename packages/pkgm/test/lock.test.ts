@@ -48,20 +48,20 @@ const selection: Distro = {
   build: ["fs@1.0.0", "kernel@1.0.0"],
 };
 
-void test("both locks are exact, dependency ordered and independent of catalog order", async () => {
-  const lock = await resolveLock("browser", selection, [kernel, fs]);
+void test("both locks are exact, dependency ordered and independent of catalog order", () => {
+  const lock = resolveLock("browser", selection, [kernel, fs]);
 
   assert.deepEqual(
     lock.packages.map((item) => item.id),
     ["fs", "kernel"],
   );
 
-  const other = await resolveLock("browser", selection, [fs, kernel]);
+  const other = resolveLock("browser", selection, [fs, kernel]);
 
   assert.deepEqual(lockBytes(lock), lockBytes(other));
   assert.deepEqual(verifyLock(lockBytes(lock), other), lock);
 
-  const stale = await resolveLock(
+  const stale = resolveLock(
     "browser",
     {
       ...selection,
@@ -75,7 +75,7 @@ void test("both locks are exact, dependency ordered and independent of catalog o
   assert.equal(stale.kind, "browser");
 });
 
-void test("invalid descriptors and ambiguous or broken package graphs cannot be installed", async () => {
+void test("invalid descriptors and ambiguous or broken package graphs cannot be installed", () => {
   const { commit, repo, url, sha256, size, ...descriptor } = fs;
 
   assert.ok(commit);
@@ -140,11 +140,11 @@ void test("invalid descriptors and ambiguous or broken package graphs cannot be 
     ],
   ];
 
-  await Promise.all(
-    invalidCatalogs.map((catalog) => assert.rejects(resolveLock("browser", selection, catalog))),
-  );
+  for (const catalog of invalidCatalogs) {
+    assert.throws(() => resolveLock("browser", selection, catalog));
+  }
 
-  await assert.rejects(
+  assert.throws(() =>
     resolveLock(
       "browser",
       {
@@ -156,7 +156,7 @@ void test("invalid descriptors and ambiguous or broken package graphs cannot be 
   );
 });
 
-void test("apps can share app@1 but cannot share a command or public route", async () => {
+void test("apps can share app@1 but cannot share a command or public route", () => {
   const apps = ["qr", "bpm"].map((id) =>
     entry(id, {
       provides: ["app@1"],
@@ -179,7 +179,7 @@ void test("apps can share app@1 but cannot share a command or public route", asy
 
   const catalog = [...apps, fs, kernel];
 
-  const lock = await resolveLock(
+  const lock = resolveLock(
     "browser",
     {
       ...selection,
@@ -190,7 +190,7 @@ void test("apps can share app@1 but cannot share a command or public route", asy
 
   assert.equal(lock.apps.length, 2);
 
-  await assert.rejects(
+  assert.throws(() =>
     resolveLock(
       "browser",
       {
@@ -210,7 +210,7 @@ const offline = () => {
 };
 
 void test("installer prefers its archive and never evaluates files or repairs a bad hash silently", async () => {
-  const lock = await resolveLock("build", selection, [fs, kernel]);
+  const lock = resolveLock("build", selection, [fs, kernel]);
   const archive = new Map([[identity.sha256, payload]]);
   const result = await install(lock, archive, { download: offline });
 

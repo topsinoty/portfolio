@@ -1,11 +1,7 @@
 import { canonicalBytes } from "@packages/core";
 import { assembleRelease } from "@packages/release";
 import { preparePackages } from "@packages/pkgm/node";
-import {
-  releaseIdOf,
-  type SourceIdentity,
-  type ReleaseOptions,
-} from "@packages/release/node";
+import { releaseIdOf, type SourceIdentity, type ReleaseOptions } from "@packages/release/node";
 import { localOrigins } from "@packages/site-worker/node";
 import { buildPages, isSiteCommand } from "~/boot/node/build";
 import { firmware } from "~/boot/node/firmware";
@@ -65,7 +61,7 @@ export async function buildSite(
     },
   );
 
-  const files = await assembleRelease({
+  const files = assembleRelease({
     releaseId,
     source,
     os,
