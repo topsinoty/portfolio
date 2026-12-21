@@ -131,6 +131,7 @@ impl Files {
     ) -> Result<Vec<Effect>> {
         let mut effects = Vec::new();
         let mut failure = None;
+        let mut copied = false;
         for waiter in self.waiting.remove(source).unwrap_or_default() {
             match (waiter, bytes) {
                 (Waiter::Read { request, size }, Ok(bytes)) if bytes.len() != size => {
@@ -143,6 +144,7 @@ impl Files {
                 (Waiter::Copy { path }, Ok(bytes)) => match self.volume.fill(&path, bytes.to_vec())
                 {
                     Ok(()) => {
+                        copied = true;
                         if let Some(commit) = self.commit.as_mut() {
                             commit.remaining -= 1;
                         }
@@ -154,10 +156,11 @@ impl Files {
         }
         if let Some(error) = failure {
             effects.extend(self.abort(error)?);
-        } else if self
-            .commit
-            .as_ref()
-            .is_some_and(|commit| commit.remaining == 0)
+        } else if copied
+            && self
+                .commit
+                .as_ref()
+                .is_some_and(|commit| commit.remaining == 0)
         {
             effects.push(self.persist()?);
         }
