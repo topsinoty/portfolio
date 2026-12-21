@@ -1,11 +1,10 @@
 use crate::screen::Grid;
-use crate::{Cell, Config, Effect, Frame, Line, Message, Run, State};
-use topsi_core::Package;
+use crate::{Cell, Effect, Frame, Line, Message, Run, TerminalState};
 use topsi_core::terminal::{
     DOWN, END, ESCAPE, FORWARD_DELETE, HOME, LEFT, RIGHT, RUBOUT, UP, control_key,
 };
 
-pub struct Terminal(State);
+pub struct Screen(TerminalState);
 
 pub fn runs(cells: &[Cell]) -> Vec<Run> {
     let mut result: Vec<Run> = Vec::new();
@@ -73,7 +72,7 @@ pub fn key(key: &str, ctrl: bool, alt: bool, meta: bool, selection: bool) -> Opt
     Some(Effect::Input { data })
 }
 
-impl Terminal {
+impl Screen {
     fn line(&self, index: usize, cursor: Option<usize>) -> Line {
         let cells = self.0.grid.lines.get(index).map_or(&[][..], Vec::as_slice);
         let Some(column) = cursor else {
@@ -120,24 +119,16 @@ impl Terminal {
             lines,
         }
     }
-}
 
-impl Package for Terminal {
-    type Config = Config;
-    type Message = Message;
-    type Effect = Effect;
-    type State = State;
-    type Error = &'static str;
-
-    fn new(config: Config) -> Result<Self, Self::Error> {
-        Self::restore(State {
-            grid: Grid::new(config.columns.max(1), config.rows.max(1)),
+    pub fn new(columns: usize, rows: usize) -> Self {
+        Self(TerminalState {
+            grid: Grid::new(columns.max(1), rows.max(1)),
             drawn: 0,
             cursor_row: None,
         })
     }
 
-    fn step(&mut self, message: Message) -> Result<Vec<Effect>, Self::Error> {
+    pub fn step(&mut self, message: Message) -> Result<Vec<Effect>, &'static str> {
         Ok(match message {
             Message::Write { text } => {
                 self.0.grid.write(&text);
@@ -160,18 +151,15 @@ impl Package for Terminal {
             Message::Paste { text } => vec![Effect::Input {
                 data: text.replace("\r\n", "\r").replace('\n', "\r"),
             }],
+            Message::Record { .. } | Message::Replay { .. } => return Err("MESSAGE_MODE"),
         })
     }
 
-    fn save(&self) -> State {
-        State {
-            grid: self.0.grid.clone(),
-            drawn: self.0.drawn,
-            cursor_row: self.0.cursor_row,
-        }
+    pub fn save(&self) -> TerminalState {
+        self.0.clone()
     }
 
-    fn restore(state: State) -> Result<Self, Self::Error> {
-        Ok(Self(state))
+    pub fn restore(state: TerminalState) -> Self {
+        Self(state)
     }
 }

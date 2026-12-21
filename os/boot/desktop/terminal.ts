@@ -13,6 +13,7 @@ export function connectTerminal(port: MessagePort) {
   const server = link<Controls>(port);
 
   const instance = create({
+    kind: "terminal",
     columns: 80,
     rows: 24,
   });
@@ -30,8 +31,10 @@ export function connectTerminal(port: MessagePort) {
         changes.emit(effect.changed.visible);
       } else if ("input" in effect) {
         server.send("input", effect.input.data);
-      } else {
+      } else if ("frame" in effect) {
         drawn.frame = effect.frame;
+      } else {
+        throw new Error("Unexpected transcript effect in terminal mode");
       }
     }
 

@@ -1,6 +1,6 @@
 use crate::screen::Grid;
 use crate::terminal::{key, runs, visible};
-use crate::{Config, Effect, Message, Run, Terminal};
+use crate::{Config, Effect, Message, Run, Terminal, TtyMode};
 use topsi_core::Package;
 
 fn text(grid: &Grid) -> String {
@@ -57,8 +57,9 @@ fn escape_sequences_split_across_writes_are_joined() {
 #[test]
 fn scrollback_keeps_the_last_5000_lines_and_reports_dropped_lines() {
     let mut terminal = Terminal::new(Config {
-        columns: 80,
-        rows: 24,
+        kind: TtyMode::Terminal,
+        columns: Some(80),
+        rows: Some(24),
     })
     .unwrap();
     terminal.step(Message::Draw).unwrap();
@@ -77,8 +78,9 @@ fn scrollback_keeps_the_last_5000_lines_and_reports_dropped_lines() {
 #[test]
 fn the_cursor_line_is_split_around_the_cursor() {
     let mut terminal = Terminal::new(Config {
-        columns: 80,
-        rows: 24,
+        kind: TtyMode::Terminal,
+        columns: Some(80),
+        rows: Some(24),
     })
     .unwrap();
     terminal
@@ -93,6 +95,77 @@ fn the_cursor_line_is_split_around_the_cursor() {
     assert_eq!(
         (line.before.clone(), line.cursor.as_deref()),
         (vec![run("x", "")], Some("b"))
+    );
+}
+
+#[test]
+fn transcript_keeps_recent_terminals_and_replays_complete_lines() {
+    let mut transcript = Terminal::new(Config {
+        kind: TtyMode::Transcript,
+        columns: None,
+        rows: None,
+    })
+    .unwrap();
+
+    for key in 0..21 {
+        transcript
+            .step(Message::Record {
+                key: key.to_string(),
+                text: format!("line {key}\npartial"),
+            })
+            .unwrap();
+    }
+
+    let replayed = transcript
+        .step(Message::Replay { key: "20".into() })
+        .unwrap();
+    assert!(matches!(
+        replayed.as_slice(),
+        [Effect::Replayed { text }] if text == "line 20\n"
+    ));
+
+    let evicted = transcript
+        .step(Message::Replay { key: "0".into() })
+        .unwrap();
+    assert!(matches!(
+        evicted.as_slice(),
+        [Effect::Replayed { text }] if text.is_empty()
+    ));
+    assert_eq!(
+        transcript
+            .save()
+            .transcript
+            .map(|state| state.entries.len()),
+        Some(20)
+    );
+}
+
+#[test]
+fn transcript_limit_counts_unicode_scalars_and_restores() {
+    let mut transcript = Terminal::new(Config {
+        kind: TtyMode::Transcript,
+        columns: None,
+        rows: None,
+    })
+    .unwrap();
+    let value = "🙂".repeat(200_001);
+
+    transcript
+        .step(Message::Record {
+            key: "terminal".into(),
+            text: value,
+        })
+        .unwrap();
+
+    let state = transcript.save();
+    let restored = Terminal::restore(state).unwrap();
+
+    assert_eq!(
+        restored
+            .save()
+            .transcript
+            .map(|state| state.entries[0].1.chars().count()),
+        Some(200_000)
     );
 }
 

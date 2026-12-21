@@ -87,7 +87,8 @@ site build knows only snapshots. `scripts/boundaries.ts` enforces this.
 A package is an installable artifact, not a one-function or one-crate rule. Keep code with the owner and lifecycle
 that already coordinate it. Split an artifact when a consumer needs an independently versioned contract, dependency
 set or resource boundary. One artifact can provide several interfaces; code used by one process does not need its
-own interface or process. The terminal transcript follows the TTY service and stays in that runtime.
+own interface or process. The TTY Rust package owns both terminal and transcript state; the OS TTY runtime routes
+messages and persists the package state.
 
 Site build and release stay separate artifacts: the site worker uses release verification without loading the site
 renderer. The release artifact is about 40 KB; the site-build artifact is about 2 MB. They remain one publication
