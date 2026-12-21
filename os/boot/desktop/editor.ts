@@ -1,6 +1,12 @@
-import type { EditorDisplay, EditorView, Editor, EditorStatus } from "./types.ts";
+import type { Problem, Status } from "@packages/web-editor";
+import type { EditorHandle } from "~/boot/desktop/editing";
 
-const labels = new Map<EditorStatus, string>([
+type EditorView = Readonly<{
+  focus(): void;
+  dispose(): void;
+}>;
+
+const labels = new Map<Status, string>([
   ["empty", "No file"],
   ["saved", "Saved"],
   ["pending", "Not saved"],
@@ -27,10 +33,10 @@ function lineOffset(text: string, line: number) {
 
 function renderProblems(
   list: HTMLElement,
-  editor: Pick<Editor, "problems">,
+  problems: ReadonlyArray<Problem>,
   area: HTMLTextAreaElement,
 ) {
-  const items = editor.problems().map((problem) => {
+  const items = problems.map((problem) => {
     const item = document.createElement("li");
     const jump = document.createElement("button");
 
@@ -53,7 +59,7 @@ function renderProblems(
   list.hidden = items.length === 0;
 }
 
-export function mountEditor(host: HTMLElement, editor: EditorDisplay): EditorView {
+export function mountEditor(host: HTMLElement, editor: EditorHandle): EditorView {
   const header = document.createElement("header");
   const name = document.createElement("code");
   const status = document.createElement("span");
@@ -76,9 +82,7 @@ export function mountEditor(host: HTMLElement, editor: EditorDisplay): EditorVie
   host.append(header, area, problems);
 
   function render() {
-    const path = editor.path() ?? "";
-    const state = editor.status();
-    const error = editor.error();
+    const { path = "", status: state, error, value, problems: listed } = editor.state();
 
     name.textContent = path;
 
@@ -91,11 +95,11 @@ export function mountEditor(host: HTMLElement, editor: EditorDisplay): EditorVie
     area.setAttribute("aria-label", `Contents of ${path}`);
     save.disabled = area.readOnly;
 
-    if (area.value !== editor.text()) {
-      area.value = editor.text();
+    if (area.value !== value) {
+      area.value = value;
     }
 
-    renderProblems(problems, editor, area);
+    renderProblems(problems, listed, area);
   }
 
   async function store() {
@@ -103,7 +107,7 @@ export function mountEditor(host: HTMLElement, editor: EditorDisplay): EditorVie
   }
 
   area.addEventListener("input", () => {
-    editor.setText(area.value);
+    editor.edit(area.value);
   });
 
   area.addEventListener("keydown", (event) => {
@@ -125,7 +129,7 @@ export function mountEditor(host: HTMLElement, editor: EditorDisplay): EditorVie
 
   return {
     focus() {
-      const offset = lineOffset(area.value, editor.line());
+      const offset = lineOffset(area.value, editor.state().line);
 
       area.focus();
       area.setSelectionRange(offset, offset);

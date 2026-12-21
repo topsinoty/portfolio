@@ -1,6 +1,7 @@
 import { messageOf } from "@packages/core";
 import { connectTerminal, mountTerminal, type TerminalDisplay } from "@packages/tty";
-import { createEditor, mountEditor, type Editor } from "@packages/web-editor";
+import { connectEditor, type EditorHandle } from "~/boot/desktop/editing";
+import { mountEditor } from "~/boot/desktop/editor";
 import { activeElement, focusWindow, home, windowOf } from "~/boot/desktop/shared";
 import type { Shared } from "~/boot/desktop/types";
 
@@ -48,8 +49,8 @@ export async function openTerminal(shared: Shared, line?: string) {
   return pid;
 }
 
-async function check(shared: Shared, editor: Editor) {
-  const path = editor.path();
+async function check(shared: Shared, editor: EditorHandle) {
+  const { path } = editor.state();
   const run = shared.options.check;
 
   if (!run || path === undefined) {
@@ -59,9 +60,9 @@ async function check(shared: Shared, editor: Editor) {
   try {
     const problems = await run(path);
 
-    editor.setProblems(problems);
+    editor.problems(problems);
   } catch (error) {
-    editor.setProblems([
+    editor.problems([
       {
         line: 1,
         column: 1,
@@ -74,7 +75,7 @@ async function check(shared: Shared, editor: Editor) {
 export async function showEditor(shared: Shared, pid: number, parameters: ReadonlyArray<string>) {
   const { windows, opened, options, announce } = shared;
   const [path = `${home}/notes.txt`, line = "1"] = parameters;
-  const editor = createEditor(options.fs);
+  const editor = connectEditor(options.fs);
   const opener = activeElement();
 
   await editor.open(path, Number(line) || 1);
@@ -83,10 +84,10 @@ export async function showEditor(shared: Shared, pid: number, parameters: Readon
 
   const body = windows.content(id);
   const view = body ? mountEditor(body, editor) : undefined;
-  let last = editor.status();
+  let last = editor.state().status;
 
   const stop = editor.subscribe(() => {
-    const state = editor.status();
+    const state = editor.state().status;
 
     if (last === "pending" && (state === "saved" || state === "memory")) {
       void check(shared, editor);
@@ -109,7 +110,7 @@ export async function showEditor(shared: Shared, pid: number, parameters: Readon
 }
 
 export async function openEditor(shared: Shared, path: string, line = 1) {
-  const existing = shared.opened.entries().find(([, item]) => item.editor?.path() === path);
+  const existing = shared.opened.entries().find(([, item]) => item.editor?.state().path === path);
 
   if (existing) {
     const [id] = existing;
@@ -127,11 +128,11 @@ export function unsaved(shared: Shared) {
   const editors = shared.opened
     .values()
     .map((item) => item.editor)
-    .filter((editor): editor is Editor => editor?.status() === "pending")
+    .filter((editor): editor is EditorHandle => editor?.state().status === "pending")
     .toArray();
 
   return editors.map((editor) => ({
-    path: editor.path() ?? "untitled.txt",
-    text: editor.text(),
+    path: editor.state().path ?? "untitled.txt",
+    text: editor.state().value,
   }));
 }

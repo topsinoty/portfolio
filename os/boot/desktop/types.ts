@@ -4,7 +4,8 @@ import type { TerminalDisplay } from "@packages/tty";
 
 import type { FileSystem, FsStatus } from "@packages/fs";
 import type { Binding } from "@packages/shell";
-import type { Problem, Editor } from "@packages/web-editor";
+import type { Problem } from "@packages/web-editor";
+import type { EditorHandle } from "~/boot/desktop/editing";
 
 import type { Desk, Message, Rect } from "@packages/wm";
 
@@ -109,7 +110,7 @@ export type DesktopOptions = Readonly<{
 export type Opened = Readonly<{
   cleanup: () => void;
   opener: Element | undefined;
-  editor?: Editor;
+  editor?: EditorHandle;
 }>;
 
 export interface Settings {

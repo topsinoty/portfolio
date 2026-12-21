@@ -128,9 +128,9 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
   `test/site.ts`
 - **R16.2** A failed boot step MUST stay visible with Retry, and finished steps MUST be undone. — `test/system.ts`
 - **R16.3** Closing a window MUST stop its process, and ending the process MUST remove the window. —
-  `packages/wm/test/wm.test.ts`
+  `packages/wm/src/native/tests.rs`
 - **R16.4** A bad setting MUST keep the last good settings and name the file and line; settings MUST NOT grant
-  permissions. — `packages/desktop/test/desktop.test.ts`
+  permissions. — `packages/desktop/src/native/tests.rs`
 - **R16.5** The desktop MUST pass an automated accessibility check and work by keyboard alone. — `test/system.ts`
   (keyboard-only _unverified_)
 - **R16.6** A reload MUST resume the saved OS session until Exit, including its windows, terminal history and working
@@ -141,7 +141,7 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
 ## 17. Editor and local systems
 
 - **R17.1** The editor MUST save through fs and show saved, pending, memory-only or failed. —
-  `packages/web-editor/test/editor.test.ts`
+  `packages/web-editor/src/native/tests.rs`
 - **R17.2** Builds MUST run in a worker, and an older result MUST be discarded. — _unverified_
 - **R17.3** `reboot` MUST rebuild the modified installation and boot it in a runner frame, with Return to published
   system outside it. — _unverified_

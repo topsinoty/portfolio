@@ -6,7 +6,7 @@ core = [
   'wm@0.4.0',
   'picker@0.2.0',
   'prompt@0.1.0',
-  'web-editor@0.2.0',
+  'web-editor@0.3.0',
   'core@0.3.1',
   'pkgm@0.2.1',
   'desktop@0.5.0',
