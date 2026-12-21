@@ -4,7 +4,7 @@ import type { TerminalControl, TerminalEvents, TerminalOutput } from "~/usr/lib/
 import { link, type Link } from "@packages/core";
 import { invoke, serveProgram, type ProgramContext } from "~/usr/lib/program";
 import { serveTty, type Tty } from "~/usr/lib/runtime/terminal";
-import { create as createTranscript } from "@packages/tty-transcript";
+import { createTranscripts } from "~/usr/lib/runtime/transcripts";
 
 export function start(port: MessagePort, services: MessagePort) {
   type Attached = Readonly<{ tty: Tty; process: Link<TerminalEvents>; key?: string }>;
@@ -12,7 +12,7 @@ export function start(port: MessagePort, services: MessagePort) {
   const attached = new Map<number, Attached>();
   const { promise: driver, resolve } = Promise.withResolvers<Link<TerminalDriver>>();
   const { promise: started, resolve: begin } = Promise.withResolvers<ProgramContext>();
-  const transcript = createTranscript({});
+  const transcript = createTranscripts();
   let isSaving = false;
 
   async function save() {
@@ -21,7 +21,7 @@ export function start(port: MessagePort, services: MessagePort) {
 
     await invoke(context, "state@1", "write", {
       key: "tty",
-      value: Object.fromEntries(transcript.save().entries),
+      value: Object.fromEntries(transcript.entries()),
     });
   }
 
@@ -30,12 +30,7 @@ export function start(port: MessagePort, services: MessagePort) {
       return;
     }
 
-    transcript.step({
-      record: {
-        key,
-        text,
-      },
-    });
+    transcript.record(key, text);
 
     if (isSaving) {
       return;
@@ -84,8 +79,7 @@ export function start(port: MessagePort, services: MessagePort) {
     });
 
     const key = await windowOf(pid);
-    const effect = key === undefined ? undefined : transcript.step({ replay: { key } })[0];
-    const replay = effect && "replayed" in effect ? effect.replayed.text : "";
+    const replay = key === undefined ? "" : transcript.replay(key);
 
     attached.set(pid, {
       tty,
@@ -134,12 +128,7 @@ export function start(port: MessagePort, services: MessagePort) {
       const entries = Object.entries(saved.success ? saved.data : {});
 
       for (const [key, text] of entries) {
-        transcript.step({
-          record: {
-            key,
-            text,
-          },
-        });
+        transcript.record(key, text);
       }
 
       resolve(link<TerminalDriver>(await system.call("driver")));
