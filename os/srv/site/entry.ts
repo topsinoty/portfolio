@@ -55,23 +55,30 @@ if (clock instanceof HTMLTimeElement) {
 
 const audience = preference("profile");
 
-for (const anchor of document.querySelectorAll<HTMLAnchorElement>("a[data-profile]")) {
-  if (audience === anchor.dataset["profile"] && !anchor.hasAttribute("aria-current")) {
-    anchor.dataset["remembered"] = "true";
-    anchor.title = "Your previous choice";
+const remembered = [...document.querySelectorAll<HTMLAnchorElement>("a[data-profile]")].filter(
+  (anchor) => audience === anchor.dataset["profile"] && !anchor.hasAttribute("aria-current"),
+);
+
+for (const anchor of remembered) {
+  anchor.dataset["remembered"] = "true";
+  anchor.title = "Your previous choice";
+}
+
+document.addEventListener("click", (event) => {
+  const target = event.target;
+  const anchor = target instanceof Element ? target.closest("a[data-profile]") : undefined;
+
+  if (anchor instanceof HTMLAnchorElement) {
+    preference("profile", anchor.dataset["profile"]);
   }
 
-  anchor.addEventListener("click", () => {
-    preference("profile", anchor.dataset["profile"]);
-  });
-}
+  if (!(target instanceof Element) || !target.closest("[data-print]")) {
+    return;
+  }
 
-for (const anchor of document.querySelectorAll("[data-print]")) {
-  anchor.addEventListener("click", (event) => {
-    event.preventDefault();
-    print();
-  });
-}
+  event.preventDefault();
+  print();
+});
 
 declare const bootIntegrity: string;
 

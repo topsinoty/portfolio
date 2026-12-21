@@ -7,6 +7,7 @@ import { shortcuts } from "./keys.ts";
 import { createPreviewState, nextPreview, showPreview, startPreview } from "./preview.ts";
 import { pickApps, pickFiles, search } from "./search.ts";
 import { loadPicker, loadWm } from "./settings.ts";
+import { navigateSite } from "./site.ts";
 import { attempt, forget } from "./shared.ts";
 import { openEditor, openTerminal, showEditor, showTerminal, unsaved } from "./windows.ts";
 
@@ -118,6 +119,7 @@ export async function createDesktop(options: DesktopOptions): Promise<Desktop> {
   });
 
   const keys = shortcuts(shared);
+  const stopSite = navigateSite(page, options.release, shared.announce);
   const query = () => matchMedia(`(min-width: ${String(shared.settings.wm.min_width)}px)`);
   let size = query();
 
@@ -165,6 +167,7 @@ export async function createDesktop(options: DesktopOptions): Promise<Desktop> {
       size.removeEventListener("change", fit);
       stopWm();
       stopKernel();
+      stopSite();
       area.disconnect();
 
       for (const item of shared.opened.values()) {

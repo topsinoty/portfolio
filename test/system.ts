@@ -20,6 +20,7 @@ const previewView = ".preview-view";
 const editorStatus = ".window.focused .editor-status";
 const editorText = ".window.focused .editor-text";
 const enterButton = "#enter-system";
+const runningSystem = "html[data-system=running]";
 const cv = "#workspace";
 
 const source = sourceSchema.parse(await json(process.stdin));
@@ -50,9 +51,24 @@ async function terminalText(page: Page, text: string, timeout = 15_000) {
 
 async function enter(page: Page) {
   await page.locator(enterButton).click();
-  await page.locator("html[data-system=running]").waitFor({ timeout: 20_000 });
+  await page.locator(runningSystem).waitFor({ timeout: 20_000 });
   assert.equal(await page.locator(enterButton).isVisible(), false);
   assert.ok(await page.locator(".bar-fact").first().isVisible());
+}
+
+async function useSiteLinks(page: Page, origin: string) {
+  const windows = await page.locator(".window").count();
+  const navigation = page.getByRole("navigation", { name: "Main" });
+
+  await navigation.getByRole("link", { name: "Projects" }).click();
+  await page.waitForURL(`${origin}/projects/`);
+  await page.getByRole("heading", { name: "All projects." }).waitFor();
+  await navigation.getByRole("link", { name: "System" }).click();
+  await page.waitForURL(`${origin}/system/`);
+  await page.locator(".brand").click();
+  await page.waitForURL(`${origin}/`);
+  assert.equal(await page.locator(runningSystem).count(), 1);
+  assert.equal(await page.locator(".window").count(), windows);
 }
 
 async function useTerminal(page: Page) {
@@ -260,6 +276,7 @@ async function visit(browser: Browser, origin: string) {
   try {
     await page.goto(`${origin}/`);
     await enter(page);
+    await useSiteLinks(page, origin);
     await useTerminal(page);
     await capture(page, `${reports}${name}-system-terminal.png`);
     await accessible(page);
@@ -273,7 +290,7 @@ async function visit(browser: Browser, origin: string) {
     const before = await page.locator(".window").count();
 
     await page.reload();
-    await page.locator("html[data-system=running]").waitFor({ timeout: 30_000 });
+    await page.locator(runningSystem).waitFor({ timeout: 30_000 });
 
     await page.waitForFunction(
       (count) => document.querySelectorAll(".window").length === count,
