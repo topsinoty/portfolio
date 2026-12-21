@@ -1,73 +1,34 @@
 import type { Options, Execute } from "~/usr/lib/command/types";
-import { decode } from "@packages/core";
+import { decode, messageOf } from "@packages/core";
+import { parseCommand } from "@packages/shell";
 import { resolvePath, UsageError, type Command } from "~/usr/lib/command/program";
 
 function fail(spec: Options): never {
   throw new UsageError(`Use ${spec.usage}`);
 }
 
-function check(spec: Options, parameters: Array<string>, flags: Map<string, string>) {
-  const [min, max] = spec.count ?? [0, 0];
-
-  if (parameters.length < min || parameters.length > max) {
-    fail(spec);
-  }
-
-  if (spec.subcommands && !Object.hasOwn(spec.subcommands, parameters[0] ?? "")) {
-    fail(spec);
-  }
-
-  if ((spec.exclusive?.filter((item) => flags.has(item)).length ?? 0) > 1) {
-    fail(spec);
-  }
-}
-
-function addFlag(flag: string, flags: Map<string, string>, spec: Options, rest: Array<string>) {
-  if (!spec.flags || !Object.hasOwn(spec.flags, flag) || flags.has(flag)) {
-    fail(spec);
-  }
-
-  const value = spec.values?.includes(flag) ? rest.shift() : "";
-
-  if (value === undefined || value.startsWith("-")) {
-    fail(spec);
-  }
-
-  flags.set(flag, value);
-}
-
-function isPositional(word: string) {
-  return word === "-" || !word.startsWith("-") || Number.isFinite(Number(word));
-}
-
 function parse(parameters: ReadonlyArray<string>, spec: Options) {
-  const rest = [...parameters];
-  const words: Array<string> = [];
-  const flags = new Map<string, string>();
-  let isLiteral = spec.literal ?? false;
+  try {
+    const parsed = parseCommand(
+      {
+        usage: spec.usage,
+        ...(spec.count ? { count: [spec.count[0], spec.count[1]] } : {}),
+        ...(spec.flags ? { flags: spec.flags } : {}),
+        ...(spec.subcommands ? { subcommands: spec.subcommands } : {}),
+        ...(spec.values ? { values: [...spec.values] } : {}),
+        ...(spec.exclusive ? { exclusive: [...spec.exclusive] } : {}),
+        ...(spec.literal === undefined ? {} : { literal: spec.literal }),
+      },
+      { parameters: [...parameters] },
+    );
 
-  while (rest.length > 0) {
-    const word = rest.shift() ?? "";
-
-    if (isLiteral || isPositional(word)) {
-      words.push(word);
-    } else if (word === "--") {
-      isLiteral = true;
-    } else if (word.startsWith("--")) {
-      addFlag(word, flags, spec, rest);
-    } else {
-      for (const character of word.slice(1)) {
-        addFlag(`-${character}`, flags, spec, rest);
-      }
-    }
+    return {
+      parameters: parsed.parameters,
+      flags: new Map(Object.entries(parsed.flags)),
+    };
+  } catch (error) {
+    throw new UsageError(messageOf(error));
   }
-
-  check(spec, words, flags);
-
-  return {
-    parameters: words,
-    flags,
-  };
 }
 
 export function integer(input: string, minimum = 0): number {

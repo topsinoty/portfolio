@@ -4,4 +4,19 @@ access = 'system'
 description = 'Command arguments and exit status'
 exports = []
 
-[methods.run]
+[methods.parse]
+input = ['specification', 'arguments']
+output = ['positional-arguments', 'flag-values']
+
+[methods.parse.specification]
+usage = 'command usage shown for invalid input'
+count = ['minimum', 'maximum']
+flags = 'name-to-description'
+subcommands = 'name-to-description'
+values = 'flags-that-consume-one-value'
+exclusive = 'flags-that-cannot-be-combined'
+literal = 'treat-every-argument-as-positional'
+
+[methods.parse.result]
+parameters = 'positional-arguments'
+flags = 'flag-name-to-value'
