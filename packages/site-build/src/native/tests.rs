@@ -112,3 +112,17 @@ fn markdown_refuses_html_and_non_site_protocols() {
         assert!(site_url(url, "/session/").is_err(), "{url}");
     }
 }
+
+#[test]
+fn templates_charge_includes_against_the_operation_limit() {
+    let fan = |name: &str| format!("{{% include \"{name}\" %}}").repeat(50);
+    let templates = BTreeMap::from([
+        ("index.liquid".to_owned(), fan("b.liquid")),
+        ("b.liquid".to_owned(), fan("c.liquid")),
+        ("c.liquid".to_owned(), fan("d.liquid")),
+        ("d.liquid".to_owned(), String::new()),
+    ]);
+    let rendered = compile(&templates, "/", "index.liquid")
+        .and_then(|template| output(&template, &liquid::object!({}), 20_000_000, "/"));
+    assert!(rendered.is_err_and(|failure| failure.message.contains("limit")));
+}

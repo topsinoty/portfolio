@@ -1,7 +1,10 @@
 use liquid_core::model::ValueView;
-use liquid_core::parser::{BlockElement, BlockReflection, ParseBlock, TagBlock, TagTokenIter};
+use liquid_core::parser::{
+    BlockElement, BlockReflection, ParseBlock, ParseTag, TagBlock, TagReflection, TagTokenIter,
+};
 use liquid_core::runtime::StackFrame;
 use liquid_core::{Error, Expression, Language, Object, Renderable, Result, Runtime, Template};
+use liquid_lib::stdlib::IncludeTag;
 use std::io::Write;
 
 const OPERATIONS: usize = 100_000;
@@ -9,8 +12,23 @@ const OPERATIONS: usize = 100_000;
 #[derive(Clone)]
 pub struct LoopBlock;
 
+#[derive(Clone)]
+pub struct ChargedInclude;
+
 #[derive(Default)]
 struct Spent(usize);
+
+#[derive(Debug)]
+struct Charged(Box<dyn Renderable>);
+
+fn charge(runtime: &dyn Runtime, count: usize) -> Result<()> {
+    let mut spent = runtime.registers().get_mut::<Spent>();
+    spent.0 = spent.0.saturating_add(count);
+    if spent.0 > OPERATIONS {
+        return Err(Error::with_msg("Template operation limit exceeded"));
+    }
+    Ok(())
+}
 
 #[derive(Debug)]
 struct Loop {
@@ -93,12 +111,7 @@ impl Renderable for Loop {
                 .as_ref()
                 .map_or(Ok(()), |empty| empty.render_to(writer, runtime));
         }
-        let spent =
-            runtime.registers().get_mut::<Spent>().0 + usize::try_from(count).unwrap_or(usize::MAX);
-        if spent > OPERATIONS {
-            return Err(Error::with_msg("Template operation limit exceeded"));
-        }
-        runtime.registers().get_mut::<Spent>().0 = spent;
+        charge(runtime, usize::try_from(count).unwrap_or(usize::MAX))?;
         for item in items.values() {
             let mut scope = Object::new();
             scope.insert(self.name.clone().into(), item.to_value());
@@ -106,5 +119,36 @@ impl Renderable for Loop {
                 .render_to(writer, &StackFrame::new(runtime, &scope))?;
         }
         Ok(())
+    }
+}
+
+impl TagReflection for ChargedInclude {
+    fn tag(&self) -> &str {
+        "include"
+    }
+
+    fn description(&self) -> &str {
+        "Include a template within the operation limit"
+    }
+}
+
+impl ParseTag for ChargedInclude {
+    fn parse(
+        &self,
+        arguments: TagTokenIter<'_>,
+        options: &Language,
+    ) -> Result<Box<dyn Renderable>> {
+        Ok(Box::new(Charged(IncludeTag.parse(arguments, options)?)))
+    }
+
+    fn reflection(&self) -> &dyn TagReflection {
+        self
+    }
+}
+
+impl Renderable for Charged {
+    fn render_to(&self, writer: &mut dyn Write, runtime: &dyn Runtime) -> Result<()> {
+        charge(runtime, 1)?;
+        self.0.render_to(writer, runtime)
     }
 }

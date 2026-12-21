@@ -1,7 +1,7 @@
+mod bounded;
 mod context;
 mod filters;
 mod input;
-mod loops;
 mod model;
 mod pages;
 mod projects;

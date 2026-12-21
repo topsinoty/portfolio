@@ -5,7 +5,7 @@ use crate::{
 };
 use liquid::ParserBuilder;
 use liquid::partials::{EagerCompiler, InMemorySource};
-use liquid_lib::stdlib::{CaseBlock, CommentBlock, Escape, IfBlock, IncludeTag, UnlessBlock};
+use liquid_lib::stdlib::{CaseBlock, CommentBlock, Escape, IfBlock, UnlessBlock};
 use std::collections::BTreeMap;
 use std::io::{self, Write};
 
@@ -67,31 +67,34 @@ fn includes(source: &str, path: &str) -> Result<Vec<String>, Failure> {
     Ok(names)
 }
 
-fn check_includes(
+fn height(
     templates: &BTreeMap<String, String>,
     name: &str,
     active: &mut Vec<String>,
-) -> Result<(), Failure> {
-    if active.len() >= 10 || active.iter().any(|item| item == name) {
-        return Err(Failure::new(
-            "E_LIMIT",
-            format!("{TEMPLATE_ROOT}{name}"),
-            "Include depth limit exceeded",
-        ));
+    heights: &mut BTreeMap<String, usize>,
+) -> Result<usize, Failure> {
+    let path = format!("{TEMPLATE_ROOT}{name}");
+    let limit = || Failure::new("E_LIMIT", &path, "Include depth limit exceeded");
+    if let Some(known) = heights.get(name) {
+        return Ok(*known);
     }
-    let source = templates.get(name).ok_or_else(|| {
-        Failure::new(
-            "E_TEMPLATE",
-            format!("{TEMPLATE_ROOT}{name}"),
-            "Unknown template",
-        )
-    })?;
+    if active.iter().any(|item| item == name) {
+        return Err(limit());
+    }
+    let source = templates
+        .get(name)
+        .ok_or_else(|| Failure::new("E_TEMPLATE", &path, "Unknown template"))?;
     active.push(name.to_owned());
-    for next in includes(source, &format!("{TEMPLATE_ROOT}{name}"))? {
-        check_includes(templates, &next, active)?;
+    let mut deepest = 0;
+    for next in includes(source, &path)? {
+        deepest = deepest.max(height(templates, &next, active, heights)?);
     }
     active.pop();
-    Ok(())
+    if deepest >= 10 {
+        return Err(limit());
+    }
+    heights.insert(name.to_owned(), deepest + 1);
+    Ok(deepest + 1)
 }
 
 fn escaped(source: &str) -> String {
@@ -140,8 +143,8 @@ fn renderer(templates: &BTreeMap<String, String>, base: &str) -> Result<liquid::
     }
     ParserBuilder::new()
         .partials(partials)
-        .tag(IncludeTag)
-        .block(crate::loops::LoopBlock)
+        .tag(crate::bounded::ChargedInclude)
+        .block(crate::bounded::LoopBlock)
         .block(CaseBlock)
         .block(IfBlock)
         .block(UnlessBlock)
@@ -181,8 +184,9 @@ pub(crate) fn compile(
     base: &str,
     name: &str,
 ) -> Result<liquid::Template, Failure> {
+    let mut heights = BTreeMap::new();
     for item in templates.keys() {
-        check_includes(templates, item, &mut Vec::new())?;
+        height(templates, item, &mut Vec::new(), &mut heights)?;
     }
     let path = format!("{TEMPLATE_ROOT}{name}");
     let source = templates
