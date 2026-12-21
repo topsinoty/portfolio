@@ -8,7 +8,7 @@ type Spawn = Extract<Call, { spawn: unknown }>["spawn"];
 const workspace = z.object({
   baseRelease: z.string(),
   changes: z.number(),
-  backend: z.enum(["memory", "http", "node", "opfs", "indexeddb"]),
+  backend: z.enum(["memory", "http", "opfs", "indexeddb"]),
 });
 
 async function spawn(context: ProgramContext, request: Spawn): Promise<Reply> {
