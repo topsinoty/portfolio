@@ -1,6 +1,7 @@
 pub mod journal;
 mod package;
 pub mod paths;
+mod rules;
 pub mod system;
 pub mod terminal;
 

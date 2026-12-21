@@ -166,7 +166,7 @@ impl Package for Core {
                 value: paths::within(&path, &root),
             },
             M::ComparePaths { left, right } => E::Compared {
-                value: compare_paths(&left, &right),
+                value: crate::rules::compare_paths(&left, &right),
             },
             M::Canonicalize { value } => match serde_json::from_str::<Value>(&value)
                 .ok()
@@ -205,7 +205,7 @@ impl Package for Core {
                 value: value.bytes().all(|byte| byte.is_ascii_digit()),
             },
             M::ContentType { path } => E::Path {
-                value: content_type(&path).into(),
+                value: crate::rules::content_type(&path).into(),
             },
             M::FormatLog { level, fields } => E::LogRecord {
                 level,
@@ -284,31 +284,6 @@ impl Package for Core {
             lines: state.lines,
         })
     }
-}
-
-fn content_type(path: &str) -> &'static str {
-    match path.rsplit('.').next().unwrap_or_default() {
-        "html" => "text/html; charset=utf-8",
-        "css" => "text/css; charset=utf-8",
-        "js" => "text/javascript; charset=utf-8",
-        "json" => "application/json",
-        "svg" => "image/svg+xml",
-        "png" => "image/png",
-        "woff2" => "font/woff2",
-        "xml" => "application/xml",
-        "ts" | "toml" | "md" | "liquid" | "txt" => "text/plain; charset=utf-8",
-        _ => "application/octet-stream",
-    }
-}
-
-fn compare_paths(left: &str, right: &str) -> i32 {
-    for (a, b) in left.bytes().zip(right.bytes()) {
-        let difference = i32::from(a) - i32::from(b);
-        if difference != 0 {
-            return difference;
-        }
-    }
-    left.len() as i32 - right.len() as i32
 }
 
 crate::export_as!(Core, CoreInstance);
