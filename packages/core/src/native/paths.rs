@@ -65,5 +65,4 @@ mod tests {
         assert!(within("/etc/os.toml", "/"));
         assert!(within("/", "/"));
     }
-
 }
