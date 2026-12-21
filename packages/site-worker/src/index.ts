@@ -48,7 +48,7 @@ export function securityHeaders(origins: Origins): Record<string, string> {
   return {
     "Content-Security-Policy": [
       "default-src 'self'",
-      "script-src 'self'",
+      "script-src 'self' 'wasm-unsafe-eval'",
       "style-src 'self'",
       "img-src 'self' data:",
       `connect-src 'self' ${origins.auth}`,
