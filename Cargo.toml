@@ -4,6 +4,8 @@ members = ["packages/core", "packages/desktop", "packages/web-editor", "packages
 
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }
+semver = "1"
+url = "2"
 tsify = { version = "0.5", default-features = false, features = ["js"] }
 wasm-bindgen = "=0.2.130"
 

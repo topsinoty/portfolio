@@ -1,62 +1,37 @@
 import { z } from "zod";
+import { create } from "../build/index.js";
 
-import valid from "semver/functions/valid.js";
-import { isFilePath } from "@packages/core";
+const validator = create({});
 
-const slug = z.string().slugify();
+function isNativeValid(kind: string, value: unknown): boolean {
+  const effects = validator.step({
+    type: "validate",
+    value: JSON.stringify(value),
+    kind,
+  });
 
-export const secureAddress = z.httpUrl().refine((value) => {
-  const url = new URL(value);
+  const effect = effects[0];
 
-  return url.protocol === "https:" && !url.username && !url.password;
-});
+  return effect?.type === "validated" && effect.valid;
+}
+
+export const secureAddress = z.string().refine((value) => isNativeValid("secureAddress", value));
 
 export function isIdentifier(value: string): boolean {
-  const first = value.charAt(0);
-
-  const isLowercase = first >= "a" && first <= "z";
-
-  return (
-    isLowercase &&
-    value.length <= 80 &&
-    slug.parse(value) === value &&
-    !["constructor", "prototype"].includes(value)
-  );
+  return isNativeValid("identifier", value);
 }
 
 export const identifier = z.string().refine(isIdentifier, "Expected a lowercase identifier");
 
-function isMajor(value: string): boolean {
-  const number = Number(value);
+const version = z.string().refine((value) => isNativeValid("version", value));
+const selection = z.string().refine((value) => isNativeValid("selection", value), "Expected id@version");
 
-  return Number.isSafeInteger(number) && number > 0 && String(number) === value;
-}
+export const interfaceName = z.string().refine((value) => isNativeValid("interfaceName", value));
+export const isUnique = (values: ReadonlyArray<string>) => isNativeValid("unique", values);
+const interfaces = z.array(interfaceName).refine(isUnique);
 
-function isVersion(value: string): boolean {
-  return valid(value) === value;
-}
-
-function isPair(value: string, isValid: (part: string) => boolean): boolean {
-  const parts = value.split("@");
-
-  return parts.length === 2 && isIdentifier(parts[0] ?? "") && isValid(parts[1] ?? "");
-}
-
-function isMemory(value: string): boolean {
-  return value.endsWith("MB") && isMajor(value.slice(0, -2));
-}
-
-const version = z.string().refine(isVersion);
-const selection = z.string().refine((value) => isPair(value, isVersion), "Expected id@version");
-
-export const interfaceName = z
-  .string()
-  .refine((value) => isPair(value, isMajor), "Expected name@major");
-export const isUnique = (values: ReadonlyArray<string>) => values.length === new Set(values).size;
-const interfaces = z.array(interfaceName).max(64).refine(isUnique);
-
-export const fileHash = z.hex().length(64).toLowerCase();
-export const commitHash = z.hex().length(40).toLowerCase();
+export const fileHash = z.string().refine((value) => isNativeValid("fileHash", value));
+export const commitHash = z.string().refine((value) => isNativeValid("commitHash", value));
 const text = z.string().trim().min(1).max(500);
 
 const descriptor = z.strictObject({
@@ -65,36 +40,31 @@ const descriptor = z.strictObject({
   stub: z.boolean(),
   license: text,
   format: z.enum(["js-module", "js", "html", "wasm"]),
-  entry: z.string().refine((path) => isFilePath(`/${path}`)),
+  entry: z.string().refine((path) => isNativeValid("entry", path)),
   provides: interfaces,
   requires: interfaces,
   uses: interfaces,
-  commands: z.array(identifier).max(64).refine(isUnique),
-  memory: z.string().refine(isMemory),
+  commands: z.array(identifier).refine(isUnique),
+  memory: z.string().refine((value) => isNativeValid("memory", value)),
 });
 
 export type Descriptor = z.infer<typeof descriptor>;
 
 export const isApp = (value: Pick<Descriptor, "provides">) => value.provides.includes("app@1");
 
-function isDescriptor(value: Descriptor): boolean {
-  const hasAppRole = value.provides.length === 1 && value.commands.length > 0;
-
-  const hasVersion = value.stub === (value.version === "0.0.1");
-
-  return value.provides.length > 0 && hasVersion && (!isApp(value) || hasAppRole);
-}
-
-export const descriptorSchema = descriptor.refine(isDescriptor, "Inconsistent package metadata");
+export const descriptorSchema = descriptor.refine(
+  (value) => isNativeValid("descriptor", value),
+  "Inconsistent package metadata",
+);
 export const catalogEntrySchema = descriptor
   .extend({
     repo: text,
     commit: commitHash,
     url: secureAddress,
-    size: z.int().positive().max(32_000_000),
+    size: z.number(),
     sha256: fileHash,
   })
-  .refine(isDescriptor);
+  .refine((value) => isNativeValid("catalogEntry", value));
 export type CatalogEntry = z.infer<typeof catalogEntrySchema>;
 export const catalogSchema = z.strictObject({ packages: z.array(catalogEntrySchema) });
 export const appSelectionSchema = z.strictObject({
@@ -102,21 +72,19 @@ export const appSelectionSchema = z.strictObject({
   command: identifier,
   route: z
     .string()
-    .refine(
-      (path) => path.startsWith("/apps/") && path.endsWith("/") && isIdentifier(path.slice(6, -1)),
-    ),
+    .refine((path) => isNativeValid("appRoute", path)),
   profiles: z.array(identifier).refine(isUnique),
   hidden: z.boolean(),
   name: text,
   description: text,
   storage: text,
   limits: text,
-});
+}).refine((value) => isNativeValid("appSelection", value));
 export const distroSchema = z.strictObject({
   core: z.array(selection),
   build: z.array(selection),
   apps: z.array(appSelectionSchema),
-});
+}).refine((value) => isNativeValid("distro", value));
 export type Distro = z.infer<typeof distroSchema>;
 export type AppSelection = z.infer<typeof appSelectionSchema>;
 export const lockSchema = z.strictObject({
@@ -125,7 +93,7 @@ export const lockSchema = z.strictObject({
   selection: fileHash,
   packages: z.array(catalogEntrySchema),
   apps: z.array(appSelectionSchema),
-});
+}).refine((value) => isNativeValid("lock", value));
 export const installPlanSchema = z.array(z.tuple([z.string(), z.string()]));
 export type Lock = z.infer<typeof lockSchema>;
 
@@ -145,3 +113,11 @@ export const definition = z.strictObject({
   methods: z.record(z.string(), method).default({}),
   events: z.record(z.string(), z.strictObject({ data: type })).default({}),
 });
+export type Definition = z.infer<typeof definition>;
+
+export function isValidDefinition(contract: string, value: Definition): boolean {
+  return isNativeValid("definition", {
+    contract,
+    spec: value,
+  });
+}

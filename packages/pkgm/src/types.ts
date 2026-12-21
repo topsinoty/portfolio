@@ -1,5 +1,4 @@
-import type { z } from "zod";
-import type { definition, CatalogEntry } from "./schema.ts";
+import type { CatalogEntry } from "./schema.ts";
 import type { Files } from "@packages/core";
 
 export type Installation = Readonly<{
@@ -10,5 +9,3 @@ export type Installation = Readonly<{
 export interface ArtifactSource {
   download(item: CatalogEntry): Promise<Response>;
 }
-
-export type Definition = z.infer<typeof definition>;

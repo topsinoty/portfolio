@@ -1,6 +1,7 @@
 mod install;
 mod linker;
 mod resolver;
+mod validator;
 
 use serde::{Deserialize, Serialize};
 use topsi_core::Package;
@@ -15,6 +16,7 @@ pub enum Message {
     Resolve { request: String },
     InstallPlan { request: String },
     Link { request: String },
+    Validate { kind: String, value: String },
 }
 
 #[derive(Clone, Serialize, Deserialize, Tsify)]
@@ -23,6 +25,7 @@ pub enum Effect {
     Resolved { result: String },
     Planned { result: String },
     Linked { result: String },
+    Validated { valid: bool },
     Failed { error: String },
 }
 
@@ -55,6 +58,9 @@ impl Package for Pkgm {
             Message::Link { request } => Ok(vec![match linker::link(&request) {
                 Ok(result) => Effect::Linked { result },
                 Err(error) => Effect::Failed { error },
+            }]),
+            Message::Validate { kind, value } => Ok(vec![Effect::Validated {
+                valid: validator::valid(&kind, &value),
             }]),
         }
     }
