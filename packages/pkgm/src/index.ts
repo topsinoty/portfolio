@@ -1,3 +1,4 @@
+export { create, restore } from "../build/index.js";
 export * from "./schema.ts";
 export * from "./lock.ts";
 export * from "./install.ts";
