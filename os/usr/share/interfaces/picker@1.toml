@@ -2,7 +2,7 @@ name = 'picker'
 version = '1.0'
 access = 'system'
 description = 'One line that filters apps, commands and files as you type'
-exports = ['createPicker', 'pick']
+exports = ['create', 'restore']
 
 [methods.filter]
 params = { query = 'string' }

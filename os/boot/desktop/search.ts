@@ -1,12 +1,6 @@
 import { decode, encode } from "@packages/core";
-import {
-  createPicker,
-  formatRecent,
-  parseRecent,
-  pick,
-  type Entry,
-  type Picker,
-} from "@packages/picker";
+import { create, type Effect, type Entry, type Message } from "@packages/picker";
+import { pick } from "~/boot/desktop/pick";
 import { home } from "~/boot/desktop/shared";
 import type { Shared } from "~/boot/desktop/types";
 import { openEditor, openTerminal } from "~/boot/desktop/windows";
@@ -14,26 +8,58 @@ import { openEditor, openTerminal } from "~/boot/desktop/windows";
 const recentPath = `${home}/.local/state/picker/recent`;
 const browseRoots = [home, "/srv/site", "/etc", "/boot", "/usr/local/bin", "/usr/bin", "/bin"];
 
+type Picker = ReturnType<typeof create>;
+
 async function recent(shared: Shared) {
   try {
-    const bytes = await shared.options.fs.read(recentPath);
-
-    return parseRecent(decode(bytes));
+    return decode(await shared.options.fs.read(recentPath));
   } catch {
-    return new Map<string, number>();
+    return "";
   }
+}
+
+function step(picker: Picker, message: Message) {
+  const effects: Array<Effect> = picker.step(message);
+
+  return effects;
+}
+
+function matches(picker: Picker, query: string, limit: number) {
+  return step(picker, {
+    filter: {
+      query,
+      limit,
+    },
+  }).flatMap((effect) => ("matches" in effect ? effect.matches.matches : []));
 }
 
 async function remember(shared: Shared, picker: Picker, values: ReadonlyArray<string>) {
   const now = shared.options.now ?? Date.now;
 
+  const saved: { text?: string } = {};
+
   for (const value of values) {
-    picker.remember(value, now());
+    const effects = step(picker, {
+      remember: {
+        value,
+        at: now(),
+      },
+    });
+
+    for (const effect of effects) {
+      if ("recent" in effect) {
+        saved.text = effect.recent.text;
+      }
+    }
+  }
+
+  const { text } = saved;
+
+  if (text === undefined) {
+    return;
   }
 
   try {
-    const text = formatRecent(picker.recent());
-
     await shared.options.fs.write(recentPath, encode(text));
   } catch {
     shared.announce("Recent picks could not be saved");
@@ -46,14 +72,18 @@ async function choose(
   entries: ReadonlyArray<Entry>,
   isMultiple = false,
 ) {
-  const picker = createPicker(entries, await recent(shared));
+  const picker = create({
+    entries: [...entries],
+    recent: await recent(shared),
+  });
+
   const { lines, position } = shared.settings.picker;
 
   const values = await pick(document.body, {
     title,
-    picker,
     lines,
     position,
+    picker: { filter: (query, limit) => matches(picker, query, limit) },
     multiple: isMultiple,
   });
 
