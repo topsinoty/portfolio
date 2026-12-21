@@ -31,7 +31,6 @@
     "test:system": "python3 scripts/manage.py system"
   },
   "dependencies": {
-    "@cfworker/json-schema": "4.1.9",
     "@endo/evasive-transform": "2.3.1",
     "@endo/module-source": "1.5.0",
     "diff": "9.0.0",

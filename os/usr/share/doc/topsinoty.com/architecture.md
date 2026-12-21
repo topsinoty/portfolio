@@ -111,6 +111,14 @@ pipeline at the command layer, where the builder creates pages and the release s
 The system uses its own programs. Anything that needs what a command does runs that command, or asks the server that
 owns the behaviour, through a port.
 
+## Language boundary
+
+Rust packages own system and application state, decisions, and algorithms behind `topsi_core::Package`. TypeScript
+owns platform access and routing: DOM, browser storage, message ports, Workers, Fetch, and Node filesystem calls. A
+TypeScript driver sends contract messages to the Rust owner and turns its effects into platform actions. Contract
+data stays independent of either language in interface TOML, JSON Schema, and package messages. Do not keep a second
+TypeScript implementation of a Rust package's rules.
+
 ## Information and ownership
 
 Published, live and personal information stay apart; a save, build or preview never means published.
@@ -136,6 +144,11 @@ Local origins are defined in `packages/site-worker/node/origins.ts`.
 
 ## Today
 
-The release boots a Rust/WASM kernel and filesystem in isolated Workers. The package lock pins their compiled artifacts. Browser firmware loads and checks the runtime plan and program records; ordinary processes share a host and keep separate compartments, while the kernel and selected workloads have dedicated hosts. Node builds the CV by starting the same distro and running its check and build commands. Python runs development and release tooling.
+The release boots a Rust/WASM kernel and filesystem as processes. The package lock pins their compiled artifacts. Browser firmware loads and checks the runtime plan and program records; ordinary processes share a host and keep separate compartments, while the kernel and selected workloads have dedicated hosts. TTY and its transcript state are one Rust package. Node builds the CV by starting the same distro and running its check and build commands. Python runs development and release tooling.
+
+Package logic still in TypeScript includes package management and release operations. Preview also keeps session and
+generation rules in TypeScript alongside its Service Worker adapter. Those rules still need a clear Rust owner; the
+Service Worker event and response plumbing stays in TypeScript. `site-build`'s TypeScript schema definitions emit the
+JSON Schema that its Rust builder reads, so schema files are the contract between them.
 
 The browser desktop supports terminal commands, editing, a private preview, change export and reset. Internal page links navigate within the CV workspace while the desktop stays running. The browser test covers this flow and session reload in Chromium and WebKit. Current gaps include modified-system reboot, app installation and the separate runner and auth services.

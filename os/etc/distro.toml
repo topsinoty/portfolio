@@ -10,7 +10,7 @@ core = [
   'pkgm@0.2.1',
   'desktop@0.6.1',
   'preview@0.1.1',
-  'site-build@0.2.0',
+  'site-build@0.3.0',
   'release@0.1.1'
 ]
 build = [
@@ -18,7 +18,7 @@ build = [
   'kernel@0.9.0',
   'shell@0.6.0',
   'core@0.4.0',
-  'site-build@0.2.0',
+  'site-build@0.3.0',
   'release@0.1.1',
   'pkgm@0.2.1'
 ]
