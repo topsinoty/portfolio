@@ -1,6 +1,7 @@
 mod contract;
 mod control;
 mod host_policy;
+pub use contract::{EventKind, SystemEvent};
 pub use host_policy::{HostKind, HostPolicy};
 mod leases;
 mod model;
@@ -19,6 +20,7 @@ pub struct Machine {
     home: String,
     mounts: std::collections::BTreeSet<String>,
     services: services::Services,
+    sequence: u32,
 }
 
 impl Machine {
@@ -28,6 +30,7 @@ impl Machine {
             home,
             mounts: std::collections::BTreeSet::new(),
             services: services::Services::default(),
+            sequence: 0,
         }
     }
 }

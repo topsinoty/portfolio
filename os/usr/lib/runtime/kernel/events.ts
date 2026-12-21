@@ -1,23 +1,14 @@
 import type { Logger } from "@packages/core";
-import type { ExitResult, SystemEvent } from "~/usr/lib/runtime/kernel/types";
+import type { ExitResult, SystemEvent, EventKind } from "~/usr/lib/runtime/kernel/types";
+import type { KernelMachine } from "~/usr/lib/runtime/kernel/client";
 
-export function createEvents(logger: Logger) {
-  let sequence = 0;
+export function createEvents(machine: KernelMachine, logger: Logger) {
   const listeners = new Set<(event: SystemEvent) => void>();
   const pending: Array<SystemEvent> = [];
   let isDispatching = false;
 
-  function notify(kind: SystemEvent["kind"], pid: number, result?: ExitResult) {
-    sequence += 1;
-
-    pending.push(
-      Object.freeze({
-        kind,
-        pid,
-        sequence,
-        ...(result && { result }),
-      }),
-    );
+  function notify(kind: EventKind, pid: number, result?: ExitResult) {
+    pending.push(machine.event(kind, pid, result));
 
     if (isDispatching) {
       return;
@@ -41,7 +32,7 @@ export function createEvents(logger: Logger) {
 
   return {
     notify,
-    sequence: () => sequence,
+    sequence: () => machine.sequence(),
     subscribe(listener: (event: SystemEvent) => void) {
       listeners.add(listener);
 

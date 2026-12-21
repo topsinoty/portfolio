@@ -20,6 +20,33 @@ pub struct MachineState {
     pub home: String,
     pub mounts: Vec<String>,
     pub services: Services,
+    #[serde(default)]
+    pub sequence: u32,
+}
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, Tsify)]
+#[serde(rename_all = "lowercase")]
+pub enum EventKind {
+    Starting,
+    Running,
+    Stopping,
+    Exited,
+    Caps,
+    Cwd,
+    Mounts,
+    Interfaces,
+    Log,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+#[serde(rename_all = "camelCase")]
+pub struct SystemEvent {
+    pub sequence: u32,
+    pub pid: u32,
+    pub kind: EventKind,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[tsify(optional)]
+    pub result: Option<Exit>,
 }
 
 #[derive(Serialize, Deserialize, Tsify)]
@@ -43,6 +70,14 @@ pub enum Message {
         kind: HostKind,
         name: String,
     },
+    Event {
+        kind: EventKind,
+        pid: u32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[tsify(optional)]
+        result: Option<Exit>,
+    },
+    Sequence,
     Kill {
         caller: u32,
         pid: u32,
@@ -147,6 +182,12 @@ pub enum Effect {
     },
     HostPolicy {
         policy: HostPolicy,
+    },
+    Event {
+        event: SystemEvent,
+    },
+    Sequence {
+        value: u32,
     },
     Killed,
     Stopped {

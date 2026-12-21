@@ -1,6 +1,7 @@
 import {
   create,
   type Exit,
+  type EventKind,
   type Details,
   type Executable,
   type InterfaceState,
@@ -9,6 +10,7 @@ import {
   type Process as PackageProcess,
   type Provider,
   type Start,
+  type SystemEvent,
 } from "@packages/kernel";
 import {
   cwd,
@@ -76,6 +78,30 @@ export function kernelMachine(home: string, version: string, now: number) {
 
       if (typeof effect !== "string" && "hostPolicy" in effect) {
         return effect.hostPolicy.policy;
+      }
+
+      throw new Error("INVALID_EFFECT");
+    },
+    event(kind: EventKind, pid: number, result?: Exit): SystemEvent {
+      const effect = receive(instance, {
+        event: {
+          kind,
+          pid,
+          ...(result && { result }),
+        },
+      });
+
+      if (typeof effect !== "string" && "event" in effect) {
+        return effect.event.event;
+      }
+
+      throw new Error("INVALID_EFFECT");
+    },
+    sequence() {
+      const effect = receive(instance, "sequence");
+
+      if (typeof effect !== "string" && "sequence" in effect) {
+        return effect.sequence.value;
       }
 
       throw new Error("INVALID_EFFECT");

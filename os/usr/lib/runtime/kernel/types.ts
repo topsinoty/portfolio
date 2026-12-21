@@ -8,13 +8,13 @@ import type { systemCalls } from "~/usr/lib/runtime/kernel/channel";
 
 export type Cancel = () => void;
 export type StopReason = Native.Reason;
+export type EventKind = Native.EventKind;
 export type Access = Native.Access;
 export type ExitResult = Readonly<Native.Exit>;
 export type Ticket = Readonly<{
   pid: number;
   ready: Promise<boolean>;
 }>;
-type EventKind = Native.ProcessState | "exited" | "caps" | "cwd" | "mounts" | "interfaces" | "log";
 export type Process = Readonly<ReturnType<KernelMachine["ps"]>[number]>;
 export type Mount = Readonly<{
   path: string;
@@ -34,12 +34,7 @@ export type SystemState = Readonly<{
   devices: ReadonlyArray<Device>;
   mounts: ReadonlyArray<Mount>;
 }>;
-export type SystemEvent = Readonly<{
-  sequence: number;
-  pid: number;
-  kind: EventKind;
-  result?: ExitResult;
-}>;
+export type SystemEvent = Readonly<Native.SystemEvent>;
 export interface Handle {
   call(method: string, parameters?: unknown): Promise<unknown>;
   on(event: string, listener: (value: unknown) => void): Cancel;

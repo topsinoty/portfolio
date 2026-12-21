@@ -20,7 +20,7 @@ export function kernelCore(options: KernelPorts): Kernel {
   const { machine, register, launch } = createPrograms(options);
   const active = new Map<number, Runtime>();
   const retained = new Map<number, Cancel>();
-  const events = createEvents(logger);
+  const events = createEvents(machine, logger);
   const { notify } = events;
 
   const resources = createResources(machine, logger, options.permission, (pid) => {

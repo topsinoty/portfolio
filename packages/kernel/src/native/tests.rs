@@ -1,7 +1,10 @@
 use crate::DENIED;
+use crate::Machine;
+use crate::contract::{Effect, EventKind, Message};
 use crate::model::{Executable, Exit, Grants, ProgramKind, Reason, Start};
 use crate::process::Processes;
 use crate::services::{Access, Provider, Service, Services};
+use topsi_core::Package;
 
 fn app() -> Executable {
     Executable {
@@ -53,6 +56,26 @@ fn startup_timeout_only_applies_while_a_process_is_starting() {
     assert!(processes.timed_out(pid));
     assert!(processes.ready(pid));
     assert!(!processes.timed_out(pid));
+}
+
+#[test]
+fn event_sequence_is_owned_and_saved_by_the_kernel_package() {
+    let mut machine = Machine::new("/home/visitor".into(), "1".into(), 0.0);
+    let effects = machine
+        .step(Message::Event {
+            kind: EventKind::Starting,
+            pid: 3,
+            result: None,
+        })
+        .unwrap();
+    assert!(
+        matches!(effects.as_slice(), [Effect::Event { event }] if event.sequence == 1 && event.pid == 3)
+    );
+    let mut restored = Machine::restore(machine.save()).unwrap();
+    assert!(matches!(
+        restored.step(Message::Sequence).unwrap().as_slice(),
+        [Effect::Sequence { value: 1 }]
+    ));
 }
 
 #[test]

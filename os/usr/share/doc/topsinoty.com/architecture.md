@@ -156,6 +156,7 @@ package; its TypeScript exports translate browser-safe values to and from that c
 effects. Kernel process state also decides whether a startup deadline still applies; TypeScript supplies the timer
 and performs host cleanup. Host pool, placement, memory, and deadline rules are parsed and selected by the Rust
 kernel from the system TOML contract. Filesystem transactions keep their revision, snapshot bytes, and edit list in
-the Rust filesystem package; its adapter fetches the snapshot and exchanges transaction messages.
+the Rust filesystem package; its adapter fetches the snapshot and exchanges transaction messages. The kernel package
+owns event records and sequence numbers; TypeScript dispatches each event to host listeners.
 
 The browser desktop supports terminal commands, editing, a private preview, change export and reset. Internal page links navigate within the CV workspace while the desktop stays running. The browser test covers this flow and session reload in Chromium and WebKit. Current gaps include modified-system reboot, app installation and the separate runner and auth services.

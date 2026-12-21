@@ -17,6 +17,7 @@ impl Package for Machine {
             home: config.home,
             mounts: Default::default(),
             services: services::Services::default(),
+            sequence: 0,
         })
     }
 
@@ -44,6 +45,20 @@ impl Package for Machine {
             },
             Message::HostPolicy { source, kind, name } => Effect::HostPolicy {
                 policy: crate::host_policy::resolve(&source, kind, &name)?,
+            },
+            Message::Event { kind, pid, result } => {
+                self.sequence = self.sequence.wrapping_add(1);
+                Effect::Event {
+                    event: crate::contract::SystemEvent {
+                        sequence: self.sequence,
+                        pid,
+                        kind,
+                        result,
+                    },
+                }
+            }
+            Message::Sequence => Effect::Sequence {
+                value: self.sequence,
             },
             Message::Kill { caller, pid } => {
                 self.kill(caller, pid).map_err(str::to_string)?;
@@ -158,6 +173,7 @@ impl Package for Machine {
             home: self.home.clone(),
             mounts: contract::save_mounts(&self.mounts),
             services: self.services.clone(),
+            sequence: self.sequence,
         }
     }
 
@@ -167,6 +183,7 @@ impl Package for Machine {
             home: state.home,
             mounts: contract::restored_mounts(state.mounts),
             services: state.services,
+            sequence: state.sequence,
         })
     }
 }
