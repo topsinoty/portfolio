@@ -2,7 +2,7 @@ name = 'tty'
 version = '1.0'
 access = 'system'
 description = 'A terminal that shows program output and sends typed keys'
-exports = ['createTty', 'serveTty', 'connectTerminal', 'mountTerminal', 'keyAction']
+exports = ['create', 'restore']
 
 [methods.attach]
 

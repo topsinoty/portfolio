@@ -1,6 +1,21 @@
-import type { TtyDisplay, Tty } from "./types.ts";
-import { listeners } from "@packages/core";
-import type { Output } from "@packages/kernel";
+import { link, listeners } from "@packages/core";
+import type { Input, Output } from "@packages/kernel";
+
+export type TtyDisplay = Readonly<{
+  write(text: string): void;
+  resize(columns: number, rows: number): void;
+}>;
+
+export type Tty = Readonly<{
+  attach(): Readonly<{ stdin: Input; stdout: Output; stderr: Output }>;
+  input(data: string): void;
+  resize(columns: number, rows: number): void;
+  interrupt(): void;
+  dispose(): void;
+  closed(): boolean;
+}>;
+
+export type Controls = Pick<Tty, "input" | "interrupt" | "resize">;
 
 export function createTty(display: TtyDisplay): Tty {
   const data = listeners<[string]>();
@@ -63,5 +78,32 @@ export function createTty(display: TtyDisplay): Tty {
       }
     },
     closed: () => isClosed,
+  };
+}
+
+export function serveTty(port: MessagePort): Tty {
+  const page = link<TtyDisplay>(port);
+
+  const tty = createTty({
+    write(text) {
+      page.send("write", text);
+    },
+    resize(columns, rows) {
+      page.send("resize", columns, rows);
+    },
+  });
+
+  page.expose<Controls>({
+    input: tty.input,
+    interrupt: tty.interrupt,
+    resize: tty.resize,
+  });
+
+  return {
+    ...tty,
+    dispose() {
+      tty.dispose();
+      page.close();
+    },
   };
 }

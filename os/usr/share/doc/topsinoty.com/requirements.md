@@ -119,8 +119,8 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
 
 ## 15. Terminal
 
-- **R15.1** Unknown escape codes MUST be dropped, never printed. — `packages/tty/test/tty.test.ts`
-- **R15.2** Scrollback MUST keep 5,000 lines. — `packages/tty/test/tty.test.ts`
+- **R15.1** Unknown escape codes MUST be dropped, never printed. — `packages/tty/src/native/tests.rs`
+- **R15.2** Scrollback MUST keep 5,000 lines. — `packages/tty/src/native/tests.rs`
 
 ## 16. Desktop
 

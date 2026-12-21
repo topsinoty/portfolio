@@ -1,12 +1,16 @@
-import type { TerminalDisplay, TerminalView, Cell } from "./types.ts";
-import { escapeCode } from "@packages/core";
-import { keyAction } from "./keys.ts";
-import { runs } from "./screen.ts";
+import type { Run } from "@packages/tty";
+import type { TerminalDisplay } from "~/boot/desktop/terminal";
+
+type TerminalView = Readonly<{
+  focus(): void;
+  fit(): void;
+  dispose(): void;
+}>;
 
 const announceMs = 700;
 
-function spans(cells: ReadonlyArray<Cell>) {
-  return runs(cells).map(({ text, style }) => {
+function spans(runs: ReadonlyArray<Run>) {
+  return runs.map(({ text, style }) => {
     const span = document.createElement("span");
 
     span.textContent = text;
@@ -14,43 +18,6 @@ function spans(cells: ReadonlyArray<Cell>) {
 
     return span;
   });
-}
-
-function renderLine(element: HTMLElement, cells: ReadonlyArray<Cell>, cursor?: number) {
-  if (cursor === undefined) {
-    element.replaceChildren(...spans(cells));
-
-    return;
-  }
-
-  const mark = document.createElement("span");
-
-  mark.className = "cursor";
-  mark.textContent = cells[cursor]?.char ?? " ";
-
-  element.replaceChildren(
-    ...spans(cells.slice(0, cursor)),
-    mark,
-    ...spans(cells.slice(cursor + 1)),
-  );
-}
-
-function visible(text: string) {
-  let result = "";
-  let isEscape = false;
-
-  for (const char of text) {
-    const isStart = char === escapeCode;
-    const isFinal = char >= "@" && char <= "~" && char !== "[";
-
-    if (!isEscape && !isStart && (char === "\n" || char >= " ")) {
-      result += char;
-    }
-
-    isEscape = isStart || (isEscape && !isFinal);
-  }
-
-  return result;
 }
 
 export function mountTerminal(
@@ -62,7 +29,6 @@ export function mountTerminal(
   const live = document.createElement("div");
   const measure = document.createElement("span");
   const elements: Array<HTMLElement> = [];
-  let cursorRow = -1;
   let frame = 0;
   let pending = "";
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -83,41 +49,38 @@ export function mountTerminal(
 
   function draw() {
     frame = 0;
-    const { dropped, changed } = tty.screen.take();
-    const lines = tty.screen.lines();
-    const { row, column } = tty.screen.cursor();
+    const update = tty.draw();
+
+    if (!update) {
+      return;
+    }
+
     const isAtBottom = output.scrollHeight - output.scrollTop - output.clientHeight < 4;
 
-    for (const element of elements.splice(0, dropped)) {
+    for (const element of elements.splice(0, update.dropped)) {
       element.remove();
     }
 
-    cursorRow -= dropped;
-
-    while (elements.length < lines.length) {
+    while (elements.length < update.total) {
       const element = document.createElement("div");
 
       element.className = "tty-line";
       output.append(element);
       elements.push(element);
-      changed.add(elements.length - 1);
     }
 
-    changed.add(row);
+    for (const line of update.lines) {
+      const mark = document.createElement("span");
 
-    if (cursorRow >= 0) {
-      changed.add(cursorRow);
+      mark.className = "cursor";
+      mark.textContent = line.cursor ?? "";
+
+      elements[line.index]?.replaceChildren(
+        ...spans(line.before),
+        ...(line.cursor === undefined ? [] : [mark]),
+        ...spans(line.after),
+      );
     }
-
-    for (const index of changed) {
-      const element = elements[index];
-
-      if (element) {
-        renderLine(element, lines[index] ?? [], index === row ? column : undefined);
-      }
-    }
-
-    cursorRow = row;
 
     if (isAtBottom) {
       output.scrollTop = output.scrollHeight;
@@ -129,7 +92,7 @@ export function mountTerminal(
   }
 
   function announce(text: string) {
-    pending += visible(text);
+    pending += text;
 
     if (isWaiting) {
       return;
@@ -153,18 +116,9 @@ export function mountTerminal(
 
   function keydown(event: KeyboardEvent) {
     const selection = getSelection()?.toString() ?? "";
-    const action = keyAction(event, selection.length > 0);
 
-    if (action.kind === "ignore") {
-      return;
-    }
-
-    event.preventDefault();
-
-    if (action.kind === "interrupt") {
-      tty.interrupt();
-    } else {
-      tty.input(action.data);
+    if (tty.key(event, selection.length > 0)) {
+      event.preventDefault();
     }
   }
 
@@ -172,7 +126,7 @@ export function mountTerminal(
     const text = event.clipboardData?.getData("text/plain") ?? "";
 
     event.preventDefault();
-    tty.input(text.replaceAll("\r\n", "\r").replaceAll("\n", "\r"));
+    tty.paste(text);
   }
 
   output.addEventListener("keydown", keydown);

@@ -1,4 +1,5 @@
 pub mod system;
+pub mod terminal;
 
 use serde::{Serialize, de::DeserializeOwned};
 use std::fmt::Display;

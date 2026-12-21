@@ -1,5 +1,6 @@
 import { messageOf } from "@packages/core";
-import { connectTerminal, mountTerminal, type TerminalDisplay } from "@packages/tty";
+import { mountTerminal } from "~/boot/desktop/console";
+import { connectTerminal, type TerminalDisplay } from "~/boot/desktop/terminal";
 import { connectEditor, type EditorHandle } from "~/boot/desktop/editing";
 import { mountEditor } from "~/boot/desktop/editor";
 import { activeElement, focusWindow, home, windowOf } from "~/boot/desktop/shared";
