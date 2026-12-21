@@ -24,7 +24,7 @@ pub fn parse_recent(text: &str) -> Vec<Used> {
 
 pub fn format_recent(recent: &[Used], limit: usize) -> String {
     let mut sorted = recent.to_vec();
-    sorted.sort_by(|left, right| right.at.cmp(&left.at));
+    sorted.sort_by_key(|used| std::cmp::Reverse(used.at));
     sorted
         .iter()
         .take(limit)
