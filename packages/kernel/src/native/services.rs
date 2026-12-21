@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use tsify::Tsify;
 
-#[derive(Clone, Copy, PartialEq, Deserialize, Serialize, Tsify)]
+#[derive(Clone, Copy, PartialEq, Deserialize, Serialize, Tsify, Debug)]
 #[serde(rename_all = "lowercase")]
 pub enum Access {
     Open,
@@ -13,7 +13,7 @@ pub enum Access {
     Ask,
 }
 
-#[derive(Deserialize, Tsify)]
+#[derive(Clone, Serialize, Deserialize, Tsify)]
 pub struct Provider {
     pub name: String,
     pub version: String,
@@ -51,7 +51,7 @@ impl Provider {
     }
 }
 
-#[derive(Serialize, Tsify)]
+#[derive(Debug, Serialize, Deserialize, Tsify)]
 pub struct InterfaceState {
     pub name: String,
     pub version: String,
@@ -62,24 +62,28 @@ pub struct InterfaceState {
     pub device: Option<String>,
 }
 
+#[derive(Clone, Serialize, Deserialize, Tsify)]
 pub struct Service {
     pub provider: Provider,
     pub owner: u32,
 }
 
+#[derive(Clone, Serialize, Deserialize, Tsify)]
 pub enum Status {
     Asking,
     Opening,
     Active,
 }
 
+#[derive(Clone, Serialize, Deserialize, Tsify)]
 pub struct Lease {
     pub name: String,
     pub pid: u32,
     pub status: Status,
 }
 
-#[derive(Default)]
+#[derive(Clone, Default, Serialize, Deserialize, Tsify)]
+#[tsify(hashmap_as_object)]
 pub struct Services {
     pub registry: BTreeMap<String, Service>,
     pub leases: BTreeMap<u32, Lease>,

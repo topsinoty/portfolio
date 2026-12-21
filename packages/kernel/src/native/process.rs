@@ -1,11 +1,15 @@
-use crate::model::{Executable, Grants, Kind, Outcome, Start, State, Task};
+use crate::model::{Executable, Exit, Grants, ProcessState, ProgramKind, Start, Task};
 use crate::{DENIED, Result};
+use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
+use tsify::Tsify;
 
+#[derive(Clone, Serialize, Deserialize, Tsify)]
+#[tsify(hashmap_as_object)]
 pub struct Processes {
     pub active: BTreeMap<u32, Task>,
     waiting: BTreeSet<u32>,
-    completed: BTreeMap<u32, (u32, Outcome)>,
+    completed: BTreeMap<u32, (u32, Exit)>,
     last_pid: u32,
 }
 
@@ -15,7 +19,7 @@ impl Processes {
             name: "kernel".into(),
             package: "kernel".into(),
             version,
-            kind: Kind::Session,
+            kind: ProgramKind::Session,
             memory: None,
         };
         let start = Start {
@@ -65,9 +69,9 @@ impl Processes {
 
     pub fn ready(&mut self, pid: u32) -> bool {
         if let Some(task) = self.active.get_mut(&pid)
-            && task.info.state == State::Starting
+            && task.info.state == ProcessState::Starting
         {
-            task.info.state = State::Running;
+            task.info.state = ProcessState::Running;
             return true;
         }
         false
@@ -85,14 +89,14 @@ impl Processes {
         Err(DENIED)
     }
 
-    pub fn stop(&mut self, outcome: Outcome) -> Result<Option<Vec<u32>>> {
+    pub fn stop(&mut self, outcome: Exit) -> Result<Option<Vec<u32>>> {
         let pid = outcome.pid;
         let task = self.task(pid)?;
         if task.outcome.is_some() {
             return Ok(None);
         }
         task.outcome = Some(outcome);
-        task.info.state = State::Stopping;
+        task.info.state = ProcessState::Stopping;
         let children = self
             .active
             .iter()
@@ -102,7 +106,7 @@ impl Processes {
         Ok(Some(children))
     }
 
-    pub fn wait(&mut self, caller: u32, pid: u32) -> Result<Option<Outcome>> {
+    pub fn wait(&mut self, caller: u32, pid: u32) -> Result<Option<Exit>> {
         self.live(caller)?;
         let owner = self
             .active
@@ -122,7 +126,7 @@ impl Processes {
         Ok(None)
     }
 
-    pub fn complete(&mut self, pid: u32) -> Result<(Outcome, bool)> {
+    pub fn complete(&mut self, pid: u32) -> Result<(Exit, bool)> {
         let outcome = self.task(pid)?.outcome.ok_or("BUSY")?;
         let task = self.active.remove(&pid).ok_or("NOT_FOUND")?;
         let retain = !self.waiting.remove(&pid) && self.available().is_ok();

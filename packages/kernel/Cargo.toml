@@ -14,3 +14,5 @@ workspace = true
 serde.workspace = true
 tsify.workspace = true
 wasm-bindgen.workspace = true
+topsi-core = { path = "../core" }
+js-sys.workspace = true

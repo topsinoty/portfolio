@@ -8,12 +8,12 @@ import type { systemCalls } from "./channel.ts";
 export type Cancel = () => void;
 export type StopReason = Native.Reason;
 export type Access = Native.Access;
-export type ExitResult = Readonly<Native.Outcome>;
+export type ExitResult = Readonly<Native.Exit>;
 export type Ticket = Readonly<{
   pid: number;
   ready: Promise<boolean>;
 }>;
-type EventKind = Native.State | "exited" | "caps" | "cwd" | "mounts" | "interfaces" | "log";
+type EventKind = Native.ProcessState | "exited" | "caps" | "cwd" | "mounts" | "interfaces" | "log";
 export type Process = Readonly<Native.Process>;
 export type Mount = Readonly<{
   path: string;

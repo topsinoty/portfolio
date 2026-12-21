@@ -1,17 +1,17 @@
 use serde::{Deserialize, Serialize};
 use tsify::Tsify;
 
-#[derive(Clone, Copy, PartialEq, Deserialize, Tsify)]
+#[derive(Clone, Copy, PartialEq, Serialize, Deserialize, Tsify, Debug)]
 #[serde(rename_all = "lowercase")]
-pub enum Kind {
+pub enum ProgramKind {
     Command,
     Window,
     Session,
 }
 
-#[derive(Clone, Copy, PartialEq, Serialize, Tsify, Debug)]
+#[derive(Clone, Copy, PartialEq, Serialize, Deserialize, Tsify, Debug)]
 #[serde(rename_all = "lowercase")]
-pub enum State {
+pub enum ProcessState {
     Starting,
     Running,
     Stopping,
@@ -30,13 +30,13 @@ pub enum Reason {
 }
 
 #[derive(Clone, Copy, Serialize, Deserialize, Tsify, Debug)]
-pub struct Outcome {
+pub struct Exit {
     pub pid: u32,
     pub reason: Reason,
     pub code: i32,
 }
 
-#[derive(Default, Deserialize, Tsify)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize, Tsify)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Grants {
     pub system: bool,
@@ -51,17 +51,17 @@ pub struct Grants {
     pub uses: Option<Vec<String>>,
 }
 
-#[derive(Deserialize, Tsify)]
+#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
 pub struct Executable {
     pub name: String,
     pub package: String,
     pub version: String,
-    pub kind: Kind,
+    pub kind: ProgramKind,
     #[serde(default)]
     pub memory: Option<String>,
 }
 
-#[derive(Clone, Serialize, Tsify)]
+#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
 #[serde(rename_all = "camelCase")]
 pub struct Details {
     pub pid: u32,
@@ -69,7 +69,7 @@ pub struct Details {
     pub name: String,
     pub package: String,
     pub version: String,
-    pub state: State,
+    pub state: ProcessState,
     pub args: Vec<String>,
     pub started_at: f64,
     pub cwd: String,
@@ -82,7 +82,7 @@ pub struct Details {
     pub measured_bytes: Option<f64>,
 }
 
-#[derive(Deserialize, Tsify)]
+#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
 #[serde(rename_all = "camelCase")]
 pub struct Start {
     pub grants: Grants,
@@ -94,7 +94,7 @@ pub struct Start {
     pub window: Option<String>,
 }
 
-#[derive(Serialize, Tsify)]
+#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
 #[tsify(hashmap_as_object)]
 pub struct Process {
     #[serde(flatten)]
@@ -102,16 +102,17 @@ pub struct Process {
     pub handles: Vec<String>,
 }
 
+#[derive(Clone, Serialize, Deserialize, Tsify)]
 pub struct Task {
     pub info: Details,
     pub grants: Grants,
     pub caller: u32,
-    pub outcome: Option<Outcome>,
+    pub outcome: Option<Exit>,
 }
 
 impl Task {
     pub fn new(pid: u32, program: Executable, start: Start) -> Self {
-        let parent_pid = if pid == 1 || program.kind == Kind::Command {
+        let parent_pid = if pid == 1 || program.kind == ProgramKind::Command {
             start.caller
         } else {
             1
@@ -124,9 +125,9 @@ impl Task {
             version: program.version,
             declared_memory: program.memory,
             state: if pid == 1 {
-                State::Running
+                ProcessState::Running
             } else {
-                State::Starting
+                ProcessState::Starting
             },
             args: start.args,
             started_at: start.started_at,

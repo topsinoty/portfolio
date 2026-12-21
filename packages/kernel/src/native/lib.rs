@@ -1,6 +1,8 @@
+mod contract;
 mod control;
 mod leases;
 mod model;
+mod package;
 mod paths;
 mod process;
 mod services;

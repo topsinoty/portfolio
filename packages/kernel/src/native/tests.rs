@@ -1,5 +1,5 @@
 use crate::DENIED;
-use crate::model::{Executable, Grants, Kind, Outcome, Reason, Start};
+use crate::model::{Executable, Exit, Grants, ProgramKind, Reason, Start};
 use crate::process::Processes;
 use crate::services::{Access, Provider, Service, Services};
 
@@ -8,7 +8,7 @@ fn app() -> Executable {
         name: "test".into(),
         package: "demo".into(),
         version: "1".into(),
-        kind: Kind::Window,
+        kind: ProgramKind::Window,
         memory: None,
     }
 }
@@ -35,7 +35,7 @@ fn an_untrusted_window_cannot_spawn_or_collect_another_windows_exit() {
     assert_eq!(processes.spawn(app(), start(visitor)), Err(DENIED));
     let pid = processes.spawn(app(), start(1)).unwrap();
     assert_eq!(processes.can_kill(visitor, pid), Err(DENIED));
-    let exit = Outcome {
+    let exit = Exit {
         pid,
         reason: Reason::Exit,
         code: 13,

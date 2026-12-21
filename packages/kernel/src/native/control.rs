@@ -1,5 +1,5 @@
 use crate::Machine;
-use crate::model::{Details, Executable, Outcome, Process, Start};
+use crate::model::{Details, Executable, Exit, Process, Start};
 use tsify::{Ts, Tsify};
 use wasm_bindgen::prelude::*;
 
@@ -59,13 +59,13 @@ impl Machine {
         self.processes.can_kill(caller, pid).map_err(JsError::new)
     }
 
-    pub fn stop(&mut self, outcome: Ts<Outcome>) -> Result<Option<Vec<u32>>, JsError> {
+    pub fn stop(&mut self, outcome: Ts<Exit>) -> Result<Option<Vec<u32>>, JsError> {
         self.processes
             .stop(outcome.to_rust()?)
             .map_err(JsError::new)
     }
 
-    pub fn wait(&mut self, caller: u32, pid: u32) -> Result<Option<Ts<Outcome>>, JsError> {
+    pub fn wait(&mut self, caller: u32, pid: u32) -> Result<Option<Ts<Exit>>, JsError> {
         let outcome = self.processes.wait(caller, pid).map_err(JsError::new)?;
         Ok(outcome.map(|exit| exit.into_ts()).transpose()?)
     }

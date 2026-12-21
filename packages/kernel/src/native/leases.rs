@@ -1,13 +1,13 @@
 use crate::services::{InterfaceState, Provider, Service, Status};
 use crate::{DENIED, Machine};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tsify::{Ts, Tsify};
 use wasm_bindgen::prelude::*;
 
-#[derive(Serialize, Tsify)]
+#[derive(Serialize, Deserialize, Tsify)]
 pub struct Revoked {
-    names: Vec<String>,
-    handles: Vec<u32>,
+    pub names: Vec<String>,
+    pub handles: Vec<u32>,
 }
 
 impl Machine {
