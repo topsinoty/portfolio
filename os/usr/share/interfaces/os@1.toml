@@ -4,10 +4,8 @@ access = 'system'
 description = 'Run programs and manage their resources'
 exports = [
   'createKernel',
-  'invoke',
   'service',
   'portHost',
-  'serveProgram',
   'localProgramHost',
   'schedule',
   'supervise'
