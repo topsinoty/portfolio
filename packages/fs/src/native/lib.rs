@@ -1,110 +1,132 @@
+mod files;
 mod model;
 mod tree;
 mod volume;
 
-use model::{Change, Copy, DirectoryEntry, Edit, FileInfo, IndexedFile};
-use tree::{Node, Tree};
-use tsify::{Ts, Tsify};
-use volume::Volume;
-use wasm_bindgen::prelude::*;
+use serde::{Deserialize, Serialize};
+use serde_bytes::ByteBuf;
+use tsify::Tsify;
 
-#[wasm_bindgen]
-pub struct FileTree(Volume);
+pub use files::Files;
+pub use model::{Change, DirectoryEntry, Edit, FileInfo, IndexedFile, Kind, Operation};
 
-#[wasm_bindgen]
-impl FileTree {
-    #[wasm_bindgen(constructor)]
-    pub fn new(
-        index: Vec<Ts<IndexedFile>>,
-        directories: Vec<String>,
-        changes: Vec<Ts<Change>>,
-        revision: u32,
-        read_only: bool,
-    ) -> Result<Self, JsError> {
-        let entries = index
-            .into_iter()
-            .map(|f| f.to_rust())
-            .collect::<Result<_, _>>()?;
-        let changes = changes
-            .into_iter()
-            .map(|c| c.to_rust())
-            .collect::<Result<_, _>>()?;
-        let tree = Tree::new(entries, directories).map_err(JsError::new)?;
-        Ok(Self(
-            Volume::new(tree, changes, revision, read_only).map_err(JsError::new)?,
-        ))
-    }
-
-    #[wasm_bindgen(getter)]
-    pub fn revision(&self) -> u32 {
-        self.0.revision
-    }
-
-    pub fn stat(&self, path: &str, revision: u32) -> Result<Option<Ts<FileInfo>>, JsError> {
-        let tree = self.0.at(revision).map_err(JsError::new)?;
-        Ok(tree
-            .0
-            .get(path)
-            .map(|node| node.info().into_ts())
-            .transpose()?)
-    }
-
-    pub fn read(&self, path: &str, revision: u32) -> Result<Option<Vec<u8>>, JsError> {
-        let tree = self.0.at(revision).map_err(JsError::new)?;
-        match tree.0.get(path) {
-            Some(Node::Base { .. }) => Ok(None),
-            Some(Node::File(bytes)) => Ok(Some(bytes.to_vec())),
-            Some(Node::Directory) => Err(JsError::new("IS_DIRECTORY")),
-            None => Err(JsError::new("NOT_FOUND")),
-        }
-    }
-
-    pub fn list(&self, path: &str) -> Result<Vec<Ts<DirectoryEntry>>, JsError> {
-        let entries = self.0.list(path).map_err(JsError::new)?;
-        Ok(entries
-            .into_iter()
-            .map(|e| e.into_ts())
-            .collect::<Result<_, _>>()?)
-    }
-
-    pub fn paths(&self, revision: u32) -> Result<Vec<String>, JsError> {
-        let tree = self.0.at(revision).map_err(JsError::new)?;
-        Ok(tree
-            .0
-            .iter()
-            .filter(|(_, node)| **node != Node::Directory)
-            .map(|(path, _)| path.clone())
-            .collect())
-    }
-
-    pub fn stage(&mut self, expected: u32, edits: Vec<Ts<Edit>>) -> Result<Vec<Ts<Copy>>, JsError> {
-        let edits = edits
-            .into_iter()
-            .map(|e| e.to_rust())
-            .collect::<Result<_, _>>()?;
-        let files = self.0.stage(expected, edits).map_err(JsError::new)?;
-        Ok(files
-            .into_iter()
-            .map(|f| f.into_ts())
-            .collect::<Result<_, _>>()?)
-    }
-
-    pub fn fill(&mut self, path: &str, bytes: Vec<u8>) -> Result<(), JsError> {
-        self.0.fill(path, bytes).map_err(JsError::new)
-    }
-
-    pub fn changes(&self, staged: bool) -> Result<Vec<Ts<Change>>, JsError> {
-        let changes = self.0.changes(staged).map_err(JsError::new)?;
-        Ok(changes
-            .into_iter()
-            .map(|c| c.into_ts())
-            .collect::<Result<_, _>>()?)
-    }
-
-    pub fn finish(&mut self, saved: bool) -> Result<u32, JsError> {
-        self.0.finish(saved).map_err(JsError::new)
-    }
+#[derive(Serialize, Deserialize, Tsify)]
+#[serde(rename_all = "camelCase")]
+pub struct State {
+    pub index: Vec<IndexedFile>,
+    #[serde(default)]
+    #[tsify(optional)]
+    pub directories: Vec<String>,
+    #[serde(default)]
+    #[tsify(optional)]
+    pub changes: Vec<Change>,
+    #[serde(default)]
+    #[tsify(optional)]
+    pub revision: u32,
+    #[serde(default)]
+    #[tsify(optional)]
+    pub read_only: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[tsify(optional)]
+    pub error: Option<String>,
 }
+
+#[derive(Debug, Serialize, Deserialize, Tsify)]
+pub struct Status {
+    pub revision: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[tsify(optional)]
+    pub error: Option<String>,
+}
+
+#[derive(Serialize, Deserialize, Tsify)]
+#[serde(rename_all = "camelCase")]
+pub enum Message {
+    Read {
+        request: u32,
+        path: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[tsify(optional)]
+        revision: Option<u32>,
+    },
+    Stat {
+        request: u32,
+        path: String,
+    },
+    List {
+        request: u32,
+        path: String,
+    },
+    Paths {
+        request: u32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[tsify(optional)]
+        revision: Option<u32>,
+    },
+    Status {
+        request: u32,
+    },
+    Changes {
+        request: u32,
+    },
+    Commit {
+        request: u32,
+        expected: u32,
+        edits: Vec<Edit>,
+    },
+    Filled {
+        path: String,
+        #[tsify(type = "Uint8Array")]
+        bytes: ByteBuf,
+    },
+    Unavailable {
+        path: String,
+        error: String,
+    },
+    Persisted {
+        request: u32,
+    },
+    Unsaved {
+        request: u32,
+        error: String,
+    },
+}
+
+#[derive(Debug, Serialize, Deserialize, Tsify)]
+#[serde(rename_all = "camelCase")]
+pub enum Answer {
+    Bytes(#[tsify(type = "Uint8Array")] ByteBuf),
+    Info(Option<FileInfo>),
+    Entries(Vec<DirectoryEntry>),
+    Paths(Vec<String>),
+    Revision(u32),
+    Status(Status),
+    Changes(Vec<Change>),
+}
+
+#[derive(Serialize, Deserialize, Tsify)]
+#[serde(rename_all = "camelCase")]
+pub enum Effect {
+    Reply {
+        request: u32,
+        answer: Answer,
+    },
+    Rejected {
+        request: u32,
+        error: String,
+    },
+    Fetch {
+        path: String,
+    },
+    Persist {
+        request: u32,
+        expected: u32,
+        revision: u32,
+        changes: Vec<Change>,
+    },
+}
+
+topsi_core::export!(Files);
 
 #[cfg(test)]
 mod tests;

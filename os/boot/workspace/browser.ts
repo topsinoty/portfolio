@@ -1,7 +1,7 @@
 import { createLogBuffer, type Logger } from "@packages/core";
-import { hasSavedStore, rememberStore, selectStore, writerLock } from "./stores.ts";
-import { connectWorkspace } from "./workspace.ts";
-import type { WorkspaceBase, StoragePlatform } from "./types.ts";
+import { hasSavedStore, rememberStore, selectStore, writerLock } from "~/boot/workspace/stores";
+import { connectWorkspace } from "~/boot/workspace/record";
+import type { WorkspaceBase, StoragePlatform } from "~/boot/workspace/types";
 
 async function freeBytes(): Promise<number | undefined> {
   try {

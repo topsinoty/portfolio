@@ -1,14 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { encode, decode } from "@packages/core";
-import {
-  connectWorkspace,
-  createOverlay,
-  head,
-  memoryBase,
-  type StoragePlatform,
-  type Store,
-} from "@packages/fs";
+import { encode, decode, fingerprint } from "@packages/core";
+import { createOverlay, memoryBase } from "@packages/fs";
+import { connectWorkspace } from "~/boot/workspace/record";
+import { head } from "~/boot/workspace/stores";
+import { httpBase } from "~/boot/workspace/http";
+import type { StoragePlatform, Store } from "~/boot/workspace/types";
 
 const unlock = () => undefined;
 
@@ -62,4 +59,40 @@ void test("a failed head switch leaves the previous complete revision recoverabl
   assert.equal(decode(await reopened.read("/file")), "first");
   assert.equal(saved.record().revision, 1);
   saved.close();
+});
+
+void test("HTTP base fetches checked files on demand and a scoped snapshot does not load package sources", async () => {
+  const payload = encode("ok");
+  const record = await fingerprint(payload);
+  let requests = 0;
+
+  const base = httpBase(
+    [
+      {
+        path: "/srv/site/a",
+        ...record,
+      },
+      {
+        path: "/usr/src/large",
+        ...record,
+      },
+    ],
+    (path) => {
+      requests += 1;
+
+      return Promise.resolve(new Response(path.endsWith("/large") ? "no" : "ok"));
+    },
+  );
+
+  const fs = createOverlay(base, { readOnly: true });
+  const entries = await fs.list("/usr/src");
+
+  assert.equal(entries.length, 1);
+  assert.equal(requests, 0);
+  const snapshot = await fs.snapshot(0, (path) => path.startsWith("/srv/site/"));
+
+  assert.equal(snapshot.entries().length, 1);
+  assert.equal(requests, 1);
+  await assert.rejects(fs.read("/usr/src/large"), { message: "HASH_MISMATCH" });
+  await assert.rejects(fs.write("/private", payload), { message: "READ_ONLY" });
 });

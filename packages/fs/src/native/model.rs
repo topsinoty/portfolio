@@ -1,35 +1,35 @@
+use crate::tree::{Result, normalize};
 use serde::{Deserialize, Serialize};
 use tsify::Tsify;
 
-#[derive(Tsify, Deserialize)]
+#[derive(Tsify, Serialize, Deserialize, Clone)]
 pub struct IndexedFile {
     pub path: String,
     pub size: usize,
 }
 
-#[derive(Tsify, Serialize)]
+#[derive(Debug, Tsify, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Kind {
     Directory,
     File,
 }
 
-#[derive(Tsify, Serialize)]
+#[derive(Debug, Tsify, Serialize, Deserialize)]
 pub struct FileInfo {
     #[serde(rename = "type")]
     pub kind: Kind,
     pub size: usize,
 }
 
-#[derive(Tsify, Serialize)]
-#[tsify(hashmap_as_object)]
+#[derive(Debug, Tsify, Serialize, Deserialize)]
 pub struct DirectoryEntry {
     pub name: String,
-    #[serde(flatten)]
-    pub info: FileInfo,
+    #[serde(rename = "type")]
+    pub kind: Kind,
+    pub size: usize,
 }
 
-#[derive(Tsify, Serialize)]
 pub struct Copy {
     pub path: String,
     pub source: String,
@@ -60,16 +60,40 @@ impl Change {
     }
 }
 
-#[derive(Tsify, Deserialize)]
+#[derive(Tsify, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "lowercase")]
 pub enum Operation {
     Rename { path: String, to: String },
     Restore { path: String },
 }
 
-#[derive(Tsify, Deserialize)]
+#[derive(Tsify, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum Edit {
     Modify(Change),
     Move(Operation),
+}
+
+impl Edit {
+    pub fn normalized(self) -> Result<Self> {
+        Ok(match self {
+            Self::Modify(Change::Write { path, value }) => Self::Modify(Change::Write {
+                path: normalize(&path)?,
+                value,
+            }),
+            Self::Modify(Change::Mkdir { path }) => Self::Modify(Change::Mkdir {
+                path: normalize(&path)?,
+            }),
+            Self::Modify(Change::Remove { path }) => Self::Modify(Change::Remove {
+                path: normalize(&path)?,
+            }),
+            Self::Move(Operation::Rename { path, to }) => Self::Move(Operation::Rename {
+                path: normalize(&path)?,
+                to: normalize(&to)?,
+            }),
+            Self::Move(Operation::Restore { path }) => Self::Move(Operation::Restore {
+                path: normalize(&path)?,
+            }),
+        })
+    }
 }

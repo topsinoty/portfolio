@@ -66,7 +66,7 @@ installation in a runner frame.
 | ------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------- |
 | Boot, drivers, loader, watchdog | Firmware                                    | `os/boot`, display parts of `packages/wm`, `packages/tty`, `packages/desktop` |
 | Kernel                          | Kernel                                      | `packages/kernel`                                                             |
-| Filesystem, overlay, storage    | Server                                      | `packages/fs`                                                                 |
+| Filesystem, overlay, storage    | Server                                      | `packages/fs`, stores in `os/boot/workspace`                                  |
 | Windows, workspaces, bar        | Server, drawing through the display driver  | `packages/wm`, `packages/desktop`                                             |
 | Terminal                        | Server, drawing through the display driver  | `packages/tty`                                                                |
 | Shell and prompt                | Program                                     | `packages/shell`, `packages/prompt`                                           |

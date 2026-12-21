@@ -44,6 +44,26 @@ pub fn within(path: &str, root: &str) -> bool {
             .is_some_and(|tail| tail.starts_with('/'))
 }
 
+pub fn normalize(input: &str) -> Result<String> {
+    if !input.starts_with('/')
+        || input.encode_utf16().count() > 4096
+        || input.chars().any(|c| c < ' ' || c == '\\' || c == '\u{7f}')
+    {
+        return Err("INVALID_PATH");
+    }
+    let mut parts = Vec::new();
+    for part in input.split('/') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                parts.pop().ok_or("INVALID_PATH")?;
+            }
+            _ => parts.push(part),
+        }
+    }
+    Ok(format!("/{}", parts.join("/")))
+}
+
 fn validate(path: &str) -> Result<()> {
     if path == "/" {
         return Err("ROOT_DIRECTORY");

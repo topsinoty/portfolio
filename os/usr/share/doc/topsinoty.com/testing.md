@@ -9,7 +9,7 @@ Which checks to run, and when a test earns its place. Script names are in `packa
 | `pnpm check`                             | Every change                                 | Rust format and Clippy, types, lint, unused code, CSS, format, package contracts, schemas and unit tests       |
 | `pnpm test:system`                       | `os/`, boot, a Worker or the desktop changed | The browser OS in Chromium and WebKit: boot, commands, editing, preview, changes, tampering                    |
 | `pnpm test:site`                         | Pages, templates or styles changed           | Public pages at 390, 768 and 1280 px with JavaScript on and off, the pre-entry network boundary, accessibility |
-| `pnpm test:storage`                      | `packages/fs` storage changed                | Persistence, read-only tabs, fallback                                                                          |
+| `pnpm test:storage`                      | `os/boot/workspace` storage changed          | Persistence, read-only tabs, fallback                                                                          |
 | `pnpm test:parity`                       | The site build changed                       | Node and browser build output are identical                                                                    |
 | `pnpm build`, `lint:html`, `check:links` | Before a release                             | Generated HTML, routes, assets and fragments, offline                                                          |
 | `pnpm check:external`                    | Optional, online                             | External URLs                                                                                                  |

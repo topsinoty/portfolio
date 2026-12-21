@@ -1,4 +1,4 @@
-use crate::model::{Change, Copy, DirectoryEntry, Edit, Operation};
+use crate::model::{Change, Copy, DirectoryEntry, Edit, FileInfo, Operation};
 use crate::tree::{Node, Result, Tree, parent};
 use std::collections::BTreeMap;
 
@@ -7,7 +7,7 @@ pub struct Volume {
     history: BTreeMap<u32, Tree>,
     pending: Option<Tree>,
     pub revision: u32,
-    read_only: bool,
+    pub read_only: bool,
 }
 
 impl Volume {
@@ -38,14 +38,21 @@ impl Volume {
             Some(Node::Directory) => {}
             _ => return Err("NOT_DIRECTORY"),
         }
-        Ok(tree
+        let key = |name: &str| name.trim_start_matches('.').to_lowercase();
+        let mut entries: Vec<_> = tree
             .iter()
             .filter(|(p, _)| p.as_str() != "/" && parent(p) == path)
-            .map(|(p, item)| DirectoryEntry {
-                name: p.rsplit('/').next().unwrap_or_default().into(),
-                info: item.info(),
+            .map(|(p, item)| {
+                let FileInfo { kind, size } = item.info();
+                DirectoryEntry {
+                    name: p.rsplit('/').next().unwrap_or_default().into(),
+                    kind,
+                    size,
+                }
             })
-            .collect())
+            .collect();
+        entries.sort_by(|a, b| key(&a.name).cmp(&key(&b.name)).then(a.name.cmp(&b.name)));
+        Ok(entries)
     }
 
     pub fn stage(&mut self, expected: u32, edits: Vec<Edit>) -> Result<Vec<Copy>> {
@@ -64,7 +71,7 @@ impl Volume {
         self.revision.checked_add(1).ok_or("REVISION_LIMIT")?;
         let mut next = self.at(expected)?.clone();
         for edit in edits {
-            match edit {
+            match edit.normalized()? {
                 Edit::Modify(change) => next.change(change)?,
                 Edit::Move(Operation::Rename { path, to }) => next.rename(&path, &to)?,
                 Edit::Move(Operation::Restore { path }) => next.restore(&self.original, &path)?,

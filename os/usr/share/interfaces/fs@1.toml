@@ -3,11 +3,11 @@ version = '1.0'
 access = 'system'
 description = 'Read files and commit atomic workspace revisions'
 exports = [
+  'create',
+  'restore',
   'createFs',
   'createOverlay',
   'memoryBase',
-  'httpBase',
-  'openWorkspace',
   'compareNames',
   'fileMethods',
   'remoteFiles',

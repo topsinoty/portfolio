@@ -102,7 +102,7 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
 ## 13. Filesystem
 
 - **R13.1** A commit MUST be all or nothing, and a stale commit MUST be refused. — `packages/fs/test/fs.test.ts`
-- **R13.2** A tab that dies mid-save MUST reopen at the last complete revision. — `packages/fs/test/platform.test.ts`
+- **R13.2** A tab that dies mid-save MUST reopen at the last complete revision. — `test/workspace.test.ts`
 - **R13.3** Storage MUST fall back from OPFS to IndexedDB to memory, and say so. — `test/storage.ts`
 - **R13.4** Only one tab MUST write at a time; the second opens read-only and says why. — `test/storage.ts`
 

@@ -1,5 +1,6 @@
 import type { Manifest } from "~/boot/types";
-import type { Base, FsStatus, Workspace } from "@packages/fs";
+import type { Base, FsStatus } from "@packages/fs";
+import type { Workspace } from "~/boot/workspace/types";
 import type { BuildOptions } from "@packages/site-build";
 import type { Storage } from "~/usr/lib/runtime/storage";
 

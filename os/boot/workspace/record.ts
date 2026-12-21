@@ -1,15 +1,15 @@
-import { natural } from "./schema.ts";
+import { natural } from "~/boot/schema";
 import type {
   WorkspaceRecord,
   WorkspaceBase,
   Workspace,
   Store,
   StoragePlatform,
-  StoredChange,
-} from "./types.ts";
+} from "~/boot/workspace/types";
 import * as z from "zod/mini";
+import type { StoredChange } from "@packages/fs";
 import { canonicalBytes, checked, decode, fingerprint, sequence } from "@packages/core";
-import { head } from "./platform.ts";
+import { head } from "~/boot/workspace/stores";
 
 function isHex(value: string): boolean {
   for (const character of value) {

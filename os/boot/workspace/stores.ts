@@ -1,10 +1,10 @@
-import type { Database, Store } from "./types.ts";
+import type { Database, Store } from "~/boot/workspace/types";
 import { openDB } from "idb";
 import { decode, encode, messageOf, type Logger } from "@packages/core";
 
-import { head } from "./platform.ts";
-
 const namespace = "topsinoty-workspace-v1";
+
+export const head = "workspace.json";
 
 async function database(): Promise<Store> {
   const connection = await openDB<Database>(namespace, 1, {

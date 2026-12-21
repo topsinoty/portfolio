@@ -1,4 +1,5 @@
-import { createOverlay, memoryBase, openWorkspace } from "@packages/fs";
+import { createOverlay, memoryBase } from "@packages/fs";
+import { openWorkspace } from "~/boot/workspace/browser";
 import { decode, encode, messageOf } from "@packages/core";
 
 const parameters = new URLSearchParams(location.search);

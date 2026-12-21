@@ -1,5 +1,5 @@
-import type { RemoteFile, Base, IndexedFile } from "./types.ts";
-import { readChecked, type Files } from "@packages/core";
+import type { Base, IndexedFile } from "./types.ts";
+import type { Files } from "@packages/core";
 
 export function memoryBase(files: Files, directories: ReadonlyArray<string> = []): Base {
   const data = new Map<string, Uint8Array>();
@@ -23,42 +23,6 @@ export function memoryBase(files: Files, directories: ReadonlyArray<string> = []
       return value
         ? Promise.resolve(new Uint8Array(value))
         : Promise.reject(new Error("NOT_FOUND"));
-    },
-  };
-}
-
-export function httpBase(
-  files: ReadonlyArray<RemoteFile>,
-  fetchFile: (path: string) => Promise<Response>,
-): Base {
-  const records = new Map(files.map((file) => [file.path, { ...file }]));
-  const cache = new Map<string, Promise<Uint8Array>>();
-
-  async function load(path: string): Promise<Uint8Array> {
-    const record = records.get(path);
-
-    if (!record) {
-      throw new Error("NOT_FOUND");
-    }
-
-    const response = await fetchFile(path);
-
-    return readChecked(response, record);
-  }
-
-  return {
-    index: files,
-    async read(path) {
-      const promise = cache.get(path) ?? load(path);
-
-      cache.set(path, promise);
-
-      try {
-        return new Uint8Array(await promise);
-      } catch (error) {
-        cache.delete(path);
-        throw error;
-      }
     },
   };
 }
