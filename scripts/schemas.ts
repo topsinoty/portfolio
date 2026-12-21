@@ -1,7 +1,7 @@
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { format, resolveConfig } from "prettier";
 import { z } from "zod";
-import { contentSchemas } from "../packages/site-build/src/index.ts";
+import { contentSchemas } from "@packages/site-build";
 
 const directory = "os/srv/site/schema";
 const shouldWrite = process.argv.includes("--write");

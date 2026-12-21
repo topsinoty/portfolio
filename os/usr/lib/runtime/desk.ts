@@ -1,8 +1,8 @@
-import type { Launch, Placement } from "./types.ts";
-import { processList, savedDesk } from "./schema.ts";
-import { sequence } from "../../../../packages/core/src/index.ts";
-import { invoke, type ProgramContext } from "../../../../packages/kernel/src/index.ts";
-import type { WindowManager } from "../../../../packages/wm/src/index.ts";
+import type { Launch, Placement } from "~/usr/lib/runtime/types";
+import { processList, savedDesk } from "~/usr/lib/runtime/schema";
+import { sequence } from "@packages/core";
+import { invoke, type ProgramContext } from "@packages/kernel";
+import type { WindowManager } from "@packages/wm";
 
 const titles = new Map([
   ["sh", "Terminal"],

@@ -3,7 +3,7 @@ import { cp, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import paths from "node:path";
 import { test } from "node:test";
-import { runLine } from "../os/boot/node/index.ts";
+import { runLine } from "~/boot/node";
 
 async function run(root: string, line: string) {
   const stream: Array<string> = [];

@@ -1,6 +1,6 @@
 import type { Code, Diagnostic } from "./types.ts";
 import { LiquidError } from "liquidjs";
-import { messageOf } from "../../core/src/index.ts";
+import { messageOf } from "@packages/core";
 
 export class BuildFailure extends Error {
   readonly diagnostic: Diagnostic;

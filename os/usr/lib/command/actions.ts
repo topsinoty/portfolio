@@ -1,7 +1,7 @@
-import { response } from "./schema.ts";
-import { invoke } from "../../../../packages/kernel/src/index.ts";
-import { UsageError } from "../../../../packages/shell/src/index.ts";
-import type { Invocation } from "./types.ts";
+import { response } from "~/usr/lib/command/schema";
+import { invoke } from "@packages/kernel";
+import { UsageError } from "@packages/shell";
+import type { Invocation } from "~/usr/lib/command/types";
 
 function actionArguments(input: Invocation) {
   const { name, parameters, flags, path } = input;

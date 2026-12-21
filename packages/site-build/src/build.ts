@@ -1,4 +1,4 @@
-import { encode, isFilePath, messageOf, type Files } from "../../core/src/index.ts";
+import { encode, isFilePath, messageOf, type Files } from "@packages/core";
 import { readSite } from "./content.ts";
 import { attempt, BuildFailure } from "./diagnostics.ts";
 import type { BuildOptions, BuildResult } from "./types.ts";

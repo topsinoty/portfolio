@@ -1,12 +1,12 @@
 import type { choose, download } from "./dialog.ts";
-import type { Kernel } from "../../kernel/src/index.ts";
-import type { TerminalDisplay } from "../../tty/src/index.ts";
+import type { Kernel } from "@packages/kernel";
+import type { TerminalDisplay } from "@packages/tty";
 
-import type { FileSystem, FsStatus } from "../../fs/src/index.ts";
-import type { Binding } from "../../shell/src/index.ts";
-import type { Problem, Editor } from "../../web-editor/src/index.ts";
+import type { FileSystem, FsStatus } from "@packages/fs";
+import type { Binding } from "@packages/shell";
+import type { Problem, Editor } from "@packages/web-editor";
 
-import type { Windows, WindowsView } from "../../wm/src/index.ts";
+import type { Windows, WindowsView } from "@packages/wm";
 
 import type * as z from "zod/mini";
 import type { wmSchema, pickerSchema } from "./schema.ts";

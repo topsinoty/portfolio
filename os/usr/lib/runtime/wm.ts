@@ -1,14 +1,14 @@
-import type { Session, WindowEvents } from "./ports.ts";
-import { createDesk } from "./desk.ts";
-import { link, publish, type Changes } from "../../../../packages/core/src/index.ts";
-import { serveProgram } from "../../../../packages/kernel/src/index.ts";
+import type { Session, WindowEvents } from "~/usr/lib/runtime/ports";
+import { createDesk } from "~/usr/lib/runtime/desk";
+import { link, publish, type Changes } from "@packages/core";
+import { serveProgram } from "@packages/kernel";
 import {
   createWindowManager,
   type Area,
   type Desk,
   type WindowCommands,
   type WindowManager,
-} from "../../../../packages/wm/src/index.ts";
+} from "@packages/wm";
 
 function commands(
   wm: WindowManager,

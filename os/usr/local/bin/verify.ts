@@ -1,10 +1,10 @@
-import { createCommand } from "../../lib/command/index.ts";
+import { createCommand } from "~/usr/lib/command";
 
-import { invoke } from "../../../../packages/kernel/src/index.ts";
-import { verifyManifest } from "../../../../packages/release/src/index.ts";
-import { build } from "../../../../packages/site-build/src/index.ts";
-import { optionsFor, printDiagnostics, renderSaved } from "../../lib/site/saved.ts";
-import { filesSchema, manifestSchema } from "../../lib/site/contract.ts";
+import { invoke } from "@packages/kernel";
+import { verifyManifest } from "@packages/release";
+import { build } from "@packages/site-build";
+import { optionsFor, printDiagnostics, renderSaved } from "~/usr/lib/site/saved";
+import { filesSchema, manifestSchema } from "~/usr/lib/site/contract";
 
 export const { spec, run } = createCommand(
   {

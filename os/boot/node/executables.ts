@@ -1,4 +1,3 @@
-import paths from "node:path";
 import { evadeCensorSync } from "@endo/evasive-transform";
 import { ModuleSource } from "@endo/module-source";
 import {
@@ -8,10 +7,10 @@ import {
   fingerprint,
   sequence,
   type Files,
-} from "../../core/src/index.ts";
-import { linkModule, type Lock } from "../src/index.ts";
-import type { Archive, ModuleFile, Executable } from "../../../os/usr/lib/runtime/executable.ts";
-import { bundle } from "./compile.ts";
+} from "@packages/core";
+import { linkModule, type Lock } from "@packages/pkgm";
+import type { Archive, ModuleFile, Executable } from "~/usr/lib/runtime/executable";
+import { bundle } from "@packages/pkgm/node";
 
 export function compiler() {
   const modules = new Map<string, ModuleFile>();
@@ -65,12 +64,10 @@ export function compiler() {
     const imports = new Map<string, string>();
 
     for (const [name, hash] of packages) {
-      const index = `packages/${name}/src/index.ts`;
-
-      imports.set(paths.relative(paths.dirname(file), index), hash);
+      imports.set(`@packages/${name}`, hash);
     }
 
-    const source = await bundle(file, { external: ["./packages/*/src/index.ts"] });
+    const source = await bundle(file, { external: ["@packages/*"] });
 
     return compile(path, source, imports);
   }

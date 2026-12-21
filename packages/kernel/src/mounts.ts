@@ -5,8 +5,8 @@ import {
   type DirectoryEntry,
   type Edit,
   type FileSystem,
-} from "../../fs/src/index.ts";
-import { canonicalBytes, encode, expandHome, isWithin, normalize } from "../../core/src/index.ts";
+} from "@packages/fs";
+import { canonicalBytes, encode, expandHome, isWithin, normalize } from "@packages/core";
 
 const generated = ["/proc", "/sys", "/dev", "/var/log"];
 

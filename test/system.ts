@@ -2,14 +2,9 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { AxeBuilder } from "@axe-core/playwright";
 import type { Browser, Page } from "playwright";
-import { logger } from "../packages/core/node/index.ts";
-import {
-  buildFor,
-  localServices,
-  startOrigins,
-  testOrigins,
-} from "../packages/site-worker/node/index.ts";
-import { folder } from "../os/boot/node/index.ts";
+import { logger } from "@packages/core/node";
+import { buildFor, localServices, startOrigins, testOrigins } from "@packages/site-worker/node";
+import { folder } from "~/boot/node";
 import { forBrowsers } from "./browsers.ts";
 
 const reports = "build/reports/";

@@ -1,6 +1,6 @@
-import type { Driver } from "./types.ts";
-import { link, type Link } from "../../packages/core/src/index.ts";
-import type { Host, HostMethods } from "../usr/lib/runtime/executable.ts";
+import type { Driver } from "~/boot/types";
+import { link, type Link } from "@packages/core";
+import type { Host, HostMethods } from "~/usr/lib/runtime/executable";
 
 export function createHosts(driver: Driver) {
   type Instance = Readonly<{ link: Link<Host>; stop: () => void }>;

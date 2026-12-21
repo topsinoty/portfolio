@@ -1,16 +1,12 @@
-import { preferences } from "./schema.ts";
+import { preferences } from "~/usr/lib/site/schema";
 import { parse } from "smol-toml";
-import { decode } from "../../../../packages/core/src/index.ts";
-import type { FileSystem } from "../../../../packages/fs/src/index.ts";
-import { invoke, type ProgramContext } from "../../../../packages/kernel/src/index.ts";
-import { inHome } from "../../../../packages/shell/src/index.ts";
-import {
-  build,
-  type BuildOptions,
-  type Diagnostic,
-} from "../../../../packages/site-build/src/index.ts";
-import { isSiteInput, checkOutcome } from "./inputs.ts";
-import { optionsSchema } from "./contract.ts";
+import { decode } from "@packages/core";
+import type { FileSystem } from "@packages/fs";
+import { invoke, type ProgramContext } from "@packages/kernel";
+import { inHome } from "@packages/shell";
+import { build, type BuildOptions, type Diagnostic } from "@packages/site-build";
+import { isSiteInput, checkOutcome } from "~/usr/lib/site/inputs";
+import { optionsSchema } from "~/usr/lib/site/contract";
 
 export const buildSettings = "~/.config/build.toml";
 

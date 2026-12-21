@@ -1,11 +1,11 @@
-import type { Installed, Inputs } from "./types.ts";
+import type { Installed, Inputs } from "~/boot/node/types";
 import { Worker, MessagePort as NodePort } from "node:worker_threads";
-import { link } from "../../../packages/core/src/index.ts";
-import { readOnly } from "./storage.ts";
-import { createLoader } from "../loader.ts";
-import { powerOn } from "../machine.ts";
-import { deliverySchema } from "../../usr/lib/site/contract.ts";
-import { actionRequest } from "../../usr/lib/commands/index.ts";
+import { link } from "@packages/core";
+import { readOnly } from "~/boot/node/storage";
+import { createLoader } from "~/boot/loader";
+import { powerOn } from "~/boot/machine";
+import { deliverySchema } from "~/usr/lib/site/contract";
+import { actionRequest } from "~/usr/lib/commands";
 
 function open(name: string, port: MessagePort, failed: () => void) {
   if (!(port instanceof NodePort)) {

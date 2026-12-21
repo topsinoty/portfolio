@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { encode, decode } from "../../core/src/index.ts";
+import { encode, decode } from "@packages/core";
 import {
   connectWorkspace,
   createOverlay,
@@ -8,7 +8,7 @@ import {
   memoryBase,
   type StoragePlatform,
   type Store,
-} from "../src/index.ts";
+} from "@packages/fs";
 
 const unlock = () => undefined;
 

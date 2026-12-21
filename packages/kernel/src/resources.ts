@@ -10,7 +10,7 @@ import type {
   Provider,
   Registration,
 } from "./types.ts";
-import type { Logger } from "../../core/src/index.ts";
+import type { Logger } from "@packages/core";
 
 const cleanupFailure = "A provider failed to close a resource.";
 

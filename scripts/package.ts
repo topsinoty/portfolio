@@ -1,8 +1,8 @@
-import { logger, git } from "../packages/core/node/index.ts";
+import { logger, git } from "@packages/core/node";
 import { mkdir, writeFile } from "node:fs/promises";
 import { stringify } from "smol-toml";
-import { packageKey } from "../packages/pkgm/src/index.ts";
-import { compilePackage, descriptors, publishedEntry } from "../packages/pkgm/node/index.ts";
+import { packageKey } from "@packages/pkgm";
+import { compilePackage, descriptors, publishedEntry } from "@packages/pkgm/node";
 
 const tag = process.argv[2];
 const packages = await descriptors();

@@ -1,4 +1,4 @@
-import { createCommand, grep } from "../usr/lib/command/index.ts";
+import { createCommand, grep } from "~/usr/lib/command";
 
 export const { spec, run } = createCommand(
   {

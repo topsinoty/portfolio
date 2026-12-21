@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { encode, fingerprint } from "../../core/src/index.ts";
+import { encode, fingerprint } from "@packages/core";
 import {
   descriptorSchema,
   install,
@@ -9,7 +9,7 @@ import {
   verifyLock,
   type CatalogEntry,
   type Distro,
-} from "../src/index.ts";
+} from "@packages/pkgm";
 
 const payload = encode('export const name = "fixture";');
 const identity = await fingerprint(payload);

@@ -1,9 +1,9 @@
-import { createCommand } from "../../lib/command/index.ts";
+import { createCommand } from "~/usr/lib/command";
 
 import { stringify } from "smol-toml";
-import { encode } from "../../../../packages/core/src/index.ts";
-import { inHome } from "../../../../packages/shell/src/index.ts";
-import { buildSettings, knownProfile, profileNames, savedProfile } from "../../lib/site/saved.ts";
+import { encode } from "@packages/core";
+import { inHome } from "@packages/shell";
+import { buildSettings, knownProfile, profileNames, savedProfile } from "~/usr/lib/site/saved";
 
 export const { spec, run } = createCommand(
   {

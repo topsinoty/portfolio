@@ -4,7 +4,7 @@ import type * as z from "zod/mini";
 
 import type { recordSchema } from "./workspace.ts";
 
-import type { Fingerprint } from "../../core/src/index.ts";
+import type { Fingerprint } from "@packages/core";
 import type { missing } from "./missing.ts";
 
 export type Backend = "memory" | "http" | "node" | "opfs" | "indexeddb";

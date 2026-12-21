@@ -1,5 +1,5 @@
 import type { PrecompiledModuleSource } from "ses";
-import type { Fingerprint, Pulse } from "../../../../packages/core/src/index.ts";
+import type { Fingerprint, Pulse } from "@packages/core";
 
 export type ModuleFile = Fingerprint &
   Readonly<{

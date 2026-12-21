@@ -1,6 +1,6 @@
-import type { Running } from "./types.ts";
-import { actionRequest } from "../usr/lib/commands/index.ts";
-import { deliverySchema } from "../usr/lib/site/contract.ts";
+import type { Running } from "~/boot/types";
+import { actionRequest } from "~/usr/lib/commands";
+import { deliverySchema } from "~/usr/lib/site/contract";
 
 function ready<T>(value: T | undefined): T {
   if (value === undefined) {

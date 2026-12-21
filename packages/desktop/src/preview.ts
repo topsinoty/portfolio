@@ -1,5 +1,5 @@
 import type { PreviewState, Shared } from "./types.ts";
-import { connectPreview, previewBase } from "../../preview/src/index.ts";
+import { connectPreview, previewBase } from "@packages/preview";
 import { activeElement, windowOf } from "./shared.ts";
 
 export function createPreviewState(): PreviewState {

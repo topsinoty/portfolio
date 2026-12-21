@@ -1,5 +1,5 @@
 import type { PreviewAssets } from "./types.ts";
-import { encode } from "../../core/src/index.ts";
+import { encode } from "@packages/core";
 import { previewHeaders } from "./protocol.ts";
 
 function bodyOf(bytes: Uint8Array) {

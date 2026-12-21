@@ -1,7 +1,7 @@
-import type { installation } from "./installation.ts";
-import type { Volume } from "../../usr/lib/runtime/storage.ts";
-import type { Files } from "../../../packages/core/src/index.ts";
-import type { ReleaseInputs } from "../../../packages/release/src/index.ts";
+import type { installation } from "~/boot/node/installation";
+import type { Volume } from "~/usr/lib/runtime/storage";
+import type { Files } from "@packages/core";
+import type { ReleaseInputs } from "@packages/release";
 
 export interface Output {
   write(value: string): void;

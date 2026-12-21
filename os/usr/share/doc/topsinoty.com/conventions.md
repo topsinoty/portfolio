@@ -40,8 +40,9 @@ How code, types, dependencies, docs and commits are written here. Lint enforces 
 
 ## Packages
 
-- Cross-package imports go through `src/index.ts`. Node-only code goes through `node/index.ts`, and domain packages
-  never import Node or project host code.
+- Use `@packages/<name>` for a package's public barrel and `@packages/<name>/node` for its Node adapter.
+  Domain code never imports Node or host code. Import distro modules from the OS root, for example
+  `~/usr/lib/command` and `~/bin`. Runtime paths such as `/bin/ls.ts` are filesystem paths.
 - A package's exports match `os/usr/share/interfaces/{name}@{major}.toml`. `pnpm check:packages` checks them and
   rejects undeclared dependencies.
 - Lock changes follow `runbooks/lock-packages.md`.

@@ -1,6 +1,6 @@
 import type { TtyDisplay, Tty } from "./types.ts";
-import { listeners } from "../../core/src/index.ts";
-import type { Output } from "../../kernel/src/index.ts";
+import { listeners } from "@packages/core";
+import type { Output } from "@packages/kernel";
 
 export function createTty(display: TtyDisplay): Tty {
   const data = listeners<[string]>();

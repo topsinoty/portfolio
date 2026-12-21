@@ -1,6 +1,6 @@
 import type { Database, Store } from "./types.ts";
 import { openDB } from "idb";
-import { decode, encode, messageOf, type Logger } from "../../core/src/index.ts";
+import { decode, encode, messageOf, type Logger } from "@packages/core";
 
 import { head } from "./platform.ts";
 

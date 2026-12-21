@@ -1,5 +1,5 @@
-import type { BootLog } from "./types.ts";
-import { messageOf } from "../../packages/core/src/index.ts";
+import type { BootLog } from "~/boot/types";
+import { messageOf } from "@packages/core";
 
 function size(bytes: number) {
   return bytes >= 1024 * 1024

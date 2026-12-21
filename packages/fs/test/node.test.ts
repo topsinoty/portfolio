@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { nodeFs } from "../node/index.ts";
-import { decode, encode } from "../../core/src/index.ts";
+import { nodeFs } from "@packages/fs/node";
+import { decode, encode } from "@packages/core";
 
 void test("CI mounts a folder read-only under the same root as the browser", async () => {
   const fs = await nodeFs("os");

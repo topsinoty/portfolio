@@ -11,7 +11,7 @@ import type {
   ProgramContext,
   StopReason,
 } from "./types.ts";
-import { normalize, type Logger } from "../../core/src/index.ts";
+import { normalize, type Logger } from "@packages/core";
 
 const noop = () => undefined;
 

@@ -1,5 +1,5 @@
 import type { Controls, Tty, TtyDisplay, TerminalDisplay } from "./types.ts";
-import { link, listeners } from "../../core/src/index.ts";
+import { link, listeners } from "@packages/core";
 import { createScreen } from "./screen.ts";
 import { createTty } from "./terminal.ts";
 

@@ -1,16 +1,16 @@
-import { canonicalBytes } from "../../../packages/core/src/index.ts";
-import { preparePackages } from "../../../packages/pkgm/node/index.ts";
+import { canonicalBytes } from "@packages/core";
+import { preparePackages } from "@packages/pkgm/node";
 import {
   assembleRelease,
   releaseIdOf,
   sourceIdentity,
   type ReleaseOptions,
-} from "../../../packages/release/node/index.ts";
-import { localOrigins } from "../../../packages/site-worker/node/index.ts";
-import { buildPages, isSiteCommand } from "./build.ts";
-import { firmware } from "./firmware.ts";
-import { installation } from "./installation.ts";
-import { folder } from "./snapshot.ts";
+} from "@packages/release/node";
+import { localOrigins } from "@packages/site-worker/node";
+import { buildPages, isSiteCommand } from "~/boot/node/build";
+import { firmware } from "~/boot/node/firmware";
+import { installation } from "~/boot/node/installation";
+import { folder } from "~/boot/node/snapshot";
 
 export async function buildSite(environment: Readonly<Record<string, string | undefined>>) {
   const os = await folder("os");

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { escapeCode } from "../../core/src/index.ts";
-import { createScreen, createTty, keyAction, runs } from "../src/index.ts";
+import { escapeCode } from "@packages/core";
+import { createScreen, createTty, keyAction, runs } from "@packages/tty";
 
 function text(screen: ReturnType<typeof createScreen>) {
   return screen

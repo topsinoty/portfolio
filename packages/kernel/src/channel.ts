@@ -1,6 +1,6 @@
 import type { ProcessMethods, Cancel, ProgramContext, Ticket } from "./types.ts";
-import { fileMethods } from "../../fs/src/index.ts";
-import type { Link } from "../../core/src/index.ts";
+import { fileMethods } from "@packages/fs";
+import type { Link } from "@packages/core";
 import { grant } from "./handle.ts";
 
 export function systemCalls(context: ProgramContext, process: Link<ProcessMethods>) {

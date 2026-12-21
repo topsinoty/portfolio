@@ -1,4 +1,4 @@
-import { messageOf } from "../../core/src/index.ts";
+import { messageOf } from "@packages/core";
 import type { Shared } from "./types.ts";
 
 export const home = "/home/visitor";

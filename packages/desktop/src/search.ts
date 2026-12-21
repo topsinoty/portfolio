@@ -1,4 +1,4 @@
-import { decode, encode } from "../../core/src/index.ts";
+import { decode, encode } from "@packages/core";
 import {
   createPicker,
   formatRecent,
@@ -6,8 +6,8 @@ import {
   pick,
   type Entry,
   type Picker,
-} from "../../picker/src/index.ts";
-import { isKernelPath } from "../../web-editor/src/index.ts";
+} from "@packages/picker";
+import { isKernelPath } from "@packages/web-editor";
 import { walkFiles } from "./files.ts";
 import { home } from "./shared.ts";
 import type { Shared } from "./types.ts";

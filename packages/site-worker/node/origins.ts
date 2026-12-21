@@ -3,10 +3,10 @@ import { execFile } from "node:child_process";
 import { once } from "node:events";
 import { promisify } from "node:util";
 import { createServer, type IncomingMessage, type Server } from "node:http";
-import type { Files } from "../../core/src/index.ts";
-import { createPreviewWorker } from "../../preview/src/index.ts";
-import { createSiteWorker, type ReleaseStore } from "../src/index.ts";
-import { bundle } from "../../pkgm/node/index.ts";
+import type { Files } from "@packages/core";
+import { createPreviewWorker } from "@packages/preview";
+import { createSiteWorker, type ReleaseStore } from "@packages/site-worker";
+import { bundle } from "@packages/pkgm/node";
 
 const run = promisify(execFile);
 
@@ -36,7 +36,7 @@ export function originEnvironment(origins: OriginMap): Record<string, string> {
 }
 
 export async function buildFor(origins: OriginMap, out: string) {
-  await run(process.execPath, ["scripts/build-site.ts"], {
+  await run(process.execPath, ["--import", "./config/modules.ts", "scripts/build-site.ts"], {
     env: {
       ...process.env,
       ...originEnvironment(origins),

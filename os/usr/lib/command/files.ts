@@ -1,6 +1,6 @@
-import type { Match, Invocation } from "./types.ts";
-import { decode, normalize, sequence, sha256 } from "../../../../packages/core/src/index.ts";
-import { integer } from "./arguments.ts";
+import type { Match, Invocation } from "~/usr/lib/command/types";
+import { decode, normalize, sequence, sha256 } from "@packages/core";
+import { integer } from "~/usr/lib/command/arguments";
 
 export async function listFiles(input: Invocation) {
   const { context, flags, print, name } = input;

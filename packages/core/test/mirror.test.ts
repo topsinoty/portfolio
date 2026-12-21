@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { link, listeners, mirror, publish } from "../src/index.ts";
+import { link, listeners, mirror, publish } from "@packages/core";
 
 void test("a mirror holds the latest published snapshot and stops when the port closes", async () => {
   const { port1, port2 } = new MessageChannel();

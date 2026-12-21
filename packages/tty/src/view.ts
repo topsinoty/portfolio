@@ -1,5 +1,5 @@
 import type { TerminalDisplay, TerminalView, Cell } from "./types.ts";
-import { escapeCode } from "../../core/src/index.ts";
+import { escapeCode } from "@packages/core";
 import { keyAction } from "./keys.ts";
 import { runs } from "./screen.ts";
 

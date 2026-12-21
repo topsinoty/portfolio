@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { linkModule } from "../src/index.ts";
+import { linkModule } from "@packages/pkgm";
 
 void test("linking rewrites only declared static ESM specifiers", () => {
   const source = 'import {read} from "topsi:fs@1";export const show=()=>read("topsi:fs@1");';

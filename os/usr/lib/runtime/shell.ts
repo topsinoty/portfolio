@@ -1,10 +1,10 @@
 import * as patterns from "minimatch";
 import { parse } from "smol-toml";
-import { link } from "../../../../packages/core/src/index.ts";
-import { serveProgram, type Program } from "../../../../packages/kernel/src/index.ts";
-import { createPrompt } from "../../../../packages/prompt/src/index.ts";
-import { shellProgram } from "../../../../packages/shell/src/index.ts";
-import type { Session } from "./ports.ts";
+import { link } from "@packages/core";
+import { serveProgram, type Program } from "@packages/kernel";
+import { createPrompt } from "@packages/prompt";
+import { shellProgram } from "@packages/shell";
+import type { Session } from "~/usr/lib/runtime/ports";
 
 export function start(port: MessagePort, services: MessagePort) {
   const session = link<Session>(services);

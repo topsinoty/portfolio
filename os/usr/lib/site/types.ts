@@ -1,5 +1,5 @@
 import type * as z from "zod/mini";
-import type { targetSchema } from "./contract.ts";
+import type { targetSchema } from "~/usr/lib/site/contract";
 
 export type CheckOutcome = Readonly<{
   code: number;

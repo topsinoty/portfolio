@@ -8,7 +8,7 @@ import type {
   StoredChange,
 } from "./types.ts";
 import * as z from "zod/mini";
-import { canonicalBytes, checked, decode, fingerprint, sequence } from "../../core/src/index.ts";
+import { canonicalBytes, checked, decode, fingerprint, sequence } from "@packages/core";
 import { head } from "./platform.ts";
 
 function isHex(value: string): boolean {

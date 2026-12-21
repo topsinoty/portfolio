@@ -1,6 +1,6 @@
-import type { listeners } from "../../core/src/index.ts";
+import type { listeners } from "@packages/core";
 
-import type { Input, Output } from "../../kernel/src/index.ts";
+import type { Input, Output } from "@packages/kernel";
 
 export type Run = Readonly<{
   text: string;

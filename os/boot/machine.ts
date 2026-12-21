@@ -1,9 +1,9 @@
-import type { Drivers } from "./types.ts";
-import { link, watch, type Fault } from "../../packages/core/src/index.ts";
-import type { FsStatus } from "../../packages/fs/src/index.ts";
-import type { Control, Platform } from "../usr/lib/runtime/ports.ts";
-import type { Plan } from "../usr/lib/runtime/types.ts";
-import { createHosts } from "./hosts.ts";
+import type { Drivers } from "~/boot/types";
+import { link, watch, type Fault } from "@packages/core";
+import type { FsStatus } from "@packages/fs";
+import type { Control, Platform } from "~/usr/lib/runtime/ports";
+import type { Plan } from "~/usr/lib/runtime/types";
+import { createHosts } from "~/boot/hosts";
 
 export async function powerOn(plan: Plan, status: FsStatus, drivers: Drivers) {
   const hosts = createHosts(drivers);

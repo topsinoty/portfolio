@@ -1,6 +1,6 @@
 import { sessionSchema, generationSchema } from "./schema.ts";
 import type { PreviewAddress } from "./types.ts";
-import { isFilePath } from "../../core/src/index.ts";
+import { isFilePath } from "@packages/core";
 
 export const idleLimit = 30 * 60 * 1000;
 export const maximumBytes = 64 * 1024 * 1024;

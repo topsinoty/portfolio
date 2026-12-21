@@ -1,4 +1,4 @@
-import { comparePaths, messageOf, sequence } from "../../core/src/index.ts";
+import { comparePaths, messageOf, sequence } from "@packages/core";
 import { memoryBase } from "./base.ts";
 import { absolute, baseTree, differences, edit, hydrate, info, list, read } from "./tree.ts";
 import type {

@@ -2,8 +2,8 @@ import { readFile, readdir } from "node:fs/promises";
 import { build, type BuildOptions } from "esbuild";
 import { parse as parseModule } from "es-module-lexer/js";
 import { parse } from "smol-toml";
-import { comparePaths, decode, encode } from "../../core/src/index.ts";
-import { descriptorSchema, parseDefinition, linkModule, type Descriptor } from "../src/index.ts";
+import { comparePaths, decode, encode } from "@packages/core";
+import { descriptorSchema, parseDefinition, linkModule, type Descriptor } from "@packages/pkgm";
 
 export async function descriptors(): Promise<Array<Descriptor>> {
   const entries = await readdir("packages", { withFileTypes: true });
@@ -58,7 +58,7 @@ function imports(item: Descriptor, all: Array<Descriptor>): Map<string, string> 
     const service = item.requires.find((name) => dependency.provides.includes(name));
 
     if (service) {
-      addresses.set(`../../${dependency.id}/src/index.ts`, `topsi:${service}`);
+      addresses.set(`@packages/${dependency.id}`, `topsi:${service}`);
     }
   }
 
@@ -106,7 +106,7 @@ export async function compilePackage(
     return new Uint8Array(await readFile(`${root}index.${item.format}`));
   }
 
-  const artifact = await bundle(`${root}index.ts`, { external: ["./packages/*/src/index.ts"] });
+  const artifact = await bundle(`${root}index.ts`, { external: ["@packages/*"] });
   const source = decode(artifact);
   const linked = linkModule(source, imports(item, all));
 

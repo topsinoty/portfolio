@@ -1,5 +1,5 @@
-import { link, listeners, type Link } from "../../core/src/index.ts";
-import { remoteFiles, type RemoteFiles } from "../../fs/src/index.ts";
+import { link, listeners, type Link } from "@packages/core";
+import { remoteFiles, type RemoteFiles } from "@packages/fs";
 import type {
   Cancel,
   Program,

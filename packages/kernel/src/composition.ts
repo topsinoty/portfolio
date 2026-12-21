@@ -1,5 +1,5 @@
-import { createLogBuffer } from "../../core/src/index.ts";
-import { createFs, createOverlay, memoryBase } from "../../fs/src/index.ts";
+import { createLogBuffer } from "@packages/core";
+import { createFs, createOverlay, memoryBase } from "@packages/fs";
 import { localProgramHost } from "./host.ts";
 import { kernelCore } from "./kernel.ts";
 import type { KernelOptions, Schedule } from "./types.ts";

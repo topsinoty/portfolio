@@ -4,13 +4,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { unzipSync } from "fflate";
-import {
-  changeSetSchema,
-  collectChanges,
-  renderPatch,
-  zipChanges,
-} from "../packages/release/src/index.ts";
-import { git } from "../packages/core/node/index.ts";
+import { changeSetSchema, collectChanges, renderPatch, zipChanges } from "@packages/release";
+import { git } from "@packages/core/node";
 
 const encode = (value: string) => new TextEncoder().encode(value);
 const edited = "one\n2\nthree\n";

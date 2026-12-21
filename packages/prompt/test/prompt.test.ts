@@ -3,8 +3,8 @@ import { test } from "node:test";
 import { readFile } from "node:fs/promises";
 import { gzipSync } from "node:zlib";
 import { parse } from "smol-toml";
-import { bundle } from "../../pkgm/node/index.ts";
-import { createPrompt } from "../src/index.ts";
+import { bundle } from "@packages/pkgm/node";
+import { createPrompt } from "@packages/prompt";
 
 const escapeCode = "\u{1B}";
 

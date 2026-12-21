@@ -1,5 +1,5 @@
-import type { CommandSpec } from "../../../../packages/shell/src/index.ts";
-import type { ProgramContext } from "../../../../packages/kernel/src/index.ts";
+import type { CommandSpec } from "@packages/shell";
+import type { ProgramContext } from "@packages/kernel";
 
 export type Options = CommandSpec &
   Readonly<{

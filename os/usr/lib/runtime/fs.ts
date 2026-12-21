@@ -1,15 +1,10 @@
 import * as z from "zod/mini";
-import { link, type Link } from "../../../../packages/core/src/index.ts";
-import {
-  createOverlay,
-  fileMethods,
-  type FsAdapter,
-  type Base,
-} from "../../../../packages/fs/src/index.ts";
-import { serveProgram } from "../../../../packages/kernel/src/index.ts";
-import { isSiteInput } from "../site/inputs.ts";
-import type { Endpoint, FilesystemSession } from "./ports.ts";
-import type { Storage, Volume } from "./storage.ts";
+import { link, type Link } from "@packages/core";
+import { createOverlay, fileMethods, type FsAdapter, type Base } from "@packages/fs";
+import { serveProgram } from "@packages/kernel";
+import { isSiteInput } from "~/usr/lib/site/inputs";
+import type { Endpoint, FilesystemSession } from "~/usr/lib/runtime/ports";
+import type { Storage, Volume } from "~/usr/lib/runtime/storage";
 
 async function original(base: Base) {
   const keys = base.index.filter((item) => isSiteInput(item.path));

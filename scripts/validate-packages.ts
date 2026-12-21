@@ -1,5 +1,5 @@
-import { logger } from "../packages/core/node/index.ts";
-import { descriptors, compilePackage } from "../packages/pkgm/node/index.ts";
+import { logger } from "@packages/core/node";
+import { descriptors, compilePackage } from "@packages/pkgm/node";
 
 const all = await descriptors();
 

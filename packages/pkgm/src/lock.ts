@@ -1,4 +1,4 @@
-import { canonicalBytes, comparePaths, decode, sha256 } from "../../core/src/index.ts";
+import { canonicalBytes, comparePaths, decode, sha256 } from "@packages/core";
 import {
   catalogSchema,
   distroSchema,

@@ -1,6 +1,6 @@
-import type { CheckOutcome } from "./types.ts";
-import type { Files } from "../../../../packages/core/src/index.ts";
-import type { Diagnostic } from "../../../../packages/site-build/src/index.ts";
+import type { CheckOutcome } from "~/usr/lib/site/types";
+import type { Files } from "@packages/core";
+import type { Diagnostic } from "@packages/site-build";
 
 const roots = ["/srv/site/", "/usr/share/applications/", "/var/lib/site/"];
 

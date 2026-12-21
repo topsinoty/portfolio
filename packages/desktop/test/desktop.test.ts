@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { encode } from "../../core/src/index.ts";
-import { createFs } from "../../fs/src/index.ts";
-import { loadPicker, loadWm, merge, storageText, walkFiles, wmDefaults } from "../src/index.ts";
+import { encode } from "@packages/core";
+import { createFs } from "@packages/fs";
+import { loadPicker, loadWm, merge, storageText, walkFiles, wmDefaults } from "@packages/desktop";
 
 const system = "/etc/wm.toml";
 const user = "/home/visitor/.config/wm.toml";

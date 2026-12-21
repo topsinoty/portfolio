@@ -1,6 +1,6 @@
 import type { Editor, State } from "./types.ts";
-import { decode, encode, messageOf } from "../../core/src/index.ts";
-import type { FileSystem } from "../../fs/src/index.ts";
+import { decode, encode, messageOf } from "@packages/core";
+import type { FileSystem } from "@packages/fs";
 
 const kernelRoots = ["/proc/", "/sys/", "/dev/"];
 

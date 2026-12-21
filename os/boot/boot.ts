@@ -1,15 +1,15 @@
-import { manifestSchema, indexSchema, originsSchema } from "./schema.ts";
-import type { BootSettings, Running } from "./types.ts";
-import { checked, sequence } from "../../packages/core/src/index.ts";
-import { createDesktop } from "../../packages/desktop/src/index.ts";
-import { httpBase, openWorkspace, type FileSystem } from "../../packages/fs/src/index.ts";
-import { platformCall } from "./platform.ts";
-import { startMachine } from "./browser.ts";
-import { browserVolume } from "./storage.ts";
-import { createBuilder } from "./builder.ts";
-import { createBootLog } from "./log.ts";
-import { isSiteInput } from "../usr/lib/site/inputs.ts";
-import { browserHost } from "./session.ts";
+import { manifestSchema, indexSchema, originsSchema } from "~/boot/schema";
+import type { BootSettings, Running } from "~/boot/types";
+import { checked, sequence } from "@packages/core";
+import { createDesktop } from "@packages/desktop";
+import { httpBase, openWorkspace, type FileSystem } from "@packages/fs";
+import { platformCall } from "~/boot/platform";
+import { startMachine } from "~/boot/browser";
+import { browserVolume } from "~/boot/storage";
+import { createBuilder } from "~/boot/builder";
+import { createBootLog } from "~/boot/log";
+import { isSiteInput } from "~/usr/lib/site/inputs";
+import { browserHost } from "~/boot/session";
 
 const manifestName = "The manifest";
 

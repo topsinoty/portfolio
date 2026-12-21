@@ -1,5 +1,5 @@
 import type { KeyInput, KeyAction } from "./types.ts";
-import { controlKey, cursorKeys, rubout, escapeCode } from "../../core/src/index.ts";
+import { controlKey, cursorKeys, rubout, escapeCode } from "@packages/core";
 
 const named = new Map([
   ["Enter", "\r"],

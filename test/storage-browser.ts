@@ -1,5 +1,5 @@
-import { createOverlay, memoryBase, openWorkspace } from "../packages/fs/src/index.ts";
-import { decode, encode, messageOf } from "../packages/core/src/index.ts";
+import { createOverlay, memoryBase, openWorkspace } from "@packages/fs";
+import { decode, encode, messageOf } from "@packages/core";
 
 const parameters = new URLSearchParams(location.search);
 const digit = parameters.get("release") ?? "a";

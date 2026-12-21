@@ -15,7 +15,7 @@ import type {
   SystemState,
   Ticket,
 } from "./types.ts";
-import type { Logger } from "../../core/src/index.ts";
+import type { Logger } from "@packages/core";
 import { createMounts } from "./mounts.ts";
 import { createProcess } from "./process.ts";
 import { createResources } from "./resources.ts";

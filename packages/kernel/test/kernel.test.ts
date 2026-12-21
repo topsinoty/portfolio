@@ -1,14 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { decode, encode } from "../../core/src/index.ts";
-import { createFs } from "../../fs/src/index.ts";
+import { decode, encode } from "@packages/core";
+import { createFs } from "@packages/fs";
 import {
   createKernel,
   type Handle,
   type ProgramContext,
   type Registration,
   type Provider,
-} from "../src/index.ts";
+} from "@packages/kernel";
 
 function command(
   start: (context: ProgramContext) => void | Promise<void>,

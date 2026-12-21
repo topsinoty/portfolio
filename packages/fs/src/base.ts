@@ -1,5 +1,5 @@
 import type { RemoteFile, Base, IndexedFile } from "./types.ts";
-import { readChecked, type Files } from "../../core/src/index.ts";
+import { readChecked, type Files } from "@packages/core";
 
 export function memoryBase(files: Files, directories: ReadonlyArray<string> = []): Base {
   const data = new Map<string, Uint8Array>();

@@ -9,6 +9,11 @@
     "esModuleInterop": true,
     "module": "esnext",
     "moduleResolution": "bundler",
+    "paths": {
+      "@packages/*/node": ["./packages/*/node/index.ts"],
+      "@packages/*": ["./packages/*/src/index.ts"],
+      "~/*": ["./os/*"]
+    },
     "resolveJsonModule": true,
     "isolatedModules": true,
     "allowImportingTsExtensions": true,
@@ -33,6 +38,7 @@
   "include": [
     "packages/**/*.ts",
     "os/**/*.ts",
+    "config/**/*.ts",
     "scripts/**/*.ts",
     "test/**/*.ts",
     "worker/**/*.ts",

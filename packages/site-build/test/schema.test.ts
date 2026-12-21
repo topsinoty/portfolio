@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { z } from "zod";
-import { contentSchemas, validateContent } from "../src/index.ts";
+import { contentSchemas, validateContent } from "@packages/site-build";
 
 void test("the checked-in JSON Schema can narrow a Zod contract but never allow unexpected fields", () => {
   const schema = contentSchemas.exclusions;

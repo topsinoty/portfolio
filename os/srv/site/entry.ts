@@ -1,4 +1,4 @@
-import type { SystemEntry } from "./types.ts";
+import type { SystemEntry } from "~/srv/site/types";
 
 const root = document.documentElement;
 const theme = document.querySelector("#theme");

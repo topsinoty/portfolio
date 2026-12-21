@@ -1,5 +1,5 @@
 import type { BarActions, Bar, BarParts, BarSources } from "./types.ts";
-import type { FsStatus } from "../../fs/src/index.ts";
+import type { FsStatus } from "@packages/fs";
 
 const spaceNames = ["CV", "source"];
 const pressed = "aria-pressed";

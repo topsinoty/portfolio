@@ -1,9 +1,9 @@
-import type { Output } from "./types.ts";
-import { installation } from "./installation.ts";
-import { nodeHost } from "./node-host.ts";
-import { localOrigins } from "../../../packages/site-worker/node/index.ts";
-import { preparePackages } from "../../../packages/pkgm/node/index.ts";
-import { folder } from "./snapshot.ts";
+import type { Output } from "~/boot/node/types";
+import { installation } from "~/boot/node/installation";
+import { nodeHost } from "~/boot/node/node-host";
+import { localOrigins } from "@packages/site-worker/node";
+import { preparePackages } from "@packages/pkgm/node";
+import { folder } from "~/boot/node/snapshot";
 
 const identity = {
   releaseId: "local",

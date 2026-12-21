@@ -1,11 +1,5 @@
 import type { Installation, ArtifactSource } from "./types.ts";
-import {
-  canonicalBytes,
-  checked,
-  readChecked,
-  sequence,
-  type Files,
-} from "../../core/src/index.ts";
+import { canonicalBytes, checked, readChecked, sequence, type Files } from "@packages/core";
 import { lockSchema, type Lock } from "./schema.ts";
 import { dependencyOrder, packageKey } from "./lock.ts";
 

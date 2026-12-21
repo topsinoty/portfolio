@@ -1,4 +1,4 @@
-import type { Direction } from "../../wm/src/index.ts";
+import type { Direction } from "@packages/wm";
 import { search } from "./search.ts";
 import { attempt, focusWindow } from "./shared.ts";
 import type { Shared } from "./types.ts";

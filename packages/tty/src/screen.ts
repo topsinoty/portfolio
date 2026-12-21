@@ -1,5 +1,5 @@
 import type { Run, Cell, Screen, Grid, Action } from "./types.ts";
-import { csi, rubout, escapeCode, isDigits } from "../../core/src/index.ts";
+import { csi, rubout, escapeCode, isDigits } from "@packages/core";
 
 const scrollback = 5000;
 const trim = 100;

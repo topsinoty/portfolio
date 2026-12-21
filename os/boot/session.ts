@@ -1,8 +1,8 @@
-import { buildFile } from "./schema.ts";
-import type { SessionParts, Handler } from "./types.ts";
+import { buildFile } from "~/boot/schema";
+import type { SessionParts, Handler } from "~/boot/types";
 import { parse, stringify } from "smol-toml";
-import { decode, encode, messageOf, sha256 } from "../../packages/core/src/index.ts";
-import type { FileSystem } from "../../packages/fs/src/index.ts";
+import { decode, encode, messageOf, sha256 } from "@packages/core";
+import type { FileSystem } from "@packages/fs";
 import {
   collectChanges,
   groupByRepository,
@@ -10,9 +10,9 @@ import {
   renderPatch,
   zipChanges,
   type Collected,
-} from "../../packages/release/src/index.ts";
-import type { Action, ActionResult } from "../usr/lib/commands/index.ts";
-import { checkOutcome } from "../usr/lib/site/inputs.ts";
+} from "@packages/release";
+import type { Action, ActionResult } from "~/usr/lib/commands";
+import { checkOutcome } from "~/usr/lib/site/inputs";
 
 const home = "/home/visitor";
 const buildSettings = `${home}/.config/build.toml`;

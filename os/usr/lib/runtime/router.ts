@@ -1,16 +1,16 @@
-import type { Ports, Plan, Installed, TerminalControl } from "./types.ts";
-import { link, type Link } from "../../../../packages/core/src/index.ts";
-import type { FileMethods } from "../../../../packages/fs/src/index.ts";
-import { service, type Launch } from "../../../../packages/kernel/src/index.ts";
+import type { Ports, Plan, Installed, TerminalControl } from "~/usr/lib/runtime/types";
+import { link, type Link } from "@packages/core";
+import type { FileMethods } from "@packages/fs";
+import { service, type Launch } from "@packages/kernel";
 import type {
   Endpoint,
   FileClients,
   WindowSession,
   WindowEvents,
   FilesystemSession,
-} from "./ports.ts";
-import { connections } from "./streams.ts";
-import { stateEntry, stateKey } from "./schema.ts";
+} from "~/usr/lib/runtime/ports";
+import { connections } from "~/usr/lib/runtime/streams";
+import { stateEntry, stateKey } from "~/usr/lib/runtime/schema";
 
 export function createRouter(plan: Plan, ports: Ports) {
   const endpoints = new Map<string, Link<Endpoint>>();

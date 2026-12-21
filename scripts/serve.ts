@@ -1,6 +1,6 @@
-import { logger } from "../packages/core/node/index.ts";
-import { folder } from "../os/boot/node/index.ts";
-import { localOrigins, localServices, startOrigins } from "../packages/site-worker/node/index.ts";
+import { logger } from "@packages/core/node";
+import { folder } from "~/boot/node";
+import { localOrigins, localServices, startOrigins } from "@packages/site-worker/node";
 
 const services = await localServices(await folder("dist"));
 

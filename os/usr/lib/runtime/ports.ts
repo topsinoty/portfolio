@@ -1,11 +1,7 @@
-import type {
-  SystemEvent,
-  SystemState,
-  ExitResult,
-} from "../../../../packages/kernel/src/index.ts";
-import type { FileMethods, FsStatus, StoredChange } from "../../../../packages/fs/src/index.ts";
-import type { HostMethods } from "./executable.ts";
-import type { Plan } from "./types.ts";
+import type { SystemEvent, SystemState, ExitResult } from "@packages/kernel";
+import type { FileMethods, FsStatus, StoredChange } from "@packages/fs";
+import type { HostMethods } from "~/usr/lib/runtime/executable";
+import type { Plan } from "~/usr/lib/runtime/types";
 
 export type Frame = Readonly<{ state: SystemState; storage: FsStatus }>;
 

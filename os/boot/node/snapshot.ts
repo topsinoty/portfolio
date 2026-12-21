@@ -1,4 +1,4 @@
-import { nodeFs } from "../../../packages/fs/node/index.ts";
+import { nodeFs } from "@packages/fs/node";
 
 export async function folder(directory: string): Promise<Map<string, Uint8Array>> {
   const fs = await nodeFs(directory);
@@ -7,4 +7,4 @@ export async function folder(directory: string): Promise<Map<string, Uint8Array>
   return new Map(snapshot.entries());
 }
 
-export { siteInputs } from "../../usr/lib/site/inputs.ts";
+export { siteInputs } from "~/usr/lib/site/inputs";

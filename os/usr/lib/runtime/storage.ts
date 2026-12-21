@@ -1,12 +1,7 @@
-import type {
-  Base,
-  FsStatus,
-  StoredChange,
-  OverlayOptions,
-} from "../../../../packages/fs/src/index.ts";
-import type { BuildOptions } from "../../../../packages/site-build/src/index.ts";
-import type { ReleaseManifest } from "../../../../packages/release/src/index.ts";
-import type { Files } from "../../../../packages/core/src/index.ts";
+import type { Base, FsStatus, StoredChange, OverlayOptions } from "@packages/fs";
+import type { BuildOptions } from "@packages/site-build";
+import type { ReleaseManifest } from "@packages/release";
+import type { Files } from "@packages/core";
 
 export type Volume = Readonly<{
   index: Base["index"];

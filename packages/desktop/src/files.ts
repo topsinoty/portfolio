@@ -1,5 +1,5 @@
 import type { Found } from "./types.ts";
-import type { FileSystem } from "../../fs/src/index.ts";
+import type { FileSystem } from "@packages/fs";
 
 const limit = 2000;
 

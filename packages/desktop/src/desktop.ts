@@ -1,5 +1,5 @@
 import type { Desktop, DesktopOptions, Shared } from "./types.ts";
-import { mountWindows } from "../../wm/src/index.ts";
+import { mountWindows } from "@packages/wm";
 import { mountBar } from "./bar.ts";
 import { choose, download } from "./dialog.ts";
 import { requestExit } from "./exit.ts";

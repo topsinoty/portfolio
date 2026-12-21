@@ -1,4 +1,4 @@
-import { createCommand } from "../../lib/command/index.ts";
+import { createCommand } from "~/usr/lib/command";
 
 import {
   knownProfile,
@@ -6,8 +6,8 @@ import {
   printDiagnostics,
   renderSaved,
   savedProfile,
-} from "../../lib/site/saved.ts";
-import { targetSchema } from "../../lib/site/contract.ts";
+} from "~/usr/lib/site/saved";
+import { targetSchema } from "~/usr/lib/site/contract";
 
 export const { spec, run } = createCommand(
   {

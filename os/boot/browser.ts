@@ -1,19 +1,19 @@
-import { runtimeSchema } from "./schema.ts";
-import { decode, link, mirror, type Link, type Observed } from "../../packages/core/src/index.ts";
-import { remoteWindows, type Desk, type WindowCommands } from "../../packages/wm/src/index.ts";
-import type { Desktop, System } from "../../packages/desktop/src/index.ts";
-import { remoteFiles, type FsStatus } from "../../packages/fs/src/index.ts";
-import type { SystemEvent } from "../../packages/kernel/src/index.ts";
+import { runtimeSchema } from "~/boot/schema";
+import { decode, link, mirror, type Link, type Observed } from "@packages/core";
+import { remoteWindows, type Desk, type WindowCommands } from "@packages/wm";
+import type { Desktop, System } from "@packages/desktop";
+import { remoteFiles, type FsStatus } from "@packages/fs";
+import type { SystemEvent } from "@packages/kernel";
 import type {
   FileClient,
   Frame,
   Platform,
   TerminalDriver,
   WindowDriver,
-} from "../usr/lib/runtime/ports.ts";
-import type { Storage } from "../usr/lib/runtime/storage.ts";
-import { createLoader } from "./loader.ts";
-import { powerOn } from "./machine.ts";
+} from "~/usr/lib/runtime/ports";
+import type { Storage } from "~/usr/lib/runtime/storage";
+import { createLoader } from "~/boot/loader";
+import { powerOn } from "~/boot/machine";
 
 export type MachineParts = Pick<Platform, "invoke" | "report" | "failed"> &
   Readonly<{

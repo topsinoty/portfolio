@@ -1,5 +1,5 @@
 import type { HostDriver, Placement, HostPorts, Launch, Cancel } from "./types.ts";
-import { watch, type Fault } from "../../core/src/index.ts";
+import { watch, type Fault } from "@packages/core";
 import { portHost } from "./host.ts";
 
 export function supervise(ports: HostPorts) {

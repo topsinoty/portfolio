@@ -1,6 +1,6 @@
-import { messageOf } from "../../core/src/index.ts";
-import { connectTerminal, mountTerminal, type TerminalDisplay } from "../../tty/src/index.ts";
-import { createEditor, mountEditor, type Editor } from "../../web-editor/src/index.ts";
+import { messageOf } from "@packages/core";
+import { connectTerminal, mountTerminal, type TerminalDisplay } from "@packages/tty";
+import { createEditor, mountEditor, type Editor } from "@packages/web-editor";
 import { activeElement, focusWindow, home, windowOf } from "./shared.ts";
 import type { Shared } from "./types.ts";
 

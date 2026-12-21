@@ -1,7 +1,7 @@
-import type { Manifest } from "./types.ts";
-import type { Base, FsStatus, Workspace } from "../../packages/fs/src/index.ts";
-import type { BuildOptions } from "../../packages/site-build/src/index.ts";
-import type { Storage } from "../usr/lib/runtime/storage.ts";
+import type { Manifest } from "~/boot/types";
+import type { Base, FsStatus, Workspace } from "@packages/fs";
+import type { BuildOptions } from "@packages/site-build";
+import type { Storage } from "~/usr/lib/runtime/storage";
 
 export type VolumeParts = Readonly<{
   base: Base;

@@ -1,4 +1,4 @@
-import { createCommand, hash } from "../lib/command/index.ts";
+import { createCommand, hash } from "~/usr/lib/command";
 
 export const { spec, run } = createCommand(
   {

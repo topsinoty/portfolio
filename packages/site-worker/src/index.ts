@@ -1,6 +1,6 @@
 import * as z from "zod/mini";
-import { canonicalBytes, contentType, encode, plainText, sha256 } from "../../core/src/index.ts";
-import { verifyManifest } from "../../release/src/index.ts";
+import { canonicalBytes, contentType, encode, plainText, sha256 } from "@packages/core";
+import { verifyManifest } from "@packages/release";
 
 export type ReleaseStore = Readonly<{
   read: (path: string) => Promise<Uint8Array | undefined>;

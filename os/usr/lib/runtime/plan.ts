@@ -1,4 +1,4 @@
-import { word, words, optional, policy, command, service } from "./schema.ts";
+import { word, words, optional, policy, command, service } from "~/usr/lib/runtime/schema";
 import * as z from "zod/mini";
 
 const grants = {

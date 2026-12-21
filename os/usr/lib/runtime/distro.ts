@@ -1,7 +1,7 @@
-import type { Component, Distro } from "./types.ts";
-import { commandDefinition, shellDefinition } from "../../../../packages/shell/src/index.ts";
-import { hostPolicy } from "./policy.ts";
-import { plan } from "./plan.ts";
+import type { Component, Distro } from "~/usr/lib/runtime/types";
+import { commandDefinition, shellDefinition } from "@packages/shell";
+import { hostPolicy } from "~/usr/lib/runtime/policy";
+import { plan } from "~/usr/lib/runtime/plan";
 
 export const base: ReadonlyArray<Component> = [
   {

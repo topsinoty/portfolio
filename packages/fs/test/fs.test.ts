@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createFs } from "../src/index.ts";
+import { createFs } from "@packages/fs";
 
 const bytes = (value: string) => new TextEncoder().encode(value);
 const text = (value: Uint8Array | undefined) => new TextDecoder().decode(value);

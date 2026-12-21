@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { decode, encode, fingerprint } from "../../core/src/index.ts";
+import { decode, encode, fingerprint } from "@packages/core";
 import {
   createFs,
   createOverlay,
@@ -8,7 +8,7 @@ import {
   memoryBase,
   type Edit,
   type StoredChange,
-} from "../src/index.ts";
+} from "@packages/fs";
 
 const renamed = "/moved/new";
 const replacement = "new version";

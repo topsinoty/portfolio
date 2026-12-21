@@ -1,7 +1,7 @@
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import paths from "node:path";
-import { logger } from "../packages/core/node/index.ts";
-import { buildSite } from "../os/boot/node/index.ts";
+import { logger } from "@packages/core/node";
+import { buildSite } from "~/boot/node";
 
 const { releaseId, files } = await buildSite(process.env);
 const out = process.env["OUT_DIR"] ?? "dist";

@@ -1,7 +1,7 @@
-import { resultSchema } from "./schema.ts";
-import type { Built, Builder, BuilderOptions } from "./types.ts";
-import type { BuildResult } from "../../packages/site-build/src/index.ts";
-import { siteInputs } from "../usr/lib/site/inputs.ts";
+import { resultSchema } from "~/boot/schema";
+import type { Built, Builder, BuilderOptions } from "~/boot/types";
+import type { BuildResult } from "@packages/site-build";
+import { siteInputs } from "~/usr/lib/site/inputs";
 
 async function runWorker(url: string, message: unknown): Promise<unknown> {
   const worker = new Worker(url, { type: "module" });

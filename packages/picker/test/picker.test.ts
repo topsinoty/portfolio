@@ -6,7 +6,7 @@ import {
   matchPositions,
   parseRecent,
   type Entry,
-} from "../src/index.ts";
+} from "@packages/picker";
 
 function entry(label: string, kind = "file"): Entry {
   return {

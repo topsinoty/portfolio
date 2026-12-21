@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createLogger, type LogRecord } from "../src/index.ts";
+import { createLogger, type LogRecord } from "@packages/core";
 
 void test("diagnostics go through the selected output with their severity and message", () => {
   const records: Array<LogRecord> = [];

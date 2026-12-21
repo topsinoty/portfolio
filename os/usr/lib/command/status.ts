@@ -1,8 +1,8 @@
-import { type processInfo, state, bindings } from "./schema.ts";
+import { type processInfo, state, bindings } from "~/usr/lib/command/schema";
 import type * as z from "zod/mini";
-import { invoke } from "../../../../packages/kernel/src/index.ts";
-import { describe, locate, UsageError } from "../../../../packages/shell/src/index.ts";
-import type { Invocation } from "./types.ts";
+import { invoke } from "@packages/kernel";
+import { describe, locate, UsageError } from "@packages/shell";
+import type { Invocation } from "~/usr/lib/command/types";
 
 export async function inspect({ context, argument, print, name }: Invocation) {
   const commands = bindings.parse(await invoke(context, "session@1", "inspect"));

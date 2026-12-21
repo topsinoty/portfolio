@@ -1,6 +1,6 @@
-import type { Options, Execute } from "./types.ts";
-import { decode } from "../../../../packages/core/src/index.ts";
-import { resolvePath, UsageError, type Command } from "../../../../packages/shell/src/index.ts";
+import type { Options, Execute } from "~/usr/lib/command/types";
+import { decode } from "@packages/core";
+import { resolvePath, UsageError, type Command } from "@packages/shell";
 
 function fail(spec: Options): never {
   throw new UsageError(`Use ${spec.usage}`);

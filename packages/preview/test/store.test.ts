@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { encode } from "../../core/src/index.ts";
+import { encode } from "@packages/core";
 import {
   createPreviewStore,
   idleLimit,
@@ -9,7 +9,7 @@ import {
   previewBase,
   keepInside,
   type Delivery,
-} from "../src/index.ts";
+} from "@packages/preview";
 
 const session = "6f1c2f0e-8c1b-4d0b-9a4e-2f1d3c4b5a69";
 const other = "0b5a3c1d-2e4f-4a6b-8c9d-1e2f3a4b5c6d";

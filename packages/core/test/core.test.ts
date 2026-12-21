@@ -9,7 +9,7 @@ import {
   isFilePath,
   normalize,
   readChecked,
-} from "../src/index.ts";
+} from "@packages/core";
 
 void test("paths resolve within the root, while storage keys must already be canonical", () => {
   assert.equal(normalize("/x//./y/../a/"), "/x/a");

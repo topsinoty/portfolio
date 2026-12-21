@@ -2,8 +2,8 @@ import { wmSchema, pickerSchema } from "./schema.ts";
 import type { WmSettings, PickerSettings, Loaded, Source, Layer } from "./types.ts";
 import { parse } from "smol-toml";
 import type * as z from "zod/mini";
-import { decode, messageOf } from "../../core/src/index.ts";
-import type { FileSystem } from "../../fs/src/index.ts";
+import { decode, messageOf } from "@packages/core";
+import type { FileSystem } from "@packages/fs";
 import { home } from "./shared.ts";
 
 export const wmDefaults: WmSettings = {

@@ -1,6 +1,6 @@
 import type { ProgramHost, Launch, ProcessMethods } from "./types.ts";
-import { link, type Link } from "../../core/src/index.ts";
-import type { FsStatus } from "../../fs/src/index.ts";
+import { link, type Link } from "@packages/core";
+import type { FsStatus } from "@packages/fs";
 import { systemCalls } from "./channel.ts";
 
 export function localProgramHost(): ProgramHost {

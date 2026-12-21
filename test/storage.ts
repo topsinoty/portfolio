@@ -1,10 +1,10 @@
-import { sequence, encode } from "../packages/core/src/index.ts";
-import { logger } from "../packages/core/node/index.ts";
+import { sequence, encode } from "@packages/core";
+import { logger } from "@packages/core/node";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import type { Browser, Page } from "playwright";
-import { bundle } from "../packages/pkgm/node/index.ts";
-import { staticServer } from "../packages/site-worker/node/index.ts";
+import { bundle } from "@packages/pkgm/node";
+import { staticServer } from "@packages/site-worker/node";
 import { forBrowsers } from "./browsers.ts";
 
 const server = staticServer(

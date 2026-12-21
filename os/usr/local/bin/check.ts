@@ -1,6 +1,6 @@
-import { createCommand } from "../../lib/command/index.ts";
+import { createCommand } from "~/usr/lib/command";
 
-import { optionsFor, renderSaved, printDiagnostics } from "../../lib/site/saved.ts";
+import { optionsFor, renderSaved, printDiagnostics } from "~/usr/lib/site/saved";
 
 export const { spec, run } = createCommand(
   {

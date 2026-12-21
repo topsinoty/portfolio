@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { canonicalBytes, encode, sha256 } from "../../core/src/index.ts";
-import { createManifest } from "../../release/src/index.ts";
-import { createSiteWorker, type ReleaseStore } from "../src/index.ts";
+import { canonicalBytes, encode, sha256 } from "@packages/core";
+import { createManifest } from "@packages/release";
+import { createSiteWorker, type ReleaseStore } from "@packages/site-worker";
 
 const policy = "content-security-policy";
 const robots = "x-robots-tag";

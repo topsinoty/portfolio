@@ -1,9 +1,9 @@
-import type { Key, KeyPath, Range, Invocation } from "./types.ts";
+import type { Key, KeyPath, Range, Invocation } from "~/usr/lib/command/types";
 import { applyEdits, modify } from "jsonc-parser";
 import { parse, stringify } from "smol-toml";
 import { type AST, parseTOML } from "toml-eslint-parser";
-import { encode } from "../../../../packages/core/src/index.ts";
-import { UsageError } from "../../../../packages/shell/src/index.ts";
+import { encode } from "@packages/core";
+import { UsageError } from "@packages/shell";
 
 function keyPath(path: string) {
   const parts = path.split(".");

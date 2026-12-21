@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createRenderer, markdown, siteUrl } from "../src/index.ts";
+import { createRenderer, markdown, siteUrl } from "@packages/site-build";
 
 function render(source: string) {
   const renderer = createRenderer(

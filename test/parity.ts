@@ -1,12 +1,12 @@
-import { logger } from "../packages/core/node/index.ts";
+import { logger } from "@packages/core/node";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import type { Page } from "playwright";
-import { bundle } from "../packages/pkgm/node/index.ts";
-import { folder, siteInputs } from "../os/boot/node/index.ts";
-import { staticServer } from "../packages/site-worker/node/index.ts";
-import { build, type BuildOptions } from "../packages/site-build/src/index.ts";
-import { encode, type Files } from "../packages/core/src/index.ts";
+import { bundle } from "@packages/pkgm/node";
+import { folder, siteInputs } from "~/boot/node";
+import { staticServer } from "@packages/site-worker/node";
+import { build, type BuildOptions } from "@packages/site-build";
+import { encode, type Files } from "@packages/core";
 import { forBrowsers } from "./browsers.ts";
 
 const worker = await bundle("os/usr/lib/site/build/worker.ts");

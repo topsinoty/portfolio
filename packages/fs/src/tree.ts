@@ -9,14 +9,7 @@ import type {
   StoredChange,
 } from "./types.ts";
 import { missing } from "./missing.ts";
-import {
-  sequence,
-  comparePaths,
-  isWithin,
-  nameOf,
-  normalize,
-  parentOf,
-} from "../../core/src/index.ts";
+import { sequence, comparePaths, isWithin, nameOf, normalize, parentOf } from "@packages/core";
 
 const folder: Directory = Object.freeze({
   type: "directory",

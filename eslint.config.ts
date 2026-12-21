@@ -57,6 +57,14 @@ export default defineConfig(
       "import-x": imports,
       local: { rules: { "no-comments": noComments } },
     },
+    settings: {
+      "import-x/resolver-next": [
+        imports.createNodeResolver({
+          extensions: [".ts", ".mjs", ".cjs", ".js", ".json", ".node"],
+          tsconfig: "auto",
+        }),
+      ],
+    },
     rules: {
       "one-var": ["error", "never"],
       ...Object.fromEntries(activeSonar),
@@ -284,6 +292,10 @@ export default defineConfig(
         },
       ],
     },
+  },
+  {
+    files: ["os/**/*.ts"],
+    rules: { "no-restricted-imports": ["error", { patterns: ["./*", "../*"] }] },
   },
   boundaries,
   domain,

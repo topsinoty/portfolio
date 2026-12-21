@@ -1,6 +1,6 @@
 import { parse } from "smol-toml";
 import { z } from "zod";
-import { nameOf } from "../../core/src/index.ts";
+import { nameOf } from "@packages/core";
 import { contentRoot, type Input } from "./input.ts";
 import { attempt, BuildFailure } from "./diagnostics.ts";
 import type { BuildOptions } from "./types.ts";

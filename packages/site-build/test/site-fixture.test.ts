@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { folder, siteInputs } from "../../../os/boot/node/index.ts";
-import { decode } from "../../core/src/index.ts";
-import { build } from "../src/index.ts";
+import { folder, siteInputs } from "~/boot/node";
+import { decode } from "@packages/core";
+import { build } from "@packages/site-build";
 
 void test("the published CV supports a fallback release with no system entry", async () => {
   const snapshot = siteInputs(await folder("os"));

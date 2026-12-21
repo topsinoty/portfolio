@@ -1,6 +1,6 @@
 import * as z from "zod/mini";
-import type { Start } from "../usr/lib/runtime/executable.ts";
-import { plan } from "../usr/lib/runtime/plan.ts";
+import type { Start } from "~/usr/lib/runtime/executable";
+import { plan } from "~/usr/lib/runtime/plan";
 
 export const diagnostic = z.object({
   code: z.enum([

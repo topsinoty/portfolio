@@ -1,4 +1,4 @@
-import { sequence } from "../packages/core/src/index.ts";
+import { sequence } from "@packages/core";
 import { chromium, webkit, type Browser, type BrowserType } from "playwright";
 
 export const engines = [chromium, webkit];

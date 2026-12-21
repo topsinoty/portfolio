@@ -1,14 +1,14 @@
-import type { createStateStore } from "./state.ts";
-import type { Kernel, Registration } from "../../../../packages/kernel/src/index.ts";
-import type { Link } from "../../../../packages/core/src/index.ts";
-import type { Platform } from "./ports.ts";
-import type { FsStatus } from "../../../../packages/fs/src/index.ts";
+import type { createStateStore } from "~/usr/lib/runtime/state";
+import type { Kernel, Registration } from "@packages/kernel";
+import type { Link } from "@packages/core";
+import type { Platform } from "~/usr/lib/runtime/ports";
+import type { FsStatus } from "@packages/fs";
 
-import type { Binding } from "../../../../packages/shell/src/index.ts";
-import type { CatalogEntry, Definition } from "../../../../packages/pkgm/src/index.ts";
+import type { Binding } from "@packages/shell";
+import type { CatalogEntry, Definition } from "@packages/pkgm";
 import type * as z from "zod/mini";
-import type { plan } from "./plan.ts";
-import type { placement } from "./schema.ts";
+import type { plan } from "~/usr/lib/runtime/plan";
+import type { placement } from "~/usr/lib/runtime/schema";
 
 export type Plan = Readonly<z.infer<typeof plan>>;
 

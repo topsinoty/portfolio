@@ -1,7 +1,7 @@
 import * as z from "zod/mini";
-import { decode, encode } from "../../../../packages/core/src/index.ts";
-import type { FileSystem } from "../../../../packages/fs/src/index.ts";
-import { schedule } from "../../../../packages/kernel/src/index.ts";
+import { decode, encode } from "@packages/core";
+import type { FileSystem } from "@packages/fs";
+import { schedule } from "@packages/kernel";
 
 const values = z.record(z.string(), z.unknown());
 

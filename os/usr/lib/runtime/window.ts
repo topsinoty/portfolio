@@ -1,6 +1,6 @@
-import { link, type Link } from "../../../../packages/core/src/index.ts";
-import { serveProgram } from "../../../../packages/kernel/src/index.ts";
-import type { Session, WindowDriver } from "./ports.ts";
+import { link, type Link } from "@packages/core";
+import { serveProgram } from "@packages/kernel";
+import type { Session, WindowDriver } from "~/usr/lib/runtime/ports";
 
 export function start(port: MessagePort, services: MessagePort) {
   const system = link<Session>(services);

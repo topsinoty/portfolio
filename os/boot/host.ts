@@ -1,4 +1,4 @@
-import { serveHost } from "./compartment.ts";
+import { serveHost } from "~/boot/compartment";
 
 function heap() {
   if ("memory" in performance) {

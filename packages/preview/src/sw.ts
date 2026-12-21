@@ -1,5 +1,5 @@
 import { sessionsSchema, requestSchema } from "./schema.ts";
-import { contentType, decode, encode } from "../../core/src/index.ts";
+import { contentType, decode, encode } from "@packages/core";
 import { keepInside } from "./links.ts";
 import { previewHeaders } from "./protocol.ts";
 import type { Reply, PreviewCache, Session } from "./types.ts";

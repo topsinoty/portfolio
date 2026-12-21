@@ -1,25 +1,20 @@
 import type * as z from "zod/mini";
-import type { StoredChange, FileSystem } from "../../packages/fs/src/index.ts";
-import type { Schedule } from "../../packages/kernel/src/index.ts";
-import type { ActionResult } from "../usr/lib/commands/index.ts";
-import type { browserHost } from "./session.ts";
-import type { browserVolume } from "./storage.ts";
-import type { startMachine } from "./browser.ts";
+import type { StoredChange, FileSystem } from "@packages/fs";
+import type { Schedule } from "@packages/kernel";
+import type { ActionResult } from "~/usr/lib/commands";
+import type { browserHost } from "~/boot/session";
+import type { browserVolume } from "~/boot/storage";
+import type { startMachine } from "~/boot/browser";
 
-import type { Desktop } from "../../packages/desktop/src/index.ts";
-import type { manifestSchema, indexSchema } from "./schema.ts";
+import type { Desktop } from "@packages/desktop";
+import type { manifestSchema, indexSchema } from "~/boot/schema";
 
-import type { BuildResult } from "../../packages/site-build/src/index.ts";
+import type { BuildResult } from "@packages/site-build";
 
-import type { Platform } from "../usr/lib/runtime/ports.ts";
-import type {
-  HostMethods,
-  Image,
-  ModuleFile,
-  LoadedModule,
-} from "../usr/lib/runtime/executable.ts";
-import type { createHosts } from "./hosts.ts";
-import type { Fingerprint } from "../../packages/core/src/index.ts";
+import type { Platform } from "~/usr/lib/runtime/ports";
+import type { HostMethods, Image, ModuleFile, LoadedModule } from "~/usr/lib/runtime/executable";
+import type { createHosts } from "~/boot/hosts";
+import type { Fingerprint } from "@packages/core";
 
 export type Source = Readonly<{
   read(file: Fingerprint): Promise<Uint8Array>;

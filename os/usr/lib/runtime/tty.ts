@@ -1,13 +1,9 @@
-import type { Session, TerminalDriver } from "./ports.ts";
-import { processList, transcripts } from "./schema.ts";
-import type { TerminalControl, TerminalEvents, TerminalOutput } from "./types.ts";
-import { link, type Link } from "../../../../packages/core/src/index.ts";
-import {
-  invoke,
-  serveProgram,
-  type ProgramContext,
-} from "../../../../packages/kernel/src/index.ts";
-import { serveTty, type Tty } from "../../../../packages/tty/src/index.ts";
+import type { Session, TerminalDriver } from "~/usr/lib/runtime/ports";
+import { processList, transcripts } from "~/usr/lib/runtime/schema";
+import type { TerminalControl, TerminalEvents, TerminalOutput } from "~/usr/lib/runtime/types";
+import { link, type Link } from "@packages/core";
+import { invoke, serveProgram, type ProgramContext } from "@packages/kernel";
+import { serveTty, type Tty } from "@packages/tty";
 
 const limit = 200_000;
 const terminals = 20;

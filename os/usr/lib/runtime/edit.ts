@@ -1,1 +1,1 @@
-export { start } from "./window.ts";
+export { start } from "~/usr/lib/runtime/window";

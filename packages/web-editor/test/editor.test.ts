@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { decode, encode } from "../../core/src/index.ts";
-import { createFs, createOverlay, memoryBase } from "../../fs/src/index.ts";
-import { createEditor } from "../src/index.ts";
+import { decode, encode } from "@packages/core";
+import { createFs, createOverlay, memoryBase } from "@packages/fs";
+import { createEditor } from "@packages/web-editor";
 
 const notes = "/home/visitor/notes.txt";
 

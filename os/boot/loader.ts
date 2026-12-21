@@ -1,7 +1,7 @@
-import { record } from "./schema.ts";
-import type { Source } from "./types.ts";
-import { checked, decode } from "../../packages/core/src/index.ts";
-import type { Archive, LoadedModule, ModuleFile, Image } from "../usr/lib/runtime/executable.ts";
+import { record } from "~/boot/schema";
+import type { Source } from "~/boot/types";
+import { checked, decode } from "@packages/core";
+import type { Archive, LoadedModule, ModuleFile, Image } from "~/usr/lib/runtime/executable";
 
 export function createLoader(archive: Archive, source: Source) {
   const available = new Map(archive.modules.map((item) => [item.sha256, item]));

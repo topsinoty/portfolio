@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readdir, readFile } from "node:fs/promises";
-import { parseDefinition } from "../src/index.ts";
+import { parseDefinition } from "@packages/pkgm";
 
 void test("all published interface definitions bind the filename to a valid major version and access level", async () => {
   const root = "os/usr/share/interfaces/";

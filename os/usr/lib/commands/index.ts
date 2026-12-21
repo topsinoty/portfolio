@@ -1,18 +1,9 @@
 import * as z from "zod/mini";
-import {
-  service,
-  type Kernel,
-  type Client,
-  type Cancel,
-} from "../../../../packages/kernel/src/index.ts";
-import {
-  commandRegistration,
-  type Command,
-  type Binding,
-} from "../../../../packages/shell/src/index.ts";
-import * as core from "../../../bin/index.ts";
-import * as general from "../../bin/index.ts";
-import * as site from "../../local/bin/index.ts";
+import { service, type Kernel, type Client, type Cancel } from "@packages/kernel";
+import { commandRegistration, type Command, type Binding } from "@packages/shell";
+import * as core from "~/bin";
+import * as general from "~/usr/bin";
+import * as site from "~/usr/local/bin";
 
 export type Action = Readonly<{
   name: string;

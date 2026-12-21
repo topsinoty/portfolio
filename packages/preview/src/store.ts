@@ -1,5 +1,5 @@
 import type { Session, PreviewCache, Outcome, PreviewStore } from "./types.ts";
-import { isFilePath } from "../../core/src/index.ts";
+import { isFilePath } from "@packages/core";
 import { idleLimit, maximumBytes, parseAddress } from "./protocol.ts";
 
 function prefixOf(session: string) {

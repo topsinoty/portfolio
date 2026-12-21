@@ -1,6 +1,6 @@
-import type { Pulse, WatchPolicy, Fault, Logger, Files, LogBuffer } from "../../core/src/index.ts";
+import type { Pulse, WatchPolicy, Fault, Logger, Files, LogBuffer } from "@packages/core";
 
-import type { FileSystem, FsStatus } from "../../fs/src/index.ts";
+import type { FileSystem, FsStatus } from "@packages/fs";
 
 import type { systemCalls } from "./channel.ts";
 

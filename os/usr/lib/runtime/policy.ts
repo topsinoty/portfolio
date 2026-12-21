@@ -1,6 +1,6 @@
-import { hosts } from "./schema.ts";
+import { hosts } from "~/usr/lib/runtime/schema";
 import { parse } from "smol-toml";
-import type { WatchPolicy } from "../../../../packages/core/src/index.ts";
+import type { WatchPolicy } from "@packages/core";
 
 export function hostPolicy(source: string) {
   const values = hosts.parse(parse(source)["hosts"]);

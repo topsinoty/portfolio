@@ -1,11 +1,5 @@
-import {
-  expandHome,
-  link,
-  messageOf,
-  sequence,
-  type Link,
-} from "../../../../packages/core/src/index.ts";
-import { remoteFiles, type FsStatus } from "../../../../packages/fs/src/index.ts";
+import { expandHome, link, messageOf, sequence, type Link } from "@packages/core";
+import { remoteFiles, type FsStatus } from "@packages/fs";
 import {
   createKernel,
   defaultHome,
@@ -13,11 +7,11 @@ import {
   supervise,
   type Kernel,
   type SystemEvent,
-} from "../../../../packages/kernel/src/index.ts";
-import type { Plan } from "./types.ts";
-import type { Control, Platform } from "./ports.ts";
-import { createRouter } from "./router.ts";
-import { createStateStore } from "./state.ts";
+} from "@packages/kernel";
+import type { Plan } from "~/usr/lib/runtime/types";
+import type { Control, Platform } from "~/usr/lib/runtime/ports";
+import { createRouter } from "~/usr/lib/runtime/router";
+import { createStateStore } from "~/usr/lib/runtime/state";
 
 const statePath = "~/.local/state/system.json";
 
