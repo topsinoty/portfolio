@@ -54,7 +54,7 @@ impl Disk {
                 self.files.insert(path, bytes.into_vec());
                 Reply::Revision(1)
             }
-            Call::List { .. } => return Err("UNSUPPORTED".into()),
+            _ => return Err("UNSUPPORTED".into()),
         })
     }
 

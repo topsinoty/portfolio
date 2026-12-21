@@ -1,11 +1,10 @@
-import * as patterns from "minimatch";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { decode, encode, sha256 } from "@packages/core";
 import { createFs } from "@packages/fs";
 import { createKernel } from "@packages/kernel";
 import { registerCommands } from "~/usr/lib/commands";
-import { shellRegistration, type Shell } from "@packages/shell";
+import { shellRegistration, type ShellHandle as Shell } from "~/usr/lib/runtime/sh";
 
 const directory = "/home/visitor";
 const content = "One two\nONE\nthree\n";
@@ -48,7 +47,6 @@ async function terminal() {
 
   kernel.register(
     shellRegistration({
-      patterns,
       commands: registry.commands,
       connected(_pid, shell) {
         resolve(shell);

@@ -212,9 +212,6 @@ importers:
       jsonc-parser:
         specifier: 3.3.1
         version: 3.3.1
-      minimatch:
-        specifier: 11.0.19
-        version: 11.0.19
       parse5:
         specifier: 8.1.1
         version: 8.1.1

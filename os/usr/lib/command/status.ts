@@ -1,19 +1,33 @@
 import { type processInfo, state, bindings } from "~/usr/lib/command/schema";
 import type * as z from "zod/mini";
 import { invoke } from "@packages/kernel";
-import { describe, locate } from "@packages/shell";
+import { create } from "@packages/shell";
 import { UsageError } from "~/usr/lib/command/program";
 import type { Invocation } from "~/usr/lib/command/types";
 
 export async function inspect({ context, argument, print, name }: Invocation) {
   const commands = bindings.parse(await invoke(context, "session@1", "inspect"));
-  const command = locate(argument(0), commands, context);
 
-  if (!command) {
+  const shell = create({
+    cwd: context.cwd,
+    env: context.env,
+    bindings: commands,
+  });
+
+  const located = shell
+    .step({ locate: { name: argument(0) } })
+    .flatMap((effect) =>
+      typeof effect === "object" && "located" in effect ? [effect.located] : [],
+    );
+
+  const [found] = located;
+  const command = found?.binding;
+
+  if (!found || !command) {
     throw new UsageError("Unknown command. Type help");
   }
 
-  print(name === "man" ? describe(command) : `${command.path} · ${command.package}`);
+  print(name === "man" ? found.manual : `${command.path} · ${command.package}`);
 }
 
 function memoryFields(item: z.infer<typeof processInfo>) {

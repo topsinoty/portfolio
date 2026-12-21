@@ -108,11 +108,11 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
 
 ## 14. Shell
 
-- **R14.1** Arguments MUST NOT be parsed twice. — `packages/shell/test/language.test.ts`
+- **R14.1** Arguments MUST NOT be parsed twice. — `packages/shell/src/native/tests/language.rs`
 - **R14.2** Pipes and redirects MUST produce one line naming the flag to use. — _unverified_
-- **R14.3** Exit codes MUST follow 0, 1, 2, 126, 127 and 130. — `test/shell.test.ts`
+- **R14.3** Exit codes MUST follow 0, 1, 2, 126, 127 and 130. — `packages/shell/src/native/tests/steps.rs`
 - **R14.4** Every error MUST say what went wrong and what to type next. — _unverified_
-- **R14.5** The prompt MUST stay under 5 KB compressed and render in under 5 ms. — `packages/prompt/test/prompt.test.ts`
+- **R14.5** The prompt MUST stay under 5 KB compressed and render in under 5 ms. — `packages/prompt/src/native/tests.rs`
 - **R14.6** The same shell MUST run on the checkout through `pnpm sh`. — `test/sh.test.ts`
 - **R14.7** The shell MUST look up builtins, then `/usr/local/bin`, `/usr/bin`, `/bin` and `~/.local/bin`, and an
   installed app MUST NOT shadow a system command. — _unverified_
@@ -196,8 +196,7 @@ Compressed sizes unless noted. Each target MUST be measured and recorded for eve
 unverified. — _unverified_ unless named
 
 - **R22.1** HTML of `/` under 30 KB, and JavaScript before any interaction under 15 KB.
-- **R22.2** Each app on first open under 60 KB; prompt and picker under 5 KB each. — prompt:
-  `packages/prompt/test/prompt.test.ts`
+- **R22.2** Each app on first open under 60 KB; prompt and picker under 5 KB each.
 - **R22.3** Workspace 2 to the first edit under 300 KB.
 - **R22.4** Largest Contentful Paint under 1.5 s on a phone over fast 4G, and Cumulative Layout Shift 0, including
   Enter system.

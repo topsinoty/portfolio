@@ -1,3 +1,5 @@
+pub mod journal;
+pub mod paths;
 pub mod system;
 pub mod terminal;
 

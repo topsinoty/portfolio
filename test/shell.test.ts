@@ -1,10 +1,9 @@
-import * as patterns from "minimatch";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { encode } from "@packages/core";
 import { createFs } from "@packages/fs";
 import { createKernel } from "@packages/kernel";
-import { shellRegistration, type Shell } from "@packages/shell";
+import { shellRegistration, type ShellHandle as Shell } from "~/usr/lib/runtime/sh";
 import { commandRegistration, type Binding, type Command } from "~/usr/lib/command/program";
 
 const directory = "/home/visitor";
@@ -69,7 +68,6 @@ function fixture() {
   const shells = new Map<number, Shell>();
 
   const host = shellRegistration({
-    patterns,
     commands: () => specs,
     connected(pid, shell) {
       shells.set(pid, shell);

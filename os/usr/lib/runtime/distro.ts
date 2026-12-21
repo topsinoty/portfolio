@@ -1,5 +1,5 @@
 import type { Component, Distro } from "~/usr/lib/runtime/types";
-import { shellDefinition } from "@packages/shell";
+import { shellDefinition } from "~/usr/lib/runtime/sh";
 import { commandDefinition } from "~/usr/lib/command";
 import { hostPolicy } from "~/usr/lib/runtime/policy";
 import { plan } from "~/usr/lib/runtime/plan";

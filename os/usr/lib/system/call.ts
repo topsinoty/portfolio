@@ -6,6 +6,10 @@ export async function perform(fs: FileSystem, call: Call): Promise<Reply> {
     return { status: fs.status() };
   }
 
+  if (typeof call === "string") {
+    throw new TypeError("UNSUPPORTED");
+  }
+
   if ("stat" in call) {
     return { info: (await fs.stat(call.stat.path)) ?? undefined };
   }
@@ -18,5 +22,9 @@ export async function perform(fs: FileSystem, call: Call): Promise<Reply> {
     return { entries: await fs.list(call.list.path) };
   }
 
-  return { revision: await fs.write(call.write.path, call.write.bytes) };
+  if ("write" in call) {
+    return { revision: await fs.write(call.write.path, call.write.bytes) };
+  }
+
+  throw new TypeError("UNSUPPORTED");
 }

@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 use serde_bytes::ByteBuf;
+use std::collections::BTreeMap;
 use tsify::Tsify;
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Tsify)]
@@ -9,14 +10,14 @@ pub enum Kind {
     File,
 }
 
-#[derive(Clone, Copy, Debug, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Tsify)]
 pub struct FileInfo {
     #[serde(rename = "type")]
     pub kind: Kind,
     pub size: usize,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Tsify)]
 pub struct DirectoryEntry {
     pub name: String,
     #[serde(rename = "type")]
@@ -34,7 +35,7 @@ pub enum Backend {
     Indexeddb,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Tsify)]
 #[serde(rename_all = "camelCase")]
 pub struct FsStatus {
     pub backend: Backend,
@@ -51,8 +52,9 @@ pub struct FsStatus {
     pub free_bytes: Option<f64>,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Tsify)]
 #[serde(rename_all = "camelCase")]
+#[tsify(hashmap_as_object)]
 pub enum Call {
     Status,
     Stat {
@@ -69,9 +71,28 @@ pub enum Call {
         #[tsify(type = "Uint8Array")]
         bytes: ByteBuf,
     },
+    Workspace,
+    Clock,
+    Spawn {
+        path: String,
+        args: Vec<String>,
+        cwd: String,
+        env: BTreeMap<String, String>,
+        graphical: bool,
+    },
+    Wait {
+        pid: u32,
+    },
+    Kill {
+        pid: u32,
+    },
+    Chdir {
+        path: String,
+    },
+    Logout,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Tsify)]
 #[serde(rename_all = "camelCase")]
 pub enum Reply {
     Status(FsStatus),
@@ -79,6 +100,30 @@ pub enum Reply {
     Bytes(#[tsify(type = "Uint8Array")] ByteBuf),
     Entries(Vec<DirectoryEntry>),
     Revision(u32),
+    Workspace(Workspace),
+    Clock {
+        now: f64,
+        time: String,
+    },
+    Spawned {
+        pid: u32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[tsify(optional)]
+        ready: Option<bool>,
+    },
+    Exited {
+        code: i32,
+    },
+    Cwd(String),
+    Done,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Tsify)]
+#[serde(rename_all = "camelCase")]
+pub struct Workspace {
+    pub base_release: String,
+    pub changes: u32,
+    pub backend: Backend,
 }
 
 pub fn is_kernel_path(path: &str) -> bool {

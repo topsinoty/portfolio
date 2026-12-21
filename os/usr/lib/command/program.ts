@@ -1,25 +1,17 @@
 import { expandHome, messageOf, normalize, parentOf } from "@packages/core";
 import type { Grants, Program, ProgramContext, Registration } from "@packages/kernel";
+import type * as Shell from "@packages/shell";
 
 export class UsageError extends Error {}
 
-export type CommandSpec = Readonly<{
-  grants?: Grants;
-  globals?: ReadonlyArray<string>;
-  name: string;
-  description: string;
-  usage: string;
-  flags?: Readonly<Record<string, string>>;
-  subcommands?: Readonly<Record<string, string>>;
-  sources?: ReadonlyArray<string>;
-}>;
+export type CommandSpec = Readonly<
+  Omit<Shell.Binding, "package" | "path" | "graphical"> & {
+    grants?: Grants;
+    globals?: ReadonlyArray<string>;
+  }
+>;
 
-export type Binding = CommandSpec &
-  Readonly<{
-    package: string;
-    path: string;
-    graphical?: boolean;
-  }>;
+export type Binding = CommandSpec & Readonly<Pick<Shell.Binding, "package" | "path" | "graphical">>;
 
 export type Command = Readonly<{
   spec: CommandSpec;
