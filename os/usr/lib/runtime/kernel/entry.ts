@@ -1,5 +1,5 @@
 import { expandHome, link, messageOf, sequence, type Link } from "@packages/core";
-import { remoteFiles, type FsStatus } from "@packages/fs";
+import { remoteFiles, type FsStatus } from "~/usr/lib/runtime/filesystem";
 import {
   createKernel,
   defaultHome,

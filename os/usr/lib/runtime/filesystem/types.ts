@@ -1,7 +1,7 @@
-import type * as Native from "../build/index.js";
-import type { fileMethods } from "./port.ts";
+import type * as Native from "@packages/fs";
+import type { fileMethods } from "~/usr/lib/runtime/filesystem/port";
 
-import type { missing } from "./missing.ts";
+import type { missing } from "~/usr/lib/runtime/filesystem/missing";
 
 export type Backend = "memory" | "http" | "node" | "opfs" | "indexeddb";
 

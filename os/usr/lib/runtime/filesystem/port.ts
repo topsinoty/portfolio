@@ -1,6 +1,11 @@
-import type { FileMethods, RemoteFiles, FileSystem, FsStatus } from "./types.ts";
+import type {
+  FileMethods,
+  RemoteFiles,
+  FileSystem,
+  FsStatus,
+} from "~/usr/lib/runtime/filesystem/types";
 import type { Link } from "@packages/core";
-import { immutableSnapshot } from "./snapshot.ts";
+import { immutableSnapshot } from "~/usr/lib/runtime/filesystem/snapshot";
 
 export function fileMethods(fs: FileSystem) {
   return {

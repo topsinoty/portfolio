@@ -1,7 +1,7 @@
 import { readdir, readFile, realpath, stat } from "node:fs/promises";
 import paths from "node:path";
 import { comparePaths, isFilePath } from "@packages/core";
-import { createOverlay, type FsAdapter, type IndexedFile } from "@packages/fs";
+import { createOverlay, type FsAdapter, type IndexedFile } from "~/usr/lib/runtime/filesystem";
 
 export async function nodeFs(directory: string): Promise<FsAdapter> {
   const root = await realpath(directory);

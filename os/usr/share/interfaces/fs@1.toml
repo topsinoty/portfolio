@@ -5,13 +5,6 @@ description = 'Read files and commit atomic workspace revisions'
 exports = [
   'create',
   'restore',
-  'createFs',
-  'createOverlay',
-  'memoryBase',
-  'compareNames',
-  'fileMethods',
-  'remoteFiles',
-  'immutableSnapshot'
 ]
 
 [methods.read]

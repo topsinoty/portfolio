@@ -6,7 +6,7 @@ import {
   type FsAdapter,
   type Base,
   type StoredChange,
-} from "@packages/fs";
+} from "~/usr/lib/runtime/filesystem";
 import { serveProgram } from "~/usr/lib/program";
 import { isSiteInput } from "~/usr/lib/site/inputs";
 import type { Endpoint, FilesystemSession } from "~/usr/lib/runtime/ports";

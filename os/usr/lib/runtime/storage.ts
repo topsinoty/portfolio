@@ -1,4 +1,4 @@
-import type { Base, FsStatus, StoredChange, OverlayOptions } from "@packages/fs";
+import type { Base, FsStatus, StoredChange, OverlayOptions } from "~/usr/lib/runtime/filesystem";
 import type { BuildOptions } from "@packages/site-build";
 import type { ReleaseManifest } from "@packages/release";
 import type { Files } from "@packages/core";

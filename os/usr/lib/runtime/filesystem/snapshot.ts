@@ -1,5 +1,11 @@
 import { normalize, comparePaths } from "@packages/core";
-import type { DirectoryEntry, FsAdapter, FsSnapshot, FsTransaction, Edit } from "./types.ts";
+import type {
+  DirectoryEntry,
+  FsAdapter,
+  FsSnapshot,
+  FsTransaction,
+  Edit,
+} from "~/usr/lib/runtime/filesystem/types";
 
 export function absolute(input: string): string {
   if (!input.startsWith("/")) {

@@ -1,5 +1,5 @@
 import { messageOf } from "@packages/core";
-import type { FileSystem } from "@packages/fs";
+import type { FileSystem } from "~/usr/lib/runtime/filesystem";
 import { create, type Effect, type Message, type Problem, type State } from "@packages/web-editor";
 import { perform } from "~/usr/lib/system/call";
 

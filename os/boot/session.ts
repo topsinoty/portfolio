@@ -2,7 +2,7 @@ import { buildFile } from "~/boot/schema";
 import type { SessionParts, Handler } from "~/boot/types";
 import { parse, stringify } from "smol-toml";
 import { decode, encode, messageOf } from "@packages/core";
-import type { FileSystem } from "@packages/fs";
+import type { FileSystem } from "~/usr/lib/runtime/filesystem";
 import {
   collectChanges,
   groupByRepository,

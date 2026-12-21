@@ -2,7 +2,7 @@ import { manifestSchema, indexSchema, originsSchema } from "~/boot/schema";
 import type { BootLog, BootSettings, Running } from "~/boot/types";
 import { checked, sequence } from "@packages/core";
 import { createDesktop } from "~/boot/desktop/desktop";
-import type { FileSystem } from "@packages/fs";
+import type { FileSystem } from "~/usr/lib/runtime/filesystem";
 import { openWorkspace } from "~/boot/workspace/browser";
 import { httpBase } from "~/boot/workspace/http";
 import { platformCall } from "~/boot/platform";

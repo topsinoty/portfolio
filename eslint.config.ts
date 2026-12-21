@@ -219,7 +219,7 @@ export default defineConfig(
     languageOptions: { globals: { Compartment: "readonly" } },
   },
   {
-    files: ["packages/fs/src/missing.ts"],
+    files: ["os/usr/lib/runtime/filesystem/missing.ts"],
     rules: { "unicorn/no-null": "off" },
   },
   {

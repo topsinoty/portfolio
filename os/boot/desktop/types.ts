@@ -2,7 +2,7 @@ import type { choose, download } from "~/boot/desktop/dialog";
 import type { Kernel } from "~/usr/lib/runtime/kernel";
 import type { TerminalDisplay } from "~/boot/desktop/terminal";
 
-import type { FileSystem, FsStatus } from "@packages/fs";
+import type { FileSystem, FsStatus } from "~/usr/lib/runtime/filesystem";
 import type { Binding } from "~/usr/lib/command";
 import type { Problem } from "@packages/web-editor";
 import type { EditorHandle } from "~/boot/desktop/editing";

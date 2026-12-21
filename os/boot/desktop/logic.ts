@@ -7,7 +7,7 @@ import {
   type Shortcut,
 } from "@packages/desktop";
 import type { Entry } from "@packages/picker";
-import type { FileSystem } from "@packages/fs";
+import type { FileSystem } from "~/usr/lib/runtime/filesystem";
 import { perform } from "~/usr/lib/system/call";
 
 export function connectDesktop(fs: FileSystem, home: string) {

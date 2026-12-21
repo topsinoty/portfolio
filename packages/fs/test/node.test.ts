@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { nodeFs } from "@packages/fs/node";
+import { nodeFs } from "~/boot/node/fs";
 import { decode, encode } from "@packages/core";
 
 void test("CI mounts a folder read-only under the same root as the browser", async () => {

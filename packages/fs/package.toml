@@ -1,5 +1,5 @@
 id = 'fs'
-version = '0.4.0'
+version = '0.5.0'
 stub = false
 license = 'MIT'
 format = 'js-module'

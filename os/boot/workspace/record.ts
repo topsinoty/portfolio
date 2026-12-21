@@ -7,7 +7,7 @@ import type {
   StoragePlatform,
 } from "~/boot/workspace/types";
 import * as z from "zod/mini";
-import type { StoredChange } from "@packages/fs";
+import type { StoredChange } from "~/usr/lib/runtime/filesystem";
 import { canonicalBytes, checked, decode, fingerprint, sequence } from "@packages/core";
 import { head } from "~/boot/workspace/stores";
 

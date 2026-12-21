@@ -1,7 +1,7 @@
 import type { DBSchema } from "idb";
 import type * as z from "zod/mini";
 import type { Fingerprint } from "@packages/core";
-import type { IndexedFile, OverlayOptions } from "@packages/fs";
+import type { IndexedFile, OverlayOptions } from "~/usr/lib/runtime/filesystem";
 import type { recordSchema } from "~/boot/workspace/record";
 
 export interface RemoteFile extends IndexedFile, Fingerprint {}

@@ -1,5 +1,5 @@
 import type { Call, Reply } from "@packages/core";
-import type { FileSystem } from "@packages/fs";
+import type { FileSystem } from "~/usr/lib/runtime/filesystem";
 
 export async function perform(fs: FileSystem, call: Call): Promise<Reply> {
   if (call === "status") {

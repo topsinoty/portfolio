@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { decode, encode } from "@packages/core";
-import { createFs } from "@packages/fs";
+import { createFs } from "~/usr/lib/runtime/filesystem";
 import {
   createKernel,
   type Handle,

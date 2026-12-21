@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { encode, decode, fingerprint } from "@packages/core";
-import { createOverlay, memoryBase } from "@packages/fs";
+import { createOverlay, memoryBase } from "~/usr/lib/runtime/filesystem";
 import { connectWorkspace } from "~/boot/workspace/record";
 import { head } from "~/boot/workspace/stores";
 import { httpBase } from "~/boot/workspace/http";

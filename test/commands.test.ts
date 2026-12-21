@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { decode, encode, sha256 } from "@packages/core";
-import { createFs } from "@packages/fs";
+import { createFs } from "~/usr/lib/runtime/filesystem";
 import { createKernel } from "~/usr/lib/runtime/kernel";
 import { registerCommands } from "~/usr/lib/commands";
 import { shellRegistration, type ShellHandle as Shell } from "~/usr/lib/runtime/sh";

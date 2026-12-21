@@ -1,5 +1,5 @@
 import type { Inputs } from "~/boot/node/types";
-import { memoryBase } from "@packages/fs";
+import { memoryBase } from "~/usr/lib/runtime/filesystem";
 import type { Storage, Volume } from "~/usr/lib/runtime/storage";
 
 export function readOnly({ os, identity, options }: Pick<Inputs, "os" | "identity" | "options">) {

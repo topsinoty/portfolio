@@ -1,4 +1,4 @@
-import type { Base, IndexedFile } from "./types.ts";
+import type { Base, IndexedFile } from "~/usr/lib/runtime/filesystem/types";
 import type { Files } from "@packages/core";
 
 export function memoryBase(files: Files, directories: ReadonlyArray<string> = []): Base {

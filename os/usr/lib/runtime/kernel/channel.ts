@@ -4,7 +4,7 @@ import type {
   ProgramContext,
   Ticket,
 } from "~/usr/lib/runtime/kernel/types";
-import { fileMethods } from "@packages/fs";
+import { fileMethods } from "~/usr/lib/runtime/filesystem";
 import type { Link } from "@packages/core";
 import { grant } from "~/usr/lib/runtime/kernel/handle";
 

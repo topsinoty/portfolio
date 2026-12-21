@@ -1,4 +1,4 @@
-import { createOverlay, memoryBase } from "@packages/fs";
+import { createOverlay, memoryBase } from "~/usr/lib/runtime/filesystem";
 import { openWorkspace } from "~/boot/workspace/browser";
 import { decode, encode, messageOf } from "@packages/core";
 

@@ -1,6 +1,6 @@
 import type { MountPorts, SystemState } from "~/usr/lib/runtime/kernel/types";
 import type { KernelMachine } from "~/usr/lib/runtime/kernel/client";
-import { missing, type Edit, type FileSystem } from "@packages/fs";
+import { missing, type Edit, type FileSystem } from "~/usr/lib/runtime/filesystem";
 import { normalize } from "@packages/core";
 import { childMounts, liveFiles, mountList } from "~/usr/lib/runtime/kernel/virtual";
 

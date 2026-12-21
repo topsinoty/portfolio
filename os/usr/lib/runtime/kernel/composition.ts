@@ -1,5 +1,5 @@
 import { createLogBuffer } from "@packages/core";
-import { createFs, createOverlay, memoryBase } from "@packages/fs";
+import { createFs, createOverlay, memoryBase } from "~/usr/lib/runtime/filesystem";
 import { localProgramHost } from "~/usr/lib/runtime/kernel/host";
 import { kernelCore } from "~/usr/lib/runtime/kernel/kernel";
 import type { KernelOptions, Schedule } from "~/usr/lib/runtime/kernel/types";

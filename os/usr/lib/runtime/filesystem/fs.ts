@@ -1,8 +1,15 @@
-import { connect } from "./driver.ts";
-import { memoryBase } from "./base.ts";
-import { immutableSnapshot, transaction } from "./snapshot.ts";
-import { missing } from "./missing.ts";
-import type { Base, Edit, FsAdapter, FsSnapshot, OverlayOptions, Selection } from "./types.ts";
+import { connect } from "~/usr/lib/runtime/filesystem/driver";
+import { memoryBase } from "~/usr/lib/runtime/filesystem/base";
+import { immutableSnapshot, transaction } from "~/usr/lib/runtime/filesystem/snapshot";
+import { missing } from "~/usr/lib/runtime/filesystem/missing";
+import type {
+  Base,
+  Edit,
+  FsAdapter,
+  FsSnapshot,
+  OverlayOptions,
+  Selection,
+} from "~/usr/lib/runtime/filesystem/types";
 
 export function createOverlay(base: Base, options: OverlayOptions = {}): FsAdapter {
   const { query, ask } = connect(base, options);

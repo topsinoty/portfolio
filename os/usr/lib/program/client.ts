@@ -1,5 +1,5 @@
 import { link, listeners } from "@packages/core";
-import { remoteFiles, type RemoteFiles } from "@packages/fs";
+import { remoteFiles, type RemoteFiles } from "~/usr/lib/runtime/filesystem";
 import type {
   Cancel,
   ProcessMethods,

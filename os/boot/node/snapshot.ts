@@ -1,4 +1,4 @@
-import { nodeFs } from "@packages/fs/node";
+import { nodeFs } from "~/boot/node/fs";
 
 export async function folder(directory: string): Promise<Map<string, Uint8Array>> {
   const fs = await nodeFs(directory);

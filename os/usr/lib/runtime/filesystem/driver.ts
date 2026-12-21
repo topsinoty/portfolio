@@ -1,6 +1,6 @@
 import { messageOf } from "@packages/core";
-import { create, type Answer, type Effect, type Message } from "../build/index.js";
-import type { Base, OverlayOptions } from "./types.ts";
+import { create, type Answer, type Effect, type Message } from "@packages/fs";
+import type { Base, OverlayOptions } from "~/usr/lib/runtime/filesystem/types";
 
 export type Key = Answer extends infer Item ? (Item extends Item ? keyof Item : never) : never;
 type Value<K extends Key> = Extract<Answer, Record<K, unknown>>[K];
