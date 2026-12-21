@@ -23,11 +23,22 @@ export function createOverlay(base: Base, options: OverlayOptions = {}): FsAdapt
   } = connect(base, options);
 
   function transactionWrite(id: number, path: string, value: Uint8Array) {
-    transactionChange({ writeTransaction: { id, path, value } });
+    transactionChange({
+      writeTransaction: {
+        id,
+        path,
+        value,
+      },
+    });
   }
 
   function transactionRemove(id: number, path: string) {
-    transactionChange({ removeTransaction: { id, path } });
+    transactionChange({
+      removeTransaction: {
+        id,
+        path,
+      },
+    });
   }
 
   const read = (path: string, revision?: number) =>
@@ -146,7 +157,9 @@ export function createOverlay(base: Base, options: OverlayOptions = {}): FsAdapt
             dropTransaction(id);
           }
         },
-        close: () => dropTransaction(id),
+        close: () => {
+          dropTransaction(id);
+        },
       };
     },
     status() {

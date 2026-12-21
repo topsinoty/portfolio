@@ -14,57 +14,103 @@ export function watch(policy: WatchPolicy, monitor: Monitor) {
     switch (effect.effect.type) {
       case "schedule": {
         const { id, token, delay } = effect.effect;
+
         const cancel = monitor.schedule(() => {
           timers.delete(token);
-          dispatch({ type: "timer", id, token });
+
+          dispatch({
+            type: "timer",
+            id,
+            token,
+          });
         }, delay);
+
         timers.set(token, cancel);
         break;
       }
-      case "cancel":
+
+      case "cancel": {
         timers.get(effect.effect.token)?.();
         timers.delete(effect.effect.token);
         break;
-      case "ping":
+      }
+
+      case "ping": {
         void ping(effect.effect.id, effect.effect.token);
         break;
-      case "failed":
+      }
+
+      case "failed": {
         isActive = false;
         timers.clear();
         monitor.fail(effect.effect.reason);
         break;
-      case "rejected":
+      }
+
+      case "rejected": {
         throw new Error(effect.effect.error);
-      case "stopped":
+      }
+
+      case "stopped": {
         break;
+      }
     }
   }
 
-  function dispatch(command: Extract<Parameters<typeof instance.step>[0], { type: "watch" }>["command"]) {
-    if (isActive) {
-      for (const effect of instance.step({ type: "watch", command })) {
-        apply(effect);
-      }
+  function dispatch(
+    command: Extract<Parameters<typeof instance.step>[0], { type: "watch" }>["command"],
+  ) {
+    if (!isActive) {
+      return;
+    }
+
+    const effects = instance.step({
+      type: "watch",
+      command,
+    });
+
+    for (const effect of effects) {
+      apply(effect);
     }
   }
 
   async function ping(id: number, token: number) {
     try {
       const pulse: Pulse = await monitor.ping();
-      dispatch({ type: "pong", id, token, pulse });
+
+      dispatch({
+        type: "pong",
+        id,
+        token,
+        pulse,
+      });
     } catch {
-      dispatch({ type: "crash", id, token });
+      dispatch({
+        type: "crash",
+        id,
+        token,
+      });
     }
   }
 
   function stop() {
-    if (isActive) {
-      dispatch({ type: "stop", id: 1 });
-      isActive = false;
+    if (!isActive) {
+      return;
     }
+
+    dispatch({
+      type: "stop",
+      id: 1,
+    });
+
+    isActive = false;
   }
 
-  dispatch({ type: "start", id: 1, policy });
+  dispatch({
+    type: "start",
+    id: 1,
+    policy,
+  });
 
   return stop;
 }

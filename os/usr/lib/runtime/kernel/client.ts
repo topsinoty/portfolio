@@ -1,16 +1,12 @@
 import {
   create,
   type Exit,
-  type EventKind,
   type Details,
   type Executable,
   type InterfaceState,
-  type HostKind,
-  type HostPolicy,
   type Process as PackageProcess,
   type Provider,
   type Start,
-  type SystemEvent,
 } from "@packages/kernel";
 import {
   cwd,
@@ -21,6 +17,8 @@ import {
   isRetained,
   isValid,
   isVisible,
+  hostPolicy,
+  event,
   processes,
   receive,
   reserved,
@@ -28,6 +26,7 @@ import {
   revoked,
   spawned,
   stopped,
+  sequence,
   waited,
 } from "~/usr/lib/runtime/kernel/effects";
 
@@ -67,45 +66,11 @@ export function kernelMachine(home: string, version: string, now: number) {
     timedOut(pid: number) {
       return isTimedOut(receive(instance, { timeout: { pid } }));
     },
-    hostPolicy(source: string, kind: HostKind, name: string): HostPolicy {
-      const effect = receive(instance, {
-        hostPolicy: {
-          source,
-          kind,
-          name,
-        },
-      });
-
-      if (typeof effect !== "string" && "hostPolicy" in effect) {
-        return effect.hostPolicy.policy;
-      }
-
-      throw new Error("INVALID_EFFECT");
-    },
-    event(kind: EventKind, pid: number, result?: Exit): SystemEvent {
-      const effect = receive(instance, {
-        event: {
-          kind,
-          pid,
-          ...(result && { result }),
-        },
-      });
-
-      if (typeof effect !== "string" && "event" in effect) {
-        return effect.event.event;
-      }
-
-      throw new Error("INVALID_EFFECT");
-    },
-    sequence() {
-      const effect = receive(instance, "sequence");
-
-      if (typeof effect !== "string" && "sequence" in effect) {
-        return effect.sequence.value;
-      }
-
-      throw new Error("INVALID_EFFECT");
-    },
+    hostPolicy: (source: string, kind: Parameters<typeof hostPolicy>[2], name: string) =>
+      hostPolicy(instance, source, kind, name),
+    event: (kind: Parameters<typeof event>[1], pid: number, result?: Exit) =>
+      event(instance, kind, pid, result),
+    sequence: () => sequence(instance),
     kill(caller: number, pid: number) {
       receive(instance, {
         kill: {

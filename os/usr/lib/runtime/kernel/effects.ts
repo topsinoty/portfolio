@@ -1,4 +1,15 @@
-import type { create, Effect, Message } from "@packages/kernel";
+import type {
+  create,
+  Effect,
+  EventKind,
+  Exit,
+  HostKind,
+  HostPolicy,
+  Message,
+  SystemEvent,
+} from "@packages/kernel";
+
+type Instance = ReturnType<typeof create>;
 
 export function receive(instance: ReturnType<typeof create>, message: Message): Effect {
   const [effect] = instance.step(message);
@@ -8,6 +19,58 @@ export function receive(instance: ReturnType<typeof create>, message: Message): 
   }
 
   return effect;
+}
+
+export function hostPolicy(
+  instance: Instance,
+  source: string,
+  kind: HostKind,
+  name: string,
+): HostPolicy {
+  const effect = receive(instance, {
+    hostPolicy: {
+      source,
+      kind,
+      name,
+    },
+  });
+
+  if (typeof effect !== "string" && "hostPolicy" in effect) {
+    return effect.hostPolicy.policy;
+  }
+
+  throw new Error("INVALID_EFFECT");
+}
+
+export function event(
+  instance: Instance,
+  kind: EventKind,
+  pid: number,
+  result?: Exit,
+): SystemEvent {
+  const effect = receive(instance, {
+    event: {
+      kind,
+      pid,
+      ...(result && { result }),
+    },
+  });
+
+  if (typeof effect !== "string" && "event" in effect) {
+    return effect.event.event;
+  }
+
+  throw new Error("INVALID_EFFECT");
+}
+
+export function sequence(instance: Instance) {
+  const effect = receive(instance, "sequence");
+
+  if (typeof effect !== "string" && "sequence" in effect) {
+    return effect.sequence.value;
+  }
+
+  throw new Error("INVALID_EFFECT");
 }
 
 export function spawned(effect: Effect) {

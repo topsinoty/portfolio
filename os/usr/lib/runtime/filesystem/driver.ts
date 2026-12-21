@@ -97,6 +97,8 @@ export function connect(base: Base, options: OverlayOptions) {
       void fetch(effect.fetch.path);
     } else if ("persist" in effect) {
       void persist(effect.persist);
+    } else {
+      return undefined;
     }
 
     return undefined;
@@ -138,7 +140,14 @@ export function connect(base: Base, options: OverlayOptions) {
     counter.next += 1;
     const id = counter.next;
     const files = entries.map(([path, value]): [string, Uint8Array] => [path, value]);
-    const effect = direct({ beginTransaction: { id, revision, entries: files } });
+
+    const effect = direct({
+      beginTransaction: {
+        id,
+        revision,
+        entries: files,
+      },
+    });
 
     if ("transactionBegun" in effect) {
       return id;
@@ -148,7 +157,12 @@ export function connect(base: Base, options: OverlayOptions) {
   }
 
   function transactionValue(id: number, path: string): Uint8Array | undefined {
-    const effect = direct({ readTransaction: { id, path } });
+    const effect = direct({
+      readTransaction: {
+        id,
+        path,
+      },
+    });
 
     if ("transactionValue" in effect) {
       return effect.transactionValue.value;
