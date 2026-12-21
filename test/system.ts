@@ -78,7 +78,7 @@ async function useTerminal(page: Page) {
   await type(page, "ls /srv/site");
   await terminalText(page, "templates/");
   await type(page, "cat /var/log/boot.log");
-  await terminalText(page, "/usr/lib/runtime/kernel.ts:");
+  await terminalText(page, "/usr/lib/runtime/kernel/entry.ts:");
   await terminalText(page, "bytes,");
   await terminalText(page, "Ready");
   await type(page, "verify");
