@@ -1,30 +1,35 @@
-export const escapeCode = "\u{1B}";
-export const csi = `${escapeCode}[`;
-export const rubout = "\u{7F}";
-export const backspaceKey = "\b";
+import { core } from "./native.ts";
 
-export const cursorKeys = {
-  up: `${csi}A`,
-  down: `${csi}B`,
-  right: `${csi}C`,
-  left: `${csi}D`,
-  home: `${csi}H`,
-  end: `${csi}F`,
-  forwardDelete: `${csi}3~`,
-};
+const effect = core({ type: "terminal" });
+
+if (effect.type !== "terminalConstants") {
+  throw new Error("CORE_NO_TERMINAL");
+}
+
+export const { escapeCode, csi, rubout, backspaceKey, cursorKeys } = effect.value;
 
 export function controlKey(letter: string): string {
-  const code = letter.toLowerCase().codePointAt(0) ?? 0;
+  const result = core({
+    type: "controlKey",
+    letter,
+  });
 
-  return String.fromCodePoint(code - 96);
+  if (result.type !== "path") {
+    throw new Error("CORE_NO_CONTROL_KEY");
+  }
+
+  return result.value;
 }
 
 export function isDigits(value: string): boolean {
-  for (const char of value) {
-    if (char < "0" || char > "9") {
-      return false;
-    }
+  const result = core({
+    type: "isDigits",
+    value,
+  });
+
+  if (result.type !== "flag") {
+    throw new Error("CORE_NO_DIGIT_RESULT");
   }
 
-  return true;
+  return result.value;
 }

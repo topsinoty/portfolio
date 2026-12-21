@@ -10,7 +10,6 @@ TARGET = "wasm32-unknown-unknown"
 TOOLS = Path("build/tools")
 BINDGEN = TOOLS / "bin/wasm-bindgen"
 
-
 def generator():
     packages = tomllib.loads(Path("Cargo.lock").read_text())["package"]
     version = next(p["version"] for p in packages if p["name"] == "wasm-bindgen")
@@ -77,9 +76,10 @@ def bindings(folder):
     image = base64.b64encode((output / "native_bg.wasm").read_bytes()).decode("ascii")
     (output / "image.json").write_text(json.dumps(image))
     shared(output / "native.d.ts")
-    package = "class Instance" in (output / "native.d.ts").read_text()
-    (output / "index.js").write_text(ENTRY if package else "export {};\n")
-    (output / "index.d.ts").write_text(TYPES if package else 'export type * from "./native.js";\n')
+    bindings = (output / "native.d.ts").read_text()
+    name = next((name for name in ("Instance", "CoreInstance") if f"class {name}" in bindings), "")
+    (output / "index.js").write_text(ENTRY.replace("Instance", name) if name else "export {};\n")
+    (output / "index.d.ts").write_text(TYPES.replace("Instance", name) if name else 'export type * from "./native.js";\n')
 
 
 def build():

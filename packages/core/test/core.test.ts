@@ -3,11 +3,17 @@ import { test } from "node:test";
 import {
   canonicalBytes,
   comparePaths,
+  contentType,
+  controlKey,
+  cursorKeys,
+  escapeCode,
   decode,
   encode,
   fingerprint,
   isFilePath,
+  isDigits,
   normalize,
+  plainText,
   readChecked,
 } from "@packages/core";
 
@@ -61,4 +67,14 @@ void test("short, excessive and corrupted streams never become installed bytes",
   );
 
   await assert.rejects(readChecked(new Response("abc", { status: 404 }), expected));
+});
+
+void test("terminal and MIME rules come from core", () => {
+  assert.deepEqual(encode(controlKey("C")), Uint8Array.of(3));
+  assert.equal(isDigits("012345"), true);
+  assert.equal(isDigits("12x"), false);
+  assert.equal(cursorKeys.up, `${escapeCode}[A`);
+  assert.equal(plainText, "text/plain; charset=utf-8");
+  assert.equal(contentType("/style.css"), "text/css; charset=utf-8");
+  assert.equal(contentType("/unknown"), "application/octet-stream");
 });

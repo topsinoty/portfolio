@@ -1,5 +1,5 @@
 import type { Fingerprint } from "./types.ts";
-import { canonicalize } from "json-canonicalize";
+import { canonicalize, core } from "./native.ts";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
@@ -38,17 +38,23 @@ export async function checked(
   value: Uint8Array,
   expected: Fingerprint,
 ): Promise<Uint8Array<ArrayBuffer>> {
-  if (value.byteLength !== expected.size) {
-    throw new Error("SIZE_MISMATCH");
+  const effect = core({
+    type: "checkFingerprint",
+    actualHash: await sha256(value),
+    expectedHash: expected.sha256,
+    actualSize: value.byteLength,
+    expectedSize: expected.size,
+  });
+
+  if (effect.type === "failed") {
+    throw new Error(effect.error);
   }
 
-  const copy = new Uint8Array(value);
-
-  if ((await sha256(copy)) !== expected.sha256) {
-    throw new Error("HASH_MISMATCH");
+  if (effect.type !== "flag" || !effect.value) {
+    throw new Error("CORE_NO_FINGERPRINT_RESULT");
   }
 
-  return copy;
+  return new Uint8Array(value);
 }
 
 export async function readLimited(
@@ -59,8 +65,19 @@ export async function readLimited(
     throw new Error(`HTTP ${String(response.status)}`);
   }
 
-  if (!Number.isSafeInteger(limit) || limit < 0) {
-    throw new RangeError("INVALID_LIMIT");
+  const initial = core({
+    type: "checkLimit",
+    current: 0,
+    chunk: 0,
+    maximum: limit,
+  });
+
+  if (initial.type === "failed") {
+    throw initial.error === "INVALID_LIMIT" ? new RangeError(initial.error) : new Error(initial.error);
+  }
+
+  if (initial.type !== "size") {
+    throw new Error("CORE_NO_LIMIT_RESULT");
   }
 
   if (!response.body) {
@@ -71,12 +88,22 @@ export async function readLimited(
   const chunks: Array<Uint8Array> = [];
 
   for await (const chunk of response.body) {
-    size += chunk.byteLength;
+    const checkedSize = core({
+      type: "checkLimit",
+      current: size,
+      chunk: chunk.byteLength,
+      maximum: limit,
+    });
 
-    if (size > limit) {
-      throw new Error("SIZE_LIMIT");
+    if (checkedSize.type === "failed") {
+      throw new Error(checkedSize.error);
     }
 
+    if (checkedSize.type !== "size") {
+      throw new Error("CORE_NO_LIMIT_RESULT");
+    }
+
+    size = checkedSize.value;
     chunks.push(chunk);
   }
 

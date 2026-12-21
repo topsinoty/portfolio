@@ -1,4 +1,5 @@
 pub mod journal;
+mod package;
 pub mod paths;
 pub mod system;
 pub mod terminal;
@@ -25,13 +26,13 @@ pub trait Package: Sized {
 }
 
 #[macro_export]
-macro_rules! export {
-    ($package:ty) => {
+macro_rules! export_as {
+    ($package:ty, $instance:ident) => {
         #[wasm_bindgen::prelude::wasm_bindgen]
-        pub struct Instance($package);
+        pub struct $instance($package);
 
         #[wasm_bindgen::prelude::wasm_bindgen]
-        impl Instance {
+        impl $instance {
             #[wasm_bindgen(constructor)]
             pub fn new(
                 config: tsify::Ts<<$package as $crate::Package>::Config>,
@@ -71,5 +72,12 @@ macro_rules! export {
                     .map_err(|error| wasm_bindgen::JsError::new(&error.to_string()))
             }
         }
+    };
+}
+
+#[macro_export]
+macro_rules! export {
+    ($package:ty) => {
+        $crate::export_as!($package, Instance);
     };
 }

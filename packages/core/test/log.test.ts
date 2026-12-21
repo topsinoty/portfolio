@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createLogger, type LogRecord } from "@packages/core";
+import { createLogBuffer, createLogger, type LogRecord } from "@packages/core";
 
 void test("diagnostics go through the selected output with their severity and message", () => {
   const records: Array<LogRecord> = [];
@@ -29,4 +29,14 @@ void test("diagnostics go through the selected output with their severity and me
       message: "Missing source",
     },
   ]);
+});
+
+void test("the log buffer keeps only its configured recent records", () => {
+  const buffer = createLogBuffer(2);
+
+  buffer.logger.info("first");
+  buffer.logger.warn("second");
+  buffer.logger.error("third");
+
+  assert.deepEqual(buffer.lines(), ["[warn] second", "[error] third"]);
 });

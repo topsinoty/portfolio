@@ -151,6 +151,7 @@ module linking run in Rust packages. TypeScript keeps structural type descriptio
 module parsing, Fetch, and browser storage. Preview session, generation, path, and expiry rules run in Rust; its
 TypeScript adapter applies Cache Storage effects and handles Service Worker events and responses. `site-build`'s
 TypeScript schema definitions emit the JSON Schema that its Rust builder reads, so schema files are the contract
-between them.
+between them. Shared path, canonical JSON, terminal, MIME, and log-buffer rules run in the Rust core package; its
+TypeScript exports translate browser-safe values to and from that contract.
 
 The browser desktop supports terminal commands, editing, a private preview, change export and reset. Internal page links navigate within the CV workspace while the desktop stays running. The browser test covers this flow and session reload in Chromium and WebKit. Current gaps include modified-system reboot, app installation and the separate runner and auth services.

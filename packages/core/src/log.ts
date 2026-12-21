@@ -1,12 +1,21 @@
 import type { Level, LogRecord, LogSink, Fields, Logger, LogBuffer } from "./types.ts";
+import { core, createCore } from "./native.ts";
 
 export function createLogger(output: LogSink): Logger {
   function emit(level: Level, fields: Fields) {
-    const message = fields.join(" ");
+    const result = core({
+      level,
+      type: "formatLog",
+      fields: fields.map(String),
+    });
+
+    if (result.type !== "logRecord") {
+      throw new Error("CORE_NO_LOG_RECORD");
+    }
 
     output.write({
+      message: result.message,
       level,
-      message,
     });
   }
 
@@ -24,19 +33,33 @@ export function createLogger(output: LogSink): Logger {
 }
 
 export function createLogBuffer(capacity = 1000): LogBuffer {
-  const messages: Array<string> = [];
+  const instance = createCore({ capacity });
+
+  function lines(): ReadonlyArray<string> {
+    const effect = instance.step({ type: "bufferLines" })[0];
+
+    if (effect?.type !== "lines") {
+      throw new Error("CORE_NO_LOG_LINES");
+    }
+
+    return effect.value;
+  }
 
   function write({ level, message }: LogRecord) {
-    messages.push(`[${level}] ${message}`);
+    const effect = instance.step({
+      level,
+      message,
+      type: "bufferWrite",
+    })[0];
 
-    if (messages.length > capacity) {
-      messages.shift();
+    if (effect?.type !== "lines") {
+      throw new Error("CORE_NO_LOG_LINES");
     }
   }
 
   return {
-    write,
     logger: createLogger({ write }),
-    lines: () => [...messages],
+    write,
+    lines,
   };
 }

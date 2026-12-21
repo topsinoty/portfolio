@@ -13,6 +13,19 @@ pub fn within(path: &str, root: &str) -> bool {
             .is_some_and(|tail| tail.starts_with('/'))
 }
 
+pub fn name(path: &str) -> &str {
+    path.rsplit('/').next().unwrap_or(path)
+}
+
+pub fn file_path(path: &str) -> bool {
+    path.starts_with('/')
+        && safe(path)
+        && !path.contains(['%', '?', '#'])
+        && path[1..]
+            .split('/')
+            .all(|part| !part.is_empty() && part != "." && part != "..")
+}
+
 fn safe(path: &str) -> bool {
     path.encode_utf16().count() <= 4096
         && !path

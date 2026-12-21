@@ -1,85 +1,86 @@
-import { encode } from "./bytes.ts";
+import { core } from "./native.ts";
 
-export function comparePaths(left: string, right: string): number {
-  const a = encode(left);
-  const b = encode(right);
-  const length = Math.min(a.byteLength, b.byteLength);
+function path(message: Parameters<typeof core>[0]): string {
+  const effect = core(message);
 
-  for (let index = 0; index < length; index += 1) {
-    const difference = (a[index] ?? 0) - (b[index] ?? 0);
-
-    if (difference !== 0) {
-      return difference;
-    }
+  if (effect.type === "failed") {
+    throw new Error(effect.error);
   }
 
-  return a.byteLength - b.byteLength;
+  if (effect.type !== "path") {
+    throw new Error("CORE_NO_PATH");
+  }
+
+  return effect.value;
 }
 
-const invalidCharacters = "\\\u{7F}";
+export function comparePaths(left: string, right: string): number {
+  const effect = core({
+    type: "comparePaths",
+    left,
+    right,
+  });
 
-function isSafePath(path: string): boolean {
-  if (!path.isWellFormed() || path.length > 4096) {
-    return false;
+  if (effect.type !== "compared") {
+    throw new Error("CORE_NO_COMPARISON");
   }
 
-  for (const character of path) {
-    if (character < " " || invalidCharacters.includes(character)) {
-      return false;
-    }
-  }
-
-  return true;
+  return effect.value;
 }
 
 export function normalize(input: string, cwd = "/"): string {
-  const path = input.startsWith("/") ? input : `${cwd}/${input}`;
+  return path({
+    type: "normalize",
+    input,
+    cwd,
+  });
+}
 
-  if (!input || !path.startsWith("/") || !isSafePath(path)) {
-    throw new Error("INVALID_PATH");
+export function isFilePath(value: string): boolean {
+  const effect = core({
+    type: "isFilePath",
+    path: value,
+  });
+
+  if (effect.type !== "flag") {
+    throw new Error("CORE_NO_PATH_RESULT");
   }
 
-  const entries: Array<string> = [];
+  return effect.value;
+}
 
-  const parts = path.split("/").filter((part) => part && part !== ".");
+export function expandHome(value: string, home: string): string {
+  return path({
+    type: "expandHome",
+    path: value,
+    home,
+  });
+}
 
-  for (const part of parts) {
-    if (part === "..") {
-      if (!entries.pop()) {
-        throw new Error("INVALID_PATH");
-      }
-    } else {
-      entries.push(part);
-    }
+export function parentOf(value: string): string {
+  return path({
+    type: "parentOf",
+    path: value,
+  });
+}
+
+export function nameOf(value: string): string {
+  return path({
+    type: "nameOf",
+    path: value,
+  });
+}
+
+export function isWithin(value: string, root: string): boolean {
+  const effect = core({
+    type: "isWithin",
+    path: value,
+    root,
+  });
+
+  if (effect.type !== "flag") {
+    throw new Error("CORE_NO_PATH_RESULT");
   }
 
-  return `/${entries.join("/")}`;
-}
-
-export function isFilePath(path: string): boolean {
-  return (
-    path.startsWith("/") &&
-    isSafePath(path) &&
-    ["%", "?", "#"].every((character) => !path.includes(character)) &&
-    path
-      .slice(1)
-      .split("/")
-      .every((part) => !["", ".", ".."].includes(part))
-  );
-}
-
-export function expandHome(path: string, home: string): string {
-  return path === "~" || path.startsWith("~/") ? home + path.slice(1) : path;
-}
-
-export function parentOf(path: string): string {
-  return path.slice(0, path.lastIndexOf("/")) || "/";
-}
-
-export function nameOf(path: string): string {
-  return path.slice(path.lastIndexOf("/") + 1);
-}
-
-export function isWithin(path: string, root: string): boolean {
-  return root === "/" || path === root || path.startsWith(`${root}/`);
+  return effect.value;
 }
