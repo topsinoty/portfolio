@@ -1,9 +1,6 @@
 use serde::{Serialize, de::DeserializeOwned};
 use std::fmt::Display;
-use std::fs;
 use tsify::Tsify;
-
-pub use serde_json;
 
 pub trait Value: Tsify + Serialize + DeserializeOwned {}
 
@@ -70,30 +67,4 @@ macro_rules! export {
             }
         }
     };
-}
-
-pub fn fixture<P: Package>(path: &str, config: P::Config, messages: Vec<P::Message>) {
-    let mut package = P::new(
-        serde_json::from_value(serde_json::json!(config))
-            .unwrap_or_else(|error| panic!("{path}: {error}")),
-    )
-    .unwrap_or_else(|error| panic!("{path}: {error}"));
-    let steps: Vec<_> = messages
-        .iter()
-        .map(|message| {
-            let input = serde_json::from_value(serde_json::json!(message))
-                .unwrap_or_else(|error| panic!("{path}: {error}"));
-            let effects = package
-                .step(input)
-                .unwrap_or_else(|error| panic!("{path}: {error}"));
-            serde_json::json!({ "message": message, "effects": effects, "state": package.save() })
-        })
-        .collect();
-    let record = serde_json::json!({ "config": config, "steps": steps });
-    let text = serde_json::to_string_pretty(&record).unwrap_or_default() + "\n";
-    if std::env::var_os("UPDATE_FIXTURES").is_some() {
-        fs::write(path, &text).unwrap_or_else(|error| panic!("{path}: {error}"));
-    }
-    let saved = fs::read_to_string(path).unwrap_or_default();
-    assert!(saved == text, "{path} is stale; run with UPDATE_FIXTURES=1");
 }
