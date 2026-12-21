@@ -5,6 +5,7 @@ const id = z.string().min(1).max(80);
 const text = z.string().min(1).max(500);
 const longText = z.string().min(1).max(4000);
 const year = z.int().min(1900).max(2200);
+
 const link = z.strictObject({
   label: text,
   href: text,
