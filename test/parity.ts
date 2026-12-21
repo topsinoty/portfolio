@@ -5,7 +5,8 @@ import type { Page } from "playwright";
 import { bundle } from "@packages/pkgm/node";
 import { folder, siteInputs } from "~/boot/node";
 import { staticServer } from "@packages/site-worker/node";
-import { build, type BuildOptions } from "@packages/site-build";
+import type { BuildOptions } from "@packages/site-build";
+import { build } from "~/usr/lib/site/build/run";
 import { encode, type Files } from "@packages/core";
 import { forBrowsers } from "./browsers.ts";
 
@@ -104,7 +105,7 @@ try {
   const snapshot = siteInputs(await folder("os"));
 
   snapshot.set("/srv/site/assets/system-entry.js", await bundle("os/srv/site/entry.ts"));
-  const result = await build(snapshot, options);
+  const result = build(snapshot, options);
 
   assert.ok(result.ok, JSON.stringify(result.diagnostics));
 

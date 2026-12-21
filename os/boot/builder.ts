@@ -1,6 +1,6 @@
 import { resultSchema } from "~/boot/schema";
 import type { Built, Builder, BuilderOptions } from "~/boot/types";
-import type { BuildResult } from "@packages/site-build";
+import type { BuildResponse } from "@packages/site-build";
 import { siteInputs } from "~/usr/lib/site/inputs";
 
 async function runWorker(url: string, message: unknown): Promise<unknown> {
@@ -50,7 +50,7 @@ export function createBuilder(options: BuilderOptions): Builder {
         throw new Error("A newer build started. This result was discarded.");
       }
 
-      const result: BuildResult = resultSchema.parse(data);
+      const result: BuildResponse = resultSchema.parse(data);
 
       state.built = {
         generation,

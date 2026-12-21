@@ -1,5 +1,5 @@
 use crate::{
-    BuildRequest, Failure, context, filters,
+    BuildOptions, Code, Failure, context, filters,
     input::{Input, TEMPLATE_ROOT, site_url},
     model, pages,
 };
@@ -52,14 +52,18 @@ fn includes(source: &str, path: &str) -> Result<Vec<String>, Failure> {
             && !(tag.starts_with('"') && tag.ends_with('"'))
         {
             return Err(Failure::new(
-                "E_TEMPLATE",
+                Code::Template,
                 path,
                 "Include needs a literal filename",
             ));
         }
         let name = tag.trim_matches(['\'', '"']).to_owned();
         if !name.ends_with(".liquid") || name.contains('/') {
-            return Err(Failure::new("E_TEMPLATE", path, "Invalid include filename"));
+            return Err(Failure::new(
+                Code::Template,
+                path,
+                "Invalid include filename",
+            ));
         }
         names.push(name);
         rest = &rest[end + 2..];
@@ -74,7 +78,7 @@ fn height(
     heights: &mut BTreeMap<String, usize>,
 ) -> Result<usize, Failure> {
     let path = format!("{TEMPLATE_ROOT}{name}");
-    let limit = || Failure::new("E_LIMIT", &path, "Include depth limit exceeded");
+    let limit = || Failure::new(Code::Limit, &path, "Include depth limit exceeded");
     if let Some(known) = heights.get(name) {
         return Ok(*known);
     }
@@ -83,7 +87,7 @@ fn height(
     }
     let source = templates
         .get(name)
-        .ok_or_else(|| Failure::new("E_TEMPLATE", &path, "Unknown template"))?;
+        .ok_or_else(|| Failure::new(Code::Template, &path, "Unknown template"))?;
     active.push(name.to_owned());
     let mut deepest = 0;
     for next in includes(source, &path)? {
@@ -158,7 +162,7 @@ fn renderer(templates: &BTreeMap<String, String>, base: &str) -> Result<liquid::
         })
         .filter(filters::JsonFilter)
         .build()
-        .map_err(|error| Failure::new("E_TEMPLATE", TEMPLATE_ROOT, error.to_string()))
+        .map_err(|error| Failure::new(Code::Template, TEMPLATE_ROOT, error.to_string()))
 }
 
 fn sitemap(documents: &[pages::Page], origin: &str, base: &str) -> Result<String, Failure> {
@@ -191,10 +195,10 @@ pub(crate) fn compile(
     let path = format!("{TEMPLATE_ROOT}{name}");
     let source = templates
         .get(name)
-        .ok_or_else(|| Failure::new("E_MISSING", &path, "Required file is missing"))?;
+        .ok_or_else(|| Failure::new(Code::Missing, &path, "Required file is missing"))?;
     renderer(templates, base)?
         .parse(&escaped(source))
-        .map_err(|error| Failure::new("E_TEMPLATE", &path, error.to_string()))
+        .map_err(|error| Failure::new(Code::Template, &path, error.to_string()))
 }
 
 pub(crate) fn output(
@@ -210,15 +214,18 @@ pub(crate) fn output(
     };
     let rendered = template.render_to(&mut writer, values);
     if writer.exceeded {
-        return Err(Failure::new("E_LIMIT", route, "Output exceeds 20 MB"));
+        return Err(Failure::new(Code::Limit, route, "Output exceeds 20 MB"));
     }
-    rendered.map_err(|error| Failure::new("E_TEMPLATE", route, error.to_string()))?;
+    rendered.map_err(|error| Failure::new(Code::Template, route, error.to_string()))?;
     String::from_utf8(writer.bytes)
-        .map_err(|error| Failure::new("E_TEMPLATE", route, error.to_string()))
+        .map_err(|error| Failure::new(Code::Template, route, error.to_string()))
 }
 
-pub fn site(request: BuildRequest) -> Result<BTreeMap<String, Vec<u8>>, Failure> {
-    let (input, options) = Input::new(request)?;
+pub fn site(
+    files: BTreeMap<String, Vec<u8>>,
+    options: BuildOptions,
+) -> Result<BTreeMap<String, Vec<u8>>, Failure> {
+    let (input, options) = Input::new(files, options)?;
     let model = model::read(&input, &options)?;
     let documents = pages::all(&model)?;
     let template = compile(&input.templates()?, &options.base, "layout.liquid")?;
@@ -227,10 +234,10 @@ pub fn site(request: BuildRequest) -> Result<BTreeMap<String, Vec<u8>>, Failure>
     for page in &documents {
         let data = context::for_page(&input, &options, &model, page)?;
         let values = liquid::to_object(&data)
-            .map_err(|error| Failure::new("E_TEMPLATE", &page.route, error.to_string()))?;
+            .map_err(|error| Failure::new(Code::Template, &page.route, error.to_string()))?;
         let html = output(&template, &values, LIMIT - size, &page.route)?;
         if options.base == "/" && html.contains("TODO") {
-            return Err(Failure::new("E_TODO", &page.route, "Unfinished page"));
+            return Err(Failure::new(Code::Todo, &page.route, "Unfinished page"));
         }
         let bytes = html
             .split('\n')
@@ -250,7 +257,7 @@ pub fn site(request: BuildRequest) -> Result<BTreeMap<String, Vec<u8>>, Failure>
         files.insert(path["/srv/site".len()..].to_owned(), bytes);
     }
     if size > LIMIT {
-        return Err(Failure::new("E_LIMIT", "/", "Output exceeds 20 MB"));
+        return Err(Failure::new(Code::Limit, "/", "Output exceeds 20 MB"));
     }
     Ok(files)
 }

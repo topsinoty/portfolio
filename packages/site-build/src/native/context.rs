@@ -1,5 +1,5 @@
 use crate::{
-    BuildOptions, Failure,
+    BuildOptions, Code, Failure,
     input::{Input, TEMPLATE_ROOT, external_link, site_url},
     model::Model,
     pages::Page,
@@ -80,7 +80,7 @@ pub fn for_page(
         })
         .collect::<Result<_, Failure>>()?;
     let time = DateTime::<Utc>::from_timestamp(options.source_date_epoch, 0)
-        .ok_or_else(|| Failure::new("E_SCHEMA", "/", "Invalid sourceDateEpoch"))?
+        .ok_or_else(|| Failure::new(Code::Schema, "/", "Invalid sourceDateEpoch"))?
         .to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
     let title = format!("{} · {}", page.title, projects::text(site, "name", "/")?);
     let source = page
@@ -110,7 +110,7 @@ pub fn for_page(
     });
     let fields = context
         .as_object_mut()
-        .ok_or_else(|| Failure::new("E_PARSE", "/", "Invalid context"))?;
+        .ok_or_else(|| Failure::new(Code::Parse, "/", "Invalid context"))?;
     if let Some(scope) = page.scope.as_object() {
         for (key, value) in scope {
             fields.insert(key.clone(), value.clone());

@@ -1,6 +1,7 @@
 use crate::filters::markdown;
 use crate::input::site_url;
 use crate::render::{compile, output};
+use crate::{BuildOptions, BuildRequest, Message, SiteBuild};
 use std::collections::BTreeMap;
 
 fn render(source: &str) -> Result<String, String> {
@@ -125,4 +126,27 @@ fn templates_charge_includes_against_the_operation_limit() {
     let rendered = compile(&templates, "/", "index.liquid")
         .and_then(|template| output(&template, &liquid::object!({}), 20_000_000, "/"));
     assert!(rendered.is_err_and(|failure| failure.message.contains("limit")));
+}
+
+#[test]
+fn build_contract_matches_its_fixture() {
+    let request = BuildRequest {
+        files: BTreeMap::from([(
+            "/srv/site/site.json".to_owned(),
+            serde_bytes::ByteBuf::from(b"{}".to_vec()),
+        )]),
+        options: BuildOptions {
+            profiles: serde_json::json!("all"),
+            source_date_epoch: 0,
+            release_id: "fixture".to_owned(),
+            origin: "https://example.test".to_owned(),
+            base: "relative/".to_owned(),
+            features: BTreeMap::new(),
+        },
+    };
+    topsi_core::fixture::<SiteBuild>(
+        "fixtures/build.json",
+        SiteBuild {},
+        vec![Message::Build(request)],
+    );
 }

@@ -10,30 +10,68 @@ mod rules;
 mod schema;
 
 use serde::{Deserialize, Serialize};
+use serde_bytes::ByteBuf;
 use std::collections::BTreeMap;
-use wasm_bindgen::prelude::*;
+use topsi_core::Package;
+use tsify::Tsify;
 
-#[derive(Deserialize)]
+type Files = BTreeMap<String, ByteBuf>;
+
+#[derive(Serialize, Deserialize, Tsify)]
 pub struct BuildRequest {
-    pub files: BTreeMap<String, Vec<u8>>,
+    #[tsify(type = "Map<string, Uint8Array>")]
+    pub files: Files,
     pub options: BuildOptions,
 }
 
-#[derive(Deserialize)]
+#[derive(Serialize, Deserialize, Tsify)]
 #[serde(rename_all = "camelCase")]
 pub struct BuildOptions {
+    #[tsify(type = "\"all\" | ReadonlyArray<string>")]
     pub profiles: serde_json::Value,
     pub source_date_epoch: i64,
     pub release_id: String,
     pub origin: String,
     pub base: String,
+    #[tsify(type = "Record<string, boolean>")]
     pub features: BTreeMap<String, bool>,
 }
 
-#[derive(Serialize)]
+#[derive(Clone, Copy, Serialize, Deserialize, Tsify)]
+pub enum Code {
+    #[serde(rename = "E_PARSE")]
+    Parse,
+    #[serde(rename = "E_SCHEMA")]
+    Schema,
+    #[serde(rename = "E_REF")]
+    Ref,
+    #[serde(rename = "E_FACT")]
+    Fact,
+    #[serde(rename = "E_TEMPLATE")]
+    Template,
+    #[serde(rename = "E_MISSING")]
+    Missing,
+    #[serde(rename = "E_PROFILE")]
+    Profile,
+    #[serde(rename = "E_PATH")]
+    Path,
+    #[serde(rename = "E_LIMIT")]
+    Limit,
+    #[serde(rename = "E_TODO")]
+    Todo,
+}
+
+#[derive(Serialize, Deserialize, Tsify)]
+#[serde(rename_all = "camelCase")]
+pub enum Severity {
+    Error,
+    Warning,
+}
+
+#[derive(Serialize, Deserialize, Tsify)]
 pub struct Diagnostic {
-    pub code: String,
-    pub severity: &'static str,
+    pub code: Code,
+    pub severity: Severity,
     pub path: String,
     pub message: String,
     pub line: u32,
@@ -41,13 +79,13 @@ pub struct Diagnostic {
 }
 
 pub struct Failure {
-    pub code: &'static str,
+    pub code: Code,
     pub path: String,
     pub message: String,
 }
 
 impl Failure {
-    pub fn new(code: &'static str, path: impl Into<String>, message: impl Into<String>) -> Self {
+    pub fn new(code: Code, path: impl Into<String>, message: impl Into<String>) -> Self {
         Self {
             code,
             path: path.into(),
@@ -56,33 +94,76 @@ impl Failure {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Deserialize, Tsify)]
 pub struct BuildResponse {
-    pub files: BTreeMap<String, Vec<u8>>,
+    #[tsify(type = "Map<string, Uint8Array>")]
+    pub files: Files,
     pub diagnostics: Vec<Diagnostic>,
     pub ok: bool,
 }
 
-#[wasm_bindgen]
-pub fn render(request: JsValue) -> Result<JsValue, JsValue> {
-    let request: BuildRequest = serde_wasm_bindgen::from_value(request)
-        .map_err(|error| JsValue::from_str(&error.to_string()))?;
-    let result = build(request);
-    serde_wasm_bindgen::to_value(&result).map_err(|error| JsValue::from_str(&error.to_string()))
+#[derive(Serialize, Deserialize, Tsify)]
+#[serde(rename_all = "camelCase")]
+pub enum Message {
+    Build(BuildRequest),
 }
 
-pub fn build(request: BuildRequest) -> BuildResponse {
-    match render::site(request) {
+#[derive(Serialize, Deserialize, Tsify)]
+#[serde(rename_all = "camelCase")]
+pub enum Effect {
+    Built(BuildResponse),
+}
+
+#[derive(Serialize, Deserialize, Tsify)]
+pub struct SiteBuild {}
+
+impl Package for SiteBuild {
+    type Config = SiteBuild;
+    type Message = Message;
+    type Effect = Effect;
+    type State = SiteBuild;
+    type Error = String;
+
+    fn new(config: SiteBuild) -> Result<Self, String> {
+        Ok(config)
+    }
+
+    fn step(&mut self, message: Message) -> Result<Vec<Effect>, String> {
+        let Message::Build(request) = message;
+        Ok(vec![Effect::Built(build(request))])
+    }
+
+    fn save(&self) -> SiteBuild {
+        SiteBuild {}
+    }
+
+    fn restore(state: SiteBuild) -> Result<Self, String> {
+        Ok(state)
+    }
+}
+
+topsi_core::export!(SiteBuild);
+
+fn build(request: BuildRequest) -> BuildResponse {
+    let files = request
+        .files
+        .into_iter()
+        .map(|(path, bytes)| (path, bytes.into_vec()))
+        .collect();
+    match render::site(files, request.options) {
         Ok(files) => BuildResponse {
-            files,
+            files: files
+                .into_iter()
+                .map(|(path, bytes)| (path, ByteBuf::from(bytes)))
+                .collect(),
             diagnostics: Vec::new(),
             ok: true,
         },
         Err(error) => BuildResponse {
-            files: BTreeMap::new(),
+            files: Files::new(),
             diagnostics: vec![Diagnostic {
-                code: error.code.to_owned(),
-                severity: "error",
+                code: error.code,
+                severity: Severity::Error,
                 path: error.path,
                 message: error.message,
                 line: 1,

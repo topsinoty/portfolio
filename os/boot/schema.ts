@@ -24,17 +24,11 @@ export const diagnostic = z.object({
 
 export const outputFiles = z.map(z.string(), z.instanceof(Uint8Array));
 
-export const resultSchema = z.union([
-  z.object({
-    ok: z.literal(true),
-    files: outputFiles,
-    diagnostics: z.array(diagnostic),
-  }),
-  z.object({
-    ok: z.literal(false),
-    diagnostics: z.array(diagnostic),
-  }),
-]);
+export const resultSchema = z.object({
+  ok: z.boolean(),
+  files: outputFiles,
+  diagnostics: z.array(diagnostic),
+});
 
 export const buildFile = z.object({ profile: z.optional(z.string()) });
 

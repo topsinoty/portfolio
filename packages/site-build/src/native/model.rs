@@ -1,5 +1,5 @@
 use crate::{
-    BuildOptions, Failure,
+    BuildOptions, Code, Failure,
     input::{CONTENT_ROOT, Input},
     projects, schema,
 };
@@ -22,7 +22,7 @@ fn array(value: Value, path: &str) -> Result<Vec<Value>, Failure> {
     value
         .as_array()
         .cloned()
-        .ok_or_else(|| Failure::new("E_SCHEMA", path, "Expected list"))
+        .ok_or_else(|| Failure::new(Code::Schema, path, "Expected list"))
 }
 
 fn read_list(input: &Input, kind: &str, path: &str) -> Result<Vec<Value>, Failure> {
@@ -39,7 +39,7 @@ fn profiles(input: &Input, options: &BuildOptions) -> Result<BTreeMap<String, Va
         let name = path.trim_start_matches(&root).trim_end_matches(".json");
         if !matches!(name, "recruiter" | "curious") || available.contains_key(name) {
             return Err(Failure::new(
-                "E_PROFILE",
+                Code::Profile,
                 path,
                 "Unknown or duplicate profile",
             ));
@@ -51,7 +51,7 @@ fn profiles(input: &Input, options: &BuildOptions) -> Result<BTreeMap<String, Va
                 .any(|key| !matches!(key.as_str(), "sections" | "primary" | "showNotes"))
         }) {
             return Err(Failure::new(
-                "E_FACT",
+                Code::Fact,
                 &path,
                 "A profile can only change section order, primary action and notes",
             ));
@@ -67,19 +67,19 @@ fn profiles(input: &Input, options: &BuildOptions) -> Result<BTreeMap<String, Va
         options
             .profiles
             .as_array()
-            .ok_or_else(|| Failure::new("E_PROFILE", &root, "Invalid profiles"))?
+            .ok_or_else(|| Failure::new(Code::Profile, &root, "Invalid profiles"))?
             .iter()
             .map(|name| name.as_str().unwrap_or("").to_owned())
             .collect()
     };
     let mut selected = BTreeMap::new();
     for name in names {
-        let view = available
-            .get(&name)
-            .ok_or_else(|| Failure::new("E_PROFILE", &root, format!("Missing profile: {name}")))?;
+        let view = available.get(&name).ok_or_else(|| {
+            Failure::new(Code::Profile, &root, format!("Missing profile: {name}"))
+        })?;
         if selected.insert(name.clone(), view.clone()).is_some() {
             return Err(Failure::new(
-                "E_PROFILE",
+                Code::Profile,
                 &root,
                 format!("Duplicate profile: {name}"),
             ));
@@ -99,7 +99,7 @@ fn apps(input: &Input) -> Result<Vec<Value>, Failure> {
     for app in &values {
         let route = projects::text(app, "route", root)?;
         if !routes.insert(route) {
-            return Err(Failure::new("E_REF", route, "Duplicate app route"));
+            return Err(Failure::new(Code::Ref, route, "Duplicate app route"));
         }
     }
     Ok(values
@@ -168,7 +168,7 @@ pub fn read(input: &Input, options: &BuildOptions) -> Result<Model, Failure> {
                 || item["start"].as_i64() > project["end"].as_i64()
         }) {
             return Err(Failure::new(
-                "E_REF",
+                Code::Ref,
                 &timeline_path,
                 "Project dates conflict",
             ));

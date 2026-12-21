@@ -9,7 +9,7 @@ import type { startMachine } from "~/boot/browser";
 import type { Desktop } from "@packages/desktop";
 import type { manifestSchema, indexSchema } from "~/boot/schema";
 
-import type { BuildResult } from "@packages/site-build";
+import type { BuildResponse } from "@packages/site-build";
 
 import type { Platform } from "~/usr/lib/runtime/ports";
 import type { HostMethods, Image, ModuleFile, LoadedModule } from "~/usr/lib/runtime/executable";
@@ -41,7 +41,7 @@ export type BuildRequest = Readonly<{
 export type Built = Readonly<{
   revision: number;
   generation: number;
-  result: BuildResult;
+  result: BuildResponse;
   finishedAt: number;
 }>;
 

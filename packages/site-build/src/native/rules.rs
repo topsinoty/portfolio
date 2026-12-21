@@ -1,12 +1,12 @@
 use crate::{
-    Failure,
+    Code, Failure,
     input::{external_link, site_url},
 };
 use serde_json::Value;
 use std::collections::BTreeSet;
 
 fn invalid(path: &str, detail: &str) -> Failure {
-    Failure::new("E_SCHEMA", path, detail)
+    Failure::new(Code::Schema, path, detail)
 }
 
 fn text<'a>(item: &'a Value, key: &str, path: &str) -> Result<&'a str, Failure> {

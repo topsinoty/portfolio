@@ -1,4 +1,3 @@
-export * from "./build.ts";
+export * from "../build/index.js";
 export * from "./links.ts";
 export * from "./schema.ts";
-export * from "./types.ts";

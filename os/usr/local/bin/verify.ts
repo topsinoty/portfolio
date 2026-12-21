@@ -2,7 +2,7 @@ import { createCommand } from "~/usr/lib/command";
 
 import { invoke } from "@packages/kernel";
 import { verifyManifest } from "@packages/release";
-import { build } from "@packages/site-build";
+import { build } from "~/usr/lib/site/build/run";
 import { optionsFor, printDiagnostics, renderSaved } from "~/usr/lib/site/saved";
 import { filesSchema, manifestSchema } from "~/usr/lib/site/contract";
 

@@ -2,7 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { folder, siteInputs } from "~/boot/node";
 import { decode, encode } from "@packages/core";
-import { build, type BuildOptions } from "@packages/site-build";
+import type { BuildOptions } from "@packages/site-build";
+import { build } from "~/usr/lib/site/build/run";
 
 const snapshot = siteInputs(await folder("os"));
 
@@ -26,7 +27,7 @@ function source(path: string): string {
   return decode(value);
 }
 
-async function failure(code: string, change: Partial<BuildOptions>, path?: string, text?: string) {
+function failure(code: string, change: Partial<BuildOptions>, path?: string, text?: string) {
   const input = new Map(snapshot);
 
   if (path && text === undefined) {
@@ -37,7 +38,7 @@ async function failure(code: string, change: Partial<BuildOptions>, path?: strin
     input.set(path, encode(text));
   }
 
-  const result = await build(input, {
+  const result = build(input, {
     ...options,
     ...change,
   });
@@ -50,14 +51,14 @@ async function failure(code: string, change: Partial<BuildOptions>, path?: strin
 
 const toolsPath = "/srv/site/content/tools.json";
 
-void test("all profile pages, reverse references and SEO come from one immutable snapshot", async () => {
+void test("all profile pages, reverse references and SEO come from one immutable snapshot", () => {
   const original = structuredClone(snapshot);
-  const result = await build(snapshot, options);
+  const result = build(snapshot, options);
 
   assert.ok(result.ok, JSON.stringify(result.diagnostics));
   const reverse = new Map([...snapshot].toReversed());
 
-  assert.deepEqual(result, await build(reverse, options));
+  assert.deepEqual(result, build(reverse, options));
   assert.deepEqual(snapshot, original);
 
   for (const path of [
@@ -87,8 +88,8 @@ void test("all profile pages, reverse references and SEO come from one immutable
   }
 });
 
-void test("links stay under the preview base and an explicit profile list limits output", async () => {
-  const result = await build(snapshot, {
+void test("links stay under the preview base and an explicit profile list limits output", () => {
+  const result = build(snapshot, {
     ...options,
     base: "/s/secret/1/",
     profiles: ["curious"],
@@ -102,23 +103,23 @@ void test("links stay under the preview base and an explicit profile list limits
   assert.ok(decode(page).includes('href="/s/secret/1/projects/browser-os/"'));
 });
 
-void test("content and template diagnostics identify the failed check and expose no partial files", async () => {
-  await failure("E_REF", {}, "/srv/site/content/projects/two.md", source(projectPath));
-  await failure("E_REF", {}, projectPath, source(projectPath).replace("end = 2026", "end = 2010"));
-  await failure("E_REF", {}, projectPath, source(projectPath).replace("esbuild", "missing-tool"));
-  await failure("E_SCHEMA", {}, "/srv/site/content/site.json", "{}");
+void test("content and template diagnostics identify the failed check and expose no partial files", () => {
+  failure("E_REF", {}, "/srv/site/content/projects/two.md", source(projectPath));
+  failure("E_REF", {}, projectPath, source(projectPath).replace("end = 2026", "end = 2010"));
+  failure("E_REF", {}, projectPath, source(projectPath).replace("esbuild", "missing-tool"));
+  failure("E_SCHEMA", {}, "/srv/site/content/site.json", "{}");
 
-  await failure("E_REF", {}, toolsPath, source(toolsPath).replace("esbuild", "removed"));
+  failure("E_REF", {}, toolsPath, source(toolsPath).replace("esbuild", "removed"));
 
-  await failure("E_FACT", {}, "/srv/site/content/profiles/recruiter.json", '{"name":"Changed"}');
-  await failure("E_PARSE", {}, projectPath, "broken");
-  await failure("E_PARSE", {}, toolsPath, "{");
-  await failure("E_MISSING", {}, "/srv/site/schema/project.json");
-  await failure("E_TEMPLATE", {}, templatePath, "{{ unset }}");
-  await failure("E_LIMIT", {}, templatePath, '{% include "index.liquid" %}');
-  await failure("E_TODO", {}, templatePath, "TODO");
-  await failure("E_PATH", { base: "/../" });
-  await failure("E_PROFILE", { profiles: ["unknown"] });
-  await failure("E_PROFILE", { profiles: ["curious", "curious"] });
-  await failure("E_LIMIT", {}, templatePath, "a".repeat(2_000_001));
+  failure("E_FACT", {}, "/srv/site/content/profiles/recruiter.json", '{"name":"Changed"}');
+  failure("E_PARSE", {}, projectPath, "broken");
+  failure("E_PARSE", {}, toolsPath, "{");
+  failure("E_MISSING", {}, "/srv/site/schema/project.json");
+  failure("E_TEMPLATE", {}, templatePath, "{{ unset }}");
+  failure("E_LIMIT", {}, templatePath, '{% include "index.liquid" %}');
+  failure("E_TODO", {}, templatePath, "TODO");
+  failure("E_PATH", { base: "/../" });
+  failure("E_PROFILE", { profiles: ["unknown"] });
+  failure("E_PROFILE", { profiles: ["curious", "curious"] });
+  failure("E_LIMIT", {}, templatePath, "a".repeat(2_000_001));
 });

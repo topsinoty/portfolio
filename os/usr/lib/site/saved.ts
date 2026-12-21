@@ -4,7 +4,8 @@ import { decode } from "@packages/core";
 import type { FileSystem } from "@packages/fs";
 import { invoke, type ProgramContext } from "@packages/kernel";
 import { inHome } from "@packages/shell";
-import { build, type BuildOptions, type Diagnostic } from "@packages/site-build";
+import type { BuildOptions, Diagnostic } from "@packages/site-build";
+import { build } from "~/usr/lib/site/build/run";
 import { isSiteInput, checkOutcome } from "~/usr/lib/site/inputs";
 import { optionsSchema } from "~/usr/lib/site/contract";
 
@@ -46,7 +47,7 @@ export async function optionsFor(context: Pick<ProgramContext, "request">) {
 
 export async function renderSaved(fs: Pick<FileSystem, "snapshot">, options: BuildOptions) {
   const snapshot = await fs.snapshot(undefined, isSiteInput);
-  const result = await build(new Map(snapshot.entries()), options);
+  const result = build(new Map(snapshot.entries()), options);
 
   return {
     result,

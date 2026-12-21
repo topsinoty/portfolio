@@ -1,8 +1,8 @@
-use crate::{Failure, input::Input, rules};
+use crate::{Code, Failure, input::Input, rules};
 use serde_json::Value;
 
 fn invalid(path: &str, message: impl Into<String>) -> Failure {
-    Failure::new("E_SCHEMA", path, message)
+    Failure::new(Code::Schema, path, message)
 }
 
 fn matches_type(value: &Value, kind: &str) -> bool {

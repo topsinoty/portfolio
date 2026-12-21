@@ -23,9 +23,20 @@ def generator():
     ], check=True)
 
 
+ENTRY = """import { initSync } from "./native.js";
+import image from "./image.json" with { type: "json" };
+
+initSync({ module: Uint8Array.fromBase64(image) });
+
+export * from "./native.js";
+"""
+
+
 def bindings(folder):
-    package = tomllib.loads((folder / "Cargo.toml").read_text())["package"]
-    crate = package["name"].replace("-", "_")
+    manifest = tomllib.loads((folder / "Cargo.toml").read_text())
+    if "cdylib" not in manifest.get("lib", {}).get("crate-type", []):
+        return
+    crate = manifest["package"]["name"].replace("-", "_")
     binary = Path("target") / TARGET / "release" / f"{crate}.wasm"
     output = folder / "build"
     subprocess.run([
@@ -35,6 +46,8 @@ def bindings(folder):
     ], check=True)
     data = (output / "native_bg.wasm").read_bytes()
     (output / "image.json").write_text(json.dumps(base64.b64encode(data).decode("ascii")))
+    (output / "index.js").write_text(ENTRY)
+    (output / "index.d.ts").write_text('export * from "./native.js";\n')
 
 
 def build():
