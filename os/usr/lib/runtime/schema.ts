@@ -47,6 +47,7 @@ export const hosts = z.strictObject({
   deadline_ms: positive,
   memory_mb: positive,
   pool: z.string().check(z.minLength(1)),
+  program_pool: z.string().check(z.minLength(1)),
   memory: z.record(z.string(), positive),
   placement: z.record(z.string(), z.enum(["own", "pool"])),
 });

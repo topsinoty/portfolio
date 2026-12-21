@@ -20,7 +20,12 @@ export function hostPolicy(source: string) {
   return {
     kernel: policyFor("kernel"),
     program(name: string) {
-      return policyFor(name);
+      const pool = values.placement[name] === "own" ? undefined : values.program_pool;
+
+      return {
+        ...policyFor(pool ?? name),
+        ...(pool && { pool }),
+      };
     },
     command(name: string) {
       const pool = values.placement[name] === "own" ? undefined : values.pool;

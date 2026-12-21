@@ -8,6 +8,7 @@ interval_ms = 750
 deadline_ms = 3500
 memory_mb = 128
 pool = 'commands'
+program_pool = 'programs'
 
 [hosts.memory]
 kernel = 192

@@ -14,13 +14,12 @@ Both read the same tree. The static pages are what the build program wrote when 
 
 ## Layers
 
-| Layer     | Runs on                                   | Holds                                                                                     | Never                                           |
-| --------- | ----------------------------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| Firmware  | The tab's main thread                     | Drivers (DOM compositor, input, devices), the loader, the watchdog, the recovery controls | Runs program code or kernel logic               |
-| Kernel    | Its own Worker                            | Process table, message router, capabilities, permission checks, the state store           | Touches the DOM or holds a program's objects    |
-| Servers   | One host Worker each                      | fs, wm, tty                                                                               | Hold the kernel or another server's objects     |
-| Programs  | Pooled host Workers, one compartment each | Shell, prompt, commands, editor and picker logic, site build, verify, pkgm                | See any global or port the kernel did not grant |
-| Untrusted | A runner frame on a separate site         | Apps, or a visitor's modified system with its own kernel                                  | Reach the site origin                           |
+| Layer     | Runs on                           | Holds                                                                                     | Never                                        |
+| --------- | --------------------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------- |
+| Firmware  | The tab's main thread             | Drivers (DOM compositor, input, devices), the loader, the watchdog, the recovery controls | Runs program code or kernel logic            |
+| Kernel    | Its own Worker                    | Process table, message router, capabilities, permission checks, the state store           | Touches the DOM or holds a program's objects |
+| Processes | Shared or dedicated host Workers  | Server and program compartments with separate ports and state                             | Treat every process as a separate Worker     |
+| Untrusted | A runner frame on a separate site | Apps, or a visitor's modified system with its own kernel                                  | Reach the site origin                        |
 
 Hosting Workers (site, preview, runner, auth) only serve bytes and guard trust boundaries. No system logic runs on a
 server.
@@ -30,9 +29,10 @@ server.
 - **One shape.** To its program, every process is Worker-shaped: `postMessage`, `onmessage`, `terminate`. The same
   program runs unchanged wherever it is placed.
 - **Hosts.** A host is a real Worker. It runs one or more processes, each in its own SES Compartment that sees only
-  the endowments and ports the kernel granted.
-- **Placement is policy,** set per program in the distro: servers get their own host; short commands share a
-  pooled host; a visitor's modified programs get their own host or a runner frame.
+  the endowments and ports the kernel granted. A process keeps the same Worker-shaped message contract in a shared
+  host or a dedicated host.
+- **Placement is policy,** set per program in `/etc/os.toml`: ordinary programs share a host, selected workloads can
+  get a dedicated host, and a visitor's modified programs can run in a runner frame.
 - **Messages only.** Data crosses processes by structured clone or transfer, never by reference. A process reaches
   anything beyond itself only through a port the kernel handed it. Holding a port is the capability.
 - **Kernel state** is a store: only the kernel changes it, and it publishes a snapshot plus numbered events. `ps`,
@@ -48,6 +48,8 @@ server.
 - **Memory.** Budgets from `/etc/os.toml` are checked per host, and a host over budget is stopped.
 - **Containment,** smallest to largest: process (compartment), host (Worker), runner frame (its own renderer process,
   because it is a separate site), tab. The main thread runs only firmware, so it always answers.
+- **Shared host failure** stops the processes in that host together. Dedicated hosts are reserved for workloads that
+  need their own memory budget or failure boundary.
 
 ## Loading
 
@@ -81,6 +83,15 @@ installation in a runner frame.
 Each package's `provides` and `requires` in `package.toml` form the dependency graph. Interface definitions live in
 `os/usr/share/interfaces/{name}@{major}.toml`. Imports never point upward: the kernel knows nothing above it, and the
 site build knows only snapshots. `scripts/boundaries.ts` enforces this.
+
+A package is an installable artifact, not a one-function or one-crate rule. Keep code with the owner and lifecycle
+that already coordinate it. Split an artifact when a consumer needs an independently versioned contract, dependency
+set or resource boundary. One artifact can provide several interfaces; code used by one process does not need its
+own interface or process. The terminal transcript follows the TTY service and stays in that runtime.
+
+Site build and release stay separate artifacts: the site worker uses release verification without loading the site
+renderer. The release artifact is about 40 KB; the site-build artifact is about 2 MB. They remain one publication
+pipeline at the command layer, where the builder creates pages and the release step fingerprints and verifies them.
 
 ## Where a change goes
 
@@ -124,6 +135,6 @@ Local origins are defined in `packages/site-worker/node/origins.ts`.
 
 ## Today
 
-The release boots a Rust/WASM kernel and filesystem in isolated Workers. The package lock pins their compiled artifacts. Browser firmware loads and checks the runtime plan and program records. Node builds the CV by starting the same distro and running its check and build commands. Python runs development and release tooling.
+The release boots a Rust/WASM kernel and filesystem in isolated Workers. The package lock pins their compiled artifacts. Browser firmware loads and checks the runtime plan and program records; ordinary processes share a host and keep separate compartments, while the kernel and selected workloads have dedicated hosts. Node builds the CV by starting the same distro and running its check and build commands. Python runs development and release tooling.
 
 The browser desktop supports terminal commands, editing, a private preview, change export and reset. Internal page links navigate within the CV workspace while the desktop stays running. The browser test covers this flow and session reload in Chromium and WebKit. Current gaps include modified-system reboot, app installation and the separate runner and auth services.
