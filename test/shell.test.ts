@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { encode } from "@packages/core";
 import { createFs } from "@packages/fs";
-import { createKernel } from "~/usr/lib/runtime/kernel/index.ts";
+import { createKernel } from "~/usr/lib/runtime/kernel";
 import { shellRegistration, type ShellHandle as Shell } from "~/usr/lib/runtime/sh";
 import { commandRegistration, type Binding, type Command } from "~/usr/lib/command/program";
 

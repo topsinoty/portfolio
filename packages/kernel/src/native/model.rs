@@ -97,7 +97,6 @@ pub struct Start {
 #[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
 #[tsify(hashmap_as_object)]
 pub struct Process {
-    #[serde(flatten)]
     pub info: Details,
     pub handles: Vec<String>,
 }

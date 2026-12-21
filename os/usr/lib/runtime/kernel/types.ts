@@ -15,7 +15,7 @@ export type Ticket = Readonly<{
   ready: Promise<boolean>;
 }>;
 type EventKind = Native.ProcessState | "exited" | "caps" | "cwd" | "mounts" | "interfaces" | "log";
-export type Process = Readonly<Native.Process>;
+export type Process = Readonly<ReturnType<KernelMachine["ps"]>[number]>;
 export type Mount = Readonly<{
   path: string;
   source: string;

@@ -1,9 +1,10 @@
 import {
   create,
   type Exit,
+  type Details,
   type Executable,
   type InterfaceState,
-  type Process,
+  type Process as PackageProcess,
   type Provider,
   type Start,
 } from "@packages/kernel";
@@ -49,8 +50,11 @@ export function kernelMachine(home: string, version: string, now: number) {
         }),
       );
     },
-    ps(): Array<Process> {
-      return processes(receive(instance, "ps"));
+    ps(): Array<Details & Pick<PackageProcess, "handles">> {
+      return processes(receive(instance, "ps")).map(({ info, handles }) => ({
+        ...info,
+        handles,
+      }));
     },
     ready(pid: number) {
       return isReady(receive(instance, { ready: { pid } }));
