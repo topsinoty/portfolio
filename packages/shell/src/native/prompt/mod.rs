@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use topsi_core::system::Workspace;
 use tsify::Tsify;
 
-pub use format::{Rendered, render};
+pub use format::render;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Tsify)]
 #[serde(untagged)]
@@ -28,7 +28,6 @@ pub struct State<'a> {
     pub home: &'a str,
     pub status: i32,
     pub duration: f64,
-    pub columns: usize,
     pub env: &'a BTreeMap<String, String>,
     pub time: Option<&'a str>,
     pub workspace: Option<&'a Workspace>,

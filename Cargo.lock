@@ -862,17 +862,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "topsi-prompt"
-version = "0.0.0"
-dependencies = [
- "serde",
- "toml",
- "topsi-core",
- "tsify",
- "wasm-bindgen",
-]
-
-[[package]]
 name = "topsi-shell"
 version = "0.0.0"
 dependencies = [
@@ -882,7 +871,6 @@ dependencies = [
  "serde_json",
  "toml",
  "topsi-core",
- "topsi-prompt",
  "tsify",
  "wasm-bindgen",
 ]

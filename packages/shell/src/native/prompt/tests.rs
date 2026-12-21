@@ -1,11 +1,11 @@
-use crate::{Prompt, Source, State, render};
+use super::{Prompt, Source, State, render};
 use std::collections::BTreeMap;
 use topsi_core::system::{Backend, Workspace};
 
 fn defaults() -> Source {
     Source {
         path: "/etc/prompt.toml".into(),
-        text: include_str!("../../../../os/etc/prompt.toml").into(),
+        text: include_str!("../../../../../os/etc/prompt.toml").into(),
     }
 }
 
@@ -23,7 +23,6 @@ fn state<'a>(env: &'a BTreeMap<String, String>, workspace: &'a Workspace) -> Sta
         home: "/home/visitor",
         status: 1,
         duration: 2200.0,
-        columns: 80,
         env,
         time: None,
         workspace: Some(workspace),
@@ -48,10 +47,9 @@ fn prompt_uses_only_facts_from_this_invocation_and_merges_overrides_by_key() {
     let (env, workspace) = (env(), workspace());
     let result = render(&prompt.settings, &state(&env, &workspace));
     assert_eq!(
-        result.left,
+        result,
         "…/three/four ✎2 curious 1 2.2s \u{1b}[31m$\u{1b}[0m "
     );
-    assert_eq!(result.right, "user abcdef01 memory only");
     let empty = BTreeMap::new();
     let small = render(
         &prompt.settings,
@@ -64,8 +62,7 @@ fn prompt_uses_only_facts_from_this_invocation_and_merges_overrides_by_key() {
             ..state(&env, &workspace)
         },
     );
-    assert_eq!(small.right, "");
-    assert_eq!(small.left, "~/$status \u{1b}[32m$\u{1b}[0m ");
+    assert_eq!(small, "~/$status \u{1b}[32m$\u{1b}[0m ");
 }
 
 #[test]
@@ -73,7 +70,7 @@ fn bad_settings_report_the_source_and_line_once_and_retain_the_last_good_prompt(
     let mut prompt = Prompt::default();
     assert_eq!(prompt.configure(&[defaults()]), None);
     let (env, workspace) = (env(), workspace());
-    let original = render(&prompt.settings, &state(&env, &workspace)).left;
+    let original = render(&prompt.settings, &state(&env, &workspace));
     let bad = Source {
         path: "/home/visitor/.config/prompt.toml".into(),
         text: "[changes]\nsymbol=5".into(),
@@ -81,10 +78,7 @@ fn bad_settings_report_the_source_and_line_once_and_retain_the_last_good_prompt(
     let report = prompt.configure(std::slice::from_ref(&bad));
     assert!(report.unwrap().contains(&format!("{}:2", bad.path)));
     assert_eq!(prompt.configure(std::slice::from_ref(&bad)), None);
-    assert_eq!(
-        render(&prompt.settings, &state(&env, &workspace)).left,
-        original
-    );
+    assert_eq!(render(&prompt.settings, &state(&env, &workspace)), original);
     let broken = Source {
         text: "[bad".into(),
         ..bad

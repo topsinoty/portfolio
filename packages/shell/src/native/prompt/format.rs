@@ -1,9 +1,4 @@
-use crate::{MODULES, Setting, Settings, State, styled};
-
-pub struct Rendered {
-    pub left: String,
-    pub right: String,
-}
+use super::{MODULES, Setting, Settings, State, styled};
 
 fn text(settings: &Settings, key: &str) -> String {
     match settings.get(key) {
@@ -97,16 +92,6 @@ fn format(pattern: &str, state: &State, settings: &Settings) -> String {
     result
 }
 
-pub fn render(settings: &Settings, state: &State) -> Rendered {
-    let left = format!("{} ", format(&text(settings, "format"), state, settings));
-    let right = format(&text(settings, "right_format"), state, settings);
-    let width = left.encode_utf16().count() + right.encode_utf16().count();
-    Rendered {
-        right: if width < state.columns {
-            right
-        } else {
-            String::new()
-        },
-        left,
-    }
+pub fn render(settings: &Settings, state: &State) -> String {
+    format!("{} ", format(&text(settings, "format"), state, settings))
 }

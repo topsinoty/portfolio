@@ -112,7 +112,7 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
 - **R14.2** Pipes and redirects MUST produce one line naming the flag to use. — _unverified_
 - **R14.3** Exit codes MUST follow 0, 1, 2, 126, 127 and 130. — `packages/shell/src/native/tests/steps.rs`
 - **R14.4** Every error MUST say what went wrong and what to type next. — _unverified_
-- **R14.5** The prompt MUST stay under 5 KB compressed and render in under 5 ms. — `packages/prompt/src/native/tests.rs`
+- **R14.5** The prompt MUST stay under 5 KB compressed and render in under 5 ms. — `packages/shell/src/native/prompt/tests.rs`
 - **R14.6** The same shell MUST run on the checkout through `pnpm sh`. — `test/sh.test.ts`
 - **R14.7** The shell MUST look up builtins, then `/usr/local/bin`, `/usr/bin`, `/bin` and `~/.local/bin`, and an
   installed app MUST NOT shadow a system command. — _unverified_

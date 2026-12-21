@@ -1,9 +1,0 @@
-name = 'prompt'
-version = '1.0'
-access = 'system'
-description = 'Render prompt modules from measured state'
-exports = []
-
-[methods.render]
-
-[methods.configure]
