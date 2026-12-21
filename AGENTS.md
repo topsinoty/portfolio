@@ -2,7 +2,7 @@
 
 A framework-free CV that boots into a browser OS. Read docs/foundation.md for what it is and docs/architecture.md for where code goes.
 
-- Toolchain: run Node and pnpm through `mise exec node@26.15.1 pnpm@12.28.0 --`. Install with `pnpm install --frozen-lockfile --ignore-scripts`. Gate with `pnpm check`.
+- Toolchain: run Node, pnpm and Python through `mise exec node@26.15.1 pnpm@12.28.0 python@3.12 --`. Install with `pnpm install --frozen-lockfile --ignore-scripts`. Gate with `pnpm check`.
 - The state is the system: the session is one saved state that the page only draws, and a reload must bring it back exactly (reload test in docs/foundation.md, Principles). The kernel, hosts and ports are how it is run. Known gaps are listed in docs/architecture.md under Today.
 - Put behaviour in its owner. The system calls its own commands and never keeps a second copy.
 - Use native APIs and installed dependencies before writing any helper. Keep one implementation per behaviour.
