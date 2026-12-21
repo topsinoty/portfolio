@@ -75,15 +75,14 @@ const descriptor = z.strictObject({
 
 export type Descriptor = z.infer<typeof descriptor>;
 
-function isDescriptor(value: Descriptor): boolean {
-  const isApp = value.format !== "js-module";
+export const isApp = (value: Pick<Descriptor, "provides">) => value.provides.includes("app@1");
 
-  const hasAppRole =
-    value.provides.length === 1 && value.provides.includes("app@1") && value.commands.length > 0;
+function isDescriptor(value: Descriptor): boolean {
+  const hasAppRole = value.provides.length === 1 && value.commands.length > 0;
 
   const hasVersion = value.stub === (value.version === "0.0.1");
 
-  return value.provides.length > 0 && hasVersion && (!isApp || hasAppRole);
+  return value.provides.length > 0 && hasVersion && (!isApp(value) || hasAppRole);
 }
 
 export const descriptorSchema = descriptor.refine(isDescriptor, "Inconsistent package metadata");

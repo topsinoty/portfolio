@@ -36,10 +36,8 @@ function grants(isKernel: boolean, permissions: ReadonlyArray<string> = []) {
       subtle,
       ...(permissions.includes("uuid") && { randomUUID: crypto.randomUUID.bind(crypto) }),
     },
-    ...((isKernel || permissions.includes("wasm")) && {
-      WebAssembly,
-      FinalizationRegistry,
-    }),
+    WebAssembly,
+    FinalizationRegistry,
     ...(isKernel && {
       setTimeout: setTimeout.bind(globalThis),
       clearTimeout: clearTimeout.bind(globalThis),

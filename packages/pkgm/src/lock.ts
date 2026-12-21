@@ -2,6 +2,7 @@ import { canonicalBytes, comparePaths, decode, sha256 } from "@packages/core";
 import {
   catalogSchema,
   distroSchema,
+  isApp,
   lockSchema,
   isUnique,
   type AppSelection,
@@ -124,11 +125,7 @@ function resolveSelection(
 
     const app = appKeys.get(key);
 
-    if (
-      app
-        ? item.format === "js-module" || !item.commands.includes(app.command)
-        : item.format !== "js-module"
-    ) {
+    if (app ? !isApp(item) || !item.commands.includes(app.command) : isApp(item)) {
       throw new Error(`INVALID_SELECTION: ${key}`);
     }
 

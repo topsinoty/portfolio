@@ -1,6 +1,6 @@
 import type { Installation, ArtifactSource } from "./types.ts";
 import { canonicalBytes, checked, readChecked, sequence, type Files } from "@packages/core";
-import { lockSchema, type Lock } from "./schema.ts";
+import { isApp, lockSchema, type Lock } from "./schema.ts";
 import { dependencyOrder, packageKey } from "./lock.ts";
 
 export async function install(
@@ -26,7 +26,7 @@ export async function install(
   for (const app of lock.apps) {
     const item = packages.find((candidate) => packageKey(candidate) === app.package);
 
-    if (!item || item.format === "js-module" || !item.commands.includes(app.command)) {
+    if (!item || !isApp(item) || !item.commands.includes(app.command)) {
       throw new Error("UNRESOLVED_APP");
     }
 
