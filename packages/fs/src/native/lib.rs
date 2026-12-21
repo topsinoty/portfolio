@@ -1,5 +1,6 @@
 mod files;
 mod model;
+mod transaction;
 mod tree;
 mod volume;
 
@@ -90,6 +91,30 @@ pub enum Message {
         request: u32,
         error: String,
     },
+    BeginTransaction {
+        id: u32,
+        revision: u32,
+        entries: Vec<(String, ByteBuf)>,
+    },
+    ReadTransaction {
+        id: u32,
+        path: String,
+    },
+    WriteTransaction {
+        id: u32,
+        path: String,
+        value: ByteBuf,
+    },
+    RemoveTransaction {
+        id: u32,
+        path: String,
+    },
+    TakeTransaction {
+        id: u32,
+    },
+    DropTransaction {
+        id: u32,
+    },
 }
 
 #[derive(Debug, Serialize, Deserialize, Tsify)]
@@ -124,6 +149,24 @@ pub enum Effect {
         revision: u32,
         changes: Vec<Change>,
     },
+    TransactionBegun {
+        id: u32,
+    },
+    TransactionValue {
+        id: u32,
+        value: Option<ByteBuf>,
+    },
+    TransactionChanged {
+        id: u32,
+    },
+    TransactionEdits {
+        id: u32,
+        revision: u32,
+        edits: Vec<Edit>,
+    },
+    TransactionDropped {
+        id: u32,
+    },
 }
 
 topsi_core::export!(Files);
@@ -132,3 +175,5 @@ topsi_core::export!(Files);
 mod steps;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod transaction_tests;

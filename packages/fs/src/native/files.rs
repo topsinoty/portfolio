@@ -1,3 +1,4 @@
+use crate::transaction::Transaction;
 use crate::tree::{Node, Result, Tree, normalize};
 use crate::volume::Volume;
 use crate::{Answer, Edit, Effect, IndexedFile, Message, State, Status};
@@ -23,6 +24,7 @@ pub struct Files {
     error: Option<String>,
     waiting: BTreeMap<String, Vec<Waiter>>,
     commit: Option<Commit>,
+    pub(super) transactions: BTreeMap<u32, Transaction>,
 }
 
 fn reply(request: u32, answer: std::result::Result<Answer, impl Into<String>>) -> Effect {
@@ -213,6 +215,7 @@ impl Package for Files {
             error: state.error,
             waiting: BTreeMap::new(),
             commit: None,
+            transactions: BTreeMap::new(),
         })
     }
 
@@ -248,6 +251,12 @@ impl Package for Files {
                 self.current(request)?;
                 self.abort(error)
             }
+            message @ (Message::BeginTransaction { .. }
+            | Message::ReadTransaction { .. }
+            | Message::WriteTransaction { .. }
+            | Message::RemoveTransaction { .. }
+            | Message::TakeTransaction { .. }
+            | Message::DropTransaction { .. }) => self.transaction(message),
             Message::Stat { request, .. }
             | Message::List { request, .. }
             | Message::Paths { request, .. }

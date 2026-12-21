@@ -95,7 +95,7 @@ export function connect(base: Base, options: OverlayOptions) {
 
     if ("fetch" in effect) {
       void fetch(effect.fetch.path);
-    } else {
+    } else if ("persist" in effect) {
       void persist(effect.persist);
     }
 
@@ -121,6 +121,68 @@ export function connect(base: Base, options: OverlayOptions) {
     return pick(step(build(counter.next)), key);
   }
 
+  function direct(message: Message): Effect {
+    const [effect] = instance.step(message);
+
+    if (!effect) {
+      throw new Error("EMPTY_EFFECT");
+    }
+
+    return effect;
+  }
+
+  function beginTransaction(
+    revision: number,
+    entries: ReadonlyArray<readonly [string, Uint8Array]>,
+  ) {
+    counter.next += 1;
+    const id = counter.next;
+    const files = entries.map(([path, value]): [string, Uint8Array] => [path, value]);
+    const effect = direct({ beginTransaction: { id, revision, entries: files } });
+
+    if ("transactionBegun" in effect) {
+      return id;
+    }
+
+    throw new Error("UNEXPECTED_EFFECT");
+  }
+
+  function transactionValue(id: number, path: string): Uint8Array | undefined {
+    const effect = direct({ readTransaction: { id, path } });
+
+    if ("transactionValue" in effect) {
+      return effect.transactionValue.value;
+    }
+
+    throw new Error("UNEXPECTED_EFFECT");
+  }
+
+  function transactionChange(message: Message) {
+    const effect = direct(message);
+
+    if (!("transactionChanged" in effect)) {
+      throw new Error("UNEXPECTED_EFFECT");
+    }
+  }
+
+  function transactionEdits(id: number) {
+    const effect = direct({ takeTransaction: { id } });
+
+    if ("transactionEdits" in effect) {
+      return effect.transactionEdits;
+    }
+
+    throw new Error("UNEXPECTED_EFFECT");
+  }
+
+  function dropTransaction(id: number) {
+    const effect = direct({ dropTransaction: { id } });
+
+    if (!("transactionDropped" in effect)) {
+      throw new Error("UNEXPECTED_EFFECT");
+    }
+  }
+
   async function ask<K extends Key>(key: K, build: (request: number) => Message) {
     counter.next += 1;
     const request = counter.next;
@@ -140,5 +202,10 @@ export function connect(base: Base, options: OverlayOptions) {
   return {
     query,
     ask,
+    beginTransaction,
+    transactionValue,
+    transactionChange,
+    transactionEdits,
+    dropTransaction,
   };
 }

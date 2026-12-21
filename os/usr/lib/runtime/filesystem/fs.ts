@@ -1,6 +1,6 @@
 import { connect } from "~/usr/lib/runtime/filesystem/driver";
 import { memoryBase } from "~/usr/lib/runtime/filesystem/base";
-import { immutableSnapshot, transaction } from "~/usr/lib/runtime/filesystem/snapshot";
+import { immutableSnapshot } from "~/usr/lib/runtime/filesystem/snapshot";
 import { missing } from "~/usr/lib/runtime/filesystem/missing";
 import type {
   Base,
@@ -12,7 +12,23 @@ import type {
 } from "~/usr/lib/runtime/filesystem/types";
 
 export function createOverlay(base: Base, options: OverlayOptions = {}): FsAdapter {
-  const { query, ask } = connect(base, options);
+  const {
+    query,
+    ask,
+    beginTransaction: queryTransaction,
+    transactionValue,
+    transactionChange,
+    transactionEdits,
+    dropTransaction,
+  } = connect(base, options);
+
+  function transactionWrite(id: number, path: string, value: Uint8Array) {
+    transactionChange({ writeTransaction: { id, path, value } });
+  }
+
+  function transactionRemove(id: number, path: string) {
+    transactionChange({ removeTransaction: { id, path } });
+  }
 
   const read = (path: string, revision?: number) =>
     ask("bytes", (request) => ({
@@ -109,7 +125,29 @@ export function createOverlay(base: Base, options: OverlayOptions = {}): FsAdapt
       ),
     changes: () => query("changes", (request) => ({ changes: { request } })),
     async begin(at = revision()) {
-      return transaction(await snapshot(at), commit);
+      const frozen = await snapshot(at);
+      const id = queryTransaction(frozen.revision, frozen.entries());
+
+      return {
+        baseRevision: frozen.revision,
+        read: (path) => transactionValue(id, path),
+        write(path, value) {
+          transactionWrite(id, path, value);
+        },
+        remove(path) {
+          transactionRemove(id, path);
+        },
+        async commit() {
+          const item = transactionEdits(id);
+
+          try {
+            return await commit(item.revision, item.edits);
+          } finally {
+            dropTransaction(id);
+          }
+        },
+        close: () => dropTransaction(id),
+      };
     },
     status() {
       const { revision: current, error } = query("status", (request) => ({ status: { request } }));

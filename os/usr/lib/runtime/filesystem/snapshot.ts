@@ -1,11 +1,5 @@
 import { normalize, comparePaths } from "@packages/core";
-import type {
-  DirectoryEntry,
-  FsAdapter,
-  FsSnapshot,
-  FsTransaction,
-  Edit,
-} from "~/usr/lib/runtime/filesystem/types";
+import type { DirectoryEntry, FsSnapshot } from "~/usr/lib/runtime/filesystem/types";
 
 export function absolute(input: string): string {
   if (!input.startsWith("/")) {
@@ -47,37 +41,4 @@ export function immutableSnapshot(
   };
 
   return Object.freeze(snapshot);
-}
-
-export function transaction(snapshot: FsSnapshot, commit: FsAdapter["commit"]): FsTransaction {
-  const edits: Array<Edit> = [];
-  const files = new Map(snapshot.entries());
-
-  return {
-    baseRevision: snapshot.revision,
-    read: (path) => files.get(absolute(path))?.slice(),
-    write(path, value) {
-      const key = absolute(path);
-      const copy = new Uint8Array(value);
-
-      edits.push({
-        type: "write",
-        path: key,
-        value: copy,
-      });
-
-      files.set(key, copy);
-    },
-    remove(path) {
-      const key = absolute(path);
-
-      edits.push({
-        type: "remove",
-        path: key,
-      });
-
-      files.delete(key);
-    },
-    commit: () => commit(snapshot.revision, edits),
-  };
 }

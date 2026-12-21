@@ -15,7 +15,7 @@ pub struct Copy {
     pub source: String,
 }
 
-#[derive(Tsify, Serialize, Deserialize, Debug, Eq, PartialEq)]
+#[derive(Clone, Tsify, Serialize, Deserialize, Debug, Eq, PartialEq)]
 #[serde(tag = "type", rename_all = "lowercase")]
 pub enum Change {
     Write {
@@ -40,14 +40,14 @@ impl Change {
     }
 }
 
-#[derive(Tsify, Serialize, Deserialize)]
+#[derive(Clone, Tsify, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "lowercase")]
 pub enum Operation {
     Rename { path: String, to: String },
     Restore { path: String },
 }
 
-#[derive(Tsify, Serialize, Deserialize)]
+#[derive(Clone, Tsify, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum Edit {
     Modify(Change),

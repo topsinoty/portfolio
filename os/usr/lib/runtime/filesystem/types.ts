@@ -48,6 +48,7 @@ export type FsTransaction = Readonly<{
   write(path: string, value: Uint8Array): void;
   remove(path: string): void;
   commit(): Promise<number>;
+  close(): void;
 }>;
 export type Selection = (path: string) => boolean;
 export interface FileSystem {

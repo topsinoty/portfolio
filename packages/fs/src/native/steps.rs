@@ -75,6 +75,11 @@ impl Disk {
                     request,
                     error: "QUOTA".into(),
                 },
+                Effect::TransactionBegun { .. }
+                | Effect::TransactionValue { .. }
+                | Effect::TransactionChanged { .. }
+                | Effect::TransactionEdits { .. }
+                | Effect::TransactionDropped { .. } => continue,
             };
             queue.extend(self.fs.step(next).unwrap());
         }
