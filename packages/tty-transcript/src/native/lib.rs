@@ -49,10 +49,10 @@ impl Package for Transcript {
                     .map(|index| self.0.remove(index).1)
                     .unwrap_or_default();
                 let combined = format!("{previous}{text}");
-                let start = combined.len().saturating_sub(LIMIT);
+                let start = combined.chars().count().saturating_sub(LIMIT);
                 let boundary = combined
                     .char_indices()
-                    .find(|(index, _)| *index >= start)
+                    .nth(start)
                     .map_or(combined.len(), |(index, _)| index);
                 self.0.push((key, combined[boundary..].into()));
                 while self.0.len() > TERMINALS {
