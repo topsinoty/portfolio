@@ -1,4 +1,4 @@
-import type { Events, Calls, Cancel, Handle } from "./types.ts";
+import type { Events, Calls, Cancel, Handle } from "~/usr/lib/runtime/kernel/types";
 import { link } from "@packages/core";
 
 export function grant(handle: Handle, signal: AbortSignal) {

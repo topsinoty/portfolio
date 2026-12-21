@@ -1,8 +1,8 @@
 import { createLogBuffer } from "@packages/core";
 import { createFs, createOverlay, memoryBase } from "@packages/fs";
-import { localProgramHost } from "./host.ts";
-import { kernelCore } from "./kernel.ts";
-import type { KernelOptions, Schedule } from "./types.ts";
+import { localProgramHost } from "~/usr/lib/runtime/kernel/host";
+import { kernelCore } from "~/usr/lib/runtime/kernel/kernel";
+import type { KernelOptions, Schedule } from "~/usr/lib/runtime/kernel/types";
 
 export const defaultHome = "/home/visitor";
 

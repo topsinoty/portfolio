@@ -1,5 +1,4 @@
-use crate::{DENIED, Machine};
-use wasm_bindgen::prelude::*;
+use crate::{DENIED, Machine, Result};
 
 const GENERATED: [&str; 4] = ["/proc", "/sys", "/dev", "/var/log"];
 
@@ -39,19 +38,18 @@ impl Machine {
     }
 }
 
-#[wasm_bindgen]
 impl Machine {
     pub fn generated(&self) -> Vec<String> {
         GENERATED.map(String::from).into()
     }
 
-    pub fn mount(&mut self, path: String) -> Result<(), JsError> {
+    pub fn mount(&mut self, path: String) -> Result<()> {
         self.available()?;
         if generated(&path)
             || GENERATED.iter().any(|item| within(item, &path))
             || !self.mounts.insert(path)
         {
-            return Err(JsError::new("CONFLICT"));
+            return Err("CONFLICT");
         }
         Ok(())
     }
@@ -60,10 +58,10 @@ impl Machine {
         !generated(path) && self.mounted(path).is_none() && self.allows(pid, path, false)
     }
 
-    pub fn resolve(&self, pid: u32, path: &str, write: bool) -> Result<String, JsError> {
-        self.processes.live(pid).map_err(JsError::new)?;
+    pub fn resolve(&self, pid: u32, path: &str, write: bool) -> Result<String> {
+        self.processes.live(pid)?;
         if !self.allows(pid, path, write) {
-            return Err(JsError::new(DENIED));
+            return Err(DENIED);
         }
         if write
             && (generated(path)
@@ -72,7 +70,7 @@ impl Machine {
                 || GENERATED.iter().any(|root| within(root, path))
                 || self.mounts.iter().any(|root| within(root, path)))
         {
-            return Err(JsError::new("READ_ONLY"));
+            return Err("READ_ONLY");
         }
         if generated(path) {
             return Ok("kernel".to_string());

@@ -6,7 +6,7 @@ import type {
   Program,
   ProgramContext,
   SystemCalls,
-} from "@packages/kernel";
+} from "~/usr/lib/runtime/kernel";
 import { capability } from "~/usr/lib/program/handle";
 import { control } from "~/usr/lib/program/control";
 

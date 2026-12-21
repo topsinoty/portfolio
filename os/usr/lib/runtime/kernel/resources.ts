@@ -1,11 +1,11 @@
-import type { Cancel, Client, Handle, Permission, Provider } from "./types.ts";
-import type { Machine, Revoked } from "../build/native.js";
+import type { Cancel, Client, Handle, Permission, Provider } from "~/usr/lib/runtime/kernel/types";
+import type { KernelMachine, Revoked } from "~/usr/lib/runtime/kernel/client";
 import type { Logger } from "@packages/core";
 
 const cleanupFailure = "A provider failed to close a resource.";
 
 export function createResources(
-  machine: Machine,
+  machine: KernelMachine,
   logger: Logger,
   permission: Permission | undefined,
   notify: (pid: number) => void,

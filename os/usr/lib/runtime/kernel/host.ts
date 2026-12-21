@@ -1,7 +1,7 @@
-import type { ProgramHost, Launch, ProcessMethods } from "./types.ts";
+import type { ProgramHost, Launch, ProcessMethods } from "~/usr/lib/runtime/kernel/types";
 import { link, type Link } from "@packages/core";
 import type { FsStatus } from "@packages/fs";
-import { systemCalls } from "./channel.ts";
+import { systemCalls } from "~/usr/lib/runtime/kernel/channel";
 
 export function localProgramHost(): ProgramHost {
   return {

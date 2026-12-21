@@ -1,6 +1,12 @@
-import type { HostDriver, Placement, HostPorts, Launch, Cancel } from "./types.ts";
+import type {
+  HostDriver,
+  Placement,
+  HostPorts,
+  Launch,
+  Cancel,
+} from "~/usr/lib/runtime/kernel/types";
 import { watch, type Fault } from "@packages/core";
-import { portHost } from "./host.ts";
+import { portHost } from "~/usr/lib/runtime/kernel/host";
 
 export function supervise(ports: HostPorts) {
   type Pool = Readonly<{

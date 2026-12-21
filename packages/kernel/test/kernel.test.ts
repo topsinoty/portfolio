@@ -8,7 +8,7 @@ import {
   type ProgramContext,
   type Registration,
   type Provider,
-} from "@packages/kernel";
+} from "~/usr/lib/runtime/kernel";
 
 function command(
   start: (context: ProgramContext) => void | Promise<void>,

@@ -1,5 +1,5 @@
 import type { choose, download } from "~/boot/desktop/dialog";
-import type { Kernel } from "@packages/kernel";
+import type { Kernel } from "~/usr/lib/runtime/kernel";
 import type { TerminalDisplay } from "~/boot/desktop/terminal";
 
 import type { FileSystem, FsStatus } from "@packages/fs";

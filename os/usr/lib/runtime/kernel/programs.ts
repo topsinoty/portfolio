@@ -1,17 +1,9 @@
-import type { KernelPorts, Registration, SpawnOptions } from "./types.ts";
+import type { KernelPorts, Registration, SpawnOptions } from "~/usr/lib/runtime/kernel/types";
 import { normalize } from "@packages/core";
-import { Machine, initSync } from "../build/native.js";
-import image from "../build/image.json" with { type: "json" };
-
-const runtime = { isReady: false };
+import { kernelMachine } from "~/usr/lib/runtime/kernel/client";
 
 export function createPrograms(options: KernelPorts) {
-  if (!runtime.isReady) {
-    initSync({ module: Uint8Array.fromBase64(image) });
-    runtime.isReady = true;
-  }
-
-  const machine = new Machine(options.home, options.version, options.clock());
+  const machine = kernelMachine(options.home, options.version, options.clock());
   const registry = new Map<string, Registration>();
 
   function register(program: Registration) {
@@ -47,14 +39,18 @@ export function createPrograms(options: KernelPorts) {
       throw new Error("NOT_FOUND");
     }
 
-    const { pid, parentPid } = machine.spawn(registration, {
-      caller,
-      grants: registration,
-      startedAt: options.clock(),
-      cwd: normalize(input.cwd ?? options.home),
-      args: [...(registration.publicArgs?.(parameters) ?? [])],
-      window: input.window,
-    });
+    const { pid, parentPid } = machine.spawn(
+      registration,
+      {
+        caller,
+        grants: registration,
+        startedAt: 0,
+        cwd: normalize(input.cwd ?? options.home),
+        args: [...(registration.publicArgs?.(parameters) ?? [])],
+        window: input.window,
+      },
+      options.clock(),
+    );
 
     return {
       pid,

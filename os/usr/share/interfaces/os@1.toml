@@ -2,7 +2,7 @@ name = 'os'
 version = '1.0'
 access = 'system'
 description = 'Run programs and manage their resources'
-exports = ['createKernel', 'service', 'portHost', 'localProgramHost', 'schedule', 'supervise']
+exports = ['create', 'restore']
 
 [methods.spawn]
 

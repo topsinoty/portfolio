@@ -1,4 +1,4 @@
-import type { Action, Handle, Provider } from "./types.ts";
+import type { Action, Handle, Provider } from "~/usr/lib/runtime/kernel/types";
 
 export function service(spec: Omit<Provider, "open">, run: Action): Provider {
   return {

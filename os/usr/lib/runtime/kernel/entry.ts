@@ -7,7 +7,7 @@ import {
   supervise,
   type Kernel,
   type SystemEvent,
-} from "@packages/kernel";
+} from "~/usr/lib/runtime/kernel";
 import type { Plan } from "~/usr/lib/runtime/types";
 import type { Control, Platform } from "~/usr/lib/runtime/ports";
 import { createRouter } from "~/usr/lib/runtime/router";

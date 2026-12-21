@@ -12,7 +12,7 @@ import type { Desk } from "@packages/wm";
 import { remoteWindows } from "~/boot/windows";
 import type { Desktop, System } from "~/boot/desktop/types";
 import { remoteFiles, type FsStatus, type StoredChange } from "@packages/fs";
-import type { SystemEvent } from "@packages/kernel";
+import type { SystemEvent } from "~/usr/lib/runtime/kernel";
 import type {
   FileClient,
   Frame,

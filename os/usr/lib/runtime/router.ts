@@ -1,7 +1,7 @@
 import type { Ports, Plan, Installed, TerminalControl } from "~/usr/lib/runtime/types";
 import { link, type Link } from "@packages/core";
 import type { FileMethods } from "@packages/fs";
-import { service, type Launch } from "@packages/kernel";
+import { service, type Launch } from "~/usr/lib/runtime/kernel";
 import type {
   Endpoint,
   FileClients,

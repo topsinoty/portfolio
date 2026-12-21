@@ -1,5 +1,5 @@
 import type { Logger } from "@packages/core";
-import type { Cancel, Input, Schedule } from "./types.ts";
+import type { Cancel, Input, Schedule } from "~/usr/lib/runtime/kernel/types";
 
 export const noop = () => undefined;
 

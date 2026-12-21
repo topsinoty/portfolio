@@ -1,5 +1,5 @@
 import type { createStateStore } from "~/usr/lib/runtime/state";
-import type { Kernel, Registration } from "@packages/kernel";
+import type { Kernel, Registration } from "~/usr/lib/runtime/kernel";
 import type { Link } from "@packages/core";
 import type { Platform } from "~/usr/lib/runtime/ports";
 import type { FsStatus } from "@packages/fs";

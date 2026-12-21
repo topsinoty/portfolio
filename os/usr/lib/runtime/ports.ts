@@ -1,5 +1,5 @@
 import type { Message } from "@packages/wm";
-import type { SystemEvent, SystemState, ExitResult } from "@packages/kernel";
+import type { SystemEvent, SystemState, ExitResult } from "~/usr/lib/runtime/kernel";
 import type { FileMethods, FsStatus, StoredChange } from "@packages/fs";
 import type { HostMethods } from "~/usr/lib/runtime/executable";
 import type { Plan } from "~/usr/lib/runtime/types";

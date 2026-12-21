@@ -1,5 +1,5 @@
 import type { Logger } from "@packages/core";
-import type { ExitResult, SystemEvent } from "./types.ts";
+import type { ExitResult, SystemEvent } from "~/usr/lib/runtime/kernel/types";
 
 export function createEvents(logger: Logger) {
   let sequence = 0;

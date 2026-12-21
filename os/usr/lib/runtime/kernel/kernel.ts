@@ -7,12 +7,12 @@ import type {
   SpawnOptions,
   SystemState,
   Ticket,
-} from "./types.ts";
-import { createPrograms } from "./programs.ts";
-import { createMounts } from "./mounts.ts";
-import { createProcess } from "./process.ts";
-import { createResources } from "./resources.ts";
-import { createEvents } from "./events.ts";
+} from "~/usr/lib/runtime/kernel/types";
+import { createPrograms } from "~/usr/lib/runtime/kernel/programs";
+import { createMounts } from "~/usr/lib/runtime/kernel/mounts";
+import { createProcess } from "~/usr/lib/runtime/kernel/process";
+import { createResources } from "~/usr/lib/runtime/kernel/resources";
+import { createEvents } from "~/usr/lib/runtime/kernel/events";
 
 export function kernelCore(options: KernelPorts): Kernel {
   const { logs, host } = options;

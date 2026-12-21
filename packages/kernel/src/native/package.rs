@@ -1,19 +1,8 @@
 use crate::Machine;
 use crate::contract::{self, Config, Effect, MachineState, Message};
-use crate::model::Process;
 use crate::process::Processes;
 use crate::services;
 use topsi_core::Package;
-use tsify::Tsify;
-use wasm_bindgen::prelude::{JsError, JsValue};
-
-fn error_message(error: JsError) -> String {
-    let value: JsValue = error.into();
-    js_sys::Reflect::get(&value, &JsValue::from_str("message"))
-        .ok()
-        .and_then(|message| message.as_string())
-        .unwrap_or_else(|| "PACKAGE_ERROR".into())
-}
 
 impl Package for Machine {
     type Config = Config;
@@ -34,7 +23,7 @@ impl Package for Machine {
     fn step(&mut self, message: Message) -> Result<Vec<Effect>, Self::Error> {
         let effect = match message {
             Message::Available => {
-                self.processes.available().map_err(str::to_string)?;
+                self.available().map_err(str::to_string)?;
                 Effect::Available
             }
             Message::Spawn {
@@ -43,145 +32,75 @@ impl Package for Machine {
                 now,
             } => {
                 start.started_at = now;
-                let pid = self
-                    .processes
-                    .spawn(executable, start)
-                    .map_err(str::to_string)?;
-                let info = self
-                    .processes
-                    .task(pid)
-                    .map_err(str::to_string)?
-                    .info
-                    .clone();
+                let info = self.spawn(executable, start).map_err(str::to_string)?;
                 Effect::Spawned { details: info }
             }
-            Message::Ps => {
-                let items = self
-                    .processes
-                    .active
-                    .values()
-                    .map(|task| {
-                        let handles = self
-                            .services
-                            .leases
-                            .values()
-                            .filter(|lease| {
-                                lease.pid == task.info.pid
-                                    && matches!(lease.status, services::Status::Active)
-                            })
-                            .map(|lease| lease.name.clone())
-                            .collect();
-                        Process {
-                            info: task.info.clone(),
-                            handles,
-                        }
-                    })
-                    .collect();
-                Effect::Processes { items }
-            }
+            Message::Ps => Effect::Processes { items: self.ps() },
             Message::Ready { pid } => Effect::Ready {
-                changed: self.processes.ready(pid),
+                changed: self.ready(pid),
             },
             Message::Kill { caller, pid } => {
-                self.processes
-                    .can_kill(caller, pid)
-                    .map_err(str::to_string)?;
+                self.kill(caller, pid).map_err(str::to_string)?;
                 Effect::Killed
             }
             Message::Stop { outcome } => Effect::Stopped {
-                children: self.processes.stop(outcome).map_err(str::to_string)?,
+                children: self.stop(outcome).map_err(str::to_string)?,
             },
             Message::Wait { caller, pid } => Effect::Waited {
-                outcome: self.processes.wait(caller, pid).map_err(str::to_string)?,
+                outcome: self.wait(caller, pid).map_err(str::to_string)?,
             },
             Message::Complete { pid } => Effect::Completed {
-                retain: self.processes.complete(pid).map_err(str::to_string)?.1,
+                retain: self.complete(pid).map_err(str::to_string)?,
             },
             Message::Forget { pid } => {
-                self.processes.forget(pid);
+                self.forget(pid);
                 Effect::Forgotten
             }
             Message::Timers { pid, count } => {
-                self.processes
-                    .task(pid)
-                    .map_err(str::to_string)?
-                    .info
-                    .timers = count;
+                self.timers(pid, count).map_err(str::to_string)?;
                 Effect::Timers
             }
             Message::Window { pid, id } => {
-                self.processes
-                    .task(pid)
-                    .map_err(str::to_string)?
-                    .info
-                    .window = id;
+                self.window(pid, id).map_err(str::to_string)?;
                 Effect::Window
             }
             Message::Measure { pid, bytes } => {
-                if !(0.0..=9_007_199_254_740_991.0).contains(&bytes) || bytes.fract() != 0.0 {
-                    return Err("INVALID_SIZE".into());
-                }
-                self.processes
-                    .task(pid)
-                    .map_err(str::to_string)?
-                    .info
-                    .measured_bytes = Some(bytes);
+                self.measure(pid, bytes).map_err(str::to_string)?;
                 Effect::Measured
             }
             Message::Cwd { pid } => Effect::Cwd {
-                path: self
-                    .processes
-                    .live(pid)
-                    .map_err(str::to_string)?
-                    .info
-                    .cwd
-                    .clone(),
+                path: self.cwd(pid).map_err(str::to_string)?,
             },
             Message::Chdir { pid, path } => {
-                let task = self.processes.live(pid).map_err(str::to_string)?;
-                if !(task.grants.system && task.grants.can_chdir) {
-                    return Err(crate::DENIED.into());
-                }
-                self.processes.task(pid).map_err(str::to_string)?.info.cwd = path;
+                self.chdir(pid, path).map_err(str::to_string)?;
                 Effect::ChangedDirectory
             }
             Message::Generated => Effect::Generated {
-                paths: Machine::generated(self),
+                paths: self.generated(),
             },
             Message::Mount { path } => {
-                Machine::mount(self, path).map_err(error_message)?;
+                self.mount(path).map_err(str::to_string)?;
                 Effect::Mounted
             }
             Message::Visible { pid, path } => Effect::Visible {
-                visible: Machine::visible(self, pid, &path),
+                visible: self.visible(pid, &path),
             },
             Message::Resolve { pid, path, write } => Effect::Resolved {
-                prefix: Machine::resolve(self, pid, &path, write).map_err(error_message)?,
+                prefix: self.resolve(pid, &path, write).map_err(str::to_string)?,
             },
             Message::Provide { provider, owner } => {
-                Machine::provide(
-                    self,
-                    services::Provider::into_ts(&provider).map_err(|error| error.to_string())?,
-                    owner,
-                )
-                .map_err(error_message)?;
+                self.provide(provider, owner).map_err(str::to_string)?;
                 Effect::Provided
             }
             Message::Withdraw { name } => {
-                let revoked = Machine::withdraw(self, name)
-                    .map_err(error_message)?
-                    .to_rust()
-                    .map_err(|error| error.to_string())?;
+                let revoked = self.withdraw(name);
                 Effect::Revoked {
                     names: revoked.names,
                     handles: revoked.handles,
                 }
             }
             Message::Release { pid } => {
-                let revoked = Machine::release(self, pid)
-                    .map_err(error_message)?
-                    .to_rust()
-                    .map_err(|error| error.to_string())?;
+                let revoked = self.release(pid);
                 Effect::Revoked {
                     names: revoked.names,
                     handles: revoked.handles,
@@ -193,10 +112,12 @@ impl Package for Machine {
                 focused,
                 activated,
             } => Effect::Reserved {
-                id: Machine::reserve(self, pid, name, focused, activated).map_err(error_message)?,
+                id: self
+                    .reserve(pid, name, focused, activated)
+                    .map_err(str::to_string)?,
             },
             Message::Deny { id } => {
-                Machine::deny(self, id);
+                self.deny(id);
                 Effect::Denied
             }
             Message::Confirm {
@@ -204,26 +125,22 @@ impl Package for Machine {
                 allowed,
                 focused,
             } => {
-                Machine::confirm(self, id, allowed, focused).map_err(error_message)?;
+                self.confirm(id, allowed, focused).map_err(str::to_string)?;
                 Effect::Confirmed
             }
             Message::Activate { id } => {
-                Machine::activate(self, id).map_err(error_message)?;
+                self.activate(id).map_err(str::to_string)?;
                 Effect::Activated
             }
             Message::Valid { id } => Effect::Valid {
-                valid: Machine::valid(self, id),
+                valid: self.valid(id),
             },
             Message::Close { id } => {
-                Machine::close(self, id);
+                self.close(id);
                 Effect::Closed
             }
             Message::Interfaces => Effect::Interfaces {
-                records: Machine::interfaces(self)
-                    .map_err(error_message)?
-                    .into_iter()
-                    .map(|record| record.to_rust().map_err(|error| error.to_string()))
-                    .collect::<std::result::Result<_, _>>()?,
+                records: self.interfaces(),
             },
         };
         Ok(vec![effect])

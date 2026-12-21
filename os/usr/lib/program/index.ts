@@ -9,4 +9,4 @@ export type {
   Output,
   Program,
   ProgramContext,
-} from "@packages/kernel";
+} from "~/usr/lib/runtime/kernel";

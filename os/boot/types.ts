@@ -1,6 +1,6 @@
 import type * as z from "zod/mini";
 import type { StoredChange, FileSystem } from "@packages/fs";
-import type { Schedule } from "@packages/kernel";
+import type { Schedule } from "~/usr/lib/runtime/kernel";
 import type { ActionResult } from "~/usr/lib/commands";
 import type { browserHost } from "~/boot/session";
 import type { browserVolume } from "~/boot/storage";

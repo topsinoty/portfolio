@@ -848,7 +848,6 @@ dependencies = [
 name = "topsi-kernel"
 version = "0.0.0"
 dependencies = [
- "js-sys",
  "serde",
  "topsi-core",
  "tsify",

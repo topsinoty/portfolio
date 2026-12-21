@@ -1,6 +1,6 @@
 import type { TerminalControl, TerminalEvents, TerminalOutput } from "~/usr/lib/runtime/types";
 import { link, listeners } from "@packages/core";
-import type { Streams } from "@packages/kernel";
+import type { Streams } from "~/usr/lib/runtime/kernel";
 
 function terminal() {
   const input = listeners<[string]>();

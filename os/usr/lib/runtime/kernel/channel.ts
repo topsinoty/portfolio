@@ -1,7 +1,12 @@
-import type { ProcessMethods, Cancel, ProgramContext, Ticket } from "./types.ts";
+import type {
+  ProcessMethods,
+  Cancel,
+  ProgramContext,
+  Ticket,
+} from "~/usr/lib/runtime/kernel/types";
 import { fileMethods } from "@packages/fs";
 import type { Link } from "@packages/core";
-import { grant } from "./handle.ts";
+import { grant } from "~/usr/lib/runtime/kernel/handle";
 
 export function systemCalls(context: ProgramContext, process: Link<ProcessMethods>) {
   const { stdin, stdout, stderr, sys, signal } = context;

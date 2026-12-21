@@ -7,9 +7,9 @@ import type {
   ProgramContext,
   StopReason,
   Client,
-} from "./types.ts";
+} from "~/usr/lib/runtime/kernel/types";
 import { normalize } from "@packages/core";
-import { bounded, cancelAll, channels, empty, noop, silent } from "./io.ts";
+import { bounded, cancelAll, channels, empty, noop, silent } from "~/usr/lib/runtime/kernel/io";
 
 export function createProcess(launch: ProcessStart, services: Services): Runtime {
   const { registration, pid, parentPid, args, options } = launch;

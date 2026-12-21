@@ -1,0 +1,125 @@
+import type { create, Effect, Message } from "@packages/kernel";
+
+export function receive(instance: ReturnType<typeof create>, message: Message): Effect {
+  const [effect] = instance.step(message);
+
+  if (!effect) {
+    throw new Error("EMPTY_EFFECT");
+  }
+
+  return effect;
+}
+
+export function spawned(effect: Effect) {
+  if (typeof effect !== "string" && "spawned" in effect) {
+    return effect.spawned.details;
+  }
+
+  throw new Error("INVALID_EFFECT");
+}
+
+export function processes(effect: Effect) {
+  if (typeof effect !== "string" && "processes" in effect) {
+    return effect.processes.items;
+  }
+
+  throw new Error("INVALID_EFFECT");
+}
+
+export function stopped(effect: Effect) {
+  if (typeof effect !== "string" && "stopped" in effect) {
+    return effect.stopped.children;
+  }
+
+  throw new Error("INVALID_EFFECT");
+}
+
+export function waited(effect: Effect) {
+  if (typeof effect !== "string" && "waited" in effect) {
+    return effect.waited.outcome;
+  }
+
+  throw new Error("INVALID_EFFECT");
+}
+
+export function isRetained(effect: Effect) {
+  if (typeof effect !== "string" && "completed" in effect) {
+    return effect.completed.retain;
+  }
+
+  throw new Error("INVALID_EFFECT");
+}
+
+export function cwd(effect: Effect) {
+  if (typeof effect !== "string" && "cwd" in effect) {
+    return effect.cwd.path;
+  }
+
+  throw new Error("INVALID_EFFECT");
+}
+
+export function generated(effect: Effect) {
+  if (typeof effect !== "string" && "generated" in effect) {
+    return effect.generated.paths;
+  }
+
+  throw new Error("INVALID_EFFECT");
+}
+
+export function isVisible(effect: Effect) {
+  if (typeof effect !== "string" && "visible" in effect) {
+    return effect.visible.visible;
+  }
+
+  throw new Error("INVALID_EFFECT");
+}
+
+export function resolved(effect: Effect) {
+  if (typeof effect !== "string" && "resolved" in effect) {
+    return effect.resolved.prefix;
+  }
+
+  throw new Error("INVALID_EFFECT");
+}
+
+export function revoked(effect: Effect) {
+  if (typeof effect !== "string" && "revoked" in effect) {
+    return effect.revoked;
+  }
+
+  throw new Error("INVALID_EFFECT");
+}
+
+export function reserved(effect: Effect) {
+  if (typeof effect !== "string" && "reserved" in effect) {
+    return effect.reserved.id;
+  }
+
+  throw new Error("INVALID_EFFECT");
+}
+
+export function isValid(effect: Effect) {
+  if (typeof effect !== "string" && "valid" in effect) {
+    return effect.valid.valid;
+  }
+
+  throw new Error("INVALID_EFFECT");
+}
+
+export function isReady(effect: Effect) {
+  if (typeof effect !== "string" && "ready" in effect) {
+    return effect.ready.changed;
+  }
+
+  throw new Error("INVALID_EFFECT");
+}
+
+export function interfaces(effect: Effect) {
+  if (typeof effect !== "string" && "interfaces" in effect) {
+    return effect.interfaces.records;
+  }
+
+  throw new Error("INVALID_EFFECT");
+}
+
+export type Revoked = ReturnType<typeof revoked>;

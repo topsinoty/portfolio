@@ -11,9 +11,7 @@ const DENIED: &str = "PERMISSION_DENIED";
 type Result<T> = std::result::Result<T, &'static str>;
 
 use process::Processes;
-use wasm_bindgen::prelude::*;
 
-#[wasm_bindgen]
 pub struct Machine {
     processes: Processes,
     home: String,
@@ -21,9 +19,7 @@ pub struct Machine {
     services: services::Services,
 }
 
-#[wasm_bindgen]
 impl Machine {
-    #[wasm_bindgen(constructor)]
     pub fn new(home: String, version: String, now: f64) -> Self {
         Self {
             processes: Processes::new(version, now),

@@ -113,7 +113,7 @@ export function makePlan(input: Distro) {
   return plan.parse({
     kernel: {
       version: descriptor("kernel").version,
-      path: `${runtimeRoot}/kernel.ts`,
+      path: `${runtimeRoot}/kernel/entry.ts`,
       policy: policies.kernel,
     },
     commands: input.commands,

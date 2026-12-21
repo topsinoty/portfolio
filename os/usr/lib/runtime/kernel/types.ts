@@ -1,9 +1,10 @@
-import type * as Native from "../build/native.js";
+import type * as Native from "@packages/kernel";
+import type { KernelMachine } from "~/usr/lib/runtime/kernel/client";
 import type { Pulse, WatchPolicy, Fault, Logger, Files, LogBuffer } from "@packages/core";
 
 import type { FileSystem, FsStatus } from "@packages/fs";
 
-import type { systemCalls } from "./channel.ts";
+import type { systemCalls } from "~/usr/lib/runtime/kernel/channel";
 
 export type Cancel = () => void;
 export type StopReason = Native.Reason;
@@ -202,7 +203,7 @@ export type Runtime = Readonly<{
 }>;
 
 export type Services = Readonly<{
-  machine: Native.Machine;
+  machine: KernelMachine;
   logger: Logger;
   options: ProcessPolicy;
   host: ProgramHost;
@@ -211,7 +212,7 @@ export type Services = Readonly<{
   notify(kind: SystemEvent["kind"], pid: number): void;
   request(owner: Client, name: string, reason?: string): Promise<Handle>;
   release(pid: number): void;
-  stopChildren(children: Uint32Array): void;
+  stopChildren(children: ReadonlyArray<number>): void;
   exited(result: ExitResult): void;
 }>;
 

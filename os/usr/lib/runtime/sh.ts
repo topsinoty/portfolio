@@ -1,5 +1,5 @@
 import { messageOf, type Call } from "@packages/core";
-import type { Registration } from "@packages/kernel";
+import type { Registration } from "~/usr/lib/runtime/kernel";
 import type { Program, ProgramContext } from "~/usr/lib/program";
 import { create, type Binding, type Candidate, type Effect, type Message } from "@packages/shell";
 import { system } from "~/usr/lib/system/process";

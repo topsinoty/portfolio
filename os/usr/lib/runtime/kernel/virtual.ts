@@ -1,4 +1,4 @@
-import type { KernelPorts, Mount, SystemState } from "./types.ts";
+import type { KernelPorts, Mount, SystemState } from "~/usr/lib/runtime/kernel/types";
 import { compareNames, type DirectoryEntry, type FileSystem } from "@packages/fs";
 import { canonicalBytes, encode } from "@packages/core";
 
