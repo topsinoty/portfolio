@@ -87,6 +87,25 @@ function filePath(path: string) {
   return path.endsWith("/") ? `${path}index.html` : path;
 }
 
+const workerPolicies = {
+  host: "default-src 'none'; script-src 'unsafe-eval'; frame-ancestors 'none'",
+  builder: "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; frame-ancestors 'none'",
+};
+
+function workerKind(stored: string) {
+  const segments = stored.split("/");
+
+  if (segments[1] !== "releases") {
+    return undefined;
+  }
+
+  if (segments[3] === "_hosts" && segments.length === 5) {
+    return "host";
+  }
+
+  return segments[3] === "build-worker.js" && segments.length === 4 ? "builder" : undefined;
+}
+
 function isSafe(path: string) {
   return path.split("/").every((part) => !(part === ".." || part === ".")) && !path.includes("//");
 }
@@ -127,18 +146,14 @@ export function createSiteWorker(store: ReleaseStore, origins: Origins): SiteWor
       return missing(path);
     }
 
-    const segments = stored.split("/");
-    const isHost = segments[1] === "releases" && segments[3] === "_hosts" && segments.length === 5;
+    const kind = workerKind(stored);
 
-    if (isHost && segments[4] !== `${await sha256(bytes)}.js`) {
+    if (kind === "host" && !stored.endsWith(`/${await sha256(bytes)}.js`)) {
       return missing(path);
     }
 
     return respond(200, bytes, {
-      ...(isHost && {
-        "Content-Security-Policy":
-          "default-src 'none'; script-src 'unsafe-eval'; frame-ancestors 'none'",
-      }),
+      ...(kind && { "Content-Security-Policy": workerPolicies[kind] }),
       "Content-Type": contentType(filePath(stored)),
       "Cache-Control": cache,
       ...(!isIndexed(path) && { "X-Robots-Tag": "noindex" }),
