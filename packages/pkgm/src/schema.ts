@@ -24,7 +24,10 @@ export function isIdentifier(value: string): boolean {
 export const identifier = z.string().refine(isIdentifier, "Expected a lowercase identifier");
 
 const version = z.string().refine((value) => isNativeValid("version", value));
-const selection = z.string().refine((value) => isNativeValid("selection", value), "Expected id@version");
+
+const selection = z
+  .string()
+  .refine((value) => isNativeValid("selection", value), "Expected id@version");
 
 export const interfaceName = z.string().refine((value) => isNativeValid("interfaceName", value));
 export const isUnique = (values: ReadonlyArray<string>) => isNativeValid("unique", values);
@@ -67,33 +70,37 @@ export const catalogEntrySchema = descriptor
   .refine((value) => isNativeValid("catalogEntry", value));
 export type CatalogEntry = z.infer<typeof catalogEntrySchema>;
 export const catalogSchema = z.strictObject({ packages: z.array(catalogEntrySchema) });
-export const appSelectionSchema = z.strictObject({
-  package: selection,
-  command: identifier,
-  route: z
-    .string()
-    .refine((path) => isNativeValid("appRoute", path)),
-  profiles: z.array(identifier).refine(isUnique),
-  hidden: z.boolean(),
-  name: text,
-  description: text,
-  storage: text,
-  limits: text,
-}).refine((value) => isNativeValid("appSelection", value));
-export const distroSchema = z.strictObject({
-  core: z.array(selection),
-  build: z.array(selection),
-  apps: z.array(appSelectionSchema),
-}).refine((value) => isNativeValid("distro", value));
+export const appSelectionSchema = z
+  .strictObject({
+    package: selection,
+    command: identifier,
+    route: z.string().refine((path) => isNativeValid("appRoute", path)),
+    profiles: z.array(identifier).refine(isUnique),
+    hidden: z.boolean(),
+    name: text,
+    description: text,
+    storage: text,
+    limits: text,
+  })
+  .refine((value) => isNativeValid("appSelection", value));
+export const distroSchema = z
+  .strictObject({
+    core: z.array(selection),
+    build: z.array(selection),
+    apps: z.array(appSelectionSchema),
+  })
+  .refine((value) => isNativeValid("distro", value));
 export type Distro = z.infer<typeof distroSchema>;
 export type AppSelection = z.infer<typeof appSelectionSchema>;
-export const lockSchema = z.strictObject({
-  version: z.literal(1),
-  kind: z.enum(["build", "browser"]),
-  selection: fileHash,
-  packages: z.array(catalogEntrySchema),
-  apps: z.array(appSelectionSchema),
-}).refine((value) => isNativeValid("lock", value));
+export const lockSchema = z
+  .strictObject({
+    version: z.literal(1),
+    kind: z.enum(["build", "browser"]),
+    selection: fileHash,
+    packages: z.array(catalogEntrySchema),
+    apps: z.array(appSelectionSchema),
+  })
+  .refine((value) => isNativeValid("lock", value));
 export const installPlanSchema = z.array(z.tuple([z.string(), z.string()]));
 export type Lock = z.infer<typeof lockSchema>;
 
