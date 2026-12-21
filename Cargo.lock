@@ -907,6 +907,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "topsi-tty-transcript"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "topsi-core",
+ "tsify",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "topsi-wm"
 version = "0.0.0"
 dependencies = [

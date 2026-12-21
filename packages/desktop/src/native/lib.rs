@@ -65,9 +65,26 @@ pub struct State {
 #[serde(rename_all = "camelCase")]
 pub enum Message {
     Load,
-    Walk { id: u32, roots: Vec<String> },
-    Replied { request: u32, reply: Reply },
-    Failed { request: u32, error: String },
+    Walk {
+        id: u32,
+        roots: Vec<String>,
+    },
+    Shortcut {
+        key: String,
+    },
+    Storage {
+        backend: String,
+        #[serde(rename = "readOnly")]
+        read_only: bool,
+    },
+    Replied {
+        request: u32,
+        reply: Reply,
+    },
+    Failed {
+        request: u32,
+        error: String,
+    },
 }
 
 #[derive(Debug, Serialize, Deserialize, Tsify)]
@@ -86,6 +103,26 @@ pub enum Effect {
         id: u32,
         paths: Vec<String>,
     },
+    Shortcut {
+        action: Option<Shortcut>,
+    },
+    StorageText {
+        text: String,
+    },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Tsify)]
+#[serde(rename_all = "camelCase")]
+pub enum Shortcut {
+    Left,
+    Right,
+    Up,
+    Down,
+    Enter,
+    Search,
+    Close,
+    WorkspaceOne,
+    WorkspaceTwo,
 }
 
 topsi_core::export!(Desktop);

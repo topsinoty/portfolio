@@ -1,23 +1,22 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { storageText } from "~/boot/desktop/bar";
+import { create } from "@packages/desktop";
+
+const desktop = create({ home: "/home/visitor" });
+
+function storageText(backend: string, isReadOnly: boolean) {
+  const [effect] = desktop.step({
+    storage: {
+      backend,
+      readOnly: isReadOnly,
+    },
+  });
+
+  return effect && "storageText" in effect ? effect.storageText.text : "";
+}
 
 void test("the bar only states measured storage facts", () => {
-  assert.equal(
-    storageText({
-      backend: "memory",
-      revision: 0,
-      readOnly: false,
-    }),
-    "Memory only",
-  );
+  assert.equal(storageText("memory", false), "Memory only");
 
-  assert.equal(
-    storageText({
-      backend: "opfs",
-      revision: 2,
-      readOnly: true,
-    }),
-    "Storage opfs, read only",
-  );
+  assert.equal(storageText("opfs", true), "Storage opfs, read only");
 });

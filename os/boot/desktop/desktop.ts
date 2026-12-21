@@ -103,6 +103,7 @@ export async function createDesktop(options: DesktopOptions): Promise<Desktop> {
       system,
       release: options.release,
       status: () => fs.status(),
+      storageText: (status) => logic.storageText(status.backend, status.readOnly),
     },
     {
       terminal: attempt(shared, openTerminal),

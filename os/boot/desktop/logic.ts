@@ -1,5 +1,5 @@
 import { messageOf } from "@packages/core";
-import { create, type Effect, type Message } from "@packages/desktop";
+import { create, type Effect, type Message, type Shortcut } from "@packages/desktop";
 import type { FileSystem } from "@packages/fs";
 import { perform } from "~/usr/lib/system/call";
 
@@ -28,18 +28,28 @@ export function connectDesktop(fs: FileSystem, home: string) {
     }
   }
 
+  function found(effect: Effect) {
+    if ("found" in effect) {
+      walks.get(effect.found.id)?.resolve(effect.found.paths);
+      walks.delete(effect.found.id);
+    } else {
+      return;
+    }
+  }
+
   function step(message: Message) {
     for (const effect of instance.step(message)) {
       if ("call" in effect) {
         void call(effect.call.request, effect.call);
-      } else if ("settings" in effect) {
+      }
+
+      if ("settings" in effect) {
         for (const load of loads.splice(0)) {
           load.resolve(effect.settings);
         }
-      } else {
-        walks.get(effect.found.id)?.resolve(effect.found.paths);
-        walks.delete(effect.found.id);
       }
+
+      found(effect);
     }
   }
 
@@ -67,6 +77,21 @@ export function connectDesktop(fs: FileSystem, home: string) {
       });
 
       return pending.promise;
+    },
+    shortcut(key: string): Shortcut | undefined {
+      const effect = instance.step({ shortcut: { key } })[0];
+
+      return effect && "shortcut" in effect ? effect.shortcut.action : undefined;
+    },
+    storageText(backend: string, isReadOnly: boolean): string {
+      const effect = instance.step({
+        storage: {
+          backend,
+          readOnly: isReadOnly,
+        },
+      })[0];
+
+      return effect && "storageText" in effect ? effect.storageText.text : "";
     },
   };
 }

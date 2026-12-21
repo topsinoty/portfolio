@@ -66,6 +66,7 @@ export type BarSources = Readonly<{
   system: Pick<System, "snapshot">;
   release: string;
   status: () => FsStatus;
+  storageText: (status: FsStatus) => string;
 }>;
 
 export type Choice<T extends string> = Readonly<{

@@ -4,9 +4,7 @@ import type { TerminalControl, TerminalEvents, TerminalOutput } from "~/usr/lib/
 import { link, type Link } from "@packages/core";
 import { invoke, serveProgram, type ProgramContext } from "@packages/kernel";
 import { serveTty, type Tty } from "~/usr/lib/runtime/terminal";
-
-const limit = 200_000;
-const terminals = 20;
+import { create as createTranscript } from "@packages/tty-transcript";
 
 export function start(port: MessagePort, services: MessagePort) {
   type Attached = Readonly<{ tty: Tty; process: Link<TerminalEvents>; key?: string }>;
@@ -14,7 +12,7 @@ export function start(port: MessagePort, services: MessagePort) {
   const attached = new Map<number, Attached>();
   const { promise: driver, resolve } = Promise.withResolvers<Link<TerminalDriver>>();
   const { promise: started, resolve: begin } = Promise.withResolvers<ProgramContext>();
-  const kept = new Map<string, string>();
+  const transcript = createTranscript({});
   let isSaving = false;
 
   async function save() {
@@ -23,7 +21,7 @@ export function start(port: MessagePort, services: MessagePort) {
 
     await invoke(context, "state@1", "write", {
       key: "tty",
-      value: Object.fromEntries(kept),
+      value: Object.fromEntries(transcript.save().entries),
     });
   }
 
@@ -32,19 +30,12 @@ export function start(port: MessagePort, services: MessagePort) {
       return;
     }
 
-    const previous = kept.get(key) ?? "";
-
-    kept.delete(key);
-    kept.set(key, (previous + text).slice(-limit));
-
-    const excess = kept
-      .keys()
-      .take(Math.max(0, kept.size - terminals))
-      .toArray();
-
-    for (const oldest of excess) {
-      kept.delete(oldest);
-    }
+    transcript.step({
+      record: {
+        key,
+        text,
+      },
+    });
 
     if (isSaving) {
       return;
@@ -93,8 +84,8 @@ export function start(port: MessagePort, services: MessagePort) {
     });
 
     const key = await windowOf(pid);
-    const transcript = key === undefined ? "" : (kept.get(key) ?? "");
-    const replay = transcript.slice(0, transcript.lastIndexOf("\n") + 1);
+    const effect = key === undefined ? undefined : transcript.step({ replay: { key } })[0];
+    const replay = effect && "replayed" in effect ? effect.replayed.text : "";
 
     attached.set(pid, {
       tty,
@@ -143,7 +134,12 @@ export function start(port: MessagePort, services: MessagePort) {
       const entries = Object.entries(saved.success ? saved.data : {});
 
       for (const [key, text] of entries) {
-        kept.set(key, text);
+        transcript.step({
+          record: {
+            key,
+            text,
+          },
+        });
       }
 
       resolve(link<TerminalDriver>(await system.call("driver")));

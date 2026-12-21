@@ -1,14 +1,15 @@
+import type { Shortcut } from "@packages/desktop";
 import type { Direction } from "@packages/wm";
 import { search } from "~/boot/desktop/search";
 import { attempt, focusWindow } from "~/boot/desktop/shared";
 import type { Shared } from "~/boot/desktop/types";
 import { openTerminal } from "~/boot/desktop/windows";
 
-const arrows = new Map<string, Direction>([
-  ["ArrowLeft", "left"],
-  ["ArrowRight", "right"],
-  ["ArrowUp", "up"],
-  ["ArrowDown", "down"],
+const arrows = new Map<Shortcut, Direction>([
+  ["left", "left"],
+  ["right", "right"],
+  ["up", "up"],
+  ["down", "down"],
 ]);
 
 function closeFocused(shared: Shared) {
@@ -29,8 +30,8 @@ function workspace(shared: Shared, space: number) {
   }
 }
 
-function actionFor(shared: Shared, key: string): (() => void) | undefined {
-  const direction = arrows.get(key);
+function actionFor(shared: Shared, shortcut: Shortcut): (() => void) | undefined {
+  const direction = arrows.get(shortcut);
 
   if (direction) {
     return () => {
@@ -39,30 +40,30 @@ function actionFor(shared: Shared, key: string): (() => void) | undefined {
     };
   }
 
-  const actions = new Map<string, () => void>([
-    ["Enter", attempt(shared, openTerminal)],
-    [" ", attempt(shared, search)],
+  const actions = new Map<Shortcut, () => void>([
+    ["enter", attempt(shared, openTerminal)],
+    ["search", attempt(shared, search)],
     [
-      "q",
+      "close",
       () => {
         closeFocused(shared);
       },
     ],
     [
-      "1",
+      "workspaceOne",
       () => {
         workspace(shared, 1);
       },
     ],
     [
-      "2",
+      "workspaceTwo",
       () => {
         workspace(shared, 2);
       },
     ],
   ]);
 
-  return actions.get(key.length === 1 ? key.toLowerCase() : key);
+  return actions.get(shortcut);
 }
 
 export function shortcuts(shared: Shared) {
@@ -71,7 +72,8 @@ export function shortcuts(shared: Shared) {
       return;
     }
 
-    const action = actionFor(shared, event.key);
+    const shortcut = shared.logic.shortcut(event.key);
+    const action = shortcut && actionFor(shared, shortcut);
 
     if (!action) {
       return;

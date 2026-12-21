@@ -1,6 +1,6 @@
 use crate::settings::{self, PICKER, PICKER_DEFAULTS, Source, WM, WM_DEFAULTS};
 use crate::walk::{Next, Walk};
-use crate::{Config, Effect, Message, PickerSettings, State, WmSettings};
+use crate::{Config, Effect, Message, PickerSettings, Shortcut, State, WmSettings};
 use std::collections::BTreeMap;
 use topsi_core::Package;
 use topsi_core::system::{Call, Reply};
@@ -162,6 +162,29 @@ impl Package for Desktop {
                 self.walks.insert(id, Walk::new(roots.clone()));
                 self.list(id, &roots)
             }
+            Message::Shortcut { key } => vec![Effect::Shortcut {
+                action: match key.as_str() {
+                    "ArrowLeft" => Some(Shortcut::Left),
+                    "ArrowRight" => Some(Shortcut::Right),
+                    "ArrowUp" => Some(Shortcut::Up),
+                    "ArrowDown" => Some(Shortcut::Down),
+                    "Enter" => Some(Shortcut::Enter),
+                    " " => Some(Shortcut::Search),
+                    "q" | "Q" => Some(Shortcut::Close),
+                    "1" => Some(Shortcut::WorkspaceOne),
+                    "2" => Some(Shortcut::WorkspaceTwo),
+                    _ => None,
+                },
+            }],
+            Message::Storage { backend, read_only } => vec![Effect::StorageText {
+                text: if read_only {
+                    format!("Storage {backend}, read only")
+                } else if backend == "memory" {
+                    "Memory only".into()
+                } else {
+                    format!("Storage {backend}")
+                },
+            }],
             Message::Replied { request, reply } => self.answer(request, Ok(reply)),
             Message::Failed { request, error } => self.answer(request, Err(error)),
         })

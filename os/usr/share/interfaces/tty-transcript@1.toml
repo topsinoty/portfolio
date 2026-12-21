@@ -1,0 +1,11 @@
+name = 'tty-transcript'
+version = '1.0'
+access = 'system'
+description = 'Keeps recent terminal output for session restoration'
+exports = ['create', 'restore']
+
+[methods.record]
+params = { key = 'string', text = 'string' }
+
+[methods.replay]
+params = { key = 'string' }

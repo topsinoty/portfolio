@@ -1,5 +1,4 @@
 import type { BarActions, Bar, BarParts, BarSources } from "~/boot/desktop/types";
-import type { FsStatus } from "@packages/fs";
 
 const spaceNames = ["CV", "source"];
 const pressed = "aria-pressed";
@@ -14,14 +13,6 @@ function button(text: string, label: string, action: () => void) {
   element.addEventListener("click", action);
 
   return element;
-}
-
-export function storageText(status: FsStatus): string {
-  if (status.readOnly) {
-    return `Storage ${status.backend}, read only`;
-  }
-
-  return status.backend === "memory" ? "Memory only" : `Storage ${status.backend}`;
 }
 
 function row(list: HTMLElement, term: string, value: string) {
@@ -92,7 +83,7 @@ function renderDetails(parts: BarParts, sources: BarSources) {
   const devices = state.devices.filter((item) => item.pids.length > 0).map((item) => item.name);
 
   row(list, "Release", release);
-  row(list, "Storage", storageText(fs));
+  row(list, "Storage", sources.storageText(fs));
   row(list, "Saved revision", String(fs.revision));
   row(list, "Processes", running.join(", ") || "None");
   row(list, "Devices in use", devices.join(", ") || "None");
@@ -147,7 +138,7 @@ export function mountBar(host: HTMLElement, sources: BarSources, actions: BarAct
   function render() {
     renderSpaces(parts, sources);
     renderTabs(parts, sources);
-    storage.textContent = storageText(sources.status());
+    storage.textContent = sources.storageText(sources.status());
     full.hidden = document.fullscreenElement !== null || !document.fullscreenEnabled;
 
     if (panel.open) {
