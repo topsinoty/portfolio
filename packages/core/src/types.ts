@@ -1,3 +1,5 @@
+import type { Fault, Pulse } from "../build/index.js";
+
 export type Files = ReadonlyMap<string, Uint8Array>;
 
 export type Fingerprint = Readonly<{
@@ -47,18 +49,7 @@ export type Link<Remote extends API<Remote>> = Readonly<{
 
 export type Cancel = () => void;
 
-export type WatchPolicy = Readonly<{
-  interval: number;
-  deadline: number;
-  budget: number;
-}>;
-
-export type Pulse = Readonly<{
-  resident: number;
-  heap?: number;
-}>;
-
-export type Fault = "hung" | "memory" | "crash";
+export type { Fault, Pulse, WatchPolicy } from "../build/index.js";
 
 export interface Monitor {
   ping(): Promise<Pulse>;

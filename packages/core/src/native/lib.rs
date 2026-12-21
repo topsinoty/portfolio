@@ -1,9 +1,12 @@
+mod contract;
 pub mod journal;
 mod package;
+pub use contract::{CoreConfig, CoreEffect, CoreMessage, CoreState, CursorKeys, TerminalConstants};
 pub mod paths;
 mod rules;
 pub mod system;
 pub mod terminal;
+mod watch;
 
 use serde::{Serialize, de::DeserializeOwned};
 use std::fmt::Display;

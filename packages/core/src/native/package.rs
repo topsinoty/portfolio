@@ -1,128 +1,13 @@
 use crate::Package;
-use serde::{Deserialize, Serialize};
+use crate::contract::{
+    CoreConfig, CoreEffect, CoreMessage, CoreState, CursorKeys, TerminalConstants,
+};
 use serde_json::Value;
-use tsify::Tsify;
-
-#[derive(Serialize, Deserialize, Tsify)]
-#[serde(rename_all = "camelCase")]
-pub struct CoreConfig {
-    #[serde(default)]
-    #[tsify(optional)]
-    capacity: Option<usize>,
-}
-
-#[derive(Serialize, Deserialize, Tsify)]
-#[serde(tag = "type", rename_all = "camelCase")]
-pub enum CoreMessage {
-    Normalize {
-        input: String,
-        cwd: String,
-    },
-    IsFilePath {
-        path: String,
-    },
-    ExpandHome {
-        path: String,
-        home: String,
-    },
-    ParentOf {
-        path: String,
-    },
-    NameOf {
-        path: String,
-    },
-    IsWithin {
-        path: String,
-        root: String,
-    },
-    ComparePaths {
-        left: String,
-        right: String,
-    },
-    Canonicalize {
-        value: String,
-    },
-    Terminal,
-    ControlKey {
-        letter: String,
-    },
-    IsDigits {
-        value: String,
-    },
-    ContentType {
-        path: String,
-    },
-    FormatLog {
-        level: String,
-        fields: Vec<String>,
-    },
-    BufferWrite {
-        level: String,
-        message: String,
-    },
-    BufferLines,
-    CheckFingerprint {
-        #[serde(rename = "actualHash")]
-        actual_hash: String,
-        #[serde(rename = "expectedHash")]
-        expected_hash: String,
-        #[serde(rename = "actualSize")]
-        actual_size: f64,
-        #[serde(rename = "expectedSize")]
-        expected_size: f64,
-    },
-    CheckLimit {
-        current: f64,
-        chunk: f64,
-        maximum: f64,
-    },
-}
-
-#[derive(Serialize, Deserialize, Tsify)]
-#[serde(tag = "type", rename_all = "camelCase")]
-pub enum CoreEffect {
-    Path { value: String },
-    Flag { value: bool },
-    Compared { value: i32 },
-    Canonicalized { value: String },
-    TerminalConstants { value: Box<TerminalConstants> },
-    LogRecord { level: String, message: String },
-    Lines { value: Vec<String> },
-    Size { value: f64 },
-    Failed { error: String },
-}
-
-#[derive(Serialize, Deserialize, Tsify)]
-#[serde(rename_all = "camelCase")]
-pub struct TerminalConstants {
-    escape_code: String,
-    csi: String,
-    rubout: String,
-    backspace_key: String,
-    cursor_keys: CursorKeys,
-}
-
-#[derive(Serialize, Deserialize, Tsify)]
-#[serde(rename_all = "camelCase")]
-pub struct CursorKeys {
-    up: String,
-    down: String,
-    right: String,
-    left: String,
-    home: String,
-    end: String,
-    forward_delete: String,
-}
-
-#[derive(Serialize, Deserialize, Tsify)]
-pub struct CoreState {
-    capacity: usize,
-    lines: Vec<String>,
-}
 
 pub struct Core {
     capacity: usize,
     lines: Vec<String>,
+    watchers: crate::watch::Watchers,
 }
 
 impl Package for Core {
@@ -136,6 +21,7 @@ impl Package for Core {
         Ok(Self {
             capacity: config.capacity.unwrap_or(1_000),
             lines: Vec::new(),
+            watchers: crate::watch::Watchers::default(),
         })
     }
 
@@ -268,6 +154,14 @@ impl Package for Core {
                     }
                 }
             }
+            M::Watch { command } => {
+                return Ok(self
+                    .watchers
+                    .step(command)
+                    .into_iter()
+                    .map(|effect| E::Watch { effect })
+                    .collect());
+            }
         };
         Ok(vec![effect])
     }
@@ -276,12 +170,14 @@ impl Package for Core {
         CoreState {
             capacity: self.capacity,
             lines: self.lines.clone(),
+            watchers: self.watchers.save(),
         }
     }
     fn restore(state: Self::State) -> Result<Self, Self::Error> {
         Ok(Self {
             capacity: state.capacity,
             lines: state.lines,
+            watchers: crate::watch::Watchers::restore(state.watchers),
         })
     }
 }
