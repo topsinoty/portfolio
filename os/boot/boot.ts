@@ -1,5 +1,5 @@
 import { manifestSchema, indexSchema, originsSchema } from "~/boot/schema";
-import type { BootSettings, Running } from "~/boot/types";
+import type { BootLog, BootSettings, Running } from "~/boot/types";
 import { checked, sequence } from "@packages/core";
 import { createDesktop } from "@packages/desktop";
 import { httpBase, openWorkspace, type FileSystem } from "@packages/fs";
@@ -79,7 +79,10 @@ async function mountStorage(root: string, release: string, run: Running) {
       profiles: "all",
       origin: location.origin,
       base: "/",
-      features: { system: true },
+      features: {
+        system: true,
+        pinned: true,
+      },
       releaseId: manifest.releaseId,
       sourceDateEpoch: manifest.sourceDateEpoch,
     },
@@ -92,11 +95,12 @@ async function mountStorage(root: string, release: string, run: Running) {
   };
 }
 
-async function startSystem(root: string, run: Running) {
+async function startSystem(root: string, run: Running, log: BootLog) {
   const { storage, status } = need(run.volume, "Storage");
 
   const machine = await startMachine({
     root,
+    log,
     storage,
     fetchBytes,
     status: status(),
@@ -301,9 +305,10 @@ export async function boot(settings: BootSettings): Promise<void> {
       mountStorage(root, settings.release, run),
     );
 
-    await log.step("Start the kernel and servers", async () => startSystem(root, run));
+    await log.step("Start the kernel and servers", async () => startSystem(root, run, log));
     await log.step("Attach wm to the page", async () => attachDesktop(run, settings));
     await log.step("Ready", () => Promise.resolve({}));
+    await need(run.machine, "The machine").log();
   } catch (error) {
     await exitSystem(run, settings);
     throw error;

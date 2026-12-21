@@ -60,6 +60,7 @@ export type BuilderOptions = Readonly<{
 
 export interface BootLog {
   step(label: string, run: () => Promise<Done>): Promise<void>;
+  artifact: Source["report"];
   lines(): ReadonlyArray<string>;
 }
 

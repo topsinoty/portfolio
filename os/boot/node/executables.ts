@@ -16,11 +16,16 @@ export function compiler() {
   const modules = new Map<string, ModuleFile>();
   const records = new Map<string, Uint8Array>();
   const targets = new Map<string, Executable>();
-  const packages = new Map<string, string>();
+  const imports = new Map<string, string>();
+  const external = ["@packages/*"];
   const services = new Map<string, string>();
 
-  async function compile(label: string, bytes: Uint8Array, imports: ReadonlyMap<string, string>) {
-    const linked = linkModule(decode(bytes), imports);
+  async function compile(
+    label: string,
+    bytes: Uint8Array,
+    dependencies: ReadonlyMap<string, string>,
+  ) {
+    const linked = linkModule(decode(bytes), dependencies);
     const { code } = evadeCensorSync(linked, { sourceType: "module" });
     const record = new ModuleSource(code);
     const encoded = canonicalBytes(record);
@@ -28,11 +33,15 @@ export function compiler() {
 
     records.set(info.sha256, encoded);
 
-    modules.set(info.sha256, {
-      ...info,
-      label,
-      imports: record.imports,
-    });
+    const existing = modules.get(info.sha256);
+
+    if (!existing || comparePaths(label, existing.label) < 0) {
+      modules.set(info.sha256, {
+        ...info,
+        label,
+        imports: record.imports,
+      });
+    }
 
     return info.sha256;
   }
@@ -51,23 +60,21 @@ export function compiler() {
 
       const hash = await compile(item.id, bytes, services);
 
-      packages.set(item.id, hash);
+      imports.set(`@packages/${item.id}`, hash);
 
       for (const name of item.provides) {
         services.set(`topsi:${name}`, hash);
       }
     });
+
+    const helpers = "/usr/lib/command";
+
+    imports.set(`~${helpers}`, await entry(`${helpers}/index.ts`));
+    external.push(`~${helpers}`);
   }
 
   async function entry(path: string) {
-    const file = `os${path}`;
-    const imports = new Map<string, string>();
-
-    for (const [name, hash] of packages) {
-      imports.set(`@packages/${name}`, hash);
-    }
-
-    const source = await bundle(file, { external: ["@packages/*"] });
+    const source = await bundle(`os${path}`, { external });
 
     return compile(path, source, imports);
   }

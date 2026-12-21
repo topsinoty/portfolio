@@ -6,7 +6,7 @@ const packages = readdirSync("packages", { withFileTypes: true })
   .map((entry) => entry.name);
 
 const barrels = packages.map((name) => ({
-  target: ["./os/**", "./scripts/**", "./test/**", `./packages/!(${name})/**`],
+  target: ["./os/**", "./config/**", "./test/**", `./packages/!(${name})/**`],
   from: `./packages/${name}`,
   except: ["./src/index.ts", "./node/index.ts"],
   message: `Import ${name} through its index.ts`,

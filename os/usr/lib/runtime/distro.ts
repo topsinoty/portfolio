@@ -6,6 +6,7 @@ import { plan } from "~/usr/lib/runtime/plan";
 export const base: ReadonlyArray<Component> = [
   {
     name: "fs",
+    globals: ["wasm"],
     package: "fs",
     kind: "session",
     server: true,

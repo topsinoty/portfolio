@@ -2,89 +2,19 @@ import type {
   Runtime,
   Services,
   ProcessStart,
-  Owner,
   Cancel,
   ExitResult,
-  Input,
-  Schedule,
-  Process,
   ProgramContext,
   StopReason,
+  Client,
 } from "./types.ts";
-import { normalize, type Logger } from "@packages/core";
-
-const noop = () => undefined;
-
-function noInput() {
-  return noop;
-}
-
-const empty: Input = {
-  onData: noInput,
-  onResize: noInput,
-  onInterrupt: noInput,
-};
-
-const silent = { write: () => undefined };
-
-function cancelAll(items: Set<Cancel>, logger: Logger) {
-  for (const cancel of items) {
-    try {
-      cancel();
-    } catch {
-      logger.warn("A process subscription could not be revoked.");
-    }
-  }
-
-  items.clear();
-}
-
-function channels(input: Input, subscriptions: Set<Cancel>, signal: AbortSignal): Input {
-  function listen(open: () => Cancel) {
-    signal.throwIfAborted();
-    const close = open();
-
-    subscriptions.add(close);
-
-    return () => {
-      if (subscriptions.delete(close)) {
-        close();
-      }
-    };
-  }
-
-  return {
-    onData: (callback) => listen(() => input.onData(callback)),
-    onResize: (callback) => listen(() => input.onResize(callback)),
-    onInterrupt: (callback) => listen(() => input.onInterrupt(callback)),
-  };
-}
-
-async function bounded(
-  operation: () => void | Promise<void>,
-  ms: number,
-  schedule: Schedule,
-): Promise<void> {
-  let cancel: Cancel = noop;
-
-  const limit = new Promise<undefined>((resolve) => {
-    cancel = schedule(() => {
-      resolve(undefined);
-    }, ms);
-  });
-
-  try {
-    await Promise.race([Promise.try(operation), limit]);
-  } catch {
-    return;
-  } finally {
-    cancel();
-  }
-}
+import { normalize } from "@packages/core";
+import { bounded, cancelAll, channels, empty, noop, silent } from "./io.ts";
 
 export function createProcess(launch: ProcessStart, services: Services): Runtime {
   const { registration, pid, parentPid, args, options } = launch;
-  const { name, version, memory } = registration;
+  const { name } = registration;
+  const { machine } = services;
   const controller = new AbortController();
   const { signal } = controller;
 
@@ -92,49 +22,21 @@ export function createProcess(launch: ProcessStart, services: Services): Runtime
     void stop(reason, 1);
   });
 
-  const owner: Owner = {
+  const owner: Client = {
     pid,
     signal,
     name,
-    program: registration,
     package: registration.package,
-    handles: new Map(),
   };
 
   const ready = Promise.withResolvers<boolean>();
   const result = Promise.withResolvers<ExitResult>();
-  const { schedule, clock, readyMs, stopMs } = services.options;
-  const startedAt = clock();
+  const { schedule, readyMs, stopMs } = services.options;
   const timers = new Set<Cancel>();
   const subscriptions = new Set<Cancel>();
-  const children = new Set<number>();
-  const fs = services.scope(registration, signal);
-  let state: Process["state"] = "starting";
+  const fs = services.scope(pid, signal);
   let cancelDeadline: Cancel = noop;
-  let windowId = options.window;
-  let measuredBytes: number | undefined;
   const { home } = services.options;
-  let cwd = normalize(options.cwd ?? home);
-  const publicArguments = registration.publicArgs?.(args) ?? [];
-
-  function info(): Process {
-    return {
-      pid,
-      parentPid,
-      name,
-      version,
-      startedAt,
-      state,
-      package: registration.package,
-      args: [...publicArguments],
-      cwd,
-      handles: owner.handles.values().toArray(),
-      timers: timers.size,
-      ...(windowId && { window: windowId }),
-      ...(memory && { declaredMemory: memory }),
-      ...(measuredBytes !== undefined && { measuredBytes }),
-    };
-  }
 
   async function cleanup(reason: StopReason, code: number) {
     await bounded(() => program.stop(reason), stopMs, schedule);
@@ -147,8 +49,6 @@ export function createProcess(launch: ProcessStart, services: Services): Runtime
 
     cancelAll(timers, services.logger);
     cancelAll(subscriptions, services.logger);
-    services.release(owner);
-    state = "exited";
 
     const outcome = Object.freeze({
       pid,
@@ -162,10 +62,21 @@ export function createProcess(launch: ProcessStart, services: Services): Runtime
 
   function stop(reason: StopReason, code: number) {
     if (!signal.aborted) {
-      state = "stopping";
+      const children = machine.stop({
+        pid,
+        reason,
+        code,
+      });
+
+      if (!children) {
+        return result.promise;
+      }
+
       cancelDeadline();
       ready.resolve(false);
       controller.abort(new Error("CANCELLED"));
+      services.release(pid);
+      services.stopChildren(children);
       services.notify("stopping", pid);
       void cleanup(reason, code);
     }
@@ -201,10 +112,12 @@ export function createProcess(launch: ProcessStart, services: Services): Runtime
       }
 
       stopTimer();
+      machine.timers(pid, timers.size);
       services.notify("caps", pid);
     }
 
     timers.add(cancel);
+    machine.timers(pid, timers.size);
     services.notify("caps", pid);
 
     return cancel;
@@ -220,7 +133,7 @@ export function createProcess(launch: ProcessStart, services: Services): Runtime
     setTimer,
     args: [...args],
     get cwd() {
-      return cwd;
+      return machine.cwd(pid);
     },
     env: {
       HOME: home,
@@ -232,33 +145,31 @@ export function createProcess(launch: ProcessStart, services: Services): Runtime
     sys: {
       ...services.sys,
       async chdir(path) {
-        if (!registration.canChdir || !registration.system) {
-          throw new Error("PERMISSION_DENIED");
-        }
-
-        const target = normalize(path, cwd);
+        const target = normalize(path, machine.cwd(pid));
         const item = await fs.stat(target);
 
         if (item?.type !== "directory") {
           throw new Error("NOT_DIRECTORY");
         }
 
-        cwd = target;
+        machine.chdir(pid, target);
         services.notify("cwd", pid);
       },
     },
     ready() {
-      if (state !== "starting") {
+      if (signal.aborted || !machine.ready(pid)) {
         return;
       }
 
       cancelDeadline();
-      state = "running";
       services.notify("running", pid);
       ready.resolve(true);
     },
     exit(code) {
-      void stop("exit", Number.isSafeInteger(code) ? code : 1);
+      void stop(
+        "exit",
+        Number.isSafeInteger(code) && code >= -2_147_483_648 && code <= 2_147_483_647 ? code : 1,
+      );
     },
     request: (key, reason) => services.request(owner, key, reason),
   };
@@ -291,25 +202,9 @@ export function createProcess(launch: ProcessStart, services: Services): Runtime
   }
 
   return {
-    owner,
-    children,
-    info,
-    parentPid,
     start,
     stop,
     ready: ready.promise,
     result: result.promise,
-    setWindow(id) {
-      windowId = id;
-      services.notify("caps", pid);
-    },
-    measure(bytes) {
-      if (!Number.isSafeInteger(bytes) || bytes < 0) {
-        throw new Error("INVALID_SIZE");
-      }
-
-      measuredBytes = bytes;
-      services.notify("caps", pid);
-    },
   };
 }

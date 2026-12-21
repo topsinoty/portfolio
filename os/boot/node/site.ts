@@ -3,7 +3,7 @@ import { preparePackages } from "@packages/pkgm/node";
 import {
   assembleRelease,
   releaseIdOf,
-  sourceIdentity,
+  type SourceIdentity,
   type ReleaseOptions,
 } from "@packages/release/node";
 import { localOrigins } from "@packages/site-worker/node";
@@ -12,13 +12,14 @@ import { firmware } from "~/boot/node/firmware";
 import { installation } from "~/boot/node/installation";
 import { folder } from "~/boot/node/snapshot";
 
-export async function buildSite(environment: Readonly<Record<string, string | undefined>>) {
+export async function buildSite(
+  source: SourceIdentity,
+  environment: Readonly<Record<string, string | undefined>>,
+) {
   const os = await folder("os");
 
   const { build, browser, archive } = await preparePackages();
   const hasSystem = browser.packages.length > 0;
-
-  const source = await sourceIdentity();
 
   const options: ReleaseOptions = {
     profiles: "all",

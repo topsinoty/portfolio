@@ -8,7 +8,7 @@ void test("lint refuses comments, console, casts, regex and loose formatting", a
   const fixture =
     "// ignored\nexport function read( input : unknown ){if(input) console.log(input as string);return /x/;}";
 
-  const [result] = await eslint.lintText(fixture, { filePath: "scripts/sh.ts" });
+  const [result] = await eslint.lintText(fixture, { filePath: "os/boot/node/shell.ts" });
   const seen = new Set(result?.messages.map((message) => message.ruleId));
 
   for (const rule of [

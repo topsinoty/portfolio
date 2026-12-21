@@ -1,4 +1,4 @@
-import { canonicalBytes, sha256 } from "@packages/core";
+import { canonicalBytes, fingerprint, sha256 } from "@packages/core";
 import type { installation } from "~/boot/node/installation";
 import { bundle } from "@packages/pkgm/node";
 
@@ -10,22 +10,23 @@ export async function firmware(
   let integrity = "";
 
   if (system) {
-    const boot = await bundle("os/boot/boot.ts");
     const host = await bundle("os/boot/host.ts");
     const digest = await sha256(host);
+
+    const runtime = canonicalBytes({
+      host: digest,
+      plan: system.plan,
+      archive: system.archive,
+    });
+
+    const boot = await bundle("os/boot/boot.ts", {
+      define: { runtimeFingerprint: JSON.stringify(await fingerprint(runtime)) },
+    });
 
     integrity = `sha256-${Uint8Array.fromHex(await sha256(boot)).toBase64()}`;
     payload.set("/boot.js", boot);
     payload.set(`/_hosts/${digest}.js`, host);
-
-    payload.set(
-      "/_runtime.json",
-      canonicalBytes({
-        host: digest,
-        plan: system.plan,
-        archive: system.archive,
-      }),
-    );
+    payload.set("/_runtime.json", runtime);
 
     for (const [hash, bytes] of system.records) {
       payload.set(`/_modules/${hash}`, bytes);

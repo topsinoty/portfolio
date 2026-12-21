@@ -1,3 +1,4 @@
+import type * as Native from "../build/native.js";
 import type { Pulse, WatchPolicy, Fault, Logger, Files, LogBuffer } from "@packages/core";
 
 import type { FileSystem, FsStatus } from "@packages/fs";
@@ -5,40 +6,22 @@ import type { FileSystem, FsStatus } from "@packages/fs";
 import type { systemCalls } from "./channel.ts";
 
 export type Cancel = () => void;
-export type StopReason = "exit" | "killed" | "timeout" | Fault | "shutdown";
-export type Access = "open" | "declared" | "ask" | "system";
-export type ExitResult = Readonly<{
-  pid: number;
-  code: number;
-  reason: StopReason;
-}>;
+export type StopReason = Native.Reason;
+export type Access = Native.Access;
+export type ExitResult = Readonly<Native.Outcome>;
 export type Ticket = Readonly<{
   pid: number;
   ready: Promise<boolean>;
 }>;
-type ProcessState = "starting" | "running" | "stopping" | "exited";
-type EventKind = ProcessState | "caps" | "cwd" | "mounts" | "interfaces" | "log";
-export type Process = Pick<Registration, "name" | "package" | "version"> &
-  Readonly<{
-    pid: number;
-    parentPid: number;
-    startedAt: number;
-    state: ProcessState;
-    args: ReadonlyArray<string>;
-    cwd: string;
-    handles: ReadonlyArray<string>;
-    timers: number;
-    window?: string;
-    declaredMemory?: string;
-    measuredBytes?: number;
-  }>;
+type EventKind = Native.State | "exited" | "caps" | "cwd" | "mounts" | "interfaces" | "log";
+export type Process = Readonly<Native.Process>;
 export type Mount = Readonly<{
   path: string;
   source: string;
   writable: boolean;
   exportable: boolean;
 }>;
-export type InterfaceState = Pick<Device, "pids"> & Omit<Provider, "open" | "device" | "exclusive">;
+export type InterfaceState = Readonly<Omit<Native.InterfaceState, "device">>;
 export type Device = Readonly<{
   name: string;
   pids: ReadonlyArray<number>;
@@ -62,15 +45,11 @@ export interface Handle {
   close(): void;
 }
 export type Client = Pick<Process, "pid" | "name" | "package"> & Pick<ProgramContext, "signal">;
-export type Provider = Readonly<{
-  name: string;
-  access: Access;
-  version: string;
-  provider: string;
-  exclusive?: boolean;
-  device?: string;
-  open(client: Client): Handle | Promise<Handle>;
-}>;
+export type Provider = Readonly<
+  Native.Provider & {
+    open(client: Client): Handle | Promise<Handle>;
+  }
+>;
 export interface Permission {
   focused(pid: number): boolean;
   activated(pid: number): boolean;
@@ -121,26 +100,15 @@ export interface Program {
   stop(reason: StopReason): void | Promise<void>;
   terminate?(): void;
 }
-export type Grants = Readonly<{
-  canSpawn?: boolean;
-  canChdir?: boolean;
-  canManage?: boolean;
-  read?: ReadonlyArray<string>;
-  write?: ReadonlyArray<string>;
-  uses?: ReadonlyArray<string>;
-}>;
-export type Registration = Grants &
-  Readonly<{
-    name: string;
-    package: string;
-    version: string;
-    kind: "command" | "window" | "session";
-    system?: boolean;
-    memory?: string;
-    publicArgs?(parameters: ReadonlyArray<string>): ReadonlyArray<string>;
-    streams?(pid: number, signal: AbortSignal): Streams;
-    create?(): Program;
-  }>;
+export type Grants = Readonly<Omit<Native.Grants, "system">>;
+export type Registration = Readonly<
+  Native.Executable &
+    Native.Grants & {
+      publicArgs?(parameters: ReadonlyArray<string>): ReadonlyArray<string>;
+      streams?(pid: number, signal: AbortSignal): Streams;
+      create?(): Program;
+    }
+>;
 export type Schedule = (run: Cancel, delay: number) => Cancel;
 
 export type ProcessPolicy = Readonly<{
@@ -226,40 +194,24 @@ export type Launch = Pick<ProgramContext, "pid" | "signal"> &
 export type MountPorts = Pick<KernelPorts, "fs" | "logs" | "home"> &
   Pick<KernelPorts, "bootLog" | "virtual">;
 
-export type Owner = Client &
-  Readonly<{
-    program: Registration;
-    handles: Map<Handle, string>;
-  }>;
-
-export type Service = Readonly<{
-  provider: Provider;
-  handles: Map<Handle, number>;
-  ownerPid?: number;
-}> & { isOpening: boolean };
-
 export type Runtime = Readonly<{
-  owner: Owner;
   ready: Promise<boolean>;
   result: Promise<ExitResult>;
-  parentPid: number;
-  children: Set<number>;
-  info(): Process;
   start(): void;
   stop(reason: StopReason, code: number): Promise<ExitResult>;
-  setWindow(id?: string): void;
-  measure(bytes: number): void;
 }>;
 
 export type Services = Readonly<{
+  machine: Native.Machine;
   logger: Logger;
   options: ProcessPolicy;
   host: ProgramHost;
   sys: Omit<Sys, "chdir">;
-  scope(program: Registration, signal: AbortSignal): FileSystem;
+  scope(pid: number, signal: AbortSignal): FileSystem;
   notify(kind: SystemEvent["kind"], pid: number): void;
-  request(owner: Owner, name: string, reason?: string): Promise<Handle>;
-  release(owner: Owner): void;
+  request(owner: Client, name: string, reason?: string): Promise<Handle>;
+  release(pid: number): void;
+  stopChildren(children: Uint32Array): void;
   exited(result: ExitResult): void;
 }>;
 
@@ -268,23 +220,6 @@ export type ProcessStart = Pick<ProgramContext, "pid" | "parentPid" | "args"> &
     registration: Registration;
     options: SpawnOptions;
   }>;
-
-export interface ProcessHost {
-  get(pid: number): Runtime;
-  spawn(
-    name: string,
-    parameters: ReadonlyArray<string>,
-    input: SpawnOptions,
-    caller: number,
-  ): Ticket;
-  wait(pid: number): Promise<ExitResult>;
-  kill(pid: number): Promise<ExitResult>;
-}
-
-export interface ProcessTable {
-  get(pid: number): Runtime;
-  exited(result: ExitResult): void;
-}
 
 export type Action = (method: string, parameters: unknown, client: Client) => unknown;
 

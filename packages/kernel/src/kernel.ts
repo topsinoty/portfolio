@@ -1,313 +1,113 @@
 import type {
-  ProcessHost,
-  ProcessTable,
-  Runtime,
+  Cancel,
   ExitResult,
   Kernel,
   KernelPorts,
-  Cancel,
-  Schedule,
-  Process,
-  Registration,
+  Runtime,
   SpawnOptions,
-  Sys,
-  SystemEvent,
   SystemState,
   Ticket,
 } from "./types.ts";
-import type { Logger } from "@packages/core";
+import { createPrograms } from "./programs.ts";
 import { createMounts } from "./mounts.ts";
 import { createProcess } from "./process.ts";
 import { createResources } from "./resources.ts";
+import { createEvents } from "./events.ts";
 
-function createEvents(logger: Logger) {
-  let sequence = 0;
-  const listeners = new Set<(event: SystemEvent) => void>();
-  const pending: Array<SystemEvent> = [];
-  let isDispatching = false;
+export function kernelCore(options: KernelPorts): Kernel {
+  const { logs, host } = options;
+  const { logger } = logs;
+  const { machine, register, launch } = createPrograms(options);
+  const active = new Map<number, Runtime>();
+  const retained = new Map<number, Cancel>();
+  const events = createEvents(logger);
+  const { notify } = events;
 
-  function notify(kind: SystemEvent["kind"], pid: number, result?: ExitResult) {
-    sequence += 1;
+  const resources = createResources(machine, logger, options.permission, (pid) => {
+    notify("caps", pid);
+  });
 
-    pending.push(
-      Object.freeze({
-        kind,
-        pid,
-        sequence,
-        ...(result && { result }),
-      }),
-    );
+  const table = createMounts(machine, snapshot, options);
+  let shutdown: Promise<void> | undefined;
 
-    if (isDispatching) {
-      return;
-    }
+  function snapshot(): SystemState {
+    const records = machine.interfaces();
 
-    isDispatching = true;
-
-    for (const event of pending) {
-      for (const listener of listeners) {
-        try {
-          listener(event);
-        } catch {
-          logger.warn("A state listener failed.");
-        }
-      }
-    }
-
-    pending.length = 0;
-    isDispatching = false;
+    return {
+      sequence: events.sequence(),
+      processes: machine.ps(),
+      mounts: table.mounts(),
+      interfaces: records.map(({ name, version, provider, access, pids }) => ({
+        name,
+        version,
+        provider,
+        access,
+        pids,
+      })),
+      devices: records.flatMap(({ device, pids }) =>
+        device
+          ? {
+              name: device,
+              pids,
+            }
+          : [],
+      ),
+    };
   }
 
-  return {
-    notify,
-    sequence: () => sequence,
-    subscribe(listener: (event: SystemEvent) => void) {
-      listeners.add(listener);
+  for (const provider of options.providers) {
+    resources.provide(provider);
+  }
 
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-  };
-}
+  function get(pid: number) {
+    const task = active.get(pid);
 
-function controls(pid: number, host: ProcessHost): Omit<Sys, "chdir"> {
-  function parent() {
-    const task = host.get(pid);
-
-    task.owner.signal.throwIfAborted();
+    if (!task) {
+      throw new Error("NOT_FOUND");
+    }
 
     return task;
-  }
-
-  return {
-    spawn: (name, parameters, input = {}) =>
-      Promise.try(() => {
-        const task = parent();
-
-        if (!(task.owner.program.system && task.owner.program.canSpawn)) {
-          throw new Error("PERMISSION_DENIED");
-        }
-
-        const ticket = host.spawn(name, parameters, input, pid);
-
-        task.children.add(ticket.pid);
-
-        return ticket;
-      }),
-    async wait(id) {
-      const task = parent();
-
-      if (!task.children.has(id)) {
-        throw new Error("PERMISSION_DENIED");
-      }
-
-      try {
-        return await host.wait(id);
-      } finally {
-        task.children.delete(id);
-      }
-    },
-    async kill(id) {
-      const task = parent();
-
-      if (!task.children.has(id) && !(task.owner.program.canManage && task.owner.program.system)) {
-        throw new Error("PERMISSION_DENIED");
-      }
-
-      return host.kill(id);
-    },
-  };
-}
-
-function lifecycle(table: ProcessTable, retainMs: number, schedule: Schedule) {
-  type Completed = Readonly<{
-    outcome: ExitResult;
-    cancel: Cancel;
-  }>;
-  const completed = new Map<number, Completed>();
-  const waiting = new Set<number>();
-  let isClosing = false;
-
-  async function wait(pid: number) {
-    const done = completed.get(pid);
-
-    if (done) {
-      done.cancel();
-      completed.delete(pid);
-
-      return done.outcome;
-    }
-
-    const task = table.get(pid);
-
-    if (waiting.has(pid)) {
-      throw new Error("BUSY");
-    }
-
-    waiting.add(pid);
-
-    return task.result;
-  }
-
-  async function kill(pid: number): Promise<ExitResult> {
-    if (pid === 1) {
-      throw new Error("PERMISSION_DENIED");
-    }
-
-    const task = table.get(pid);
-
-    return task.stop("killed", 130);
   }
 
   function exited(result: ExitResult) {
     const { pid } = result;
 
-    const wasWaiting = waiting.delete(pid);
+    active.delete(pid);
 
-    if (!wasWaiting && !isClosing) {
-      const cancel = schedule(() => {
-        completed.delete(pid);
-      }, retainMs);
+    if (machine.complete(pid)) {
+      const cancel = options.schedule(() => {
+        retained.delete(pid);
+        machine.forget(pid);
+      }, options.retainMs);
 
-      completed.set(pid, {
-        cancel,
-        outcome: result,
-      });
+      retained.set(pid, cancel);
     }
 
-    table.exited(result);
+    notify("exited", pid, result);
   }
 
-  return {
-    wait,
-    kill,
-    exited,
-    close() {
-      isClosing = true;
-
-      for (const { cancel } of completed.values()) {
-        cancel();
-      }
-
-      completed.clear();
-    },
-  };
-}
-
-function kernelInfo(startedAt: number, isClosing: boolean, version: string): Process {
-  const kernel: Process = {
-    startedAt,
-    version,
-    pid: 1,
-    parentPid: 0,
-    name: "kernel",
-    package: "kernel",
-    state: isClosing ? "stopping" : "running",
-    args: [],
-    cwd: "/",
-    timers: 0,
-    handles: [],
-  };
-
-  return kernel;
-}
-
-export function kernelCore(options: KernelPorts): Kernel {
-  const startedAt = options.clock();
-  const registry = new Map<string, Registration>();
-  const active = new Map<number, Runtime>();
-
-  const { logs, host } = options;
-  const { logger } = logs;
-  const events = createEvents(logger);
-  const { notify } = events;
-
-  const resources = createResources(logger, options.permission, (pid) => {
-    notify("caps", pid);
-  });
-
-  const table = createMounts(snapshot, options);
-  let counter = 1;
-  let isClosing = false;
-  let hasExited = false;
-  let shutdown: Promise<void> | undefined;
-
-  function ps(): Array<Process> {
-    if (hasExited) {
-      return [];
-    }
-
-    const kernel = kernelInfo(startedAt, isClosing, options.version);
-
-    const processes = active
-      .values()
-      .map((item) => item.info())
-      .toArray();
-
-    return [kernel, ...processes];
-  }
-
-  function snapshot(): SystemState {
-    return {
-      sequence: events.sequence(),
-      processes: ps(),
-      mounts: table.mounts(),
-      ...resources.state(),
-    };
-  }
-
-  function register(program: Registration) {
-    if (isClosing) {
-      throw new Error("UNAVAILABLE");
-    }
-
-    if (registry.has(program.name)) {
-      throw new Error("CONFLICT");
-    }
-
-    registry.set(program.name, program);
-
-    return () => {
-      if (registry.get(program.name) === program) {
-        registry.delete(program.name);
-      }
-    };
-  }
-
-  const { programs, providers } = options;
-
-  for (const program of programs) {
-    register(program);
-  }
-
-  for (const provider of providers) {
-    resources.provide(provider);
-  }
-
-  function get(pid: number) {
-    const runtime = active.get(pid);
-
-    if (!runtime) {
+  async function wait(pid: number, caller = 1) {
+    if (!Number.isSafeInteger(pid) || pid <= 0 || pid > 4_294_967_295) {
       throw new Error("NOT_FOUND");
     }
 
-    return runtime;
+    const result = machine.wait(caller, pid);
+
+    if (result) {
+      retained.get(pid)?.();
+      retained.delete(pid);
+
+      return result;
+    }
+
+    return get(pid).result;
   }
 
-  const lifetimes = lifecycle(
-    {
-      get,
-      exited(result) {
-        active.delete(result.pid);
-        notify("exited", result.pid, result);
-      },
-    },
-    options.retainMs,
-    options.schedule,
-  );
+  async function kill(pid: number, caller = 1) {
+    machine.kill(caller, pid);
 
-  const { wait, kill, exited } = lifetimes;
+    return get(pid).stop("killed", 130);
+  }
 
   function spawn(
     name: string,
@@ -315,91 +115,86 @@ export function kernelCore(options: KernelPorts): Kernel {
     input: SpawnOptions = {},
     caller = 1,
   ): Ticket {
-    if (isClosing) {
-      throw new Error("UNAVAILABLE");
-    }
+    const { pid, parentPid, registration } = launch(caller, name, parameters, input);
 
-    const registration = registry.get(name);
+    try {
+      const task = createProcess(
+        {
+          registration,
+          pid,
+          parentPid,
+          args: [...parameters],
+          options: input,
+        },
+        {
+          machine,
+          options,
+          host,
+          notify,
+          exited,
+          logger,
+          sys: {
+            spawn: (program, values, settings) =>
+              Promise.try(spawn, program, values, settings, pid),
+            wait: (id) => wait(id, pid),
+            kill: (id) => kill(id, pid),
+          },
+          scope: table.scope,
+          request: resources.request,
+          release: (id) => {
+            resources.release(id);
+          },
+          stopChildren(children) {
+            for (const child of children) {
+              void active.get(child)?.stop("killed", 130);
+            }
+          },
+        },
+      );
 
-    if (!registration) {
-      throw new Error("NOT_FOUND");
-    }
+      active.set(pid, task);
+      notify("starting", pid);
+      task.start();
 
-    counter += 1;
-    const pid = counter;
-    const parentPid = registration.kind === "command" ? caller : 1;
-
-    const task = createProcess(
-      {
-        registration,
+      return {
         pid,
-        parentPid,
-        args: [...parameters],
-        options: input,
-      },
-      {
-        options,
-        host,
-        notify,
-        exited,
-        logger,
-        sys: controls(pid, {
-          get,
-          spawn,
-          wait,
-          kill,
-        }),
-        scope: table.scope,
-        request: resources.request,
-        release: resources.release,
-      },
-    );
+        ready: task.ready,
+      };
+    } catch (error) {
+      const result = {
+        pid,
+        code: 1,
+        reason: "crash",
+      } satisfies ExitResult;
 
-    active.set(pid, task);
-
-    task.owner.signal.addEventListener(
-      "abort",
-      () => {
-        for (const child of active.values()) {
-          if (child.parentPid === pid) {
-            void child.stop("killed", 130);
-          }
-        }
-      },
-      { once: true },
-    );
-
-    notify("starting", pid);
-    task.start();
-
-    return {
-      pid,
-      ready: task.ready,
-    };
+      machine.stop(result);
+      exited(result);
+      throw error;
+    }
   }
 
   async function close() {
-    isClosing = true;
-    lifetimes.close();
+    const result = {
+      pid: 1,
+      code: 0,
+      reason: "shutdown",
+    } satisfies ExitResult;
+
+    machine.stop(result);
     notify("stopping", 1);
 
-    const results = active
-      .values()
-      .map((task) => task.stop("shutdown", 0))
-      .toArray();
+    for (const cancel of retained.values()) {
+      cancel();
+    }
 
-    await Promise.all(results);
+    retained.clear();
 
     try {
+      await Promise.all(active.values().map((task) => task.stop("shutdown", 0)));
       await options.flush?.();
     } finally {
-      hasExited = true;
-
-      notify("exited", 1, {
-        pid: 1,
-        reason: "shutdown",
-        code: 0,
-      });
+      resources.release(1);
+      exited(result);
     }
   }
 
@@ -407,9 +202,9 @@ export function kernelCore(options: KernelPorts): Kernel {
     spawn,
     kill,
     wait,
-    ps,
     snapshot,
     register,
+    ps: () => machine.ps(),
     subscribe: (listener) => events.subscribe(listener),
     log(text) {
       logger.info(text);
@@ -420,14 +215,7 @@ export function kernelCore(options: KernelPorts): Kernel {
       notify("mounts", 1);
     },
     provide(provider, pid) {
-      if (isClosing) {
-        throw new Error("UNAVAILABLE");
-      }
-
-      const unregister = resources.provide(
-        provider,
-        pid === undefined ? undefined : get(pid).owner,
-      );
+      const unregister = resources.provide(provider, pid);
 
       notify("interfaces", pid ?? 1);
 
@@ -437,10 +225,12 @@ export function kernelCore(options: KernelPorts): Kernel {
       };
     },
     setWindow(pid, id) {
-      get(pid).setWindow(id);
+      machine.window(pid, id);
+      notify("caps", pid);
     },
     measure(pid, bytes) {
-      get(pid).measure(bytes);
+      machine.measure(pid, bytes);
+      notify("caps", pid);
     },
     shutdown() {
       shutdown ??= close();

@@ -1,0 +1,16 @@
+[package]
+name = "topsi-kernel"
+edition = "2024"
+publish = false
+
+[lib]
+path = "src/native/lib.rs"
+crate-type = ["cdylib", "rlib"]
+
+[lints]
+workspace = true
+
+[dependencies]
+serde.workspace = true
+tsify.workspace = true
+wasm-bindgen.workspace = true

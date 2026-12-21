@@ -1,5 +1,13 @@
 import { runtimeSchema } from "~/boot/schema";
-import { decode, link, mirror, type Link, type Observed } from "@packages/core";
+import {
+  checked,
+  decode,
+  link,
+  mirror,
+  type Fingerprint,
+  type Link,
+  type Observed,
+} from "@packages/core";
 import { remoteWindows, type Desk, type WindowCommands } from "@packages/wm";
 import type { Desktop, System } from "@packages/desktop";
 import { remoteFiles, type FsStatus } from "@packages/fs";
@@ -14,12 +22,14 @@ import type {
 import type { Storage } from "~/usr/lib/runtime/storage";
 import { createLoader } from "~/boot/loader";
 import { powerOn } from "~/boot/machine";
+import type { BootLog } from "~/boot/types";
 
 export type MachineParts = Pick<Platform, "invoke" | "report" | "failed"> &
   Readonly<{
     root: string;
     status: FsStatus;
     storage: Storage;
+    log: BootLog;
     fetchBytes: (url: string) => Promise<Uint8Array>;
   }>;
 
@@ -81,8 +91,10 @@ function pageDriver(
   };
 }
 
+declare const runtimeFingerprint: Fingerprint;
+
 async function readRuntime(root: string, fetchBytes: MachineParts["fetchBytes"]) {
-  const bytes = await fetchBytes(`${root}/_runtime.json`);
+  const bytes = await checked(await fetchBytes(`${root}/_runtime.json`), runtimeFingerprint);
 
   return runtimeSchema.parse(JSON.parse(decode(bytes)));
 }
@@ -112,7 +124,7 @@ export async function startMachine(parts: MachineParts) {
     output: parts.report,
     load: createLoader(runtime.archive, {
       read: async ({ sha256 }) => fetchBytes(`${root}/_modules/${sha256}`),
-      report: async (_file, read) => read(),
+      report: parts.log.artifact,
     }),
     open(name, port, failed) {
       const worker = new Worker(`${root}/_hosts/${runtime.host}.js`, {
@@ -170,6 +182,7 @@ export async function startMachine(parts: MachineParts) {
     plan: runtime.plan,
     fs: files.fs,
     attach: desktop.resolve,
+    log: async () => machine.kernel.call("log", parts.log.lines()),
     changes: async () => connected.call("changes"),
     async shutdown() {
       connected.close();

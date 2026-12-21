@@ -1,316 +1,167 @@
-import type {
-  Owner,
-  Service,
-  Cancel,
-  Client,
-  Device,
-  Handle,
-  InterfaceState,
-  Permission,
-  Provider,
-  Registration,
-} from "./types.ts";
+import type { Cancel, Client, Handle, Permission, Provider } from "./types.ts";
+import type { Machine, Revoked } from "../build/native.js";
 import type { Logger } from "@packages/core";
 
 const cleanupFailure = "A provider failed to close a resource.";
 
-function assertLive(client: Client): void {
-  if (client.signal.aborted) {
-    throw new Error("CANCELLED");
-  }
-}
-
-function checkAccess(program: Registration, provider: Provider) {
-  const { access, name } = provider;
-
-  if (access === "system" && (!program.system || (program.uses && !program.uses.includes(name)))) {
-    throw new Error("PERMISSION_DENIED");
-  }
-
-  if ((access === "ask" || access === "declared") && !program.uses?.includes(name)) {
-    throw new Error("PERMISSION_DENIED");
-  }
-}
-
-function checkProvider(provider: Provider, owner: Owner) {
-  const prefix = provider.name.split("@", 1)[0] ?? "";
-
-  if (
-    !prefix.includes(".") ||
-    prefix !== owner.package ||
-    !["open", "declared"].includes(provider.access) ||
-    provider.device
-  ) {
-    throw new Error("PERMISSION_DENIED");
-  }
-
-  assertLive(owner);
-}
-
-function lease(
-  logger: Logger,
-  owner: Owner,
-  service: Service,
-  raw: Handle,
-  notify: (pid: number) => void,
-): Handle {
-  const name = service.provider.name;
-  let isClosed = false;
-  const subscriptions = new Set<Cancel>();
-
-  function validate() {
-    assertLive(owner);
-
-    if (isClosed) {
-      throw new Error("CANCELLED");
-    }
-  }
-
-  const handle: Handle = {
-    async call(method, parameters) {
-      validate();
-      const result = await raw.call(method, parameters);
-
-      validate();
-
-      return result;
-    },
-    on(event, listener) {
-      validate();
-
-      const cancel = raw.on(event, (value) => {
-        if (!isClosed && !owner.signal.aborted) {
-          listener(value);
-        }
-      });
-
-      subscriptions.add(cancel);
-
-      return () => {
-        if (subscriptions.delete(cancel)) {
-          cancel();
-        }
-      };
-    },
-    close() {
-      if (isClosed) {
-        return;
-      }
-
-      isClosed = true;
-      owner.handles.delete(handle);
-      service.handles.delete(handle);
-
-      for (const cancel of subscriptions) {
-        try {
-          cancel();
-        } catch {
-          logger.warn(cleanupFailure);
-        }
-      }
-
-      subscriptions.clear();
-
-      try {
-        raw.close();
-      } finally {
-        notify(owner.pid);
-      }
-    },
-  };
-
-  owner.handles.set(handle, name);
-  service.handles.set(handle, owner.pid);
-  notify(owner.pid);
-
-  return handle;
-}
-
 export function createResources(
+  machine: Machine,
   logger: Logger,
   permission: Permission | undefined,
   notify: (pid: number) => void,
 ) {
-  const services = new Map<string, Service>();
-  const denied = new Set<string>();
+  const providers = new Map<string, Provider>();
+  const handles = new Map<number, Handle>();
 
-  function lookup(name: string): Service {
-    const service = services.get(name);
-
-    if (service) {
-      return service;
-    }
-
-    const [id] = name.split("@", 1);
-
-    for (const key of services.keys()) {
-      if (key.split("@", 1)[0] === id) {
-        throw new Error("INCOMPATIBLE");
-      }
-    }
-
-    throw new Error("NOT_FOUND");
-  }
-
-  function provide(provider: Provider, owner?: Owner): Cancel {
-    if (owner) {
-      checkProvider(provider, owner);
-    }
-
-    if (services.has(provider.name)) {
-      throw new Error("CONFLICT");
-    }
-
-    const service: Service = {
-      provider,
-      handles: new Map(),
-      isOpening: false,
-      ...(owner && { ownerPid: owner.pid }),
-    };
-
-    services.set(provider.name, service);
-
-    return () => {
-      if (services.get(provider.name) === service) {
-        remove(service);
-      }
-    };
-  }
-
-  function remove(service: Service) {
-    services.delete(service.provider.name);
-
-    for (const handle of service.handles.keys()) {
-      try {
-        handle.close();
-      } catch {
-        logger.warn(cleanupFailure);
-      }
-    }
-  }
-
-  async function ask(owner: Owner, provider: Provider, reason: string) {
-    const key = `${owner.package}:${provider.name}`;
-
-    if (
-      !permission ||
-      denied.has(key) ||
-      !permission.focused(owner.pid) ||
-      !permission.activated(owner.pid)
-    ) {
-      throw new Error("PERMISSION_DENIED");
-    }
-
-    const allowed = await permission.confirm(owner, provider, reason.slice(0, 240));
-
-    assertLive(owner);
-
-    if (!allowed) {
-      denied.add(key);
-      throw new Error("PERMISSION_DENIED");
-    }
-
-    if (!permission.focused(owner.pid)) {
-      throw new Error("PERMISSION_DENIED");
-    }
-  }
-
-  async function request(owner: Owner, name: string, reason = ""): Promise<Handle> {
-    assertLive(owner);
-    const service = lookup(name);
-    const { provider } = service;
-
-    checkAccess(owner.program, provider);
-
-    if (provider.exclusive && (service.isOpening || service.handles.size > 0)) {
-      throw new Error("BUSY");
-    }
-
-    service.isOpening = true;
-
+  function safely(close: Cancel) {
     try {
-      if (provider.access === "ask") {
-        await ask(owner, provider, reason);
-      }
-
-      assertLive(owner);
-      const { pid, package: packageName, signal } = owner;
-
-      const raw = await provider.open({
-        pid,
-        signal,
-        name: owner.name,
-        package: packageName,
-      });
-
-      if (signal.aborted || services.get(name) !== service) {
-        raw.close();
-        throw new Error("CANCELLED");
-      }
-
-      return lease(logger, owner, service, raw, notify);
-    } catch (error) {
-      if (error instanceof Error && error.name === "NotAllowedError") {
-        denied.add(`${owner.package}:${name}`);
-        throw new Error("PERMISSION_DENIED", { cause: error });
-      }
-
-      throw error;
-    } finally {
-      service.isOpening = false;
+      close();
+    } catch {
+      logger.warn(cleanupFailure);
     }
   }
 
-  function state() {
-    const interfaces: Array<InterfaceState> = [];
-    const devices: Array<Device> = [];
+  function revoke({ handles: revoked, names }: Revoked) {
+    for (const name of names) {
+      providers.delete(name);
+    }
 
-    for (const { provider, handles } of services.values()) {
-      const { name, version, provider: id, access, device } = provider;
-      const pids = [...new Set(handles.values())];
+    for (const id of revoked) {
+      const current = handles.get(id);
 
-      interfaces.push({
-        name,
-        version,
-        access,
-        pids,
-        provider: id,
-      });
-
-      if (device) {
-        devices.push({
-          pids,
-          name: device,
+      if (current) {
+        safely(() => {
+          current.close();
         });
       }
     }
+  }
 
-    return {
-      interfaces,
-      devices,
+  function provide(provider: Provider, owner = 1): Cancel {
+    machine.provide(provider, owner);
+    providers.set(provider.name, provider);
+
+    return () => {
+      if (providers.get(provider.name) === provider) {
+        revoke(machine.withdraw(provider.name));
+      }
     };
   }
 
-  function release(owner: Owner) {
-    for (const handle of owner.handles.keys()) {
-      try {
-        handle.close();
-      } catch {
-        logger.warn(cleanupFailure);
+  function lease(id: number, pid: number, raw: Handle) {
+    const subscriptions = new Set<Cancel>();
+
+    function validate() {
+      if (!machine.valid(id)) {
+        throw new Error("CANCELLED");
       }
     }
 
-    for (const service of services.values()) {
-      if (service.ownerPid === owner.pid) {
-        remove(service);
+    const handle: Handle = {
+      async call(method, parameters) {
+        validate();
+        const result = await raw.call(method, parameters);
+
+        validate();
+
+        return result;
+      },
+      on(event, listener) {
+        validate();
+
+        const cancel = raw.on(event, (value) => {
+          if (machine.valid(id)) {
+            listener(value);
+          }
+        });
+
+        subscriptions.add(cancel);
+
+        return () => {
+          if (subscriptions.delete(cancel)) {
+            cancel();
+          }
+        };
+      },
+      close() {
+        if (!handles.delete(id)) {
+          return;
+        }
+
+        machine.close(id);
+
+        for (const cancel of subscriptions) {
+          safely(cancel);
+        }
+
+        subscriptions.clear();
+
+        try {
+          raw.close();
+        } finally {
+          notify(pid);
+        }
+      },
+    };
+
+    handles.set(id, handle);
+    notify(pid);
+
+    return handle;
+  }
+
+  async function request(client: Client, name: string, reason = ""): Promise<Handle> {
+    const { pid } = client;
+    const provider = providers.get(name);
+    const consent = provider?.access === "ask" ? permission : undefined;
+
+    const id = machine.reserve(
+      pid,
+      name,
+      consent?.focused(pid) ?? false,
+      consent?.activated(pid) ?? false,
+    );
+
+    try {
+      if (!provider) {
+        throw new Error("NOT_FOUND");
       }
+
+      if (consent) {
+        const allowed = await consent.confirm(client, provider, reason.slice(0, 240));
+
+        machine.confirm(id, allowed, consent.focused(pid));
+      }
+
+      const raw = await provider.open(client);
+
+      try {
+        machine.activate(id);
+      } catch (error) {
+        safely(() => {
+          raw.close();
+        });
+
+        throw error;
+      }
+
+      return lease(id, pid, raw);
+    } catch (error) {
+      if (error instanceof Error && error.name === "NotAllowedError") {
+        machine.deny(id);
+        throw new Error("PERMISSION_DENIED", { cause: error });
+      }
+
+      machine.close(id);
+      throw error;
     }
   }
 
   return {
     request,
     provide,
-    state,
-    release,
+    release(pid: number) {
+      revoke(machine.release(pid));
+    },
   };
 }

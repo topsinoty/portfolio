@@ -1,3 +1,4 @@
+import type * as Native from "../build/native.js";
 import type { fileMethods } from "./port.ts";
 import type { DBSchema } from "idb";
 import type * as z from "zod/mini";
@@ -9,31 +10,17 @@ import type { missing } from "./missing.ts";
 
 export type Backend = "memory" | "http" | "node" | "opfs" | "indexeddb";
 
-export type FileInfo = Readonly<{
-  type: "directory" | "file";
-  size: number;
-}>;
-export type DirectoryEntry = FileInfo &
-  Readonly<{
-    name: string;
-  }>;
-export type IndexedFile = Readonly<{
-  path: string;
-  size: number;
-}>;
+export type FileInfo = Readonly<Native.FileInfo>;
+export type DirectoryEntry = Readonly<Native.DirectoryEntry>;
+export type IndexedFile = Readonly<Native.IndexedFile>;
 export type Base = Readonly<{
   index: ReadonlyArray<IndexedFile>;
   directories?: ReadonlyArray<string>;
   read(path: string): Promise<Uint8Array>;
 }>;
 
-export type StoredChange =
-  | Readonly<{ type: "write"; path: string; value: Uint8Array }>
-  | Readonly<{ type: "remove" | "mkdir"; path: string }>;
-export type Edit =
-  | StoredChange
-  | Readonly<{ type: "rename"; path: string; to: string }>
-  | Readonly<{ type: "restore"; path: string }>;
+export type StoredChange = Readonly<Native.Change>;
+export type Edit = Readonly<Native.Edit>;
 export type OverlayOptions = Readonly<{
   backend?: Backend;
   readOnly?: boolean;
@@ -87,19 +74,6 @@ export interface FsAdapter extends FileSystem {
 }
 
 export interface RemoteFile extends IndexedFile, Fingerprint {}
-
-export type Directory = Readonly<{
-  type: "directory";
-  size: 0;
-}>;
-
-export type File = Readonly<{
-  type: "file";
-  size: number;
-  value?: Uint8Array;
-}>;
-
-export type Tree = Map<string, Directory | File>;
 
 export type Store = Readonly<{
   backend: "opfs" | "indexeddb";

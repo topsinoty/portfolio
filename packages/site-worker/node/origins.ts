@@ -1,14 +1,10 @@
 import type { Handler, OriginMap, Running } from "./types.ts";
-import { execFile } from "node:child_process";
 import { once } from "node:events";
-import { promisify } from "node:util";
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { Files } from "@packages/core";
 import { createPreviewWorker } from "@packages/preview";
 import { createSiteWorker, type ReleaseStore } from "@packages/site-worker";
 import { bundle } from "@packages/pkgm/node";
-
-const run = promisify(execFile);
 
 export const localOrigins: OriginMap = {
   site: "http://127.0.0.1:4390",
@@ -33,16 +29,6 @@ export function originEnvironment(origins: OriginMap): Record<string, string> {
     RUNNER_ORIGIN: origins.runner,
     AUTH_ORIGIN: origins.auth,
   };
-}
-
-export async function buildFor(origins: OriginMap, out: string) {
-  await run(process.execPath, ["--import", "./config/modules.ts", "scripts/build-site.ts"], {
-    env: {
-      ...process.env,
-      ...originEnvironment(origins),
-      OUT_DIR: out,
-    },
-  });
 }
 
 async function requestOf(message: IncomingMessage, origin: string): Promise<Request> {

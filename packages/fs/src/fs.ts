@@ -1,179 +1,116 @@
-import { comparePaths, messageOf, sequence } from "@packages/core";
+import { messageOf, sequence } from "@packages/core";
+import { FileTree, initSync } from "../build/native.js";
+import image from "../build/image.json" with { type: "json" };
 import { memoryBase } from "./base.ts";
-import { absolute, baseTree, differences, edit, hydrate, info, list, read } from "./tree.ts";
-import type {
-  Tree,
-  Base,
-  Edit,
-  FsAdapter,
-  FsSnapshot,
-  FsTransaction,
-  OverlayOptions,
-  Selection,
-} from "./types.ts";
+import { absolute, compareNames, immutableSnapshot, transaction } from "./snapshot.ts";
+import { missing } from "./missing.ts";
+import type { Base, Edit, FsAdapter, FsSnapshot, OverlayOptions, Selection } from "./types.ts";
 
-function copyEdit(item: Edit): Edit {
-  return item.type === "write"
+const runtime = { isReady: false };
+
+function revisionOf(value: number) {
+  if (!Number.isSafeInteger(value) || value < 0 || value > 4_294_967_295) {
+    throw new Error("INVALID_REVISION");
+  }
+
+  return value;
+}
+
+function clean(edit: Edit): Edit {
+  const path = absolute(edit.path);
+
+  return edit.type === "rename"
     ? {
-        ...item,
-        value: new Uint8Array(item.value),
+        ...edit,
+        path,
+        to: absolute(edit.to),
       }
-    : { ...item };
-}
-
-function paths(tree: Tree, include: Selection = () => true) {
-  return tree
-    .keys()
-    .filter((path) => tree.get(path)?.type === "file" && include(path))
-    .toArray()
-    .toSorted(comparePaths);
-}
-
-async function freeze(
-  tree: Tree,
-  base: Base,
-  revision: number,
-  include: Selection,
-): Promise<FsSnapshot> {
-  const selected = paths(tree, include);
-
-  const entries = await Promise.all(
-    selected.map(async (path): Promise<[string, Uint8Array]> => [
-      path,
-      await read(tree, base, path),
-    ]),
-  );
-
-  return immutableSnapshot(revision, entries);
-}
-
-export function immutableSnapshot(
-  revision: number,
-  entries: ReturnType<FsSnapshot["entries"]>,
-): FsSnapshot {
-  const files = new Map(entries);
-
-  const snapshot: FsSnapshot = {
-    revision,
-    read(path) {
-      const value = files.get(absolute(path));
-
-      return value ? new Uint8Array(value) : undefined;
-    },
-    entries: () =>
-      [...files].map(([path, value]): [string, Uint8Array] => [path, new Uint8Array(value)]),
-  };
-
-  return Object.freeze(snapshot);
-}
-
-function transaction(snapshot: FsSnapshot, commit: FsAdapter["commit"]): FsTransaction {
-  const edits: Array<Edit> = [];
-  const files = new Map(snapshot.entries());
-
-  return {
-    baseRevision: snapshot.revision,
-    read: (path) => files.get(absolute(path))?.slice(),
-    write(path, value) {
-      const key = absolute(path);
-      const copy = new Uint8Array(value);
-
-      edits.push({
-        type: "write",
-        path: key,
-        value: copy,
-      });
-
-      files.set(key, copy);
-    },
-    remove(path) {
-      const key = absolute(path);
-
-      edits.push({
-        type: "remove",
-        path: key,
-      });
-
-      files.delete(key);
-    },
-    commit: () => commit(snapshot.revision, edits),
-  };
+    : {
+        ...edit,
+        path,
+      };
 }
 
 export function createOverlay(base: Base, options: OverlayOptions = {}): FsAdapter {
-  const original = baseTree(base);
-  let revision = options.revision ?? 0;
-  let current = hydrate(original, options.changes ?? []);
-  const history = new Map([[revision, current]]);
-  let isSaving = false;
+  if (!runtime.isReady) {
+    initSync({ module: Uint8Array.fromBase64(image) });
+    runtime.isReady = true;
+  }
+
+  const tree = new FileTree(
+    [...base.index],
+    [...(base.directories ?? [])],
+    [...(options.changes ?? [])],
+    revisionOf(options.revision ?? 0),
+    options.readOnly ?? false,
+  );
+
   let fault: string | undefined;
 
+  async function read(key: string, revision = tree.revision) {
+    const path = absolute(key);
+    const local = tree.read(path, revision);
+
+    if (local) {
+      return local;
+    }
+
+    const bytes = await base.read(path);
+
+    if (tree.stat(path, revision)?.size !== bytes.byteLength) {
+      throw new Error("SIZE_MISMATCH");
+    }
+
+    return new Uint8Array(bytes);
+  }
+
   async function commit(expected: number, edits: ReadonlyArray<Edit>): Promise<number> {
-    if (options.readOnly) {
-      throw new Error("READ_ONLY");
-    }
-
-    if (isSaving) {
-      throw new Error("REVISION_LOCKED");
-    }
-
-    if (revision !== expected) {
-      throw new Error("REVISION_CONFLICT");
-    }
+    const copies = tree.stage(
+      revisionOf(expected),
+      edits.map((edit) => clean(edit)),
+    );
 
     if (edits.length === 0) {
-      return revision;
+      return tree.revision;
     }
-
-    const frozen = edits.map((item) => copyEdit(item));
-    const pending = new Map(current);
-
-    isSaving = true;
 
     try {
-      await sequence(frozen, (item) => edit(pending, original, base, item));
+      await sequence(copies, async ({ path, source }) => {
+        tree.fill(path, await base.read(source));
+      });
 
-      const next = revision + 1;
-
-      try {
-        await options.persist?.(revision, next, differences(pending, original));
-      } catch (error) {
-        fault = messageOf(error);
-        throw error;
-      }
-
-      fault = "";
-      revision = next;
-      current = pending;
-      history.set(next, current);
-
-      return revision;
-    } finally {
-      isSaving = false;
-    }
-  }
-
-  function atRevision(at: number) {
-    const tree = history.get(at);
-
-    if (!tree) {
-      throw new Error("REVISION_NOT_FOUND");
+      await options.persist?.(expected, expected + 1, tree.changes(true));
+    } catch (error) {
+      tree.finish(false);
+      fault = messageOf(error);
+      throw error;
     }
 
-    return tree;
+    fault = "";
+
+    return tree.finish(true);
   }
 
-  async function snapshot(at = revision, include: Selection = () => true): Promise<FsSnapshot> {
-    return freeze(atRevision(at), base, at, include);
+  async function snapshot(
+    at = tree.revision,
+    include: Selection = () => true,
+  ): Promise<FsSnapshot> {
+    const selected = tree.paths(revisionOf(at)).filter((path) => include(path));
+
+    const entries = await Promise.all(
+      selected.map(async (path): Promise<[string, Uint8Array]> => [path, await read(path, at)]),
+    );
+
+    return immutableSnapshot(at, entries);
   }
 
   return {
     commit,
     snapshot,
-    paths: (at = revision) => Promise.try(() => paths(atRevision(at))),
-    read: (path) => read(current, base, path),
+    paths: (at = tree.revision) => Promise.try(() => tree.paths(revisionOf(at))),
+    read: (path) => read(path),
     write: (path, value) =>
-      commit(revision, [
+      commit(tree.revision, [
         {
           path,
           value,
@@ -181,38 +118,39 @@ export function createOverlay(base: Base, options: OverlayOptions = {}): FsAdapt
         },
       ]),
     mkdir: (path) =>
-      commit(revision, [
+      commit(tree.revision, [
         {
           path,
           type: "mkdir",
         },
       ]),
     remove: (path) =>
-      commit(revision, [
+      commit(tree.revision, [
         {
           path,
           type: "remove",
         },
       ]),
     rename: (path, to) =>
-      commit(revision, [
+      commit(tree.revision, [
         {
           path,
           to,
           type: "rename",
         },
       ]),
-    list: (path) => Promise.try(list, current, path),
-    stat: (path) => Promise.try(info, current, path),
-    changes: () => differences(current, original),
-    async begin(at = revision) {
+
+    list: (path) => Promise.try(() => tree.list(absolute(path)).toSorted(compareNames)),
+    stat: (path) => Promise.try(() => tree.stat(absolute(path), tree.revision) ?? missing),
+    changes: () => tree.changes(false),
+    async begin(at = tree.revision) {
       return transaction(await snapshot(at), commit);
     },
     status() {
       const freeBytes = options.freeBytes?.();
 
       return {
-        revision,
+        revision: tree.revision,
         backend: options.backend ?? "memory",
         readOnly: options.readOnly ?? false,
         ...(options.reason && { reason: options.reason }),

@@ -1,0 +1,17 @@
+[workspace]
+resolver = "3"
+members = ["packages/fs", "packages/kernel"]
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+tsify = { version = "0.5", default-features = false, features = ["js"] }
+wasm-bindgen = "=0.2.130"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"

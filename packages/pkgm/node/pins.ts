@@ -1,6 +1,6 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { parse } from "smol-toml";
-import { canonicalBytes, decode, fingerprint, type Files } from "@packages/core";
+import { canonicalBytes, comparePaths, checked, fingerprint, sequence } from "@packages/core";
 import {
   catalogSchema,
   distroSchema,
@@ -10,65 +10,54 @@ import {
   verifyLock,
   type CatalogEntry,
   type Descriptor,
-  type Lock,
 } from "@packages/pkgm";
 import { compilePackage, descriptors } from "./compile.ts";
-import { git } from "@packages/core/node";
 
 const catalogPath = "os/etc/catalog.json";
-
-export const repository = "topsinoty/portfolio";
+const repository = "topsinoty/portfolio";
 
 export async function publishedEntry(
   item: Descriptor,
   bytes: Uint8Array,
   commit: string,
 ): Promise<CatalogEntry> {
-  const file = await fingerprint(bytes);
   const tag = `package-${packageKey(item)}`;
-  const url = `https://github.com/${repository}/releases/download/${tag}/package.bin`;
 
   return {
     ...item,
     commit,
-    url,
+    url: `https://github.com/${repository}/releases/download/${tag}/package.bin`,
     repo: repository,
-    ...file,
+    ...(await fingerprint(bytes)),
   };
 }
 
-function catalogText(packages: Array<CatalogEntry>): string {
-  return decode(canonicalBytes({ packages }));
+export async function installedArtifact(item: CatalogEntry, directory = "node_modules/@packages") {
+  const bytes = await readFile(`${directory}/${item.id}/${item.entry}`);
+
+  return checked(bytes, item);
 }
 
-async function fromSources(
-  shouldWrite: boolean,
-): Promise<{ packages: Array<CatalogEntry>; archive: Files }> {
-  const catalog = shouldWrite
-    ? []
-    : catalogSchema.parse(JSON.parse(await readFile(catalogPath, "utf8"))).packages;
-
-  const all = await descriptors();
+async function sources(commits?: Readonly<Record<string, string>>) {
+  const text = await readFile(catalogPath, "utf8");
+  const catalog = catalogSchema.parse(JSON.parse(text)).packages;
+  const local = await descriptors();
+  const external = catalog.filter((entry) => entry.repo !== repository);
+  const all = [...local, ...external];
   const archive = new Map<string, Uint8Array>();
 
-  const packages = await Promise.all(
-    all.map(async (item) => {
-      const pinned = catalog.find((candidate) => packageKey(candidate) === packageKey(item));
-
-      if (!shouldWrite && !pinned) {
-        throw new Error(`Unlisted package: ${item.id}`);
+  const compiled = await Promise.all(
+    local.map(async (item) => {
+      if (external.some(({ id }) => id === item.id)) {
+        throw new Error(`Package is both installed and local: ${item.id}`);
       }
 
-      const commit =
-        pinned?.commit ??
-        (await git(
-          "log",
-          "-1",
-          "--format=%H",
-          "--",
-          `packages/${item.id}/package.toml`,
-          `packages/${item.id}/src`,
-        ));
+      const pinned = catalog.find((candidate) => packageKey(candidate) === packageKey(item));
+      const commit = commits ? commits[item.id] : pinned?.commit;
+
+      if (!commit) {
+        throw new Error(`Unlisted package: ${item.id}. Commit the package and run pnpm lock.`);
+      }
 
       const bytes = await compilePackage(item, all);
       const entry = await publishedEntry(item, bytes, commit);
@@ -79,35 +68,47 @@ async function fromSources(
     }),
   );
 
+  const packages = [...compiled, ...external].toSorted((a, b) =>
+    comparePaths(packageKey(a), packageKey(b)),
+  );
+
   return {
     packages,
     archive,
   };
 }
 
-export async function preparePackages(
-  shouldWrite = false,
-): Promise<{ archive: Files; build: Lock; browser: Lock }> {
-  if (shouldWrite && (await git("status", "--porcelain", "--", "packages"))) {
-    throw new Error("Commit package source before pinning Git IDs");
-  }
-
-  const { packages, archive } = await fromSources(shouldWrite);
+export async function resolvePackages(commits?: Readonly<Record<string, string>>) {
+  const { packages, archive } = await sources(commits);
   const source = await readFile("os/etc/distro.toml", "utf8");
   const distro = distroSchema.parse(parse(source));
   const build = await resolveLock("build", distro, packages);
   const browser = await resolveLock("browser", distro, packages);
-  const catalog = catalogText(packages);
 
-  if (shouldWrite) {
-    await writeFile(catalogPath, catalog);
-    await writeFile("os/etc/build.lock", lockBytes(build));
-    await writeFile("os/etc/packages.lock", lockBytes(browser));
-  }
+  await sequence([...build.packages, ...browser.packages], async (item) => {
+    if (!archive.has(item.sha256)) {
+      archive.set(item.sha256, await installedArtifact(item));
+    }
+  });
 
-  const actual = await readFile(catalogPath, "utf8");
+  return {
+    packages,
+    build,
+    browser,
+    archive,
+    pins: new Map([
+      ["/catalog.json", canonicalBytes({ packages })],
+      ["/build.lock", lockBytes(build)],
+      ["/packages.lock", lockBytes(browser)],
+    ]),
+  };
+}
 
-  if (actual !== catalog) {
+export async function preparePackages() {
+  const { packages, build, browser, archive, pins } = await resolvePackages();
+  const actual = await readFile(catalogPath);
+
+  if (!actual.equals(pins.get("/catalog.json") ?? new Uint8Array())) {
     throw new Error("Stale catalog. Run pnpm lock after committing package changes.");
   }
 
@@ -116,6 +117,7 @@ export async function preparePackages(
 
   if (browserLock.byteLength === 0) {
     return {
+      packages,
       archive,
       build,
       browser: {
@@ -129,6 +131,7 @@ export async function preparePackages(
   verifyLock(browserLock, browser);
 
   return {
+    packages,
     archive,
     build,
     browser,

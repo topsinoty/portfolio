@@ -16,6 +16,20 @@ export function createBootLog(status: HTMLElement): BootLog {
 
   return {
     lines: () => lines,
+    async artifact(file, load) {
+      const start = performance.now();
+
+      try {
+        const module = await load();
+        const elapsed = Math.round(performance.now() - start);
+
+        lines.push(`${file.label}: ${String(module.size)} bytes, ${String(elapsed)} ms`);
+
+        return module;
+      } catch (error) {
+        throw new Error(`${file.label}: ${messageOf(error)}`, { cause: error });
+      }
+    },
     async step(label, run) {
       const item = document.createElement("li");
       const started = performance.now();

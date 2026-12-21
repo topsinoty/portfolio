@@ -6,8 +6,8 @@ import globals from "globals";
 import imports from "eslint-plugin-import-x";
 import unicorn from "eslint-plugin-unicorn";
 import ts from "typescript-eslint";
-import { boundaries, domain } from "./scripts/boundaries.ts";
-import { noComments } from "./scripts/no-comments.ts";
+import { boundaries, domain } from "./config/boundaries.ts";
+import { noComments } from "./config/no-comments.ts";
 
 const notApplicable = new Set([
   "file-header",
@@ -24,7 +24,15 @@ const steps = ["multiline-const", "multiline-let", "multiline-expression", "bloc
 
 export default defineConfig(
   {
-    ignores: ["node_modules/**", ".next/**", "build/**", "dist/**", "coverage/**"],
+    ignores: [
+      "node_modules/**",
+      ".next/**",
+      "build/**",
+      "packages/*/build/**",
+      "target/**",
+      "dist/**",
+      "coverage/**",
+    ],
   },
   {
     linterOptions: {
@@ -252,31 +260,13 @@ export default defineConfig(
     },
   },
   {
-    files: ["scripts/**/*.ts"],
-    rules: {
-      "max-lines": [
-        "error",
-        {
-          max: 100,
-          skipBlankLines: true,
-          skipComments: true,
-        },
-      ],
-    },
-  },
-  {
     files: [
-      "packages/kernel/src/kernel.ts",
       "packages/kernel/test/kernel.test.ts",
       "packages/tty/src/screen.ts",
       "os/boot/session.ts",
       "os/boot/boot.ts",
       "packages/wm/src/model.ts",
-      "packages/kernel/src/mounts.ts",
       "packages/shell/src/line.ts",
-      "packages/fs/src/tree.ts",
-      "packages/kernel/src/resources.ts",
-      "packages/kernel/src/process.ts",
       "packages/fs/src/workspace.ts",
     ],
     rules: { "max-lines": "off" },

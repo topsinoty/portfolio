@@ -4,7 +4,7 @@
     "packages/*/src/index.ts",
     "packages/*/node/index.ts",
     "packages/**/*.test.ts",
-    "scripts/*.ts",
+    "config/modules.ts",
     "os/**/*.ts",
     "test/*.ts",
     "packages/preview/src/{host,sw}.ts"
@@ -12,7 +12,7 @@
   "project": [
     "config/**/*.ts",
     "packages/**/*.ts",
-    "scripts/**/*.ts",
+    "!packages/*/build/**",
     "os/**/*.ts",
     "test/**/*.ts"
   ],

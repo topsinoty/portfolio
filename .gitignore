@@ -1,6 +1,9 @@
 /node_modules
 /coverage
 /build
+/packages/*/build
+/target
+__pycache__/
 /dist
 /.next
 

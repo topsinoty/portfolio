@@ -39,10 +39,9 @@
     "packages/**/*.ts",
     "os/**/*.ts",
     "config/**/*.ts",
-    "scripts/**/*.ts",
     "test/**/*.ts",
     "worker/**/*.ts",
     "eslint.config.ts"
   ],
-  "exclude": ["node_modules"]
+  "exclude": ["node_modules", "packages/*/build"]
 }

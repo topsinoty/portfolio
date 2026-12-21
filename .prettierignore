@@ -5,3 +5,8 @@
 /coverage/
 /pnpm-lock.yaml
 /os/etc/catalog.json
+packages/*/build
+target
+Cargo.lock
+**/Cargo.toml
+rust-toolchain.toml

@@ -1,10 +1,17 @@
+import { json } from "node:stream/consumers";
+import { sourceSchema } from "@packages/release/node";
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { AxeBuilder } from "@axe-core/playwright";
 import type { Browser, Page } from "playwright";
 import { logger } from "@packages/core/node";
-import { buildFor, localServices, startOrigins, testOrigins } from "@packages/site-worker/node";
-import { folder } from "~/boot/node";
+import {
+  originEnvironment,
+  localServices,
+  startOrigins,
+  testOrigins,
+} from "@packages/site-worker/node";
+import { buildSite } from "~/boot/node";
 import { forBrowsers } from "./browsers.ts";
 
 const reports = "build/reports/";
@@ -14,10 +21,10 @@ const editorStatus = ".window.focused .editor-status";
 const editorText = ".window.focused .editor-text";
 const enterButton = "#enter-system";
 const cv = "#workspace";
-const out = "build/system-dist";
 
-await buildFor(testOrigins, out);
-const services = await localServices(await folder(out), testOrigins);
+const source = sourceSchema.parse(await json(process.stdin));
+const { files } = await buildSite(source, originEnvironment(testOrigins));
+const services = await localServices(files, testOrigins);
 
 await mkdir(reports, { recursive: true });
 
@@ -55,6 +62,8 @@ async function useTerminal(page: Page) {
   await type(page, "ls /srv/site");
   await terminalText(page, "templates/");
   await type(page, "cat /var/log/boot.log");
+  await terminalText(page, "/usr/lib/runtime/kernel.ts:");
+  await terminalText(page, "bytes,");
   await terminalText(page, "Ready");
   await type(page, "verify");
   await terminalText(page, "All match its manifest", 60_000);
@@ -155,7 +164,7 @@ const viewport = {
 };
 
 async function tamper(page: Page, path: string) {
-  await page.route(`**/_os${path}`, async (route) => {
+  await page.route(`**${path}`, async (route) => {
     const response = await route.fetch();
     const body = await response.body();
 
@@ -166,12 +175,12 @@ async function tamper(page: Page, path: string) {
   });
 }
 
-async function refusesTamperedIndex(browser: Browser, origin: string) {
+async function refusesTamperedBoot(browser: Browser, path: string) {
   const context = await browser.newContext({ viewport });
   const page = await context.newPage();
 
   try {
-    await tamper(page, "/index.json");
+    await tamper(page, path);
     await page.goto(`${origin}/`);
     await page.locator(enterButton).click();
     await page.locator("#boot [data-state=failed]").waitFor();
@@ -189,7 +198,7 @@ async function refusesTamperedFile(browser: Browser, origin: string) {
   const page = await context.newPage();
 
   try {
-    await tamper(page, "/etc/os.toml");
+    await tamper(page, "/_os/etc/os.toml");
     await page.goto(`${origin}/`);
     await enter(page);
     await page.keyboard.press("Alt+Enter");
@@ -263,6 +272,14 @@ async function visit(browser: Browser, origin: string) {
       browser.version(),
       "entered, ran commands, edited, closed and exited the system",
     );
+  } catch (error) {
+    logger.info(
+      name,
+      [...new Set(problems)].join(", "),
+      await page.locator(".desktop-layer, #boot").first().innerText(),
+    );
+
+    throw error;
   } finally {
     await context.close();
   }
@@ -274,9 +291,10 @@ const origin = testOrigins.site;
 try {
   await forBrowsers(async (browser) => {
     await visit(browser, origin);
-    await refusesTamperedIndex(browser, origin);
+    await refusesTamperedBoot(browser, "/_os/index.json");
+    await refusesTamperedBoot(browser, "/_runtime.json");
     await refusesTamperedFile(browser, origin);
-    logger.info(browser.browserType().name(), "refused a tampered index and a tampered file");
+    logger.info(browser.browserType().name(), "refused a tampered index, runtime plan and file");
   });
 } finally {
   await running.close();

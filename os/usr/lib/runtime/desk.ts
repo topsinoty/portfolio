@@ -54,7 +54,7 @@ export function createDesk(context: ProgramContext, wm: WindowManager) {
     const id = wm.create({
       pid,
       title: saved?.title ?? titles.get(launch.program) ?? launch.program,
-      workspace: saved?.workspace ?? wm.workspace(),
+      workspace: saved?.workspace ?? (launch.program === "sh" ? wm.workspace() : 2),
       ...(saved && { rect: saved.rect }),
     });
 
@@ -78,6 +78,11 @@ export function createDesk(context: ProgramContext, wm: WindowManager) {
     });
 
     place(ticket.pid, launch, saved);
+
+    if (!(await ticket.ready)) {
+      exited(ticket.pid);
+      throw new Error(`Could not start ${program}`);
+    }
 
     return ticket.pid;
   }
