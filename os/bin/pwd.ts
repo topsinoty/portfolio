@@ -1,4 +1,5 @@
 import { createCommand } from "~/usr/lib/command";
+import { runCommand } from "@packages/shell";
 
 export const { spec, run } = createCommand(
   {
@@ -6,7 +7,11 @@ export const { spec, run } = createCommand(
     usage: "pwd",
     description: "Show the current folder",
   },
-  ({ context, print }) => {
-    print(context.cwd);
+  ({ context }) => {
+    const result = runCommand("pwd", { parameters: [] }, context.cwd);
+
+    context.stdout.write(result.stdout);
+
+    return result.code;
   },
 );
