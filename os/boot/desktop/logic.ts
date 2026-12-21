@@ -1,5 +1,12 @@
 import { messageOf } from "@packages/core";
-import { create, type Effect, type Message, type Shortcut } from "@packages/desktop";
+import {
+  create,
+  type Effect,
+  type Message,
+  type SearchSource,
+  type Shortcut,
+} from "@packages/desktop";
+import type { Entry } from "@packages/picker";
 import type { FileSystem } from "@packages/fs";
 import { perform } from "~/usr/lib/system/call";
 
@@ -92,6 +99,21 @@ export function connectDesktop(fs: FileSystem, home: string) {
       })[0];
 
       return effect && "storageText" in effect ? effect.storageText.text : "";
+    },
+    searchEntries(
+      apps: ReadonlyArray<SearchSource>,
+      commands: ReadonlyArray<SearchSource>,
+      files: ReadonlyArray<string>,
+    ): Array<Entry> {
+      const effect = instance.step({
+        searchEntries: {
+          apps: [...apps],
+          commands: [...commands],
+          files: [...files],
+        },
+      })[0];
+
+      return effect && "searchEntries" in effect ? effect.searchEntries.entries : [];
     },
   };
 }

@@ -95,39 +95,16 @@ async function choose(
 async function fileEntries(shared: Shared, roots: ReadonlyArray<string>): Promise<Array<Entry>> {
   const paths = await shared.logic.walk(roots);
 
-  return paths.map((path) => ({
-    value: `file:${path}`,
-    label: path,
-    kind: "file",
-  }));
-}
-
-function appEntries(shared: Shared): Array<Entry> {
-  const apps = shared.options.apps?.() ?? [];
-
-  return apps.map((app) => ({
-    value: `app:${app.name}`,
-    label: app.name,
-    kind: "app",
-    description: app.description,
-  }));
-}
-
-function commandEntries(shared: Shared): Array<Entry> {
-  return shared.options.commands().map((binding) => ({
-    value: `command:${binding.name}`,
-    label: binding.name,
-    kind: "command",
-    description: binding.description,
-  }));
+  return shared.logic.searchEntries([], [], paths);
 }
 
 export async function search(shared: Shared) {
   const sources = new Set(shared.settings.picker.sources);
-  const files = sources.has("files") ? await fileEntries(shared, browseRoots) : [];
-  const apps = sources.has("apps") ? appEntries(shared) : [];
-  const commands = sources.has("commands") ? commandEntries(shared) : [];
-  const [choice = ""] = await choose(shared, "Search", [...apps, ...commands, ...files]);
+  const files = sources.has("files") ? await shared.logic.walk(browseRoots) : [];
+  const apps = sources.has("apps") ? (shared.options.apps?.() ?? []) : [];
+  const commands = sources.has("commands") ? shared.options.commands() : [];
+  const entries = shared.logic.searchEntries(apps, commands, files);
+  const [choice = ""] = await choose(shared, "Search", entries);
   const split = choice.indexOf(":");
   const value = choice.slice(split + 1);
 
@@ -161,7 +138,8 @@ export async function pickFiles(shared: Shared, start = home, isMultiple = false
 }
 
 export async function pickApps(shared: Shared) {
-  const values = await choose(shared, "Choose an app", appEntries(shared));
+  const apps = shared.options.apps?.() ?? [];
+  const values = await choose(shared, "Choose an app", shared.logic.searchEntries(apps, [], []));
 
   return values.map((value) => value.slice("app:".length));
 }

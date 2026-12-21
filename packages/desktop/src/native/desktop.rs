@@ -1,6 +1,6 @@
 use crate::settings::{self, PICKER, PICKER_DEFAULTS, Source, WM, WM_DEFAULTS};
 use crate::walk::{Next, Walk};
-use crate::{Config, Effect, Message, PickerSettings, Shortcut, State, WmSettings};
+use crate::{Config, Effect, Message, PickerSettings, SearchEntry, Shortcut, State, WmSettings};
 use std::collections::BTreeMap;
 use topsi_core::Package;
 use topsi_core::system::{Call, Reply};
@@ -185,6 +185,34 @@ impl Package for Desktop {
                     format!("Storage {backend}")
                 },
             }],
+            Message::SearchEntries {
+                apps,
+                commands,
+                files,
+            } => {
+                let mut entries = apps
+                    .into_iter()
+                    .map(|source| SearchEntry {
+                        value: format!("app:{}", source.name),
+                        label: source.name,
+                        kind: "app".into(),
+                        description: Some(source.description),
+                    })
+                    .collect::<Vec<_>>();
+                entries.extend(commands.into_iter().map(|source| SearchEntry {
+                    value: format!("command:{}", source.name),
+                    label: source.name,
+                    kind: "command".into(),
+                    description: Some(source.description),
+                }));
+                entries.extend(files.into_iter().map(|path| SearchEntry {
+                    value: format!("file:{path}"),
+                    label: path,
+                    kind: "file".into(),
+                    description: None,
+                }));
+                vec![Effect::SearchEntries { entries }]
+            }
             Message::Replied { request, reply } => self.answer(request, Ok(reply)),
             Message::Failed { request, error } => self.answer(request, Err(error)),
         })

@@ -54,6 +54,22 @@ pub struct Config {
     pub home: String,
 }
 
+#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+pub struct SearchSource {
+    pub name: String,
+    pub description: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+pub struct SearchEntry {
+    pub value: String,
+    pub label: String,
+    pub kind: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[tsify(optional)]
+    pub description: Option<String>,
+}
+
 #[derive(Clone, Serialize, Deserialize, Tsify)]
 pub struct State {
     pub home: String,
@@ -76,6 +92,11 @@ pub enum Message {
         backend: String,
         #[serde(rename = "readOnly")]
         read_only: bool,
+    },
+    SearchEntries {
+        apps: Vec<SearchSource>,
+        commands: Vec<SearchSource>,
+        files: Vec<String>,
     },
     Replied {
         request: u32,
@@ -108,6 +129,9 @@ pub enum Effect {
     },
     StorageText {
         text: String,
+    },
+    SearchEntries {
+        entries: Vec<SearchEntry>,
     },
 }
 
