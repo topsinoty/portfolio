@@ -1,82 +1,67 @@
-import { encode, isFilePath, messageOf, type Files } from "@packages/core";
-import { readSite } from "./content.ts";
-import { attempt, BuildFailure } from "./diagnostics.ts";
+import * as z from "zod/mini";
+import type { Files } from "@packages/core";
+import { initSync, render } from "../build/native.js";
+import image from "../build/image.json" with { type: "json" };
 import type { BuildOptions, BuildResult } from "./types.ts";
-import { Input, templateRoot } from "./input.ts";
-import { context, pages, sitemap } from "./pages.ts";
-import { createRenderer, outputLimit } from "./templates.ts";
 
-class Output {
-  #size = 0;
-  readonly files = new Map<string, Uint8Array>();
-  add(path: string, bytes: Uint8Array): void {
-    if (!isFilePath(path) || this.files.has(path)) {
-      throw new BuildFailure("E_PATH", path, "Conflicting output path");
-    }
+const text = z.string();
+const number = z.number();
 
-    this.#size += bytes.byteLength;
+const code = z.enum([
+  "E_PARSE",
+  "E_SCHEMA",
+  "E_REF",
+  "E_FACT",
+  "E_TEMPLATE",
+  "E_MISSING",
+  "E_PROFILE",
+  "E_PATH",
+  "E_LIMIT",
+  "E_TODO",
+]);
 
-    if (this.#size > outputLimit) {
-      throw new BuildFailure("E_LIMIT", path, "Output exceeds 20 MB");
-    }
+const diagnostic = z.object({
+  code,
+  severity: z.enum(["error", "warning"]),
+  path: text,
+  message: text,
+  line: number,
+  column: number,
+});
 
-    this.files.set(path, new Uint8Array(bytes));
-  }
-}
+const response = z.object({
+  ok: z.boolean(),
+  files: z.map(text, z.array(number)),
+  diagnostics: z.array(diagnostic),
+});
 
-function generate(input: Input, options: BuildOptions): Map<string, Uint8Array> {
-  const output = new Output();
-  const model = readSite(input, options);
-  const render = createRenderer(input.templates(), options.base);
-  const documents = pages(model);
-
-  for (const document of documents) {
-    const path = templateRoot + document.template;
-    const data = context(input, options, model, document);
-    const html = attempt("E_TEMPLATE", path, () => render("layout.liquid", data));
-
-    if (options.base === "/" && html.includes("TODO")) {
-      throw new BuildFailure("E_TODO", path, `Unfinished page: ${document.route}`);
-    }
-
-    output.add(
-      `${document.route}index.html`,
-      encode(
-        html
-          .split("\n")
-          .map((line) => line.trimEnd())
-          .join("\n"),
-      ),
-    );
-  }
-
-  output.add("/sitemap.xml", encode(sitemap(documents, options)));
-  const assets = input.under("/srv/site/assets/", "");
-
-  for (const path of assets) {
-    output.add(path.slice("/srv/site".length), input.bytes(path));
-  }
-
-  return output.files;
-}
+const runtime = { isReady: false };
 
 export function build(snapshot: Files, options: BuildOptions): Promise<BuildResult> {
-  try {
-    const input = new Input(snapshot, options);
-    const files = generate(input, options);
+  if (!runtime.isReady) {
+    initSync({ module: Uint8Array.fromBase64(image) });
+    runtime.isReady = true;
+  }
 
-    return Promise.resolve({
-      files,
-      ok: true,
-      diagnostics: [],
-    });
-  } catch (error) {
-    const failure =
-      error instanceof BuildFailure ? error : new BuildFailure("E_PARSE", "/", messageOf(error));
+  const files = new Map([...snapshot].map(([path, bytes]) => [path, [...bytes]]));
 
+  const value: unknown = render({
+    files,
+    options,
+  });
+
+  const result = response.parse(value);
+
+  if (!result.ok) {
     return Promise.resolve({
       ok: false,
-      diagnostics: [failure.diagnostic],
+      diagnostics: result.diagnostics,
     });
   }
+
+  return Promise.resolve({
+    ok: true,
+    diagnostics: result.diagnostics,
+    files: new Map([...result.files].map(([path, bytes]) => [path, new Uint8Array(bytes)])),
+  });
 }

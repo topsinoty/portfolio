@@ -1,4 +1,3 @@
-import { Marked } from "marked";
 import { isFilePath } from "@packages/core";
 
 export function siteUrl(value: string, base: string): string {
@@ -38,31 +37,4 @@ export function isExternalLink(value: string): boolean {
   return (
     (url.protocol === "https:" || url.protocol === "mailto:") && !url.username && !url.password
   );
-}
-
-export function markdown(source: string, base: string): string {
-  const parser = new Marked({
-    async: false,
-    walkTokens(token) {
-      if (token.type === "html") {
-        throw new Error("Raw HTML is forbidden in Markdown");
-      }
-
-      if (token.type !== "link" && token.type !== "image") {
-        return;
-      }
-
-      const href: unknown = token.href;
-
-      if (typeof href !== "string") {
-        throw new TypeError("Invalid Markdown link");
-      }
-
-      if (!isExternalLink(href)) {
-        token.href = siteUrl(href, base);
-      }
-    },
-  });
-
-  return parser.parse(source, { async: false });
 }

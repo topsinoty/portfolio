@@ -47,7 +47,7 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
 ## 8. Determinism
 
 - **R8.1** The site build MUST NOT read a clock, random numbers, network or locale. —
-  `packages/site-build/test/template.test.ts`
+  `packages/site-build/src/native/tests.rs`
 - **R8.2** Files MUST be read in byte-sorted path order, and JSON MUST be written canonically (RFC 8785). —
   `packages/core/test/core.test.ts`
 - **R8.3** Node and browser builds MUST produce identical bytes. — `test/parity.ts`
@@ -78,11 +78,11 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
 - **R11.1** A profile MUST only rearrange; changing a shared fact MUST fail with `E_FACT`. —
   `packages/site-build/test/schema.test.ts`
 - **R11.2** Templates MUST read only `/srv/site/templates/`, treat undefined variables as errors and escape output by
-  context. — `packages/site-build/test/template.test.ts`
+  context. — `packages/site-build/src/native/tests.rs`
 - **R11.3** Markdown MUST refuse raw HTML and non-site, non-`https:`, non-`mailto:` links. —
-  `packages/site-build/test/template.test.ts`
+  `packages/site-build/src/native/tests.rs`
 - **R11.4** The build MUST enforce its input, output, include, operation and diagnostic limits. —
-  `packages/site-build/test/template.test.ts`
+  `packages/site-build/src/native/tests.rs`
 - **R11.5** A failed build MUST return no files. — `packages/site-build/test/build.test.ts`
 - **R11.6** Every page MUST have a title, description, canonical link and preview image; missing pages MUST return 404. — `test/site.ts`
 

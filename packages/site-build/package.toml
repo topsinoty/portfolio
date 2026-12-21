@@ -1,5 +1,5 @@
 id = 'site-build'
-version = '0.1.2'
+version = '0.1.3'
 stub = false
 license = 'MIT'
 format = 'js-module'

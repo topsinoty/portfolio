@@ -1,5 +1,3 @@
-import type { readSite } from "./content.ts";
-
 export type BuildOptions = Readonly<{
   profiles: "all" | ReadonlyArray<string>;
   sourceDateEpoch: number;
@@ -33,16 +31,3 @@ export type Diagnostic = Readonly<{
 export type BuildResult =
   | { ok: true; files: Map<string, Uint8Array>; diagnostics: Array<Diagnostic> }
   | { ok: false; diagnostics: Array<Diagnostic> };
-
-export type SiteModel = ReturnType<typeof readSite>;
-
-export interface Page {
-  route: string;
-  template: string;
-  title: string;
-  description: string;
-  sources: Array<string>;
-  scope: object;
-  indexed: boolean;
-  canonical: string;
-}
