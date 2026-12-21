@@ -114,6 +114,14 @@ export function isReady(effect: Effect) {
   throw new Error("INVALID_EFFECT");
 }
 
+export function isTimedOut(effect: Effect) {
+  if (typeof effect !== "string" && "timedOut" in effect) {
+    return effect.timedOut.timedOut;
+  }
+
+  throw new Error("INVALID_EFFECT");
+}
+
 export function interfaces(effect: Effect) {
   if (typeof effect !== "string" && "interfaces" in effect) {
     return effect.interfaces.records;

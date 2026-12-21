@@ -191,7 +191,9 @@ export function createProcess(launch: ProcessStart, services: Services): Runtime
     }
 
     cancelDeadline = schedule(() => {
-      void stop("timeout", 1);
+      if (machine.timedOut(pid)) {
+        void stop("timeout", 1);
+      }
     }, readyMs);
 
     queueMicrotask(() => {

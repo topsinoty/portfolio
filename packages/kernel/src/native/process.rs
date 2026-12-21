@@ -77,6 +77,12 @@ impl Processes {
         false
     }
 
+    pub fn timed_out(&self, pid: u32) -> bool {
+        self.active
+            .get(&pid)
+            .is_some_and(|task| task.outcome.is_none() && task.info.state == ProcessState::Starting)
+    }
+
     pub fn can_kill(&self, caller: u32, pid: u32) -> Result<()> {
         if pid == 1 {
             return Err(DENIED);

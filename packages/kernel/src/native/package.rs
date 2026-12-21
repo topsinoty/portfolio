@@ -39,6 +39,9 @@ impl Package for Machine {
             Message::Ready { pid } => Effect::Ready {
                 changed: self.ready(pid),
             },
+            Message::Timeout { pid } => Effect::TimedOut {
+                timed_out: self.processes.timed_out(pid),
+            },
             Message::Kill { caller, pid } => {
                 self.kill(caller, pid).map_err(str::to_string)?;
                 Effect::Killed

@@ -47,6 +47,15 @@ fn an_untrusted_window_cannot_spawn_or_collect_another_windows_exit() {
 }
 
 #[test]
+fn startup_timeout_only_applies_while_a_process_is_starting() {
+    let mut processes = Processes::new("1".into(), 0.0);
+    let pid = processes.spawn(app(), start(1)).unwrap();
+    assert!(processes.timed_out(pid));
+    assert!(processes.ready(pid));
+    assert!(!processes.timed_out(pid));
+}
+
+#[test]
 fn a_pending_prompt_reserves_an_exclusive_device_before_the_browser_responds() {
     let mut processes = Processes::new("1".into(), 0.0);
     let pid = processes.spawn(app(), start(1)).unwrap();

@@ -153,6 +153,7 @@ TypeScript adapter applies Cache Storage effects and handles Service Worker even
 TypeScript schema definitions emit the JSON Schema that its Rust builder reads, so schema files are the contract
 between them. Shared path, canonical JSON, terminal, MIME, log-buffer, and watchdog rules run in the Rust core
 package; its TypeScript exports translate browser-safe values to and from that contract and supply timer and ping
-effects.
+effects. Kernel process state also decides whether a startup deadline still applies; TypeScript supplies the timer
+and performs host cleanup.
 
 The browser desktop supports terminal commands, editing, a private preview, change export and reset. Internal page links navigate within the CV workspace while the desktop stays running. The browser test covers this flow and session reload in Chromium and WebKit. Current gaps include modified-system reboot, app installation and the separate runner and auth services.

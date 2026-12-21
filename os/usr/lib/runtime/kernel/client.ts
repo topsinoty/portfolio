@@ -13,6 +13,7 @@ import {
   generated,
   interfaces,
   isReady,
+  isTimedOut,
   isRetained,
   isValid,
   isVisible,
@@ -58,6 +59,9 @@ export function kernelMachine(home: string, version: string, now: number) {
     },
     ready(pid: number) {
       return isReady(receive(instance, { ready: { pid } }));
+    },
+    timedOut(pid: number) {
+      return isTimedOut(receive(instance, { timeout: { pid } }));
     },
     kill(caller: number, pid: number) {
       receive(instance, {

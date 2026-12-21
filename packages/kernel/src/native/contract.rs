@@ -34,6 +34,9 @@ pub enum Message {
     Ready {
         pid: u32,
     },
+    Timeout {
+        pid: u32,
+    },
     Kill {
         caller: u32,
         pid: u32,
@@ -131,6 +134,10 @@ pub enum Effect {
     },
     Ready {
         changed: bool,
+    },
+    TimedOut {
+        #[serde(rename = "timedOut")]
+        timed_out: bool,
     },
     Killed,
     Stopped {
