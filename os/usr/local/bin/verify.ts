@@ -9,7 +9,7 @@ import { filesSchema, manifestSchema } from "~/usr/lib/site/contract";
 export const { spec, run } = createCommand(
   {
     grants: { uses: ["release@1"] },
-    globals: ["clock"],
+    globals: ["clock", "wasm"],
     name: "verify",
     usage: "verify [--build | --dist]",
     description: "Compare the base release against its manifest",
