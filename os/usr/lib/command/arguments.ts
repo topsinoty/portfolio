@@ -12,12 +12,12 @@ function parse(parameters: ReadonlyArray<string>, spec: Options) {
     const parsed = parseCommand(
       {
         usage: spec.usage,
-        ...(spec.count ? { count: [spec.count[0], spec.count[1]] } : {}),
-        ...(spec.flags ? { flags: spec.flags } : {}),
-        ...(spec.subcommands ? { subcommands: spec.subcommands } : {}),
-        ...(spec.values ? { values: [...spec.values] } : {}),
-        ...(spec.exclusive ? { exclusive: [...spec.exclusive] } : {}),
-        ...(spec.literal === undefined ? {} : { literal: spec.literal }),
+        ...(spec.count && { count: [spec.count[0], spec.count[1]] }),
+        ...(spec.flags && { flags: spec.flags }),
+        ...(spec.subcommands && { subcommands: spec.subcommands }),
+        ...(spec.values && { values: [...spec.values] }),
+        ...(spec.exclusive && { exclusive: [...spec.exclusive] }),
+        ...(spec.literal !== undefined && { literal: spec.literal }),
       },
       { parameters: [...parameters] },
     );

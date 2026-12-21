@@ -9,7 +9,6 @@ from pathlib import Path
 TARGET = "wasm32-unknown-unknown"
 TOOLS = Path("build/tools")
 BINDGEN = TOOLS / "bin/wasm-bindgen"
-
 def generator():
     packages = tomllib.loads(Path("Cargo.lock").read_text())["package"]
     version = next(p["version"] for p in packages if p["name"] == "wasm-bindgen")
@@ -19,7 +18,6 @@ def generator():
         "cargo", "install", "wasm-bindgen-cli", "--locked", "--version", version,
         "--bin", "wasm-bindgen", "--root", TOOLS,
     ], check=True)
-
 
 ENTRY = """import { initSync, Instance } from "./native.js";
 import image from "./image.json" with { type: "json" };
@@ -42,15 +40,18 @@ export function restore(state) {
   ready();
   return Instance.restore(state);
 }
-"""
 
+export function initialize() {
+  ready();
+}
+"""
 TYPES = """import { Instance } from "./native.js";
 
 export type * from "./native.js";
 export declare function create(config: ConstructorParameters<typeof Instance>[0]): Instance;
 export declare function restore(state: Parameters<typeof Instance.restore>[0]): Instance;
+export declare function initialize(): void;
 """
-
 
 def shared(path):
     core, text = Path("packages/core/build/native.d.ts").read_text(), path.read_text()
@@ -60,7 +61,6 @@ def shared(path):
         names = ", ".join(found)
         path.write_text(f'import type {{ {names} }} from "../../core/build/native.js";\n'
                         f"export type {{ {names} }};\n{text}")
-
 
 def bindings(folder):
     manifest = tomllib.loads((folder / "Cargo.toml").read_text())
@@ -81,7 +81,6 @@ def bindings(folder):
     (output / "index.js").write_text(ENTRY.replace("Instance", name) if name else "export {};\n")
     (output / "index.d.ts").write_text(TYPES.replace("Instance", name) if name else 'export type * from "./native.js";\n')
 
-
 def build():
     generator()
     registry = Path(os.environ.get("CARGO_HOME", Path.home() / ".cargo"))
@@ -94,7 +93,6 @@ def build():
     workspace = tomllib.loads(Path("Cargo.toml").read_text())["workspace"]
     for member in workspace["members"]:
         bindings(Path(member))
-
 
 if __name__ == "__main__":
     build()
