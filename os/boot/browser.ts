@@ -10,7 +10,7 @@ import { link } from "~/usr/lib/runtime/core/port";
 import { mirror } from "~/usr/lib/runtime/core/mirror";
 import type { Desk } from "@packages/wm";
 import { remoteWindows } from "~/boot/windows";
-import type { Desktop, System } from "~/boot/desktop/types";
+import type { Display, System } from "~/boot/display/types";
 import { remoteFiles, type FsStatus, type StoredChange } from "~/usr/lib/runtime/filesystem";
 import type { SystemEvent } from "~/usr/lib/runtime/kernel";
 import type {
@@ -35,15 +35,15 @@ export type MachineParts = Pick<Platform, "invoke" | "report" | "failed"> &
     fetchBytes: (url: string) => Promise<Uint8Array>;
   }>;
 
-type Display = Readonly<{ server: Link<WindowServer>; desk: Promise<Observed<Desk>> }>;
+type WindowLink = Readonly<{ server: Link<WindowServer>; desk: Promise<Observed<Desk>> }>;
 
 function pageDriver(
   storage: Storage,
-  desktop: Promise<Desktop>,
-  display: (found: Display) => void,
+  display: Promise<Display>,
+  windows: (found: WindowLink) => void,
 ) {
   async function shown() {
-    return desktop;
+    return display;
   }
 
   return (name: string) => {
@@ -58,7 +58,7 @@ function pageDriver(
       }
 
       case "display": {
-        display({
+        windows({
           server: page,
           desk: mirror<Desk>(page),
         });
@@ -104,8 +104,8 @@ async function readRuntime(root: string, fetchBytes: MachineParts["fetchBytes"])
 export async function startMachine(parts: MachineParts) {
   const { root, fetchBytes, status } = parts;
   const runtime = await readRuntime(root, fetchBytes);
-  const desktop = Promise.withResolvers<Desktop>();
   const display = Promise.withResolvers<Display>();
+  const windowLink = Promise.withResolvers<WindowLink>();
   const listeners = new Set<(event: SystemEvent) => void>();
   let frame: Frame | undefined;
   const connection: { client?: Link<FileClient> } = {};
@@ -119,7 +119,7 @@ export async function startMachine(parts: MachineParts) {
   }, status);
 
   const machine = await powerOn(runtime.plan, status, {
-    driver: pageDriver(parts.storage, desktop.promise, display.resolve),
+    driver: pageDriver(parts.storage, display.promise, windowLink.resolve),
     invoke: parts.invoke,
     report: parts.report,
     failed: parts.failed,
@@ -176,7 +176,7 @@ export async function startMachine(parts: MachineParts) {
     },
   };
 
-  const { server, desk } = await display.promise;
+  const { server, desk } = await windowLink.promise;
   const windows = remoteWindows(server, await desk);
 
   return {
@@ -185,7 +185,7 @@ export async function startMachine(parts: MachineParts) {
     plan: runtime.plan,
     commands: async () => machine.kernel.call("commands"),
     fs: files.fs,
-    attach: desktop.resolve,
+    attach: display.resolve,
     log: async () => machine.kernel.call("log", parts.log.lines()),
     changes: async () => connected.call("changes"),
     reset: (expected: ReadonlyArray<StoredChange>, ignored: string) =>

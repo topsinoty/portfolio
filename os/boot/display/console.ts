@@ -1,5 +1,5 @@
 import type { Run } from "@packages/tty";
-import type { TerminalDisplay } from "~/boot/desktop/terminal";
+import type { TerminalDisplay } from "~/boot/display/terminal";
 
 type TerminalView = Readonly<{
   focus(): void;

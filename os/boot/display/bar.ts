@@ -1,4 +1,4 @@
-import type { BarActions, Bar, BarParts, BarSources } from "~/boot/desktop/types";
+import type { BarActions, Bar, BarParts, BarSources } from "~/boot/display/types";
 
 const spaceNames = ["CV", "source"];
 const pressed = "aria-pressed";

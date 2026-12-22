@@ -1,9 +1,9 @@
 import { decode, encode } from "~/usr/lib/runtime/core";
 import { create, type Effect, type Entry, type Message } from "@packages/picker";
-import { pick } from "~/boot/desktop/pick";
-import { home } from "~/boot/desktop/shared";
-import type { Shared } from "~/boot/desktop/types";
-import { openEditor, openTerminal } from "~/boot/desktop/windows";
+import { pick } from "~/boot/display/pick";
+import { home } from "~/boot/display/shared";
+import type { Shared } from "~/boot/display/types";
+import { openEditor, openTerminal } from "~/boot/display/windows";
 
 const recentPath = `${home}/.local/state/picker/recent`;
 const browseRoots = [home, "/srv/site", "/etc", "/boot", "/usr/local/bin", "/usr/bin", "/bin"];

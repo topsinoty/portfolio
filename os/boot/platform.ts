@@ -26,14 +26,14 @@ export async function platformCall(
 
     case "site@1.target": {
       return {
-        ...ready(run.desktop).nextPreview(),
+        ...ready(run.display).nextPreview(),
         features: { system: true },
       };
     }
 
     case "site@1.deliver": {
       const { generation, files } = deliverySchema.parse(parameters);
-      const problem = await ready(run.desktop).showPreview(generation, files);
+      const problem = await ready(run.display).showPreview(generation, files);
 
       return problem ?? "";
     }

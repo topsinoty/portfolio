@@ -1,5 +1,5 @@
 import type { Rect, WindowInfo } from "@packages/wm";
-import type { Drag, Frame, Windows, WindowsView } from "~/boot/desktop/types";
+import type { Drag, Frame, Windows, WindowsView } from "~/boot/display/types";
 
 const step = 16;
 const ariaLabel = "aria-label";

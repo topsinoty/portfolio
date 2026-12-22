@@ -6,7 +6,7 @@ import type { browserHost } from "~/boot/session";
 import type { browserVolume } from "~/boot/storage";
 import type { startMachine } from "~/boot/browser";
 
-import type { Desktop } from "~/boot/desktop/types";
+import type { Display } from "~/boot/display/types";
 import type { manifestSchema, indexSchema } from "~/boot/schema";
 
 import type { BuildResponse } from "@packages/site-build";
@@ -71,7 +71,7 @@ export type Done = Readonly<{
 }>;
 
 export type SessionParts = Readonly<{
-  desktop: Desktop;
+  display: Display;
   changes: () => Promise<Readonly<{ revision: number; changes: ReadonlyArray<StoredChange> }>>;
   reset: (expected: ReadonlyArray<StoredChange>, ignored: string) => Promise<number>;
   readBase: (path: string) => Promise<Uint8Array | undefined>;
@@ -103,7 +103,7 @@ export interface Running {
   volume?: ReturnType<typeof browserVolume>;
   machine?: Awaited<ReturnType<typeof startMachine>>;
   builder?: Builder;
-  desktop?: Desktop;
+  display?: Display;
   host?: ReturnType<typeof browserHost>;
   readBase?: (path: string) => Promise<Uint8Array | undefined>;
 }

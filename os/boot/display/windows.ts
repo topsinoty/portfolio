@@ -1,10 +1,10 @@
 import { messageOf } from "~/usr/lib/runtime/core";
-import { mountTerminal } from "~/boot/desktop/console";
-import { connectTerminal, type TerminalDisplay } from "~/boot/desktop/terminal";
-import { connectEditor, type EditorHandle } from "~/boot/desktop/editing";
-import { mountEditor } from "~/boot/desktop/editor";
-import { activeElement, focusWindow, home, windowOf } from "~/boot/desktop/shared";
-import type { Shared } from "~/boot/desktop/types";
+import { mountTerminal } from "~/boot/display/console";
+import { connectTerminal, type TerminalDisplay } from "~/boot/display/terminal";
+import { connectEditor, type EditorHandle } from "~/boot/display/editing";
+import { mountEditor } from "~/boot/display/editor";
+import { activeElement, focusWindow, home, windowOf } from "~/boot/display/shared";
+import type { Shared } from "~/boot/display/types";
 
 function terminalOf(shared: Shared, pid: number) {
   const pending = shared.terminals.get(pid) ?? Promise.withResolvers<TerminalDisplay>();

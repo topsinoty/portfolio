@@ -1,16 +1,16 @@
-import type { choose, download } from "~/boot/desktop/dialog";
+import type { choose, download } from "~/boot/display/dialog";
 import type { Kernel } from "~/usr/lib/runtime/kernel";
-import type { TerminalDisplay } from "~/boot/desktop/terminal";
+import type { TerminalDisplay } from "~/boot/display/terminal";
 
 import type { FileSystem, FsStatus } from "~/usr/lib/runtime/filesystem";
 import type { Binding } from "~/usr/lib/command";
 import type { Problem } from "@packages/web-editor";
-import type { EditorHandle } from "~/boot/desktop/editing";
+import type { EditorHandle } from "~/boot/display/editing";
 
 import type { Desk, Message, Rect } from "@packages/wm";
 
 import type { PickerSettings, WmSettings } from "@packages/desktop";
-import type { connectDesktop } from "~/boot/desktop/logic";
+import type { connectLogic } from "~/boot/display/logic";
 
 export type Windows = Readonly<{
   desk(): Desk;
@@ -93,7 +93,7 @@ export type PageParts = Readonly<{
   tasks: HTMLElement;
 }>;
 
-export type DesktopOptions = Readonly<{
+export type DisplayOptions = Readonly<{
   system: System;
   windows: Windows;
   fs: FileSystem;
@@ -120,9 +120,9 @@ export interface Settings {
 }
 
 export type Shared = Readonly<{
-  options: DesktopOptions;
+  options: DisplayOptions;
   wm: Windows;
-  logic: ReturnType<typeof connectDesktop>;
+  logic: ReturnType<typeof connectLogic>;
   windows: WindowsView;
   opened: Map<number, Opened>;
   settings: Settings;
@@ -133,7 +133,7 @@ export type Shared = Readonly<{
 
 export type Exit = "download" | "discard" | "cancel";
 
-export interface Desktop {
+export interface Display {
   openTerminal(line?: string): Promise<number | undefined>;
   openEditor(path: string, line?: number): Promise<void>;
   pickFiles(start?: string, isMultiple?: boolean): Promise<ReadonlyArray<string>>;

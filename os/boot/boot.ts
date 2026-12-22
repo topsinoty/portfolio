@@ -1,7 +1,7 @@
 import { manifestSchema, indexSchema, originsSchema } from "~/boot/schema";
 import type { BootLog, BootSettings, Running } from "~/boot/types";
 import { checked, decode, sequence } from "~/usr/lib/runtime/core";
-import { createDesktop } from "~/boot/desktop/desktop";
+import { createDisplay } from "~/boot/display/display";
 import type { FileSystem } from "~/usr/lib/runtime/filesystem";
 import { openWorkspace } from "~/boot/workspace/browser";
 import { httpBase } from "~/boot/workspace/http";
@@ -107,10 +107,10 @@ async function startSystem(root: string, run: Running, log: BootLog) {
     status: status(),
     invoke: async (service, method, parameters) => platformCall(run, service, method, parameters),
     report(text) {
-      run.desktop?.announce(text);
+      run.display?.announce(text);
     },
     failed(text) {
-      run.desktop?.announce(text);
+      run.display?.announce(text);
     },
   });
 
@@ -138,14 +138,14 @@ async function loadStyles() {
   const { promise, resolve, reject } = Promise.withResolvers<undefined>();
 
   link.rel = "stylesheet";
-  link.href = new URL("desktop.css", page?.href ?? location.href).href;
+  link.href = new URL("display.css", page?.href ?? location.href).href;
 
   link.addEventListener("load", () => {
     resolve(undefined);
   });
 
   link.addEventListener("error", () => {
-    reject(new Error("The desktop styles could not load"));
+    reject(new Error("The display styles could not load"));
   });
 
   document.head.append(link);
@@ -221,7 +221,7 @@ async function attachDesktop(run: Running, settings: BootSettings) {
 
   const origins = await readOrigins(fs);
 
-  const desktop = await createDesktop({
+  const display = await createDisplay({
     system: machine.system,
     windows: machine.windows,
     fs,
@@ -240,18 +240,18 @@ async function attachDesktop(run: Running, settings: BootSettings) {
     exit: async () => exitSystem(run, settings),
   });
 
-  run.desktop = desktop;
+  run.display = display;
 
   run.undo.push(() => {
-    desktop.dispose();
+    display.dispose();
   });
 
-  machine.attach(desktop);
+  machine.attach(display);
 
   const manifest = need(run.manifest, manifestName);
 
   run.host = browserHost({
-    desktop,
+    display,
     fs,
     changes: machine.changes,
     reset: machine.reset,

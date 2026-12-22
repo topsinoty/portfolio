@@ -1,7 +1,7 @@
-import type { PreviewState, Shared } from "~/boot/desktop/types";
+import type { PreviewState, Shared } from "~/boot/display/types";
 import { connectPreview } from "~/usr/lib/runtime/preview/client";
 import { previewBase } from "~/usr/lib/runtime/preview/protocol";
-import { activeElement, windowOf } from "~/boot/desktop/shared";
+import { activeElement, windowOf } from "~/boot/display/shared";
 
 export function createPreviewState(): PreviewState {
   return {

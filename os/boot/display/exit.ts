@@ -1,7 +1,7 @@
-import type { Exit, Choice, Shared } from "~/boot/desktop/types";
-import { choose, download } from "~/boot/desktop/dialog";
-import { unsaved } from "~/boot/desktop/windows";
-import { attempt } from "~/boot/desktop/shared";
+import type { Exit, Choice, Shared } from "~/boot/display/types";
+import { choose, download } from "~/boot/display/dialog";
+import { unsaved } from "~/boot/display/windows";
+import { attempt } from "~/boot/display/shared";
 
 const idleLimit = 5 * 60 * 1000;
 const activity = ["pointerdown", "pointermove", "keydown", "wheel", "touchstart"];

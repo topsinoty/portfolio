@@ -107,7 +107,7 @@ async function exportChanges(parts: SessionParts, parameters: ReadonlyArray<stri
   const short = parts.release.slice(0, 12);
 
   if (parameters.includes("--patch")) {
-    parts.desktop.download(`changes-${short}.patch`, await patchOf(parts, set), "text/x-diff");
+    parts.display.download(`changes-${short}.patch`, await patchOf(parts, set), "text/x-diff");
   } else {
     const archive = zipChanges({
       baseRelease: parts.release,
@@ -115,7 +115,7 @@ async function exportChanges(parts: SessionParts, parameters: ReadonlyArray<stri
       files: [...set.changes],
     });
 
-    parts.desktop.download(`changes-${short}.zip`, new Uint8Array(archive), "application/zip");
+    parts.display.download(`changes-${short}.zip`, new Uint8Array(archive), "application/zip");
   }
 
   const noun = set.changes.length === 1 ? "file" : "files";
@@ -132,7 +132,7 @@ async function resetWorkspace(parts: SessionParts) {
     return done("Nothing to reset");
   }
 
-  const choice = await parts.desktop.choose<ResetChoice>(
+  const choice = await parts.display.choose<ResetChoice>(
     `Reset discards ${String(all.length)} saved changes, including files in your home folder.`,
     all.map((change) => `${change.type} ${change.path}`),
     [
@@ -180,7 +180,7 @@ const handlers = new Map<string, Handler>([
   [
     "open",
     async (parts, [path = ""]) => {
-      await parts.desktop.openEditor(path);
+      await parts.display.openEditor(path);
 
       return done();
     },
@@ -189,8 +189,8 @@ const handlers = new Map<string, Handler>([
     "pick",
     async (parts, parameters) => {
       const picked = parameters.includes("--apps")
-        ? await parts.desktop.pickApps()
-        : await parts.desktop.pickFiles(parameters[1] ?? home, false);
+        ? await parts.display.pickApps()
+        : await parts.display.pickFiles(parameters[1] ?? home, false);
 
       return picked.length > 0
         ? done(picked.join("\n"))
@@ -200,7 +200,7 @@ const handlers = new Map<string, Handler>([
   [
     "wm",
     async (parts) => {
-      const problem = await parts.desktop.reload();
+      const problem = await parts.display.reload();
 
       return problem === undefined ? done("Window settings applied") : failed(problem);
     },

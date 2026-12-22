@@ -1,21 +1,21 @@
-import type { Desktop, DesktopOptions, Shared } from "~/boot/desktop/types";
-import { mountWindows } from "~/boot/desktop/frames";
-import { mountBar } from "~/boot/desktop/bar";
-import { choose, download } from "~/boot/desktop/dialog";
-import { exitWhenIdle, requestExit } from "~/boot/desktop/exit";
-import { shortcuts } from "~/boot/desktop/keys";
-import { createPreviewState, nextPreview, showPreview, startPreview } from "~/boot/desktop/preview";
-import { pickApps, pickFiles, search } from "~/boot/desktop/search";
-import { connectDesktop } from "~/boot/desktop/logic";
-import { navigateSite } from "~/boot/desktop/site";
-import { attempt, forget, home } from "~/boot/desktop/shared";
+import type { Display, DisplayOptions, Shared } from "~/boot/display/types";
+import { mountWindows } from "~/boot/display/frames";
+import { mountBar } from "~/boot/display/bar";
+import { choose, download } from "~/boot/display/dialog";
+import { exitWhenIdle, requestExit } from "~/boot/display/exit";
+import { shortcuts } from "~/boot/display/keys";
+import { createPreviewState, nextPreview, showPreview, startPreview } from "~/boot/display/preview";
+import { pickApps, pickFiles, search } from "~/boot/display/search";
+import { connectLogic } from "~/boot/display/logic";
+import { navigateSite } from "~/boot/display/site";
+import { attempt, forget, home } from "~/boot/display/shared";
 import {
   openEditor,
   openTerminal,
   showEditor,
   showTerminal,
   unsaved,
-} from "~/boot/desktop/windows";
+} from "~/boot/display/windows";
 
 function division(className: string) {
   const created = document.createElement("div");
@@ -49,11 +49,11 @@ function narrowNotice(notice: HTMLElement, width: number, isWide: boolean) {
   notice.textContent = `This window is too narrow for the system. Make it at least ${String(width)} pixels wide, or choose Exit system.`;
 }
 
-export async function createDesktop(options: DesktopOptions): Promise<Desktop> {
+export async function createDisplay(options: DisplayOptions): Promise<Display> {
   const { system, fs, page } = options;
-  const logic = connectDesktop(fs, home);
+  const logic = connectLogic(fs, home);
   const loaded = await logic.load();
-  const layer = division("desktop-layer");
+  const layer = division("display-layer");
   const space = sourceSpace();
   const live = division("visually-hidden");
   const narrow = division("narrow-window");

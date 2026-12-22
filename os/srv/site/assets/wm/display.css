@@ -29,7 +29,7 @@
   white-space: nowrap;
 }
 
-.desktop-layer {
+.display-layer {
   position: fixed;
   inset: 0 0 calc(var(--bar) + env(safe-area-inset-bottom));
   z-index: 50;

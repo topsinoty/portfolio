@@ -5,7 +5,7 @@ import type { FileSystem } from "~/usr/lib/runtime/filesystem";
 import { perform } from "~/usr/lib/system/call";
 import { collect } from "~/usr/lib/runtime/package";
 
-export function connectDesktop(fs: FileSystem, home: string) {
+export function connectLogic(fs: FileSystem, home: string) {
   type Settled = Extract<Effect, { settings: unknown }>["settings"];
   const instance = create({ home });
   const loads: Array<PromiseWithResolvers<Settled>> = [];

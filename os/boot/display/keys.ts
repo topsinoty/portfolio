@@ -1,7 +1,7 @@
-import { search } from "~/boot/desktop/search";
-import { attempt, focusWindow } from "~/boot/desktop/shared";
-import type { Shared } from "~/boot/desktop/types";
-import { openTerminal } from "~/boot/desktop/windows";
+import { search } from "~/boot/display/search";
+import { attempt, focusWindow } from "~/boot/display/shared";
+import type { Shared } from "~/boot/display/types";
+import { openTerminal } from "~/boot/display/windows";
 
 export function shortcuts(shared: Shared) {
   const { wm } = shared;

@@ -1,5 +1,5 @@
 import type { Problem, Status } from "@packages/web-editor";
-import type { EditorHandle } from "~/boot/desktop/editing";
+import type { EditorHandle } from "~/boot/display/editing";
 
 type EditorView = Readonly<{
   focus(): void;
