@@ -1,27 +1,26 @@
 import { readFile } from "node:fs/promises";
 import { parse } from "smol-toml";
-import {
-  canonicalBytes,
-  comparePaths,
-  checked,
-  fingerprint,
-  sequence,
-} from "~/usr/lib/runtime/core";
+import { canonicalBytes, comparePaths, fingerprint } from "~/usr/lib/runtime/core";
 import {
   packageKey,
   parseCatalog,
   parseMetadata,
+  acceptRelease,
   resolveLock,
+  sourceAddress,
   verifyLock,
   type CatalogEntry,
   type Descriptor,
   type Distro,
+  type Source,
 } from "~/usr/lib/runtime/pkgm";
 import { compilePackage, descriptors } from "~/boot/node/pkgm/compile";
+import { download, installPackages } from "~/boot/node/pkgm/network";
 
 const catalogPath = "os/etc/catalog.json";
 const repository = "topsinoty/portfolio";
-const installed = "node_modules/@packages";
+
+type Commits = Readonly<Record<string, string>>;
 
 export async function publishedEntry(
   item: Descriptor,
@@ -39,35 +38,45 @@ export async function publishedEntry(
   };
 }
 
-export async function installedArtifact(item: CatalogEntry, directory = installed) {
-  const bytes = await readFile(`${directory}/${item.id}/index.js`);
+export type Resolution = "pinned" | "lock" | "update";
 
-  return checked(bytes, item);
-}
+async function release(
+  id: string,
+  source: Source,
+  catalog: ReadonlyArray<CatalogEntry>,
+  resolution: Resolution,
+) {
+  const pinned = resolution === "update" ? undefined : catalog.find((entry) => entry.id === id);
+  const address = sourceAddress(source, pinned?.version);
 
-async function release(id: string, local: ReadonlyArray<Descriptor>) {
-  if (local.some((item) => item.id === id)) {
-    throw new Error(`Package is both local and sourced: ${id}`);
+  if (address === undefined && pinned) {
+    return pinned;
   }
 
-  const entry = parseMetadata(
-    "catalogEntry",
-    JSON.parse(await readFile(`${installed}/${id}/release.json`, "utf8")),
-  );
-
-  if (entry.id !== id) {
-    throw new Error(`Source for ${id} describes ${entry.id}`);
+  if (address === undefined || resolution === "pinned") {
+    throw new Error(`The source of ${id} changed. Run pnpm lock.`);
   }
 
-  return entry;
+  const record = await download(address);
+
+  return acceptRelease(id, source, await record.text());
 }
 
-async function sources(distro: Distro, commits?: Readonly<Record<string, string>>) {
+async function sources(distro: Distro, resolution: Resolution, commits?: Commits) {
   const text = await readFile(catalogPath, "utf8");
   const catalog = parseCatalog(JSON.parse(text));
   const local = await descriptors();
-  const ids = Object.keys(distro.sources ?? {});
-  const external = await Promise.all(ids.map(async (id) => release(id, local)));
+  const sourced = Object.entries(distro.sources ?? {});
+  const both = sourced.find(([id]) => local.some((item) => item.id === id));
+
+  if (both) {
+    throw new Error(`Package is both local and sourced: ${both[0]}`);
+  }
+
+  const external = await Promise.all(
+    sourced.map(async ([id, source]) => release(id, source, catalog, resolution)),
+  );
+
   const all = [...local, ...external];
   const archive = new Map<string, Uint8Array>();
 
@@ -96,21 +105,18 @@ async function sources(distro: Distro, commits?: Readonly<Record<string, string>
   return {
     packages,
     archive,
+    external,
   };
 }
 
-export async function resolvePackages(commits?: Readonly<Record<string, string>>) {
+export async function resolvePackages(resolution: Resolution, commits?: Commits) {
   const source = await readFile("os/etc/distro.toml", "utf8");
   const distro = parseMetadata("distro", parse(source));
-  const { packages, archive } = await sources(distro, commits);
+  const { packages, archive, external } = await sources(distro, resolution, commits);
   const build = resolveLock("build", distro, packages);
   const browser = resolveLock("browser", distro, packages);
 
-  await sequence([...build.packages, ...browser.packages], async (item) => {
-    if (!archive.has(item.sha256)) {
-      archive.set(item.sha256, await installedArtifact(item));
-    }
-  });
+  await installPackages([build, browser], archive, external);
 
   return {
     packages,
@@ -126,7 +132,7 @@ export async function resolvePackages(commits?: Readonly<Record<string, string>>
 }
 
 export async function preparePackages() {
-  const { packages, build, browser, archive, pins } = await resolvePackages();
+  const { packages, build, browser, archive, pins } = await resolvePackages("pinned");
   const actual = await readFile(catalogPath);
 
   if (!actual.equals(pins.get("/catalog.json") ?? new Uint8Array())) {

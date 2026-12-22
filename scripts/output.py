@@ -35,9 +35,9 @@ def publish(target, operation, *args, data=None):
             raise
 
 
-def generate(operation, destination, *, write, data=None):
+def generate(operation, destination, *args, write, data=None):
     with TemporaryDirectory(dir=".") as temp:
-        host(operation, data=data, env={**os.environ, "OUTPUT": temp})
+        host(operation, *args, data=data, env={**os.environ, "OUTPUT": temp})
         for item in sorted(Path(temp).iterdir()):
             target = Path(destination, item.name)
             if write:

@@ -3,7 +3,6 @@ import sys
 
 import wasm
 from contracts import write as write_contracts
-from install import install
 from check import check
 from output import generate, host, node, publish
 from source import git, identity, package_commits
@@ -11,7 +10,6 @@ from source import git, identity, package_commits
 
 def main(args):
     wasm.build()
-    install()
     match args:
         case ["check"]:
             check()
@@ -27,8 +25,8 @@ def main(args):
             publish("build/package", "package", tag, git("rev-parse", "HEAD"))
         case ["contracts"]:
             write_contracts()
-        case ["lock"]:
-            generate("lock", "os/etc", write=True, data=package_commits())
+        case ["lock", *mode] if mode in ([], ["update"]):
+            generate("lock", "os/etc", *mode, write=True, data=package_commits())
         case ["validate"]:
             host("validate")
         case ["system"]:

@@ -83,9 +83,9 @@ installation in a runner frame.
 Each package's `provides` and `requires` in `package.toml` form the dependency graph. Interface definitions live in
 `os/usr/share/interfaces/{name}@{major}.toml`. Imports never point upward: the kernel knows nothing above it, and the
 site build knows only snapshots. Cargo dependencies enforce this, and `config/boundaries.ts` keeps host code on `@packages/<name>`.
-Host code compiles against the contract's types, so a package can live in its own repo: `[sources]` in
-`os/etc/distro.toml` names its release record, `pnpm lock` pins the artifact that record describes, and the distro
-never needs its source.
+Host code compiles against the contract's types, so a package can live in its own repo. `[sources]` in
+`os/etc/distro.toml` names where it comes from and which version to follow; `pnpm lock` pins one release and
+`pnpm lock update` moves `latest` pins forward. pkgm installs every package, so pkgm and core stay in this repo.
 
 A package is an installable artifact, not a one-function or one-crate rule. Keep code with the owner and lifecycle
 that already coordinate it. Split an artifact when a consumer needs an independently versioned contract, dependency

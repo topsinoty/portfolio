@@ -62,8 +62,9 @@ switch (action) {
   }
 
   case "lock": {
+    const resolution = z.enum(["lock", "update"]).parse(first || "lock");
     const commits = z.record(z.string(), commitHash).parse(await json(process.stdin));
-    const { pins } = await resolvePackages(commits);
+    const { pins } = await resolvePackages(resolution, commits);
 
     await emit(pins);
     break;
