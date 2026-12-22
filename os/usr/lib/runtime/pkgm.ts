@@ -112,10 +112,11 @@ export function parseDefinition(contract: string, text: string) {
 }
 
 export async function install(
-  lock: Lock,
+  input: Lock,
   archive: Files,
   source: ArtifactSource,
 ): Promise<Installation> {
+  const lock = parseMetadata("lock", input);
   const artifacts = new Map<string, Uint8Array>();
 
   await sequence(lock.packages, async (item) => {

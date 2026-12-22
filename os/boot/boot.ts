@@ -1,6 +1,6 @@
 import { manifestSchema, indexSchema, originsSchema } from "~/boot/schema";
 import type { BootLog, BootSettings, Running } from "~/boot/types";
-import { checked, sequence } from "~/usr/lib/runtime/core";
+import { checked, decode, sequence } from "~/usr/lib/runtime/core";
 import { createDesktop } from "~/boot/desktop/desktop";
 import type { FileSystem } from "~/usr/lib/runtime/filesystem";
 import { openWorkspace } from "~/boot/workspace/browser";
@@ -36,7 +36,7 @@ function need<T>(value: T | undefined, name: string): T {
 
 async function checkManifest(root: string, release: string, run: Running) {
   const manifestBytes = await fetchBytes(`${root}/manifest.json`);
-  const manifest = manifestSchema.parse(JSON.parse(new TextDecoder().decode(manifestBytes)));
+  const manifest = manifestSchema.parse(JSON.parse(decode(manifestBytes)));
   const entry = manifest.files.find((file) => file.path === "/_os/index.json");
 
   if (!entry || manifest.releaseId !== release) {
@@ -46,7 +46,7 @@ async function checkManifest(root: string, release: string, run: Running) {
   const indexBytes = await checked(await fetchBytes(`${root}/_os/index.json`), entry);
 
   run.manifest = manifest;
-  run.index = indexSchema.parse(JSON.parse(new TextDecoder().decode(indexBytes)));
+  run.index = indexSchema.parse(JSON.parse(decode(indexBytes)));
 
   return {
     bytes: manifestBytes.byteLength + indexBytes.byteLength,
@@ -203,7 +203,7 @@ async function readOrigins(fs: FileSystem) {
     return undefined;
   }
 
-  const text = new TextDecoder().decode(await fs.read(originsPath));
+  const text = decode(await fs.read(originsPath));
   const parsed = originsSchema.safeParse(JSON.parse(text));
 
   return parsed.success ? parsed.data : undefined;

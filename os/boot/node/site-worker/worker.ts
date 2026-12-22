@@ -1,5 +1,5 @@
 import * as z from "zod/mini";
-import { canonicalBytes, contentType, encode, sha256 } from "~/usr/lib/runtime/core";
+import { canonicalBytes, contentType, decode, encode, sha256 } from "~/usr/lib/runtime/core";
 import { verifyManifest } from "~/usr/lib/runtime/release";
 
 export type ReleaseStore = Readonly<{
@@ -76,8 +76,8 @@ function bodyOf(bytes: Uint8Array) {
   return buffer;
 }
 
-function decode<T>(bytes: Uint8Array, schema: z.ZodMiniType<T>): T {
-  return schema.parse(JSON.parse(new TextDecoder().decode(bytes)));
+function parsed<T>(bytes: Uint8Array, schema: z.ZodMiniType<T>): T {
+  return schema.parse(JSON.parse(decode(bytes)));
 }
 
 function isIndexed(path: string) {
@@ -137,7 +137,7 @@ export function createSiteWorker(store: ReleaseStore, origins: Origins): SiteWor
   async function pointer() {
     const bytes = await store.read(pointerPath);
 
-    return bytes ? decode(bytes, pointerSchema) : undefined;
+    return bytes ? parsed(bytes, pointerSchema) : undefined;
   }
 
   async function serve(stored: string, path: string, cache: string) {
@@ -169,7 +169,7 @@ export function createSiteWorker(store: ReleaseStore, origins: Origins): SiteWor
       throw new Error("RELEASE_NOT_FOUND");
     }
 
-    const manifest = decode(manifestBytes, manifestSchema);
+    const manifest = parsed(manifestBytes, manifestSchema);
 
     const files = new Map<string, Uint8Array>();
 
