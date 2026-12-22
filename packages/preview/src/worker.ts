@@ -1,6 +1,6 @@
 import type { PreviewAssets } from "./types.ts";
 import { encode } from "@packages/core";
-import { previewHeaders } from "./protocol.ts";
+import { previewHost } from "./protocol.ts";
 
 function bodyOf(bytes: Uint8Array) {
   const buffer = new ArrayBuffer(bytes.byteLength);
@@ -13,64 +13,31 @@ function bodyOf(bytes: Uint8Array) {
 export function createPreviewWorker(site: string, assets: PreviewAssets) {
   const origin = new URL(site).origin;
 
-  const common = {
-    "X-Robots-Tag": "noindex, nofollow",
-    "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "no-referrer",
-    "Cross-Origin-Resource-Policy": "cross-origin",
-  };
-
-  const page = encode(
-    `<!doctype html><html lang="en" data-site="${origin}"><head><meta charset="utf-8"><title>Preview host</title><script type="module" src="/host.js"></script></head><body></body></html>`,
-  );
-
-  const hostPolicy = [
-    "default-src 'none'",
-    "script-src 'self'",
-    "worker-src 'self'",
-    "connect-src 'self'",
-    "base-uri 'none'",
-    "form-action 'none'",
-    `frame-ancestors ${origin}`,
-  ].join("; ");
-
-  function file(bytes: Uint8Array, type: string) {
-    return new Response(bodyOf(bytes), {
-      headers: {
-        ...common,
-        "Content-Type": type,
-        "Cache-Control": "no-cache",
-        "Content-Security-Policy": hostPolicy,
-        "Service-Worker-Allowed": "/",
-      },
-    });
-  }
-
   return (request: Request): Promise<Response> => {
     const { pathname } = new URL(request.url);
+    const plan = previewHost(origin, pathname);
+    let body: ArrayBuffer;
 
-    if (pathname === "/") {
-      return Promise.resolve(file(page, "text/html; charset=utf-8"));
-    }
+    switch (plan.asset) {
+      case "host": {
+        body = bodyOf(assets.host);
+        break;
+      }
 
-    const script = "text/javascript; charset=utf-8";
+      case "sw": {
+        body = bodyOf(assets.sw);
+        break;
+      }
 
-    if (pathname === "/host.js") {
-      return Promise.resolve(file(assets.host, script));
-    }
-
-    if (pathname === "/sw.js") {
-      return Promise.resolve(file(assets.sw, script));
+      default: {
+        body = bodyOf(encode(plan.body));
+      }
     }
 
     return Promise.resolve(
-      new Response("This preview is no longer available. Run build again.", {
-        status: 404,
-        headers: {
-          ...previewHeaders(origin),
-          ...common,
-          "Content-Type": "text/plain; charset=utf-8",
-        },
+      new Response(body, {
+        status: plan.status,
+        headers: plan.headers,
       }),
     );
   };

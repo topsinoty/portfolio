@@ -15,6 +15,15 @@ pub struct Session {
 #[derive(Serialize, Deserialize, Tsify)]
 pub struct Config {}
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Tsify)]
+#[serde(rename_all = "camelCase")]
+pub enum HostAsset {
+    Page,
+    Host,
+    Sw,
+    Missing,
+}
+
 #[derive(Serialize, Deserialize, Tsify)]
 #[tsify(hashmap_as_object)]
 pub struct State {
@@ -44,6 +53,18 @@ pub enum Message {
     Sweep {
         now: u64,
     },
+    Base {
+        session: String,
+        generation: u64,
+    },
+    Headers {
+        site: String,
+    },
+    Host {
+        site: String,
+        pathname: String,
+    },
+    LinkPolicy,
 }
 
 #[derive(Serialize, Deserialize, Tsify)]
@@ -76,6 +97,21 @@ pub enum Effect {
         session: String,
         generation: u64,
         path: String,
+    },
+    Base {
+        path: String,
+    },
+    Headers {
+        headers: BTreeMap<String, String>,
+    },
+    Host {
+        asset: HostAsset,
+        status: u16,
+        headers: BTreeMap<String, String>,
+        body: String,
+    },
+    LinkPolicy {
+        remove_attributes: Vec<String>,
     },
 }
 

@@ -1,5 +1,5 @@
 use super::{Config, Effect, Message, Preview};
-use crate::model::{Session, State};
+use crate::model::{HostAsset, Session, State};
 use std::collections::BTreeMap;
 use topsi_core::Package;
 
@@ -81,4 +81,40 @@ fn reads_touch_live_generation_and_expire_old_sessions() {
     );
     assert!(!preview.save().sessions.contains_key(stale));
     assert_eq!(preview.save().sessions[SESSION].seen, 1_800_050);
+}
+
+#[test]
+fn host_plan_keeps_page_script_and_missing_responses_private() {
+    let mut preview = Preview::new(Config {}).expect("create preview");
+    for (pathname, asset, status) in [
+        ("/", HostAsset::Page, 200),
+        ("/host.js", HostAsset::Host, 200),
+        ("/sw.js", HostAsset::Sw, 200),
+        ("/other", HostAsset::Missing, 404),
+    ] {
+        let effects = preview
+            .step(Message::Host {
+                site: "https://site.test".into(),
+                pathname: pathname.into(),
+            })
+            .expect("host plan");
+        let [
+            Effect::Host {
+                asset: actual,
+                status: actual_status,
+                headers,
+                body,
+            },
+        ] = effects.as_slice()
+        else {
+            panic!("expected host plan");
+        };
+        assert_eq!(*actual, asset);
+        assert_eq!(*actual_status, status);
+        assert!(headers["Content-Security-Policy"].contains("frame-ancestors https://site.test"));
+        assert_eq!(headers["X-Robots-Tag"], "noindex, nofollow");
+        if asset == HostAsset::Page {
+            assert!(body.contains("data-site=\"https://site.test\""));
+        }
+    }
 }

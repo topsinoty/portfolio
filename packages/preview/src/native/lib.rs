@@ -1,4 +1,5 @@
 mod model;
+mod policy;
 #[cfg(test)]
 mod tests;
 
@@ -47,6 +48,19 @@ impl Package for Preview {
             Message::Read { pathname, now } => self.read(pathname, now),
             Message::Discard { session } => self.discard(session),
             Message::Sweep { now } => Ok(self.sweep(now)),
+            Message::Base {
+                session,
+                generation,
+            } => Ok(vec![Effect::Base {
+                path: format!("{}/", base(&session, generation)),
+            }]),
+            Message::Headers { site } => Ok(vec![Effect::Headers {
+                headers: policy::preview_headers(&site),
+            }]),
+            Message::Host { site, pathname } => Ok(vec![policy::host(&site, &pathname)]),
+            Message::LinkPolicy => Ok(vec![Effect::LinkPolicy {
+                remove_attributes: policy::removed_link_attributes(),
+            }]),
         }
     }
 

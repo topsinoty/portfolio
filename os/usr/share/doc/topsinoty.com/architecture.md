@@ -146,10 +146,11 @@ Local origins are defined in `packages/site-worker/node/origins.ts`.
 
 The release boots a Rust/WASM kernel and filesystem as processes. The package lock pins their compiled artifacts. Browser firmware loads and checks the runtime plan and program records; ordinary processes share a host and keep separate compartments, while the kernel and selected workloads have dedicated hosts. TTY and its transcript state are one Rust package. Node builds the CV by starting the same distro and running its check and build commands. Python runs development and release tooling.
 
-Release verification and package selection, metadata validation, dependency resolution, installation planning, and
-module linking run in Rust packages. TypeScript keeps structural type descriptions and adapters for TOML decoding,
-module parsing, Fetch, and browser storage. Preview session, generation, path, and expiry rules run in Rust; its
-TypeScript adapter applies Cache Storage effects and handles Service Worker events and responses. `site-build`'s
+Release verification and package selection, metadata validation, dependency resolution, installation planning,
+module linking, executable graph selection, and declared import checks run in Rust packages. TypeScript keeps
+structural type descriptions and adapters for TOML decoding, module parsing, Fetch, and browser storage. Preview
+session, generation, path, expiry, host route, response header, and link attribute rules run in Rust; its TypeScript
+adapter applies Cache Storage effects, parses HTML with parse5, and handles Service Worker events and responses. `site-build`'s
 TypeScript schema definitions emit the JSON Schema that its Rust builder reads, so schema files are the contract
 between them. Shared path and directory-name ordering, canonical JSON, terminal, MIME, log-buffer, and watchdog rules run in the Rust core
 package; its TypeScript exports translate browser-safe values to and from that contract and supply timer and ping

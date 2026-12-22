@@ -1,7 +1,8 @@
 import type { Node } from "./types.ts";
 import { parse, serialize } from "parse5";
+import { previewLinkPolicy } from "./protocol.ts";
 
-const leaving = new Set(["target", "formtarget"]);
+const leaving = new Set(previewLinkPolicy());
 
 function clean(node: Node) {
   if ("attrs" in node) {

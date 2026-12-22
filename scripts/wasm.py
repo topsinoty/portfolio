@@ -66,7 +66,7 @@ def bindings(folder):
     manifest = tomllib.loads((folder / "Cargo.toml").read_text())
     if "cdylib" not in manifest.get("lib", {}).get("crate-type", []):
         return
-    binary = Path("target") / TARGET / "release" / f"{manifest['package']['name'].replace('-', '_')}.wasm"
+    binary = Path(os.environ.get("CARGO_TARGET_DIR", "target")) / TARGET / "release" / f"{manifest['package']['name'].replace('-', '_')}.wasm"
     output = folder / "build"
     subprocess.run([
         BINDGEN, binary, "--target", "web", "--omit-default-module-path",

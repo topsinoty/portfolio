@@ -7,6 +7,7 @@ import {
   parseAddress,
   previewBase,
   keepInside,
+  createPreviewWorker,
   type Delivery,
 } from "@packages/preview";
 
@@ -90,4 +91,34 @@ void test("preview pages cannot open popups or leave the frame", () => {
 
   assert.ok(!page.includes("target"), page);
   assert.ok(page.includes('href="/a/"'));
+});
+
+void test("host responses follow the Rust route and header plan", async () => {
+  const serve = createPreviewWorker("https://site.test/path", {
+    host: encode("host-script"),
+    sw: encode("worker-script"),
+  });
+
+  const page = await serve(new Request("https://preview.test/"));
+  const pageText = await page.text();
+
+  assert.equal(page.status, 200);
+  assert.ok(pageText.includes('data-site="https://site.test"'));
+
+  assert.ok(
+    page.headers.get("Content-Security-Policy")?.includes("frame-ancestors https://site.test"),
+  );
+
+  const host = await serve(new Request("https://preview.test/host.js"));
+
+  assert.equal(await host.text(), "host-script");
+
+  const worker = await serve(new Request("https://preview.test/sw.js"));
+
+  assert.equal(await worker.text(), "worker-script");
+
+  const missing = await serve(new Request("https://preview.test/other"));
+
+  assert.equal(missing.status, 404);
+  assert.equal(missing.headers.get("Cache-Control"), "no-store");
 });

@@ -14,13 +14,38 @@ pub struct Config {}
 #[derive(Clone, Serialize, Deserialize, Tsify)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum Message {
-    Resolve { request: String },
-    Parse { kind: String, value: String },
-    VerifyLock { expected: String, bytes: Vec<u8> },
-    PackageKey { id: String, version: String },
-    InstallPlan { request: String },
-    Link { request: String },
-    Validate { kind: String, value: String },
+    Resolve {
+        request: String,
+    },
+    Parse {
+        kind: String,
+        value: String,
+    },
+    VerifyLock {
+        expected: String,
+        bytes: Vec<u8>,
+    },
+    PackageKey {
+        id: String,
+        version: String,
+    },
+    InstallPlan {
+        request: String,
+    },
+    Link {
+        request: String,
+    },
+    Validate {
+        kind: String,
+        value: String,
+    },
+    ModulePlan {
+        request: String,
+    },
+    CheckImports {
+        declared: Vec<String>,
+        actual: Vec<String>,
+    },
 }
 
 #[derive(Clone, Serialize, Deserialize, Tsify)]
@@ -34,6 +59,8 @@ pub enum Effect {
     Linked { result: String },
     Validated { valid: bool },
     Failed { error: String },
+    ModulePlan { result: String },
+    ImportsAllowed { allowed: bool },
 }
 
 #[derive(Clone, Serialize, Deserialize, Tsify)]
@@ -89,6 +116,13 @@ impl Package for Pkgm {
             }]),
             Message::Validate { kind, value } => Ok(vec![Effect::Validated {
                 valid: validator::valid(&kind, &value),
+            }]),
+            Message::ModulePlan { request } => Ok(vec![match linker::module_plan(&request) {
+                Ok(result) => Effect::ModulePlan { result },
+                Err(error) => Effect::Failed { error },
+            }]),
+            Message::CheckImports { declared, actual } => Ok(vec![Effect::ImportsAllowed {
+                allowed: actual.iter().all(|item| declared.contains(item)),
             }]),
         }
     }
