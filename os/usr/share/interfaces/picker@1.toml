@@ -1,15 +1,5 @@
 name = 'picker'
 version = '1.0'
 access = 'system'
-description = 'One line that filters apps, commands and files as you type'
+description = 'The launcher a key opens: it walks the paths in picker.toml, filters them as you type, and launches or prints the choice'
 exports = ['create', 'restore']
-
-[methods.filter]
-params = { query = 'string' }
-
-[methods.select]
-params = { value = 'string' }
-
-[methods.pick]
-
-[methods.search]
