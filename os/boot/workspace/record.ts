@@ -150,7 +150,7 @@ function temporary(base: WorkspaceBase, platform: StoragePlatform): Workspace {
   return {
     options: {
       backend: "memory",
-      reason: "Memory only. Export before leaving.",
+      reason: "Memory only. Changes are lost when the tab closes.",
       persist(_expected, revision) {
         record = {
           ...record,
