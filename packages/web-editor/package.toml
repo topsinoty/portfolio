@@ -1,5 +1,5 @@
 id = 'web-editor'
-version = '0.3.2'
+version = '0.3.3'
 stub = false
 license = 'MIT'
 format = 'js-module'
