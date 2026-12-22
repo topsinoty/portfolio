@@ -1,9 +1,7 @@
 export * as ls from "~/bin/ls";
-export * as tree from "~/bin/tree";
 export * as pwd from "~/bin/pwd";
 export * as cat from "~/bin/cat";
 export * as head from "~/bin/head";
-export * as wc from "~/bin/wc";
 export * as echo from "~/bin/echo";
 export * as grep from "~/bin/grep";
 export * as rm from "~/bin/rm";

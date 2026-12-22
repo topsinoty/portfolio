@@ -1,13 +1,11 @@
 import type { Match, Invocation } from "~/usr/lib/command/types";
-import { decode, normalize, sha256, sequence } from "~/usr/lib/runtime/core";
+import { decode, normalize, sequence } from "~/usr/lib/runtime/core";
 import { integer } from "~/usr/lib/command/arguments";
 
 export async function listFiles(input: Invocation) {
-  const { context, flags, print, name } = input;
+  const { context, flags, print } = input;
   const base = input.path(0, ".");
-  const fs = context.fs;
-
-  const info = await fs.stat(base);
+  const info = await context.fs.stat(base);
 
   if (info?.type === "file") {
     print(base);
@@ -15,23 +13,13 @@ export async function listFiles(input: Invocation) {
     return;
   }
 
-  async function walk(directory: string, indent: string): Promise<void> {
-    context.signal.throwIfAborted();
-    const children = await fs.list(directory);
-    const visible = children.filter((item) => flags.has("-a") || !item.name.startsWith("."));
+  const children = await context.fs.list(base);
 
-    await sequence(visible, async (item) => {
-      const isFolder = item.type === "directory";
+  const visible = children.filter((entry) => flags.has("-a") || !entry.name.startsWith("."));
 
-      print(indent + item.name + (isFolder ? "/" : ""));
-
-      if (name === "tree" && isFolder) {
-        await walk(normalize(item.name, directory), `${indent}  `);
-      }
-    });
+  for (const item of visible) {
+    print(item.name + (item.type === "directory" ? "/" : ""));
   }
-
-  await walk(base, "");
 }
 
 function lines(value: string) {
@@ -51,39 +39,6 @@ export async function head(input: Invocation) {
           .map((word) => `${word}\n`)
           .join(""),
   );
-}
-
-export async function count(input: Invocation) {
-  const value = await input.context.fs.read(input.path());
-  const text = decode(value);
-  const rows = text.split("\n").length - 1;
-
-  if (input.flags.has("-l")) {
-    input.print(String(rows));
-
-    return;
-  }
-
-  let wasBlank = true;
-  let words = 0;
-
-  for (const character of text) {
-    const isBlank = character.trim() === "";
-
-    if (wasBlank && !isBlank) {
-      words += 1;
-    }
-
-    wasBlank = isBlank;
-  }
-
-  input.print([rows, words, value.byteLength].join(" "));
-}
-
-export async function hash(input: Invocation) {
-  const bytes = await input.context.fs.read(input.path());
-
-  input.print(await sha256(bytes));
 }
 
 async function targets(input: Invocation): Promise<Array<Match>> {
@@ -156,24 +111,4 @@ export async function grep(input: Invocation) {
   });
 
   return result.matches > 0 ? 0 : 1;
-}
-
-export async function createFile(input: Invocation) {
-  const fs = input.context.fs;
-  const path = input.path();
-  const revision = fs.status().revision;
-
-  if (await fs.stat(path)) {
-    throw new Error(`File exists. Use open ${path}`);
-  }
-
-  await fs.commit(revision, [
-    {
-      path,
-      type: "write",
-      value: new Uint8Array(),
-    },
-  ]);
-
-  input.context.stdout.write(`Created ${path}. Type open ${path} to edit it.\n`);
 }

@@ -1,12 +1,4 @@
-export * as top from "~/usr/bin/top";
-export * as man from "~/usr/bin/man";
-export * as which from "~/usr/bin/which";
-export * as new from "~/usr/bin/new";
 export * as open from "~/usr/bin/open";
-export * as json from "~/usr/bin/json";
-export * as toml from "~/usr/bin/toml";
-export * as hash from "~/usr/bin/hash";
-export * as pick from "~/usr/bin/pick";
 export * as apps from "~/usr/bin/apps";
 export * as pkgm from "~/usr/bin/pkgm";
 export * as wm from "~/usr/bin/wm";
