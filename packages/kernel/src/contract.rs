@@ -19,6 +19,7 @@ pub struct Config {
 }
 
 #[derive(Clone, Serialize, Deserialize, Tsify)]
+#[tsify(hashmap_as_object)]
 pub struct MachineState {
     pub processes: Processes,
     pub home: String,

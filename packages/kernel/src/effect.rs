@@ -35,6 +35,7 @@ pub struct SystemEvent {
 }
 
 #[derive(Debug, Serialize, Deserialize, Tsify)]
+#[tsify(hashmap_as_object)]
 #[serde(rename_all = "camelCase")]
 pub enum Effect {
     Available,
