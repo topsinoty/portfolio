@@ -188,7 +188,8 @@ The display only draws: it holds no settings, bindings or lists. wm provides `wi
 entry maps a key to `focus`, `workspace`, `close`, `exec` (start a program with no window) or `open` (start it in a
 window). The picker is an ordinary session program that Alt+Space execs: `picker.toml` names the paths it lists,
 choosing a file opens it in `edit`, and `pick` runs it to print the chosen path. It also lists the app records in
-`/usr/share/applications`; an app whose `package.toml` sets `graphical` opens in its own window, any other runs as
+`/usr/share/applications`; an app whose `package.toml` sets `graphical` is meant to open in its own window (window apps are a gap above), any
+other runs as
 `sh <command>` in a terminal that closes when it exits. wm and picker run as an adapter whose implementation is the
 locked package that provides `window@1` or `picker@1`. The base is kernel, fs, core and pkgm;
 every other package in `os/etc/distro.toml` is a choice.
