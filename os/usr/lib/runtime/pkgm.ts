@@ -6,13 +6,14 @@ import {
   type Lock,
   type Message,
   type Metadata,
+  type Source,
 } from "@packages/pkgm";
 import { parse as parseToml } from "smol-toml";
 import * as z from "zod/mini";
 import { checked, encode, readChecked, sequence, type Files } from "~/usr/lib/runtime/core";
 import { answer, ask, type Tag } from "~/usr/lib/runtime/package";
 
-export type { CatalogEntry, Definition, Descriptor, Distro, Lock } from "@packages/pkgm";
+export type { CatalogEntry, Definition, Descriptor, Distro, Lock, Source } from "@packages/pkgm";
 
 export type Installation = Readonly<{
   artifacts: Files;
@@ -40,6 +41,36 @@ export function isValid(kind: string, value: unknown): boolean {
     },
     "validated",
   ).valid;
+}
+
+export function sourceAddress(source: Source, pinned?: string): string | undefined {
+  return pkgm(
+    {
+      sourceAddress: {
+        source,
+        pinned,
+      },
+    },
+    "sourceAddress",
+  ).address;
+}
+
+export function acceptRelease(id: string, source: Source, record: string): CatalogEntry {
+  return answer(
+    [
+      pkgm(
+        {
+          acceptRelease: {
+            id,
+            source,
+            record,
+          },
+        },
+        "parsed",
+      ).item,
+    ],
+    "catalogEntry",
+  );
 }
 
 export function parseMetadata<Kind extends Tag<Metadata>>(kind: Kind, value: unknown) {

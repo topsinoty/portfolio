@@ -57,7 +57,7 @@ export interface Distro {
     core: string[];
     build: string[];
     apps: AppSelection[];
-    sources?: Map<string, string>;
+    sources?: Record<string, Source>;
 }
 
 export interface Lock {
@@ -68,19 +68,26 @@ export interface Lock {
     apps: AppSelection[];
 }
 
+export interface SourceSpec {
+    url: string;
+    version?: string;
+}
+
 export interface State {}
 
 export type Access = "system" | "open" | "declared" | "ask";
 
-export type Effect = { resolved: { result: string } } | { parsed: { item: Metadata } } | { packageKey: { key: string } } | { planned: { result: string } } | { linked: { result: string } } | { validated: { valid: boolean } } | { failed: { error: string } } | { modulePlan: { result: string } } | { importsAllowed: { allowed: boolean } };
+export type Effect = { resolved: { result: string } } | { parsed: { item: Metadata } } | { packageKey: { key: string } } | { planned: { result: string } } | { linked: { result: string } } | { validated: { valid: boolean } } | { failed: { error: string } } | { modulePlan: { result: string } } | { importsAllowed: { allowed: boolean } } | { sourceAddress: { address: string | undefined } };
 
 export type LockKind = "browser" | "build";
 
-export type Message = { resolve: { request: string } } | { parse: { kind: string; value: string } } | { verifyLock: { expected: string; bytes: number[] } } | { packageKey: { id: string; version: string } } | { installPlan: { request: string } } | { link: { request: string } } | { validate: { kind: string; value: string } } | { modulePlan: { request: string } } | { checkImports: { declared: string[]; actual: string[] } };
+export type Message = { resolve: { request: string } } | { parse: { kind: string; value: string } } | { verifyLock: { expected: string; bytes: number[] } } | { packageKey: { id: string; version: string } } | { installPlan: { request: string } } | { link: { request: string } } | { validate: { kind: string; value: string } } | { modulePlan: { request: string } } | { checkImports: { declared: string[]; actual: string[] } } | { sourceAddress: { source: Source; pinned: string | undefined } } | { acceptRelease: { id: string; source: Source; record: string } };
 
 export type Metadata = { descriptor: Descriptor } | { catalogEntry: CatalogEntry } | { appSelection: AppSelection } | { distro: Distro } | { lock: Lock } | { definition: Definition };
 
 export type PackageFormat = "js-module" | "js" | "html" | "wasm";
+
+export type Source = string | SourceSpec;
 
 export class Instance {
     free(): void;

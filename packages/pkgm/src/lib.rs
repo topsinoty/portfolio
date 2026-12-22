@@ -3,6 +3,7 @@ mod install;
 mod linker;
 mod metadata;
 mod resolver;
+mod source;
 mod validator;
 
 use serde::{Deserialize, Serialize};
@@ -47,6 +48,15 @@ pub enum Message {
         declared: Vec<String>,
         actual: Vec<String>,
     },
+    SourceAddress {
+        source: source::Source,
+        pinned: Option<String>,
+    },
+    AcceptRelease {
+        id: String,
+        source: source::Source,
+        record: String,
+    },
 }
 
 #[derive(Clone, Serialize, Deserialize, Tsify)]
@@ -62,6 +72,7 @@ pub enum Effect {
     Failed { error: String },
     ModulePlan { result: String },
     ImportsAllowed { allowed: bool },
+    SourceAddress { address: Option<String> },
 }
 
 #[derive(Clone, Serialize, Deserialize, Tsify)]
@@ -125,6 +136,17 @@ impl Package for Pkgm {
             Message::CheckImports { declared, actual } => Ok(vec![Effect::ImportsAllowed {
                 allowed: actual.iter().all(|item| declared.contains(item)),
             }]),
+            Message::SourceAddress { source, pinned } => Ok(vec![Effect::SourceAddress {
+                address: source::address(&source.spec(), pinned.as_deref()),
+            }]),
+            Message::AcceptRelease { id, source, record } => {
+                Ok(vec![match source::accept(&id, &source.spec(), &record) {
+                    Ok(entry) => Effect::Parsed {
+                        item: Box::new(metadata::Metadata::CatalogEntry(entry)),
+                    },
+                    Err(error) => Effect::Failed { error },
+                }])
+            }
         }
     }
 

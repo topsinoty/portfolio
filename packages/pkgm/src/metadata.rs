@@ -137,26 +137,29 @@ pub fn unique<T: Ord>(mut items: impl Iterator<Item = T>) -> bool {
 
 #[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
 #[serde(deny_unknown_fields)]
+#[tsify(hashmap_as_object)]
 pub struct Distro {
     pub core: Vec<String>,
     pub build: Vec<String>,
     pub apps: Vec<AppSelection>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[tsify(optional)]
-    pub sources: BTreeMap<String, String>,
+    pub sources: BTreeMap<String, crate::source::Source>,
 }
 
 impl Distro {
     pub fn valid(&self) -> bool {
-        self.core
-            .iter()
-            .chain(&self.build)
-            .all(|item| pair(item, version))
-            && valid_apps(&self.apps)
-            && self
-                .sources
-                .iter()
-                .all(|(id, address)| identifier(id) && secure_address(address))
+        self.core.iter().chain(&self.build).all(|item| {
+            if self.sources.contains_key(item) {
+                return true;
+            }
+            pair(item, version)
+                && item
+                    .split('@')
+                    .next()
+                    .is_some_and(|id| !self.sources.contains_key(id))
+        }) && valid_apps(&self.apps)
+            && self.sources.iter().all(|(id, source)| source.valid(id))
     }
 }
 

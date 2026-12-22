@@ -40,6 +40,12 @@ pub fn resolve(text: &str) -> Result<String, String> {
     for wanted in keys.iter().chain(apps.iter().map(|app| &app.package)) {
         let found = available
             .get(wanted)
+            .or_else(|| {
+                let mut sourced = available.values().filter(|entry| {
+                    selection.sources.contains_key(wanted) && &entry.descriptor.id == wanted
+                });
+                sourced.next().filter(|_| sourced.next().is_none())
+            })
             .ok_or_else(|| format!("MISSING_PACKAGE: {wanted}"))?;
         packages.push(found.clone());
     }
