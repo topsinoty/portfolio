@@ -1,7 +1,6 @@
 import base64
 import json
 import os
-import re
 import subprocess
 import tomllib
 from pathlib import Path
@@ -44,24 +43,6 @@ export function restore(state) {
 }
 """
 
-TYPES = """import { Instance } from "./native.js";
-
-export type * from "./native.js";
-export declare function create(config: ConstructorParameters<typeof Instance>[0]): Instance;
-export declare function restore(state: Parameters<typeof Instance.restore>[0]): Instance;
-"""
-
-
-def shared(path):
-    core, text = Path("packages/core/build/native.d.ts").read_text(), path.read_text()
-    found = [n for n in re.findall(r"export (?:type|interface) (\w+)", core)
-             if re.search(rf"\b{n}\b", text) and not re.search(rf"export (?:type|interface) {n}\b", text)]
-    if found:
-        names = ", ".join(found)
-        path.write_text(f'import type {{ {names} }} from "../../core/build/native.js";\n'
-                        f"export type {{ {names} }};\n{text}")
-
-
 def bindings(folder):
     manifest = tomllib.loads((folder / "Cargo.toml").read_text())
     if "cdylib" not in manifest.get("lib", {}).get("crate-type", []):
@@ -75,11 +56,9 @@ def bindings(folder):
     ], check=True)
     image = base64.b64encode((output / "native_bg.wasm").read_bytes()).decode("ascii")
     (output / "image.json").write_text(json.dumps(image))
-    shared(output / "native.d.ts")
     bindings = (output / "native.d.ts").read_text()
     name = next((name for name in ("Instance", "CoreInstance") if f"class {name}" in bindings), "")
     (output / "index.js").write_text(ENTRY.replace("Instance", name) if name else "export {};\n")
-    (output / "index.d.ts").write_text(TYPES.replace("Instance", name) if name else 'export type * from "./native.js";\n')
 
 
 def build():

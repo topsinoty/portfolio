@@ -43,6 +43,8 @@ How code, types, dependencies, docs and commits are written here. Lint enforces 
 - A package holds no TypeScript. Its only exports are `create(config)` and `restore(state)`, returning an instance
   with `step(message) -> effects` and `save()`; `pnpm check` refuses `.ts` under `packages/`.
 - Messages and effects are tagged by key: `{ "read": { … } }`, or a bare string for a variant without data.
+- Host code is typed against a package's contract, `os/usr/share/interfaces/types/<name>.d.ts`, never its build.
+  `pnpm contracts` writes it from the package's Rust exports and `pnpm check` refuses a stale one.
 - Import a package only as `@packages/<name>`. Its host adapter lives in `os/` and reaches it through
   `~/usr/lib/runtime/package` (`ask`, `answer`, `collect`). Import distro modules from the OS root, for example
   `~/usr/lib/command` and `~/bin`. Runtime paths such as `/bin/ls.ts` are filesystem paths.

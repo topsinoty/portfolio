@@ -2,6 +2,7 @@ import subprocess
 import sys
 
 import wasm
+from contracts import write as write_contracts
 from check import check
 from output import generate, host, node, publish
 from source import git, identity, package_commits
@@ -22,6 +23,8 @@ def main(args):
             host("sh", line)
         case ["package", tag]:
             publish("build/package", "package", tag, git("rev-parse", "HEAD"))
+        case ["contracts"]:
+            write_contracts()
         case ["lock"]:
             generate("lock", "os/etc", write=True, data=package_commits())
         case ["validate"]:

@@ -2,6 +2,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from contracts import verify
 from output import host, node
 
 
@@ -13,6 +14,7 @@ def check():
     bad = sorted(path for path in Path("packages").rglob("*.ts") if "build" not in path.parts)
     if bad:
         raise ValueError("packages hold no TypeScript: " + ", ".join(map(str, bad)))
+    verify()
     subprocess.run(["cargo", "fmt", "--all", "--check"], check=True)
     subprocess.run(["cargo", "clippy", "--workspace", "--all-targets", "--locked", "--", "-D", "warnings"], check=True)
     for command in ["typecheck", "lint", "lint:unused", "lint:css", "format:check"]:

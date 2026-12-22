@@ -10,7 +10,10 @@
     "module": "esnext",
     "moduleResolution": "bundler",
     "paths": {
-      "@packages/*": ["./packages/*/build/index"],
+      "@packages/*": [
+        "./os/usr/share/interfaces/types/*",
+        "./packages/*/build/index"
+      ],
       "~/*": ["./os/*"]
     },
     "resolveJsonModule": true,
