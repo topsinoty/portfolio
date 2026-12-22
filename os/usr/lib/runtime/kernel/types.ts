@@ -214,7 +214,6 @@ export interface HostDriver {
 export type Placement = WatchPolicy &
   Readonly<{
     key: string;
-    shared: boolean;
   }>;
 
 export type HostPorts = Readonly<{

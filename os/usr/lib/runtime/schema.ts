@@ -15,7 +15,6 @@ export const policy = z.object({
   interval: natural,
   deadline: natural,
   budget: natural,
-  pool: z.exactOptional(word),
 });
 
 export const sources = z.array(z.string());

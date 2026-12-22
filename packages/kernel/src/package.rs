@@ -52,8 +52,8 @@ impl Package for Machine {
             Message::Timeout { pid } => Effect::TimedOut {
                 timed_out: self.processes.timed_out(pid),
             },
-            Message::HostPolicy { source, kind, name } => Effect::HostPolicy {
-                policy: crate::host_policy::resolve(&source, kind, &name)?,
+            Message::HostPolicy { source, name } => Effect::HostPolicy {
+                policy: crate::host_policy::resolve(&source, &name)?,
             },
             Message::Event { kind, pid, result } => self.event(kind, pid, result),
             Message::Sequence => Effect::Sequence {

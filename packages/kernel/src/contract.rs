@@ -1,5 +1,4 @@
 use crate::effect::EventKind;
-use crate::host_policy::HostKind;
 use crate::model::{Executable, Exit, Reason, Start};
 use crate::mount_list::CustomMount;
 use crate::process::Processes;
@@ -49,7 +48,6 @@ pub enum Message {
     },
     HostPolicy {
         source: String,
-        kind: HostKind,
         name: String,
     },
     Event {

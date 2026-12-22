@@ -3,7 +3,7 @@ mod control;
 mod effect;
 mod host_policy;
 pub use effect::{EventKind, SystemEvent};
-pub use host_policy::{HostKind, HostPolicy};
+pub use host_policy::HostPolicy;
 mod leases;
 mod model;
 mod mount_list;

@@ -3,7 +3,6 @@ import {
   type Effect,
   type Executable,
   type FileInfo,
-  type HostKind,
   type Message,
   type Reason,
   type Start,
@@ -66,12 +65,11 @@ function processCalls({ run, call }: Port) {
     ps: () => call("ps", "processes").items,
     ready: (pid: number) => call({ ready: { pid } }, "ready").changed,
     timedOut: (pid: number) => call({ timeout: { pid } }, "timedOut").timedOut,
-    hostPolicy: (source: string, kind: HostKind, name: string) =>
+    hostPolicy: (source: string, name: string) =>
       call(
         {
           hostPolicy: {
             source,
-            kind,
             name,
           },
         },

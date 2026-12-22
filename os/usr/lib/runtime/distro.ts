@@ -64,7 +64,7 @@ export const workstation = {
 export const runtimeRoot = "/usr/lib/runtime";
 
 export function makePlan(input: Distro) {
-  const policies = hostPolicy(input.system);
+  const policyFor = hostPolicy(input.system);
   const packages = new Map(input.packages.map((item) => [item.id, item]));
 
   function descriptor(id: string) {
@@ -85,7 +85,7 @@ export function makePlan(input: Distro) {
       version,
       memory,
       path: `${runtimeRoot}/${component.name}.ts`,
-      policy: policies.program(component.name),
+      policy: policyFor(component.name),
     };
   });
 
@@ -94,7 +94,7 @@ export function makePlan(input: Distro) {
   const commands = input.commands.map((item) => ({
     ...commandDefinition(item, shell.version),
     path: item.path,
-    policy: policies.command(item.name),
+    policy: policyFor(item.name),
     ...(item.globals && { globals: item.globals }),
   }));
 
@@ -114,9 +114,9 @@ export function makePlan(input: Distro) {
     kernel: {
       version: descriptor("kernel").version,
       path: `${runtimeRoot}/kernel/entry.ts`,
-      policy: policies.kernel,
+      policy: policyFor("kernel"),
     },
-    app: policies.command("app"),
+    app: policyFor("app"),
     commands: input.commands,
     programs: [
       ...components,
@@ -126,7 +126,7 @@ export function makePlan(input: Distro) {
         globals: ["clock", "math"],
         path: `${runtimeRoot}/shell.ts`,
         memory: shell.memory,
-        policy: policies.program(shell.id),
+        policy: policyFor(shell.id),
         terminal: input.components.some((part) => part.driver === "terminal"),
       },
     ],

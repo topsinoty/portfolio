@@ -68,7 +68,7 @@ export function supervise(ports: HostPorts) {
     }
 
     const policy = ports.place(process);
-    const { key, shared } = policy;
+    const { key } = policy;
     const pool = hosts.get(key) ?? open(policy);
     const { driver, members } = pool;
     const { pid } = process;
@@ -82,7 +82,7 @@ export function supervise(ports: HostPorts) {
 
       driver.release(pid);
 
-      if (!shared && members.size === 0) {
+      if (members.size === 0) {
         remove(key, pool);
       }
     }

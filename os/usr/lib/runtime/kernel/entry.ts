@@ -61,8 +61,7 @@ function boot(plan: Plan, status: FsStatus, platform: Link<Platform>) {
 
       return {
         ...policy,
-        key: policy.pool ?? String(pid),
-        shared: policy.pool !== undefined,
+        key: String(pid),
       };
     },
     open(key) {
