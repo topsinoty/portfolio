@@ -136,10 +136,9 @@ impl Grid {
                     style: String::new(),
                 });
             }
-            if column < line.len() {
-                line[column] = cell;
-            } else {
-                line.push(cell);
+            match line.get_mut(column) {
+                Some(slot) => *slot = cell,
+                None => line.push(cell),
             }
         }
         self.column += 1;
@@ -160,8 +159,8 @@ impl Grid {
 
     fn clear(&mut self) {
         let top = self.top();
-        for index in top..self.lines.len() {
-            self.lines[index].clear();
+        for (index, line) in self.lines.iter_mut().enumerate().skip(top) {
+            line.clear();
             self.changed.insert(index);
         }
         self.row = top;
@@ -213,8 +212,11 @@ impl Grid {
         if text.get(start + 1) != Some(&'[') {
             return Some(start + 2);
         }
-        let end = (start + 2..text.len()).find(|&index| ('@'..='~').contains(&text[index]))?;
-        let parameters: String = text[start + 2..end].iter().collect();
+        let body = text.get(start + 2..)?;
+        let length = body.iter().position(|char| ('@'..='~').contains(char))?;
+        let (head, tail) = body.split_at_checked(length)?;
+        let (&last, _) = tail.split_first()?;
+        let parameters: String = head.iter().collect();
         if parameters
             .split(';')
             .all(|part| part.chars().all(|c| c.is_ascii_digit()))
@@ -227,9 +229,9 @@ impl Grid {
                     .map(|part| part.parse().unwrap_or(0))
                     .collect()
             };
-            self.act(text[end], &values);
+            self.act(last, &values);
         }
-        Some(end + 1)
+        Some(start + 2 + length + 1)
     }
 
     fn control(&mut self, char: char) {
@@ -253,8 +255,7 @@ impl Grid {
             .chain(input.chars())
             .collect();
         let mut index = 0;
-        while index < text.len() {
-            let char = text[index];
+        while let Some(&char) = text.get(index) {
             if char == ESCAPE {
                 let next = if index + 1 < text.len() {
                     self.sequence(&text, index)
@@ -264,7 +265,7 @@ impl Grid {
                 match next {
                     Some(next) => index = next,
                     None => {
-                        self.pending = text[index..].iter().collect();
+                        self.pending = text.iter().skip(index).collect();
                         return;
                     }
                 }

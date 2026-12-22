@@ -85,7 +85,7 @@ impl Screen {
         };
         Line {
             index,
-            before: runs(&cells[..column.min(cells.len())]),
+            before: runs(cells.get(..column).unwrap_or(cells)),
             cursor: Some(
                 cells
                     .get(column)

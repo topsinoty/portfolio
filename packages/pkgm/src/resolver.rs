@@ -83,7 +83,10 @@ impl Lock {
         let lock = Self::parse(expected)?;
         let canonical = serde_json::to_value(&lock).map_err(|_| "INVALID_LOCK")?;
         if bytes != canonical.to_string().as_bytes() {
-            let kind = canonical["kind"].as_str().ok_or("INVALID_LOCK")?;
+            let kind = canonical
+                .get("kind")
+                .and_then(serde_json::Value::as_str)
+                .ok_or("INVALID_LOCK")?;
             return Err(format!("STALE_LOCK: {kind}"));
         }
         Ok(lock)

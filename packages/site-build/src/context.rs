@@ -35,7 +35,8 @@ fn credits(model: &Model, sources: &[String], route: &str) -> Vec<Value> {
                 return None;
             }
             let mut item = contributor.clone();
-            item["pulls"] = Value::Array(pulls);
+            item.as_object_mut()?
+                .insert("pulls".into(), Value::Array(pulls));
             Some(item)
         })
         .collect()
@@ -71,11 +72,14 @@ pub fn for_page(
         .map(|link| {
             let mut next = link.clone();
             let href = projects::text(link, "href", "/")?;
-            next["href"] = Value::String(if external_link(href) {
+            let href = Value::String(if external_link(href) {
                 href.to_owned()
             } else {
                 site_url(href, base)?
             });
+            if let Some(fields) = next.as_object_mut() {
+                fields.insert("href".into(), href);
+            }
             Ok(next)
         })
         .collect::<Result<_, Failure>>()?;
