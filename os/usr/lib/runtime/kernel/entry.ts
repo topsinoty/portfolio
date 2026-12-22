@@ -9,7 +9,7 @@ import {
   type Kernel,
   type SystemEvent,
 } from "~/usr/lib/runtime/kernel";
-import type { Plan } from "~/usr/lib/runtime/types";
+import type { Installed, Plan } from "~/usr/lib/runtime/types";
 import type { Control, Platform } from "~/usr/lib/runtime/ports";
 import { createRouter } from "~/usr/lib/runtime/router";
 import { createStateStore } from "~/usr/lib/runtime/state";
@@ -18,6 +18,8 @@ const statePath = "~/.local/state/system.json";
 
 function boot(plan: Plan, status: FsStatus, platform: Link<Platform>) {
   const installed = new Map(plan.programs.map((item) => [item.name, item]));
+  const commands = [...plan.commands];
+  const removals = new Map<string, () => void>();
   const servers = new Map<number, string>();
   const log: Array<string> = [];
   let isClosing = false;
@@ -33,16 +35,22 @@ function boot(plan: Plan, status: FsStatus, platform: Link<Platform>) {
     return item;
   }
 
-  const router = createRouter(plan, {
-    platform,
-    kernel: (): Kernel => kernel,
-    revision(next) {
-      files.update(next);
-      hosts.revision(next);
-      kernel.log(`Workspace revision ${String(next.revision)}`);
+  const router = createRouter(
+    {
+      ...plan,
+      commands,
     },
-    state: createStateStore(() => files.fs, expandHome(statePath, defaultHome)),
-  });
+    {
+      platform,
+      kernel: (): Kernel => kernel,
+      revision(next) {
+        files.update(next);
+        hosts.revision(next);
+        kernel.log(`Workspace revision ${String(next.revision)}`);
+      },
+      state: createStateStore(() => files.fs, expandHome(statePath, defaultHome)),
+    },
+  );
 
   const files = remoteFiles(() => router.files(), status);
 
@@ -179,6 +187,24 @@ function boot(plan: Plan, status: FsStatus, platform: Link<Platform>) {
 
       return port2;
     },
+    install(item: Installed, binding: Plan["commands"][number]) {
+      removals.get(item.name)?.();
+      installed.set(item.name, item);
+      commands.push(binding);
+      router.rebind();
+      const unregister = kernel.register(item);
+
+      removals.set(item.name, () => {
+        unregister();
+        installed.delete(item.name);
+        commands.splice(commands.indexOf(binding), 1);
+        router.rebind();
+        removals.delete(item.name);
+      });
+    },
+    remove(name: string) {
+      removals.get(name)?.();
+    },
     async run(name: string, parameters: ReadonlyArray<string>) {
       const { pid } = kernel.spawn(name, parameters, {
         stdout: output,
@@ -228,6 +254,12 @@ export function start(port: MessagePort, services: MessagePort) {
     snapshot: () => active().snapshot(),
     run: (name, parameters) => active().run(name, parameters),
     files: () => active().files(),
+    install(item, binding) {
+      active().install(item, binding);
+    },
+    remove(name) {
+      active().remove(name);
+    },
     shutdown: () => active().shutdown(),
   });
 }

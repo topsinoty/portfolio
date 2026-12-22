@@ -31,6 +31,7 @@ export const plan = z.object({
     path: word,
     policy,
   }),
+  app: policy,
   commands: z.array(command),
   programs: z.array(program),
   services: z.array(service),

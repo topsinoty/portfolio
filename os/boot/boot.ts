@@ -228,7 +228,7 @@ async function attachDesktop(run: Running, settings: BootSettings) {
     ...(origins && { preview: origins.preview }),
     release: settings.release,
     page: pageParts(),
-    commands: () => machine.plan.commands,
+    commands: machine.packages.apps.commands,
     async check(path) {
       const built = await builder.run({
         profiles: "all",
@@ -258,12 +258,7 @@ async function attachDesktop(run: Running, settings: BootSettings) {
     readBase: need(run.readBase, "The base files"),
     release: manifest.releaseId,
     commit: manifest.commit,
-    apps: () => [],
-    launch: (name) =>
-      Promise.resolve({
-        code: 1,
-        error: `${name} cannot start yet`,
-      }),
+    packages: machine.packages,
   });
 
   return {};

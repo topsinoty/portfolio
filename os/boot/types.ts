@@ -77,8 +77,7 @@ export type SessionParts = Readonly<{
   release: string;
   commit: string;
   fs: FileSystem;
-  apps: () => ReadonlyArray<Readonly<{ name: string; description: string }>>;
-  launch: (name: string) => Promise<ActionResult>;
+  packages: Awaited<ReturnType<typeof startMachine>>["packages"];
 }>;
 
 export type Handler = (

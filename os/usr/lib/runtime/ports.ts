@@ -2,7 +2,7 @@ import type { Message } from "@packages/wm";
 import type { SystemEvent, SystemState, ExitResult } from "~/usr/lib/runtime/kernel";
 import type { FileMethods, FsStatus, StoredChange } from "~/usr/lib/runtime/filesystem";
 import type { HostMethods } from "~/usr/lib/runtime/executable";
-import type { Plan } from "~/usr/lib/runtime/types";
+import type { Installed, Plan } from "~/usr/lib/runtime/types";
 
 export type Frame = Readonly<{ state: SystemState; storage: FsStatus }>;
 
@@ -21,6 +21,8 @@ export interface Control {
   snapshot(): Frame;
   run(name: string, parameters: ReadonlyArray<string>): Promise<ExitResult>;
   files(): MessagePort;
+  install(program: Installed, binding: Plan["commands"][number]): void;
+  remove(name: string): void;
   shutdown(): Promise<void>;
 }
 

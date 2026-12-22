@@ -116,6 +116,7 @@ export function makePlan(input: Distro) {
       path: `${runtimeRoot}/kernel/entry.ts`,
       policy: policies.kernel,
     },
+    app: policies.command("app"),
     commands: input.commands,
     programs: [
       ...components,

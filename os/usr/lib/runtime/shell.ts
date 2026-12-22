@@ -1,7 +1,7 @@
 import { link } from "~/usr/lib/runtime/core/port";
 import { serveProgram, type Program } from "~/usr/lib/program";
 import type { Session } from "~/usr/lib/runtime/ports";
-import { shellProgram } from "~/usr/lib/runtime/sh";
+import { shellProgram, type ShellHandle } from "~/usr/lib/runtime/sh";
 
 export function start(port: MessagePort, services: MessagePort) {
   const session = link<Session>(services);
@@ -14,6 +14,9 @@ export function start(port: MessagePort, services: MessagePort) {
       shell = shellProgram({
         interactive: true,
         commands: () => commands,
+        connected(_pid, handle) {
+          session.expose<Pick<ShellHandle, "bind">>({ bind: handle.bind });
+        },
       });
 
       await shell.start(context);

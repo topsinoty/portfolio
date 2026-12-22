@@ -4,17 +4,15 @@ export const { spec, run } = createCommand(
   {
     grants: { write: ["/var/lib/pkg", "/usr/share/applications", "/etc/packages.lock"] },
     name: "pkgm",
-    usage: "pkgm install|update|remove|replace|list [package]",
+    usage: "pkgm install <id> <url> [version] | update <id> | remove <id> | list",
     description: "Manage this installation",
-    count: [1, 3],
+    count: [1, 4],
     subcommands: {
-      install: "Review a new app",
-      update: "Review an app update",
-      remove: "Remove a local app",
-      replace: "Stage a replacement",
-      list: "Inspect packages",
+      install: "Install an app from its release address",
+      update: "Install the latest release of an app",
+      remove: "Remove an installed app",
+      list: "List installed apps",
     },
-    sources: ["", "files"],
   },
   action,
 );

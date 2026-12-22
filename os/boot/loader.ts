@@ -3,7 +3,13 @@ import * as z from "zod/mini";
 import type { Source } from "~/boot/types";
 import { checked, decode } from "~/usr/lib/runtime/core";
 import { pkgm } from "~/usr/lib/runtime/pkgm";
-import type { Archive, LoadedModule, ModuleFile, Image } from "~/usr/lib/runtime/executable";
+import type {
+  Archive,
+  Executable,
+  LoadedModule,
+  ModuleFile,
+  Image,
+} from "~/usr/lib/runtime/executable";
 
 const planSchema = z.object({
   executable,
@@ -16,7 +22,13 @@ function step(request: object) {
   return planSchema.parse(JSON.parse(result));
 }
 
-export function createLoader(archive: Archive, source: Source) {
+export function createLoader(
+  archive: Archive,
+  source: Source,
+  installed: (
+    path: string,
+  ) => Readonly<{ executable: Executable; module: ModuleFile }> | undefined = () => undefined,
+) {
   const available = new Map(archive.modules.map((item) => [item.sha256, item]));
   const cache = new Map<string, Promise<LoadedModule>>();
 
@@ -45,10 +57,16 @@ export function createLoader(archive: Archive, source: Source) {
   }
 
   return async (path: string): Promise<Image> => {
+    const app = installed(path);
+
+    if (app) {
+      available.set(app.module.sha256, app.module);
+    }
+
     const plan = step({
       path,
-      paths: archive.paths,
-      modules: archive.modules,
+      paths: app ? { [path]: app.executable } : archive.paths,
+      modules: available.values().toArray(),
     });
 
     const modules = new Map<string, LoadedModule>();

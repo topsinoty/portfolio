@@ -12,6 +12,7 @@ import {
   type Collected,
 } from "~/usr/lib/runtime/release";
 import type { Action, ActionResult } from "~/usr/lib/commands";
+import { packageCommand } from "~/boot/packages";
 
 const home = "/home/visitor";
 const buildSettings = `${home}/.config/build.toml`;
@@ -177,6 +178,7 @@ const handlers = new Map<string, Handler>([
   ["diff", showDiff],
   ["export", exportChanges],
   ["reset", resetWorkspace],
+  ["pkgm", async (parts, parameters) => done(await packageCommand(parts, parameters))],
   [
     "open",
     async (parts, [path = ""]) => {
@@ -228,7 +230,9 @@ const handlers = new Map<string, Handler>([
   [
     "apps",
     (parts) => {
-      const list = parts.apps().map((app) => `${app.name}\t${app.description}`);
+      const list = parts.packages.apps
+        .list()
+        .map((app) => `${app.command}\t${app.id} ${app.version}`);
 
       return Promise.resolve(done(list.join("\n") || "No apps are installed"));
     },
@@ -241,9 +245,9 @@ export function browserHost(parts: SessionParts) {
       const handler = handlers.get(action.name);
 
       if (!handler) {
-        return parts.apps().some((app) => app.name === action.name)
-          ? parts.launch(action.name)
-          : failed(`${action.name} is not part of this release yet. Type help to see what works.`);
+        return failed(
+          `${action.name} is not part of this release yet. Type help to see what works.`,
+        );
       }
 
       try {

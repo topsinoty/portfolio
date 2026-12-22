@@ -11,12 +11,14 @@ import type {
   FilesystemSession,
 } from "~/usr/lib/runtime/ports";
 import { connections } from "~/usr/lib/runtime/streams";
+import type { ShellHandle } from "~/usr/lib/runtime/sh";
 import { stateEntry, stateKey } from "~/usr/lib/runtime/schema";
 
 export function createRouter(plan: Plan, ports: Ports) {
   const endpoints = new Map<string, Link<Endpoint>>();
   const terminals = connections();
   const windows = new Map<number, Link<{ inspect(): unknown }>>();
+  const sessions = new Set<Link<Pick<ShellHandle, "bind">>>();
   const current: { fs?: Link<FileMethods & FileClients>; wm?: Link<WindowEvents> } = {};
   const { platform } = ports;
 
@@ -47,6 +49,7 @@ export function createRouter(plan: Plan, ports: Ports) {
 
       case "session": {
         channel.expose({ commands: () => plan.commands });
+        sessions.add(channel);
 
         break;
       }
@@ -109,6 +112,7 @@ export function createRouter(plan: Plan, ports: Ports) {
         }
 
         windows.delete(pid);
+        sessions.delete(channel);
         channel.close();
       },
       { once: true },
@@ -165,6 +169,11 @@ export function createRouter(plan: Plan, ports: Ports) {
       }
 
       return current.fs;
+    },
+    rebind() {
+      for (const session of sessions) {
+        session.send("bind", plan.commands);
+      }
     },
     exited(pid: number) {
       current.wm?.send("exited", pid);
