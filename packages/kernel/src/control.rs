@@ -71,10 +71,10 @@ impl Machine {
         Ok((outcome, self.processes.stop(outcome)?))
     }
 
-    pub fn wait(&mut self, caller: u32, pid: f64) -> Result<Option<Exit>> {
-        if pid.fract() != 0.0 || !(1.0..=f64::from(u32::MAX)).contains(&pid) {
-            return Err("NOT_FOUND");
-        }
+    pub fn wait(&mut self, caller: u32, pid: Option<f64>) -> Result<Option<Exit>> {
+        let pid = pid
+            .filter(|pid| pid.fract() == 0.0 && (1.0..=f64::from(u32::MAX)).contains(pid))
+            .ok_or("NOT_FOUND")?;
         self.processes.wait(caller, pid as u32)
     }
 

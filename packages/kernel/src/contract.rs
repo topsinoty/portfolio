@@ -4,7 +4,7 @@ use crate::model::{Executable, Exit, Reason, Start};
 use crate::mount_list::CustomMount;
 use crate::process::Processes;
 use crate::services::{Provider, Services};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use std::collections::BTreeSet;
 use topsi_core::edit::Edit;
 use topsi_core::system::{DirectoryEntry, FileInfo};
@@ -67,13 +67,15 @@ pub enum Message {
     Stop {
         pid: u32,
         reason: Reason,
-        #[serde(default)]
-        #[tsify(optional)]
+        #[serde(default, deserialize_with = "number")]
+        #[tsify(optional, type = "number")]
         code: Option<f64>,
     },
     Wait {
         caller: u32,
-        pid: f64,
+        #[serde(deserialize_with = "number")]
+        #[tsify(type = "number")]
+        pid: Option<f64>,
     },
     Complete {
         pid: u32,
@@ -189,4 +191,17 @@ pub(crate) fn restored_mounts(mounts: Vec<String>) -> BTreeSet<String> {
 
 pub(crate) fn save_mounts(mounts: &BTreeSet<String>) -> Vec<String> {
     mounts.iter().cloned().collect()
+}
+
+fn number<'de, D: Deserializer<'de>>(input: D) -> Result<Option<f64>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Any {
+        Number(f64),
+        Other(serde::de::IgnoredAny),
+    }
+    Ok(match Any::deserialize(input)? {
+        Any::Number(value) => Some(value),
+        Any::Other(_) => None,
+    })
 }
