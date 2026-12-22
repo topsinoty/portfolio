@@ -191,8 +191,11 @@ choosing a file opens it in `edit`, and `pick` runs it to print the chosen path.
 `/usr/share/applications`; an app whose `package.toml` sets `graphical` is meant to open in its own window (window apps are a gap above), any
 other runs as
 `sh <command>` in a terminal that closes when it exits. wm and picker run as an adapter whose implementation is the
-locked package that provides `window@1` or `picker@1`. The base is kernel, fs, core and pkgm;
-every other package in `os/etc/distro.toml` is a choice.
+package that provides `window@1` or `picker@1` in the visitor's `/etc/packages.lock`. `pkgm install` of a package
+that is not an app swaps that provider in the visitor's lock and keeps the release's under `replaced`; `pkgm remove`
+puts it back. Only the interfaces of components declared with `provides` can be swapped, so the base (kernel, fs,
+core and pkgm) cannot. The loader reads the lock each time such a component starts, so a swapped picker runs from
+the next Alt+Space; a swapped wm runs from the next boot. Every other package in `os/etc/distro.toml` is a choice.
 The kernel restarts a server that stops, but a restarted wm does not keep window contents: its new window ids and its
 first empty desk make the display drop the running programs' views, and its restore opens fresh shells.
 

@@ -13,6 +13,8 @@ import {
 
 const lockPath = "/etc/packages.lock";
 
+const interfaces = z.array(z.string());
+
 const downloaded = z.object({
   status: z.int(),
   body: z.instanceof(Uint8Array),
@@ -111,8 +113,17 @@ async function install(input: Invocation, id: string, source: Source) {
     .filter((binding) => binding.package !== id)
     .map((binding) => binding.name);
 
-  await apply(input, (lock) => installChanges(lock, entry, source, reserved), archive);
-  input.print(`Installed ${id} ${entry.version}. Type ${entry.commands[0] ?? id} to run it.`);
+  const swappable = interfaces.parse(await invoke(context, "session@1", "swappable"));
+
+  await apply(input, (lock) => installChanges(lock, entry, source, reserved, swappable), archive);
+
+  const [command] = entry.commands;
+
+  input.print(
+    command === undefined
+      ? `Installed ${id} ${entry.version} as the ${entry.provides.join(", ")} provider. It runs from its next start.`
+      : `Installed ${id} ${entry.version}. Type ${command} to run it.`,
+  );
 }
 
 async function update(input: Invocation, id: string) {
@@ -138,7 +149,19 @@ async function list(input: Invocation) {
     input.print(`${app.package}  ${app.command}`);
   }
 
-  if (lock.apps.length === 0) {
+  const replaced = lock.replaced ?? [];
+
+  for (const original of replaced) {
+    const chosen = lock.packages.find((item) =>
+      item.provides.some((name) => original.provides.includes(name)),
+    );
+
+    input.print(
+      `${chosen?.id ?? ""}@${chosen?.version ?? ""}  replaces ${original.id}@${original.version}`,
+    );
+  }
+
+  if (lock.apps.length === 0 && replaced.length === 0) {
     input.print("Nothing installed");
   }
 }
@@ -154,10 +177,10 @@ export const { spec, run } = createCommand(
     description: "Manage this installation",
     count: [1, 4],
     subcommands: {
-      install: "Install an app from its release address",
+      install: "Install an app, or a window manager or picker, from its release address",
       update: "Install the latest release of an app",
-      remove: "Remove an installed app",
-      list: "List installed apps",
+      remove: "Remove an installed app, or go back to the release's window manager or picker",
+      list: "List installed apps and swapped providers",
     },
   },
   async (input) => {

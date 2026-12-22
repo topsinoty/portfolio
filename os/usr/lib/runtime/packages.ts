@@ -125,6 +125,7 @@ export function installChanges(
   entry: CatalogEntry,
   source: Source,
   reserved: ReadonlyArray<string>,
+  swappable: ReadonlyArray<string>,
 ) {
   return pkgm(
     {
@@ -133,6 +134,7 @@ export function installChanges(
         entry,
         source,
         reserved: [...reserved],
+        swappable: [...swappable],
       },
     },
     "changes",

@@ -12,3 +12,6 @@ params = { source = 'string' }
 
 [methods.inspect]
 params = { name = 'string' }
+
+[methods.swappable]
+params = {}

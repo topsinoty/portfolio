@@ -21,6 +21,7 @@ export const program = z.object({
   policy,
   server: optional,
   driver: z.exactOptional(word),
+  provides: z.exactOptional(word),
   terminal: optional,
 });
 
