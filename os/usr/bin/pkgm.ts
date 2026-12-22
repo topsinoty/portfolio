@@ -177,9 +177,9 @@ export const { spec, run } = createCommand(
     description: "Manage this installation",
     count: [1, 4],
     subcommands: {
-      install: "Install an app, or a picker, from its release address",
+      install: "Install an app, or a window manager or picker, from its release address",
       update: "Install the latest release of an app",
-      remove: "Remove an installed app, or go back to the release's picker",
+      remove: "Remove an installed app, or go back to the release's window manager or picker",
       list: "List installed apps and swapped providers",
     },
   },

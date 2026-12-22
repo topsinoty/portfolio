@@ -193,12 +193,12 @@ other runs as
 `sh <command>` in a terminal that closes when it exits. wm and picker run as an adapter whose implementation is the
 package that provides `window@1` or `picker@1` in the visitor's `/etc/packages.lock`. `pkgm install` of a package
 that is not an app swaps that provider in the visitor's lock and keeps the release's under `replaced`; `pkgm remove`
-puts it back. Only the interfaces of components declared with `provides` that are not servers can be swapped, so
-the base (kernel, fs, core and pkgm) cannot, and wm cannot yet: a wm that fails at boot would leave no desktop to
-undo it from. The loader reads the lock each time such a component starts, so a swapped picker runs from the next
-Alt+Space. Every other package in `os/etc/distro.toml` is a choice.
-The kernel restarts a server that stops, but a restarted wm does not keep window contents: its new window ids and its
-first empty desk make the display drop the running programs' views, and its restore opens fresh shells.
+puts it back. Only the interfaces of components declared with `provides` can be swapped, so the base (kernel, fs,
+core and pkgm) cannot. The loader reads the lock each time such a component starts, so a swapped picker runs from the
+next Alt+Space. When the lock names a new wm, the kernel stops the running one and restarts it from the new provider;
+the display keeps each window's contents by process, so programs keep running through the swap. A swapped server
+that cannot start is removed with `pkgm remove` and the release's runs instead; one that starts and then crashes is
+restarted again. Every other package in `os/etc/distro.toml` is a choice.
 
 Picker lives in its own repo, `topsinoty/topsi-dmenu`, and installs from its `[sources]` entry. Its repo carries its own
 build and release script; only this repo's check compares the types of packages still in `packages/` with their

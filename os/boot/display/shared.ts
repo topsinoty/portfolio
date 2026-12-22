@@ -18,6 +18,14 @@ export function focusWindow(shared: Shared, id: number | undefined) {
   target?.focus();
 }
 
+export function keepFocus(shared: Shared) {
+  const active = activeElement();
+
+  if (active === undefined || active === document.body) {
+    focusWindow(shared, shared.wm.desk().focused);
+  }
+}
+
 export function forget(shared: Shared) {
   const { wm, opened, options, announce, isAlive } = shared;
 

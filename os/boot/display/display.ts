@@ -7,7 +7,7 @@ import { shortcuts } from "~/boot/display/keys";
 import { createPreviewState, nextPreview, showPreview, startPreview } from "~/boot/display/preview";
 import { pick } from "~/boot/display/pick";
 import { navigateSite } from "~/boot/display/site";
-import { attempt, forget } from "~/boot/display/shared";
+import { attempt, forget, keepFocus } from "~/boot/display/shared";
 import {
   openEditor,
   openTerminal,
@@ -134,6 +134,7 @@ export function createDisplay(options: DisplayOptions): Display {
 
   const stopWm = wm.subscribe(() => {
     forget(shared);
+    keepFocus(shared);
     showSpace();
     refit();
     bar.render();
