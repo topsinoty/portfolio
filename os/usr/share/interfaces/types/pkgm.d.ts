@@ -41,6 +41,8 @@ export interface Descriptor {
     uses: string[];
     commands: string[];
     memory?: string;
+    read?: string[];
+    write?: string[];
 }
 
 export interface Distro {

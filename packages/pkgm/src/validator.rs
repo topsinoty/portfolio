@@ -6,13 +6,7 @@ use url::Url;
 pub fn valid(kind: &str, text: &str) -> bool {
     if matches!(
         kind,
-        "descriptor"
-            | "catalogEntry"
-            | "release"
-            | "appSelection"
-            | "distro"
-            | "lock"
-            | "definition"
+        "descriptor" | "catalogEntry" | "release" | "distro" | "lock" | "definition"
     ) {
         return Metadata::parse(kind, text).is_some();
     }
@@ -65,6 +59,16 @@ pub fn pair(value: &str, validate: fn(&str) -> bool) -> bool {
         && parts.next().is_none()
 }
 
+pub fn scope(value: &str) -> bool {
+    let path = value.strip_prefix('~').unwrap_or(value);
+    let parts = |path: &str| {
+        path.split('/')
+            .skip(1)
+            .all(|part| !part.is_empty() && part != "." && part != "..")
+    };
+    value.len() <= 1024 && (value == "~" || path == "/" || path.starts_with('/') && parts(path))
+}
+
 pub fn memory(value: &str) -> bool {
     value.strip_suffix("MB").is_some_and(major)
 }
@@ -114,4 +118,45 @@ pub fn hex(value: &str, length: usize) -> bool {
         && value
             .bytes()
             .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::scope;
+    use crate::metadata::Descriptor;
+
+    #[test]
+    fn scopes_are_absolute_or_home_paths() {
+        for good in ["/", "~", "~/", "/etc", "~/.local/state/app"] {
+            assert!(scope(good), "{good}");
+        }
+        for bad in ["", "etc", "/etc/../x", "~/./x", "//x", "/x/", "~x"] {
+            assert!(!scope(bad), "{bad}");
+        }
+    }
+
+    #[test]
+    fn apps_need_a_command_and_valid_scopes() {
+        let app: Descriptor = serde_json::from_str(
+            r#"{"id":"hello","version":"1.0.0","stub":false,"license":"MIT","format":"js-module",
+            "entry":"index.js","provides":["app@1"],"requires":[],"uses":["display@1"],
+            "commands":["hello"],"read":["~"],"write":["~/.local/state/hello"]}"#,
+        )
+        .unwrap();
+        assert!(app.valid());
+        assert!(
+            !Descriptor {
+                commands: vec![],
+                ..app.clone()
+            }
+            .valid()
+        );
+        assert!(
+            !Descriptor {
+                write: vec!["../x".into()],
+                ..app
+            }
+            .valid()
+        );
+    }
 }

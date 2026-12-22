@@ -1,0 +1,5 @@
+name = 'app'
+version = '1.0'
+access = 'system'
+description = 'An installable app: a package whose step takes init, stdin, resize, result and stop, and answers with write, call and exit. Its package.toml names its commands and the read, write and uses it asks for'
+exports = ['create', 'restore']

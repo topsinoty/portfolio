@@ -6,7 +6,7 @@ core = [
   'picker',
   'web-editor@0.3.4',
   'core@0.8.2',
-  'pkgm@0.13.0'
+  'pkgm@0.14.0'
 ]
 build = [
   'kernel@0.13.0',
@@ -14,7 +14,7 @@ build = [
   'core@0.8.2',
   'site-build@0.5.2',
   'release@0.4.1',
-  'pkgm@0.13.0'
+  'pkgm@0.14.0'
 ]
 
 [sources]

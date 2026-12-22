@@ -1,4 +1,4 @@
-use crate::validator::{address, entry, hex, identifier, major, memory, pair, version};
+use crate::validator::{address, entry, hex, identifier, major, memory, pair, scope, version};
 use serde::{Deserialize, Deserializer, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use tsify::Tsify;
@@ -33,6 +33,12 @@ pub struct Descriptor {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[tsify(optional)]
     pub memory: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[tsify(optional)]
+    pub read: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[tsify(optional)]
+    pub write: Vec<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
@@ -53,6 +59,10 @@ impl Descriptor {
         key(&self.id, &self.version)
     }
 
+    pub fn app(&self) -> bool {
+        self.provides.iter().any(|name| name == "app@1")
+    }
+
     pub fn valid(&self) -> bool {
         identifier(&self.id)
             && version(&self.version)
@@ -68,6 +78,10 @@ impl Descriptor {
             && [&self.provides, &self.requires, &self.uses]
                 .iter()
                 .all(|names| unique(names.iter()) && names.iter().all(|name| pair(name, major)))
+            && [&self.read, &self.write].iter().all(|paths| {
+                paths.len() <= 64 && unique(paths.iter()) && paths.iter().all(|path| scope(path))
+            })
+            && (!self.app() || !self.commands.is_empty())
     }
 }
 
