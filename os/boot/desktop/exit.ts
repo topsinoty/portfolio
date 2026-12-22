@@ -64,9 +64,9 @@ export function exitWhenIdle(shared: Shared): () => void {
 
   for (const name of activity) {
     document.addEventListener(name, restart, {
-capture: true,
-passive: true,
-});
+      capture: true,
+      passive: true,
+    });
   }
 
   return () => {
