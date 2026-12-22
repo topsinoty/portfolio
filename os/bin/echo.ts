@@ -10,13 +10,7 @@ export const { spec, run } = createCommand(
     literal: true,
   },
   ({ parameters, context }) => {
-    const result = runCommand({
-      name: "echo",
-      arguments: [...parameters],
-      cwd: context.cwd,
-      flags: {},
-      files: [],
-    });
+    const result = runCommand("echo", { parameters: [...parameters] }, context.cwd);
 
     context.stdout.write(result.stdout);
 

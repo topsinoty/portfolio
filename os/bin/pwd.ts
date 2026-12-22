@@ -8,13 +8,7 @@ export const { spec, run } = createCommand(
     description: "Show the current folder",
   },
   ({ context }) => {
-    const result = runCommand({
-      name: "pwd",
-      arguments: [],
-      cwd: context.cwd,
-      flags: {},
-      files: [],
-    });
+    const result = runCommand("pwd", { parameters: [] }, context.cwd);
 
     context.stdout.write(result.stdout);
 

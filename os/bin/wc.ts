@@ -1,6 +1,4 @@
-import { createCommand } from "~/usr/lib/command";
-import { decode } from "@packages/core";
-import { runCommand } from "@packages/shell";
+import { createCommand, count } from "~/usr/lib/command";
 
 export const { spec, run } = createCommand(
   {
@@ -11,24 +9,5 @@ export const { spec, run } = createCommand(
     sources: ["files"],
     flags: { "-l": "Only count newlines" },
   },
-  async ({ context, parameters, flags, path }) => {
-    const bytes = await context.fs.read(path());
-
-    const result = runCommand({
-      name: "wc",
-      arguments: [...parameters],
-      cwd: context.cwd,
-      flags: Object.fromEntries(flags),
-      files: [
-        {
-          text: decode(bytes),
-          size: bytes.byteLength,
-        },
-      ],
-    });
-
-    context.stdout.write(result.stdout);
-
-    return result.code;
-  },
+  count,
 );

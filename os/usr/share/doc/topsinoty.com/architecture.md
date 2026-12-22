@@ -159,8 +159,5 @@ kernel from the system TOML contract. Filesystem transactions keep their revisio
 the Rust filesystem package; its adapter fetches the snapshot and exchanges transaction messages. The kernel package
 owns event records and sequence numbers; TypeScript dispatches each event to host listeners.
 The kernel also bounds permission-prompt reason text before the browser permission adapter displays it.
-Shell command argument, flag, and subcommand validation, plus the `echo`, `pwd`, `cat`, `head`, and `wc` behavior run
-in Rust under `command@1`. Command programs keep their operation logic in their owner; TypeScript adapters read
-filesystem bytes, translate contract inputs, and write returned terminal output.
 
 The browser desktop supports terminal commands, editing, a private preview, change export and reset. Internal page links navigate within the CV workspace while the desktop stays running. The browser test covers this flow and session reload in Chromium and WebKit. Current gaps include modified-system reboot, app installation and the separate runner and auth services.

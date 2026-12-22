@@ -1,5 +1,6 @@
 import type { Match, Invocation } from "~/usr/lib/command/types";
 import { decode, normalize, sequence, sha256 } from "@packages/core";
+import { integer } from "~/usr/lib/command/arguments";
 
 export async function listFiles(input: Invocation) {
   const { context, flags, print, name } = input;
@@ -35,6 +36,48 @@ export async function listFiles(input: Invocation) {
 
 function lines(value: string) {
   return value.endsWith("\n") ? value.slice(0, -1).split("\n") : value.split("\n");
+}
+
+export async function head(input: Invocation) {
+  const length = integer(input.flags.get("-n") ?? "10");
+  const text = await input.text();
+  const words = lines(text);
+
+  input.context.stdout.write(
+    words.length <= length
+      ? text
+      : words
+          .slice(0, length)
+          .map((word) => `${word}\n`)
+          .join(""),
+  );
+}
+
+export async function count(input: Invocation) {
+  const value = await input.context.fs.read(input.path());
+  const text = decode(value);
+  const rows = text.split("\n").length - 1;
+
+  if (input.flags.has("-l")) {
+    input.print(String(rows));
+
+    return;
+  }
+
+  let wasBlank = true;
+  let words = 0;
+
+  for (const character of text) {
+    const isBlank = character.trim() === "";
+
+    if (wasBlank && !isBlank) {
+      words += 1;
+    }
+
+    wasBlank = isBlank;
+  }
+
+  input.print([rows, words, value.byteLength].join(" "));
 }
 
 export async function hash(input: Invocation) {
