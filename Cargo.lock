@@ -1047,7 +1047,6 @@ dependencies = [
  "indexmap",
  "serde",
  "serde_bytes",
- "serde_json",
  "toml",
  "topsi-core",
  "tsify",
