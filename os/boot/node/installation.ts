@@ -30,6 +30,7 @@ export async function installation(
   const plan = makePlan({
     commands,
     components,
+    terminals: !isBuild,
     system: source("/etc/os.toml"),
     packages: lock.packages,
     services: isBuild

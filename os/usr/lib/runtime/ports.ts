@@ -8,6 +8,7 @@ export type Frame = Readonly<{ state: SystemState; storage: FsStatus }>;
 
 export interface Platform extends HostMethods {
   driver(name: string, pid: number): MessagePort;
+  terminal(pid: number, window: string | undefined, port: MessagePort): void;
   output(text: string): void;
   invoke: Endpoint["invoke"];
   changed(event: SystemEvent, frame: Frame): void;
@@ -65,10 +66,6 @@ export interface PickerView {
 
 export interface PickerDriver {
   filter(query: string, limit: number): ReadonlyArray<Match>;
-}
-
-export interface TerminalDriver {
-  open(pid: number, port: MessagePort): Promise<void>;
 }
 
 export interface WindowDriver {

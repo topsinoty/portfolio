@@ -1,7 +1,12 @@
 import { link } from "~/usr/lib/runtime/core/port";
 import { listeners } from "~/usr/lib/runtime/core";
 import { create, type Effect, type Frame, type Message } from "@packages/tty";
-import type { Controls, TtyDisplay } from "~/usr/lib/runtime/terminal";
+import type { TerminalEvents, TerminalOutput } from "~/usr/lib/runtime/types";
+
+export type Transcript = Readonly<{
+  replay: string;
+  record(text: string): void;
+}>;
 
 export type KeyPress = Readonly<{
   key: string;
@@ -10,8 +15,8 @@ export type KeyPress = Readonly<{
   metaKey: boolean;
 }>;
 
-export function connectTerminal(port: MessagePort) {
-  const server = link<Controls>(port);
+export function connectTerminal(port: MessagePort, transcript: Transcript) {
+  const process = link<TerminalEvents>(port);
 
   const instance = create({
     kind: "terminal",
@@ -27,11 +32,11 @@ export function connectTerminal(port: MessagePort) {
 
     for (const effect of effects) {
       if (effect === "interrupt") {
-        server.send("interrupt");
+        process.send("interrupt");
       } else if ("changed" in effect) {
         changes.emit(effect.changed.visible);
       } else if ("input" in effect) {
-        server.send("input", effect.input.data);
+        process.send("data", effect.input.data);
       } else if ("frame" in effect) {
         drawn.frame = effect.frame;
       } else {
@@ -42,17 +47,12 @@ export function connectTerminal(port: MessagePort) {
     return effects;
   }
 
-  server.expose<TtyDisplay>({
+  step({ write: { text: transcript.replay } });
+
+  process.expose<TerminalOutput>({
     write(text) {
       step({ write: { text } });
-    },
-    resize(columns, rows) {
-      step({
-        resize: {
-          columns,
-          rows,
-        },
-      });
+      transcript.record(text);
     },
   });
 
@@ -83,13 +83,20 @@ export function connectTerminal(port: MessagePort) {
       step({ paste: { text } });
     },
     input(data: string) {
-      server.send("input", data);
+      process.send("data", data);
     },
     resize(columns: number, rows: number) {
-      server.send("resize", columns, rows);
+      step({
+        resize: {
+          columns,
+          rows,
+        },
+      });
+
+      process.send("resize", columns, rows);
     },
     close() {
-      server.close();
+      process.close();
     },
   };
 }

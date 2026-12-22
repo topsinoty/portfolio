@@ -1,4 +1,4 @@
-import type { TerminalControl, TerminalEvents, TerminalOutput } from "~/usr/lib/runtime/types";
+import type { TerminalSink, TerminalEvents, TerminalOutput } from "~/usr/lib/runtime/types";
 import { link } from "~/usr/lib/runtime/core/port";
 import { listeners } from "~/usr/lib/runtime/core";
 import type { Streams } from "~/usr/lib/runtime/kernel";
@@ -7,9 +7,16 @@ function terminal() {
   const input = listeners<[string]>();
   const size = listeners<[number, number]>();
   const interrupt = listeners<[]>();
+  const pending: Array<string> = [];
 
   const events: TerminalEvents = {
-    data: input.emit,
+    data(text) {
+      if (input.hasListeners()) {
+        input.emit(text);
+      } else {
+        pending.push(text);
+      }
+    },
     resize: size.emit,
     interrupt: interrupt.emit,
   };
@@ -24,7 +31,15 @@ function terminal() {
 
   const streams: Streams = {
     stdin: {
-      onData: input.add,
+      onData(consume) {
+        const cancel = input.add(consume);
+
+        for (const text of pending.splice(0)) {
+          consume(text);
+        }
+
+        return cancel;
+      },
       onResize: size.add,
       onInterrupt: interrupt.add,
     },
@@ -53,32 +68,12 @@ function terminal() {
   };
 }
 
-export function connections() {
-  const sessions = new Map<number, ReturnType<typeof terminal>>();
-  let driver: TerminalControl | undefined;
-
+export function connections(sink: TerminalSink, windowOf: (pid: number) => string | undefined) {
   return {
-    attach(next: TerminalControl) {
-      driver = next;
-
-      for (const [pid, session] of sessions) {
-        next.attach(pid, session.connect());
-      }
-    },
-    streams(pid: number, signal: AbortSignal) {
+    streams(pid: number) {
       const session = terminal();
 
-      sessions.set(pid, session);
-      driver?.attach(pid, session.connect());
-
-      signal.addEventListener(
-        "abort",
-        () => {
-          sessions.delete(pid);
-          driver?.detach(pid);
-        },
-        { once: true },
-      );
+      sink(pid, windowOf(pid), session.connect());
 
       return session.streams;
     },

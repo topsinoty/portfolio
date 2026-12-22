@@ -166,7 +166,7 @@ export function createDisplay(options: DisplayOptions): Display {
       }),
     announce: shared.announce,
     unsaved: () => unsaved(shared),
-    showTerminal: async (pid, port) => showTerminal(shared, pid, port),
+    showTerminal: async (pid, port, transcript) => showTerminal(shared, pid, port, transcript),
     showEditor: async (pid, parameters) => showEditor(shared, pid, parameters),
     dispose() {
       document.removeEventListener("keydown", keys, { capture: true });

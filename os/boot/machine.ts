@@ -15,12 +15,13 @@ export async function powerOn(plan: Plan, status: FsStatus, drivers: Drivers) {
   const kernel = link<Control>(process.port1);
   const platform = link(services.port1);
   const key = "kernel";
-  const { driver, output, changed, invoke, failed, report, schedule } = drivers;
+  const { driver, terminal, output, changed, invoke, failed, report, schedule } = drivers;
   let isClosed = false;
 
   platform.expose<Platform>({
     ...methods,
     driver,
+    terminal,
     output,
     changed,
     invoke,

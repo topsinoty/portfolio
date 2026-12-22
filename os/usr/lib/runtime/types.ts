@@ -30,13 +30,11 @@ export type Distro = Readonly<{
   components: ReadonlyArray<Component>;
   commands: ReadonlyArray<Binding>;
   services: Readonly<Record<string, string>>;
+  terminals: boolean;
   definition: (name: string) => Definition;
 }>;
 
-export interface TerminalControl {
-  attach(pid: number, port: MessagePort): void;
-  detach(pid: number): void;
-}
+export type TerminalSink = (pid: number, window: string | undefined, port: MessagePort) => void;
 
 export interface TerminalEvents {
   data(text: string): void;

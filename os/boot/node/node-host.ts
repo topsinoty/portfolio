@@ -58,6 +58,9 @@ export async function nodeHost(system: Installed, input: Inputs) {
       input.write(message);
     },
     report: () => undefined,
+    terminal() {
+      throw new Error("UNAVAILABLE");
+    },
     driver(name) {
       if (name !== "storage") {
         throw new Error("UNAVAILABLE");

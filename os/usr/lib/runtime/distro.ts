@@ -17,14 +17,6 @@ export const base: ReadonlyArray<Component> = [
 export const desktop: ReadonlyArray<Component> = [
   ...base,
   {
-    name: "tty",
-    package: "tty",
-    kind: "session",
-    server: true,
-    driver: "terminal",
-    uses: ["state@1", "process@1"],
-  },
-  {
     name: "picker",
     provides: "picker@1",
     kind: "session",
@@ -127,7 +119,7 @@ export function makePlan(input: Distro) {
         path: `${runtimeRoot}/shell.ts`,
         memory: shell.memory,
         policy: policyFor(shell.id),
-        terminal: input.components.some((part) => part.driver === "terminal"),
+        terminal: input.terminals,
       },
     ],
     services,

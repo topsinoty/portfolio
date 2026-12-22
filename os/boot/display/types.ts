@@ -1,6 +1,6 @@
 import type { choose, download } from "~/boot/display/dialog";
 import type { Kernel } from "~/usr/lib/runtime/kernel";
-import type { TerminalDisplay } from "~/boot/display/terminal";
+import type { TerminalDisplay, Transcript } from "~/boot/display/terminal";
 
 import type { FileSystem, FsStatus } from "~/usr/lib/runtime/filesystem";
 import type { Binding } from "~/usr/lib/command";
@@ -121,7 +121,7 @@ export interface Display {
   choose: typeof choose;
   download: typeof download;
   unsaved(): ReadonlyArray<Readonly<{ path: string; text: string }>>;
-  showTerminal(pid: number, port: MessagePort): Promise<void>;
+  showTerminal(pid: number, port: MessagePort, transcript: Transcript): Promise<void>;
   showEditor(pid: number, parameters: ReadonlyArray<string>): Promise<void>;
   dispose(): void;
 }

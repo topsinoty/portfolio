@@ -1,5 +1,5 @@
 import { mountTerminal } from "~/boot/display/console";
-import { connectTerminal, type TerminalDisplay } from "~/boot/display/terminal";
+import { connectTerminal, type TerminalDisplay, type Transcript } from "~/boot/display/terminal";
 import { connectEditor, type EditorHandle } from "~/boot/display/editing";
 import { mountEditor } from "~/boot/display/editor";
 import { activeElement, focusWindow, home, windowOf } from "~/boot/display/shared";
@@ -13,9 +13,14 @@ function terminalOf(shared: Shared, pid: number) {
   return pending;
 }
 
-export async function showTerminal(shared: Shared, pid: number, port: MessagePort) {
+export async function showTerminal(
+  shared: Shared,
+  pid: number,
+  port: MessagePort,
+  transcript: Transcript,
+) {
   const { windows, opened, announce } = shared;
-  const display = connectTerminal(port);
+  const display = connectTerminal(port, transcript);
   const opener = activeElement();
 
   await windowOf(shared, pid);

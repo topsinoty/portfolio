@@ -2,6 +2,7 @@ import { runtimeSchema } from "~/boot/schema";
 import { checked, decode, type Fingerprint, type Link } from "~/usr/lib/runtime/core";
 import { link } from "~/usr/lib/runtime/core/port";
 import { createCompositor } from "~/boot/compositor";
+import { createTranscripts } from "~/boot/transcripts";
 import type { Display, System } from "~/boot/display/types";
 import { remoteFiles, type FsStatus, type StoredChange } from "~/usr/lib/runtime/filesystem";
 import type { SystemEvent } from "~/usr/lib/runtime/kernel";
@@ -11,7 +12,6 @@ import type {
   PickerDriver,
   PickerView,
   Platform,
-  TerminalDriver,
   WindowDriver,
 } from "~/usr/lib/runtime/ports";
 import type { Storage } from "~/usr/lib/runtime/storage";
@@ -29,58 +29,42 @@ export type MachineParts = Pick<Platform, "invoke" | "report" | "failed"> &
   }>;
 
 function pageDriver(storage: Storage, display: Promise<Display>) {
-  async function shown() {
-    return display;
+  function picker(port: MessagePort) {
+    const channel = link<PickerDriver>(port);
+
+    channel.expose<PickerView>({
+      async open(request) {
+        const screen = await display;
+
+        return screen.pick(request, async (query, limit) => channel.call("filter", query, limit));
+      },
+    });
   }
+
+  function editor(port: MessagePort) {
+    link(port).expose<WindowDriver>({
+      async open(pid, parameters) {
+        const screen = await display;
+
+        await screen.showEditor(pid, parameters);
+      },
+    });
+  }
+
+  const drivers = new Map<string, (port: MessagePort) => void>([
+    ["picker", picker],
+    [
+      "storage",
+      (port) => {
+        link(port).expose(storage);
+      },
+    ],
+  ]);
 
   return (name: string) => {
     const { port1, port2 } = new MessageChannel();
 
-    if (name === "picker") {
-      const picker = link<PickerDriver>(port1);
-
-      picker.expose<PickerView>({
-        async open(request) {
-          const screen = await shown();
-
-          return screen.pick(request, async (query, limit) => picker.call("filter", query, limit));
-        },
-      });
-
-      return port2;
-    }
-
-    const page = link(port1);
-
-    switch (name) {
-      case "storage": {
-        page.expose(storage);
-
-        break;
-      }
-
-      case "terminal": {
-        page.expose<TerminalDriver>({
-          async open(pid, port) {
-            const screen = await shown();
-
-            await screen.showTerminal(pid, port);
-          },
-        });
-
-        break;
-      }
-
-      default: {
-        page.expose<WindowDriver>({
-          async open(pid, parameters) {
-            const screen = await shown();
-
-            await screen.showEditor(pid, parameters);
-          },
-        });
-      }
-    }
+    (drivers.get(name) ?? editor)(port1);
 
     return port2;
   };
@@ -110,8 +94,17 @@ export async function startMachine(parts: MachineParts) {
     return connection.client;
   }, status);
 
+  const transcripts = Promise.withResolvers<Awaited<ReturnType<typeof createTranscripts>>>();
+
   const machine = await powerOn(runtime.plan, status, {
     driver: pageDriver(parts.storage, display.promise),
+    terminal(pid, window, port) {
+      void (async () => {
+        const [screen, transcript] = await Promise.all([display.promise, transcripts.promise]);
+
+        await screen.showTerminal(pid, port, transcript(window));
+      })();
+    },
     invoke: parts.invoke,
     report: parts.report,
     failed: parts.failed,
@@ -150,6 +143,7 @@ export async function startMachine(parts: MachineParts) {
     },
   });
 
+  transcripts.resolve(await createTranscripts(machine.kernel));
   const first = await machine.kernel.call("snapshot");
   const connected = link<FileClient>(await machine.kernel.call("files"));
 

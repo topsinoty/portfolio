@@ -1,4 +1,4 @@
-import type { Ports, Plan, Installed, TerminalControl } from "~/usr/lib/runtime/types";
+import type { Ports, Plan, Installed } from "~/usr/lib/runtime/types";
 import type { Link } from "~/usr/lib/runtime/core";
 import { link } from "~/usr/lib/runtime/core/port";
 import type { FileMethods } from "~/usr/lib/runtime/filesystem";
@@ -6,19 +6,27 @@ import { service, type Launch } from "~/usr/lib/runtime/kernel";
 import type { Endpoint, FileClients, FilesystemSession } from "~/usr/lib/runtime/ports";
 import { connections } from "~/usr/lib/runtime/streams";
 import type { ShellHandle } from "~/usr/lib/runtime/sh";
-import { stateEntry, stateKey } from "~/usr/lib/runtime/schema";
+import { processList, stateEntry, stateKey } from "~/usr/lib/runtime/schema";
 
 export function createRouter(plan: Plan, ports: Ports) {
   const endpoints = new Map<string, Link<Endpoint>>();
-  const terminals = connections();
   const sessions = new Set<Link<Pick<ShellHandle, "bind">>>();
   const current: { fs?: Link<FileMethods & FileClients> } = {};
   const { platform } = ports;
 
+  const terminals = connections(
+    (pid, window, port) => {
+      platform.send("terminal", pid, window, port);
+    },
+    (pid) =>
+      processList.parse(ports.kernel().snapshot()).processes.find((item) => item.pid === pid)
+        ?.window,
+  );
+
   function connect(item: Installed, process: Launch) {
     const { port1, port2 } = new MessageChannel();
 
-    const channel = link<Endpoint & FileMethods & FileClients & TerminalControl>(port1);
+    const channel = link<Endpoint & FileMethods & FileClients>(port1);
 
     const { name, driver } = item;
     const { pid, signal } = process;
@@ -49,19 +57,6 @@ export function createRouter(plan: Plan, ports: Ports) {
       case "storage": {
         current.fs = channel;
         channel.expose<Pick<FilesystemSession, "changed">>({ changed: ports.revision });
-
-        break;
-      }
-
-      case "terminal": {
-        terminals.attach({
-          attach(id, port) {
-            channel.send("attach", id, port);
-          },
-          detach(id) {
-            channel.send("detach", id);
-          },
-        });
 
         break;
       }
