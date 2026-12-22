@@ -1,6 +1,7 @@
 import base64
 import json
 import os
+import re
 import subprocess
 import tomllib
 from pathlib import Path
@@ -20,7 +21,7 @@ def generator():
     ], check=True)
 
 
-ENTRY = """import { initSync, Instance } from "./native.js";
+HEAD = """import { initSync, Classes } from "./native.js";
 import image from "./image.json" with { type: "json" };
 
 const native = { isReady: false };
@@ -31,17 +32,32 @@ function ready() {
     native.isReady = true;
   }
 }
+"""
 
-export function create(config) {
+FACTORIES = """
+export function createName(config) {
   ready();
-  return new Instance(config);
+  return new Class(config);
 }
 
-export function restore(state) {
+export function restoreName(state) {
   ready();
-  return Instance.restore(state);
+  return Class.restore(state);
 }
 """
+
+
+def instances(folder, declarations):
+    found = re.findall(r"^export class (\w*)Instance\b", declarations, re.M)
+    own = [prefix for prefix in found if (prefix == "Core") == (folder.name == "core")]
+    return {("" if prefix == "Core" else prefix): f"{prefix}Instance" for prefix in own}
+
+
+def entry(folder, declarations):
+    pairs = instances(folder, declarations)
+    factories = (FACTORIES.replace("Name", name).replace("Class", cls) for name, cls in pairs.items())
+    return HEAD.replace("Classes", ", ".join(pairs.values())) + "".join(factories) if pairs else "export {};\n"
+
 
 def bindings(folder):
     manifest = tomllib.loads((folder / "Cargo.toml").read_text())
@@ -56,9 +72,7 @@ def bindings(folder):
     ], check=True)
     image = base64.b64encode((output / "native_bg.wasm").read_bytes()).decode("ascii")
     (output / "image.json").write_text(json.dumps(image))
-    bindings = (output / "native.d.ts").read_text()
-    name = next((name for name in ("Instance", "CoreInstance") if f"class {name}" in bindings), "")
-    (output / "index.js").write_text(ENTRY.replace("Instance", name) if name else "export {};\n")
+    (output / "index.js").write_text(entry(folder, (output / "native.d.ts").read_text()))
 
 
 def build():

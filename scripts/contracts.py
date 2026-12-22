@@ -2,11 +2,13 @@ import re
 import tomllib
 from pathlib import Path
 
+from wasm import instances
+
 TYPES = Path("os/usr/share/interfaces/types")
 
 FACTORIES = """
-export declare function create(config: ConstructorParameters<typeof Instance>[0]): Instance;
-export declare function restore(state: Parameters<typeof Instance.restore>[0]): Instance;
+export declare function createName(config: ConstructorParameters<typeof Class>[0]): Class;
+export declare function restoreName(state: Parameters<typeof Class.restore>[0]): Class;
 """
 
 
@@ -25,8 +27,8 @@ def contract(folder, core):
     body = "\n\n".join(own.values())
     shared = [name for name in core if name not in own and re.search(rf"\b{name}\b", body)]
     head = f'import type {{ {", ".join(shared)} }} from "./core";\nexport type {{ {", ".join(shared)} }};\n\n' if shared else ""
-    name = "CoreInstance" if folder.name == "core" else "Instance"
-    return f"{head}{body}\n{FACTORIES.replace('Instance', name)}"
+    factories = "".join(FACTORIES.replace("Name", name).replace("Class", cls) for name, cls in instances(folder, body).items())
+    return f"{head}{body}\n{factories}"
 
 
 def contracts():
