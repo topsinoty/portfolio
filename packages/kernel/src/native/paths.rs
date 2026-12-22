@@ -122,4 +122,17 @@ impl Machine {
         }
         Ok(self.mounted(path).cloned().unwrap_or_default())
     }
+
+    pub fn resolve_edits(&self, pid: u32, paths: &[String]) -> Result<String> {
+        let Some(first) = paths.first() else {
+            return Ok(String::new());
+        };
+        let prefix = self.resolve(pid, first, true)?;
+        for path in &paths[1..] {
+            if self.resolve(pid, path, true)? != prefix {
+                return Err("CONFLICT");
+            }
+        }
+        Ok(prefix)
+    }
 }

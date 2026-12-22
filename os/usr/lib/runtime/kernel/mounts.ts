@@ -95,16 +95,21 @@ export function createMounts(
         return root.status().revision;
       }
 
-      const { adapter } = resolve(first.path, true);
+      const paths: Array<string> = [];
+
+      for (const edit of edits) {
+        paths.push(absolute(edit.path));
+
+        if (edit.type === "rename") {
+          paths.push(absolute(edit.to));
+        }
+      }
+
+      const prefix = machine.resolveEdits(pid, paths);
+      const adapter = custom.get(prefix) ?? root;
 
       function convert(path: string) {
-        const target = resolve(path, true);
-
-        if (target.adapter !== adapter) {
-          throw new Error("CONFLICT");
-        }
-
-        return target.path;
+        return absolute(path).slice(prefix.length) || "/";
       }
 
       const normalized = edits.map((edit) => mapEdit(edit, convert));

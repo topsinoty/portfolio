@@ -191,6 +191,9 @@ impl Package for Machine {
                     generated,
                 ),
             },
+            Message::ResolveEdits { pid, paths } => Effect::ResolvedEdits {
+                prefix: self.resolve_edits(pid, &paths).map_err(str::to_string)?,
+            },
         };
         Ok(vec![effect])
     }

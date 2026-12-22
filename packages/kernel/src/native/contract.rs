@@ -181,6 +181,10 @@ pub enum Message {
         custom: Vec<CustomMount>,
         generated: Vec<String>,
     },
+    ResolveEdits {
+        pid: u32,
+        paths: Vec<String>,
+    },
 }
 
 #[derive(Debug, Serialize, Deserialize, Tsify)]
@@ -265,6 +269,9 @@ pub enum Effect {
     },
     MountList {
         mounts: Vec<MountRecord>,
+    },
+    ResolvedEdits {
+        prefix: String,
     },
 }
 

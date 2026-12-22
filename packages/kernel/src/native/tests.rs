@@ -216,6 +216,27 @@ fn mount_records_are_assembled_by_the_kernel_from_backend_facts() {
 }
 
 #[test]
+fn one_filesystem_commit_resolves_every_write_path_in_the_same_mount() {
+    let mut machine = Machine::new("/home/visitor".into(), "1".into(), 0.0);
+    let mut process_start = start(1);
+    process_start.grants.write = vec!["/".into()];
+    let spawned = machine
+        .step(Message::Spawn {
+            executable: app(),
+            start: process_start,
+            now: 1.0,
+        })
+        .unwrap();
+    let [Effect::Spawned { details }] = spawned.as_slice() else {
+        panic!();
+    };
+    assert_eq!(
+        machine.resolve_edits(details.pid, &["/tmp/a".into(), "/tmp/b".into()]),
+        Ok(String::new())
+    );
+}
+
+#[test]
 fn a_pending_prompt_reserves_an_exclusive_device_before_the_browser_responds() {
     let mut processes = Processes::new("1".into(), 0.0);
     let pid = processes.spawn(app(), start(1)).unwrap();

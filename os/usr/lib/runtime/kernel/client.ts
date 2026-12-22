@@ -35,6 +35,7 @@ import {
   collectInterfaces,
   collectMounts,
   collectVirtualFiles,
+  collectResolvedEdits,
   spawnProcess,
 } from "~/usr/lib/runtime/kernel/contracts";
 
@@ -232,6 +233,9 @@ export function kernelMachine(home: string, version: string, now: number) {
         customMounts,
         generatedPaths,
       );
+    },
+    resolveEdits(pid: number, paths: ReadonlyArray<string>) {
+      return collectResolvedEdits(instance, pid, paths);
     },
   };
 }

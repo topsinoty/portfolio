@@ -218,4 +218,12 @@ export function mountRecords(effect: Effect) {
   throw new Error("INVALID_EFFECT");
 }
 
+export function resolvedEdits(effect: Effect) {
+  if (typeof effect !== "string" && "resolvedEdits" in effect) {
+    return effect.resolvedEdits.prefix;
+  }
+
+  throw new Error("INVALID_EFFECT");
+}
+
 export type Revoked = ReturnType<typeof revoked>;

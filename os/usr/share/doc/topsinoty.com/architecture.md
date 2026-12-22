@@ -162,6 +162,7 @@ The kernel also bounds permission-prompt reason text before the browser permissi
 The kernel merges mount children into filesystem listings and sorts them with the shared core comparator; the
 filesystem adapter supplies the underlying directory entries. It also builds the `/proc`, `/sys`, `/dev`, and log
 file records and decides mount-list labels and access flags from filesystem backend facts; browser code converts
-those records into the read-only virtual filesystem adapter.
+those records into the read-only virtual filesystem adapter. For edits, the kernel resolves every write path and
+requires one mount prefix before the filesystem adapter maps paths into backend-relative names.
 
 The browser desktop supports terminal commands, editing, a private preview, change export and reset. Internal page links navigate within the CV workspace while the desktop stays running. The browser test covers this flow and session reload in Chromium and WebKit. Current gaps include modified-system reboot, app installation and the separate runner and auth services.

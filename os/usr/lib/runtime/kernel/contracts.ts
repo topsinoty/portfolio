@@ -12,6 +12,7 @@ import {
   receive,
   spawned,
   virtualFiles,
+  resolvedEdits,
 } from "~/usr/lib/runtime/kernel/effects";
 
 export function collectVirtualFiles(
@@ -83,6 +84,21 @@ export function collectChildren(
         path,
         entries: [...entries],
         mounts: [...mounts],
+      },
+    }),
+  );
+}
+
+export function collectResolvedEdits(
+  instance: ReturnType<typeof create>,
+  pid: number,
+  paths: ReadonlyArray<string>,
+) {
+  return resolvedEdits(
+    receive(instance, {
+      resolveEdits: {
+        pid,
+        paths: [...paths],
       },
     }),
   );
