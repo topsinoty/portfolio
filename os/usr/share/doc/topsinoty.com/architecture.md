@@ -7,7 +7,7 @@ How the system is built and where a change goes. Why it exists is in `foundation
 
 - **Static:** `pnpm build` runs the site build over `os/` and writes an immutable release (pages, `_os/index.json`,
   the tracked tree, package artifacts, `manifest.json`) plus the `/_build.json` pointer. The site Worker serves it.
-- **Stateful:** Enter system loads firmware from that release. Firmware boots the kernel, servers and programs from
+- **Stateful:** Enter system loads firmware from that release. Firmware boots the kernel and programs from
   the release's verified artifacts and mounts the visitor's saved files. The CV becomes workspace 1 of the running
   desktop.
 
@@ -19,7 +19,7 @@ Both read the same tree. The static pages are what the build program wrote when 
 | --------- | --------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------- |
 | Firmware  | The tab's main thread | The compositor and terminal views, drivers, the loader, the watchdog, the recovery controls | Runs command or app code, or kernel logic    |
 | Kernel    | Its own Worker        | Process table, message router, capabilities, permission checks, the state store             | Touches the DOM or holds a program's objects |
-| Processes | One host Worker each  | A server or program with its own globals, ports and state                                   | Share a Worker with another process          |
+| Processes | One host Worker each  | A command or program with its own globals, ports and state                                  | Share a Worker with another process          |
 
 The client is fully trusted. The site Worker only serves bytes; no system logic runs on a server.
 
@@ -40,8 +40,8 @@ The client is fully trusted. The site Worker only serves bytes; no system logic 
 
 - **Liveness.** The watchdog pings the kernel; the kernel pings every host. A host that misses its deadline is
   terminated, and its processes exit through the kernel's single cleanup path with the reason `hung`.
-- **Restart.** A terminated server (fs) restarts from its verified artifact. If the kernel stops answering, firmware stops
-  it and offers Retry and recovery.
+- **Recovery.** If the kernel stops answering, firmware stops it and offers Retry and recovery. System services are
+  pure packages inside the kernel or the firmware, so there is no server to restart.
 - **Memory.** Budgets from `/etc/os.toml` are checked per host, keyed by program name, and a host over budget is
   stopped.
 - **Containment,** smallest to largest: process (its Worker), tab. The main thread runs only firmware, so it always
@@ -58,21 +58,21 @@ The client is fully trusted. The site Worker only serves bytes; no system logic 
 
 ## Where each part lives
 
-| Part                            | Layer                                       | Source                                                                    |
-| ------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------- |
-| Boot, drivers, loader, watchdog | Firmware                                    | `os/boot`; the display draws only, in `os/boot/display`                   |
-| Kernel                          | Kernel                                      | `packages/kernel`                                                         |
-| Filesystem, overlay, storage    | Server                                      | `packages/fs`, stores in `os/boot/workspace`                              |
-| Windows, workspaces, keys       | Compositor, in firmware                     | `packages/wm` run by `os/boot/compositor.ts`, configured by `wm.toml`     |
-| Terminal                        | Terminal view, in firmware                  | `packages/tty` in `os/boot/display/terminal.ts`, `os/boot/transcripts.ts` |
-| Shell and prompt                | Program                                     | `packages/shell`                                                          |
-| Commands                        | Program, one file each                      | `os/bin`, `os/usr/bin`; `build` and `check` in `os/usr/local/bin`         |
-| Editor and picker               | Program, drawing through the display driver | `packages/web-editor`, picker from `topsinoty/topsi-dmenu`                |
-| Site build                      | Program, in the build system only           | `packages/site-build`, `os/usr/lib/site/build`                            |
-| Release assembly and manifests  | Build tooling and the site Worker           | `packages/release`                                                        |
-| Package checks and linker       | Build tooling and loader                    | `packages/pkgm`                                                           |
-| Site hosting                    | Hosting Worker                              | `os/boot/node/site-worker`                                                |
-| Shared helpers                  | Linked into every artifact                  | `packages/core`                                                           |
+| Part                            | Layer                                       | Source                                                                                   |
+| ------------------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Boot, drivers, loader, watchdog | Firmware                                    | `os/boot`; the display draws only, in `os/boot/display`                                  |
+| Kernel                          | Kernel                                      | `packages/kernel`                                                                        |
+| Filesystem, overlay, storage    | Kernel                                      | `packages/fs` run by `os/usr/lib/runtime/kernel/files.ts`, stores in `os/boot/workspace` |
+| Windows, workspaces, keys       | Compositor, in firmware                     | `packages/wm` run by `os/boot/compositor.ts`, configured by `wm.toml`                    |
+| Terminal                        | Terminal view, in firmware                  | `packages/tty` in `os/boot/display/terminal.ts`, `os/boot/transcripts.ts`                |
+| Shell and prompt                | Program                                     | `packages/shell`                                                                         |
+| Commands                        | Program, one file each                      | `os/bin`, `os/usr/bin`; `build` and `check` in `os/usr/local/bin`                        |
+| Editor and picker               | Program, drawing through the display driver | `packages/web-editor`, picker from `topsinoty/topsi-dmenu`                               |
+| Site build                      | Program, in the build system only           | `packages/site-build`, `os/usr/lib/site/build`                                           |
+| Release assembly and manifests  | Build tooling and the site Worker           | `packages/release`                                                                       |
+| Package checks and linker       | Build tooling and loader                    | `packages/pkgm`                                                                          |
+| Site hosting                    | Hosting Worker                              | `os/boot/node/site-worker`                                                               |
+| Shared helpers                  | Linked into every artifact                  | `packages/core`                                                                          |
 
 Each package's `provides` and `requires` in `package.toml` form the dependency graph. Interface definitions live in
 `os/usr/share/interfaces/{name}@{major}.toml`. Imports never point upward: the kernel knows nothing above it, and the
@@ -105,7 +105,7 @@ renderer. Both are in the build lock only; the browser system neither builds nor
 | Local servers and builds                          | `scripts/`                                                                               |
 | Documentation, the spec                           | `os/usr/share/doc/topsinoty.com`, linked from the repository root as `docs/`             |
 
-The system uses its own programs. Anything that needs what a command does runs that command, or asks the server that
+The system uses its own programs. Anything that needs what a command does runs that command, or asks the service that
 owns the behaviour, through a port.
 
 ## Language boundary
@@ -125,7 +125,7 @@ Published, live and personal information stay apart; a save never means publishe
 | Release content and build output     | The release    |
 | Processes, ports, mounts, interfaces | The kernel     |
 | Windows, focus, workspaces           | The compositor |
-| Saved revision, storage and its name | fs             |
+| Saved revision, storage and its name | The kernel     |
 | Unsaved text                         | The editor     |
 
 ## Origins
@@ -135,7 +135,7 @@ are data. It is defined in `os/boot/node/site-worker/origins.ts`.
 
 ## Today
 
-The release boots a Rust/WASM kernel and filesystem as processes. The package lock pins their compiled artifacts. Browser firmware loads and checks the runtime plan and program records; every process, the kernel included, runs in its own host Worker. TTY and its transcript state are one Rust package. Node builds the CV by starting the same distro and running its check and build commands. Python runs development and release tooling.
+The release boots a Rust/WASM kernel, which mounts the filesystem in its own Worker. The package lock pins their compiled artifacts. Browser firmware loads and checks the runtime plan and program records; every process, the kernel included, runs in its own host Worker. TTY and its transcript state are one Rust package. Node builds the CV by starting the same distro and running its check and build commands. Python runs development and release tooling.
 
 Release verification and package selection, metadata validation, dependency resolution, module linking, executable graph selection, and declared import checks run in Rust packages. TypeScript keeps
 structural type descriptions and adapters for TOML decoding, module parsing, Fetch, and browser storage. The JSON

@@ -27,10 +27,9 @@ To present a CV that stands on its own, and to let anyone run and change the sys
   and draws terminals, the bar and dialogs. It saves its state through the kernel.
 - **Driver:** Firmware code that alone touches a browser facility (the DOM, input, storage, devices) and offers it as
   an interface.
-- **Kernel:** The process that owns processes, the message router, capabilities and the system state.
+- **Kernel:** The process that owns processes, the message router, capabilities, the filesystem and the system state.
 - **Host:** The Worker that runs one process.
 - **Process:** A running program, with a process ID, isolated in its own host Worker and reachable only by messages.
-- **Server:** A process that provides an interface to other processes, such as fs.
 - **Port:** A message channel the kernel hands to a process. Holding a port is the right to use what it reaches.
 - **Interface:** A named, versioned set of methods and events, `name@major`, offered through ports.
 - **Loader:** The firmware part that finds a program's artifact by path and hash, verifies it and starts it in a host.
@@ -86,7 +85,7 @@ To present a CV that stands on its own, and to let anyone run and change the sys
 
 ### Run
 
-- Boot firmware, then the kernel, servers and programs from verified artifacts of the installation.
+- Boot firmware, then the kernel and programs from verified artifacts of the installation.
 - Isolate every process, carry its messages and grant interfaces only through ports.
 - Detect a part that stopped answering, stop it, release what it held and restart or report it.
 - Keep the session in one saved state and restore it exactly on reload, until Exit.
