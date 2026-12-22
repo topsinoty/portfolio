@@ -46,7 +46,7 @@ impl Provider {
         match self.access {
             Access::Open => true,
             Access::Declared | Access::Ask => declared,
-            Access::System => grants.system && (declared || grants.uses.is_none()),
+            Access::System => grants.system && declared,
         }
     }
 }
@@ -162,5 +162,44 @@ impl Services {
             },
         );
         Ok((self.last_id, ask))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Access, Provider};
+    use crate::model::Grants;
+
+    fn provider(access: Access) -> Provider {
+        Provider {
+            name: "session@1".into(),
+            version: "1".into(),
+            provider: "kernel".into(),
+            access,
+            exclusive: false,
+            device: None,
+        }
+    }
+
+    fn grants(system: bool, uses: Option<Vec<String>>) -> Grants {
+        Grants {
+            system,
+            can_spawn: false,
+            can_manage: false,
+            can_chdir: false,
+            read: vec![],
+            write: vec![],
+            uses,
+        }
+    }
+
+    #[test]
+    fn system_interfaces_need_a_declaration_even_from_system_programs() {
+        let session = provider(Access::System);
+        assert!(session.permits(&grants(true, Some(vec!["session@1".into()]))));
+        assert!(!session.permits(&grants(true, None)));
+        assert!(!session.permits(&grants(true, Some(vec!["window@1".into()]))));
+        assert!(!session.permits(&grants(false, Some(vec!["session@1".into()]))));
+        assert!(provider(Access::Open).permits(&grants(false, None)));
     }
 }
