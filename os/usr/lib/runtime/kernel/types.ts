@@ -86,7 +86,7 @@ export type Registration = Readonly<
   Native.Executable &
     Native.Grants & {
       publicArgs?(parameters: ReadonlyArray<string>): ReadonlyArray<string>;
-      streams?(pid: number, signal: AbortSignal): Streams;
+      streams?(pid: number, signal: AbortSignal): Streams | undefined;
       create?(): Program;
     }
 >;

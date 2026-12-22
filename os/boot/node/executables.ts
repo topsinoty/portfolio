@@ -94,6 +94,7 @@ export function compiler() {
           .toArray()
           .toSorted((a, b) => comparePaths(a.sha256, b.sha256)),
         paths: Object.fromEntries(targets),
+        services: Object.fromEntries(services),
       };
     },
   };

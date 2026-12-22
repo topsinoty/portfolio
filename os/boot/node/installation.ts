@@ -3,6 +3,7 @@ import { install, archiveOnly, parseDefinition, type Lock } from "~/usr/lib/runt
 import { distroCommands } from "~/usr/lib/commands";
 import type { Binding } from "~/usr/lib/command";
 import { desktop, essential, makePlan, runtimeRoot } from "~/usr/lib/runtime/distro";
+import { appHost } from "~/usr/lib/runtime/apps";
 import { compiler } from "~/boot/node/executables";
 
 export async function installation(
@@ -46,6 +47,10 @@ export async function installation(
   const command = await builder.entry(`${runtimeRoot}/command.ts`);
 
   await builder.program(plan.kernel.path);
+
+  if (!isBuild) {
+    await builder.program(appHost);
+  }
 
   await Promise.all(
     plan.programs.map(async (item) =>

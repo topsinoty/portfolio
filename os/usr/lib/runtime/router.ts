@@ -10,14 +10,14 @@ export function createRouter(plan: Plan, ports: Ports) {
   const sessions = new Set<Link<Pick<ShellHandle, "bind">>>();
   const { platform } = ports;
 
-  const terminals = connections(
-    (pid, window, port) => {
-      platform.send("terminal", pid, window, port);
-    },
-    (pid) =>
-      processList.parse(ports.kernel().snapshot()).processes.find((item) => item.pid === pid)
-        ?.window,
-  );
+  function windowOf(pid: number) {
+    return processList.parse(ports.kernel().snapshot()).processes.find((item) => item.pid === pid)
+      ?.window;
+  }
+
+  const terminals = connections((pid, window, port) => {
+    platform.send("terminal", pid, window, port);
+  }, windowOf);
 
   function connect(item: Installed, process: Launch) {
     const { port1, port2 } = new MessageChannel();
@@ -89,6 +89,8 @@ export function createRouter(plan: Plan, ports: Ports) {
     providers,
     connect,
     streams: terminals.streams.bind(terminals),
+    windowStreams: (pid: number) =>
+      windowOf(pid) === undefined ? undefined : terminals.streams(pid),
     rebind() {
       for (const session of sessions) {
         session.send("bind", plan.commands);

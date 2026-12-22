@@ -5,6 +5,8 @@ import { checked, decode } from "~/usr/lib/runtime/core";
 import { linkModule } from "~/usr/lib/runtime/compile";
 import { pkgm } from "~/usr/lib/runtime/pkgm";
 import type { Archive, ModuleFile, Image } from "~/usr/lib/runtime/executable";
+import { appHost } from "~/usr/lib/runtime/apps";
+import { installedModule } from "~/boot/installed";
 
 const planSchema = z.object({
   executable,
@@ -71,7 +73,7 @@ export function createLoader(archive: Archive, source: Source) {
     return linked;
   }
 
-  return async (path: string): Promise<Image> => {
+  async function load(path: string): Promise<Image> {
     if (archive.paths[path] === undefined) {
       throw new Error(`UNKNOWN_PROGRAM: ${path}`);
     }
@@ -89,6 +91,27 @@ export function createLoader(archive: Archive, source: Source) {
       size,
       entry: await url(entry, new Set()),
       ...(target !== undefined && { target: await url(target, new Set()) }),
+    };
+  }
+
+  return async (path: string): Promise<Image> => {
+    if (archive.paths[path] !== undefined) {
+      return load(path);
+    }
+
+    const [host, app] = await Promise.all([
+      load(appHost),
+      installedModule(path, {
+        file: source.file,
+        services: archive.services,
+        url: async (hash) => url(hash, new Set()),
+      }),
+    ]);
+
+    return {
+      ...host,
+      ...app,
+      size: host.size + app.size,
     };
   };
 }

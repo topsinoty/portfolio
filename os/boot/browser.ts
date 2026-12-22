@@ -112,6 +112,7 @@ export async function startMachine(parts: MachineParts) {
     load: createLoader(runtime.archive, {
       read: async ({ sha256 }) => fetchBytes(`${root}/_modules/${sha256}`),
       report: parts.log.artifact,
+      file: async (path) => files.fs.read(path),
     }),
     open(name, port, failed) {
       const worker = new Worker(`${root}/_hosts/${runtime.host}.js`, {

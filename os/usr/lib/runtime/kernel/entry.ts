@@ -14,6 +14,7 @@ import type { Control, Platform } from "~/usr/lib/runtime/ports";
 import { createRouter } from "~/usr/lib/runtime/router";
 import { createStateStore } from "~/usr/lib/runtime/state";
 import { mountFiles } from "~/usr/lib/runtime/kernel/files";
+import { createApps } from "~/usr/lib/runtime/kernel/apps";
 import type { Storage } from "~/usr/lib/runtime/storage";
 
 const statePath = "~/.local/state/system.json";
@@ -27,6 +28,7 @@ async function boot(plan: Plan, platform: Link<Platform>) {
 
   const files = await mountFiles(storage, defaultHome, (next) => {
     hosts.revision(next);
+    void apps.sync();
     kernel.log(`Workspace revision ${String(next.revision)}`);
   });
 
@@ -108,6 +110,40 @@ async function boot(plan: Plan, platform: Link<Platform>) {
       ...(item.terminal && { streams: router.streams }),
     })),
   });
+
+  const apps = createApps({
+    fs: () => files.fs,
+    home: defaultHome,
+    register(program, binding) {
+      installed.set(program.name, program);
+      commands.push(binding);
+
+      const cancel = kernel.register({
+        ...program,
+        system: false,
+        canSpawn: false,
+        canManage: false,
+        canChdir: false,
+        read: program.read ?? [],
+        write: program.write ?? [],
+        streams: router.windowStreams,
+      });
+
+      return () => {
+        cancel();
+        installed.delete(program.name);
+        commands.splice(commands.indexOf(binding), 1);
+      };
+    },
+    changed: () => {
+      router.rebind();
+    },
+    log: (text) => {
+      kernel.log(text);
+    },
+  });
+
+  await apps.sync();
 
   function snapshot() {
     return {

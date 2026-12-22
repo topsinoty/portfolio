@@ -38,6 +38,7 @@ export async function nodeHost(system: Installed, input: Inputs) {
       return Promise.resolve(record);
     },
     report: (_file, read) => read(),
+    file: () => Promise.reject(new Error("UNAVAILABLE")),
   });
 
   return powerOn(system.plan, {

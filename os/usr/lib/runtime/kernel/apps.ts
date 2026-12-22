@@ -1,0 +1,119 @@
+import { decode, expandHome, messageOf } from "~/usr/lib/runtime/core";
+import type { FileSystem } from "~/usr/lib/runtime/filesystem";
+import { missing } from "~/usr/lib/runtime/filesystem/missing";
+import { appsDirectory, parseApp } from "~/usr/lib/runtime/apps";
+import { hostPolicy } from "~/usr/lib/runtime/policy";
+import type { Installed, Plan } from "~/usr/lib/runtime/types";
+
+type Binding = Plan["commands"][number];
+
+export type AppPorts = Readonly<{
+  fs: () => FileSystem;
+  home: string;
+  register(program: Installed, binding: Binding): () => void;
+  changed(): void;
+  log(text: string): void;
+}>;
+
+export function createApps(ports: AppPorts) {
+  const directory = expandHome(appsDirectory, ports.home);
+  const active = new Map<string, Readonly<{ text: string; stop: () => void }>>();
+  const queue = { last: Promise.resolve() };
+
+  async function records() {
+    const fs = ports.fs();
+
+    if ((await fs.stat(directory)) === missing) {
+      return new Map<string, string>();
+    }
+
+    const listed = await fs.list(directory);
+    const files = listed.filter((item) => item.type === "file" && item.name.endsWith(".json"));
+
+    return new Map(
+      await Promise.all(
+        files.map(async ({ name }): Promise<[string, string]> => {
+          const path = `${directory}/${name}`;
+
+          return [path, decode(await fs.read(path))];
+        }),
+      ),
+    );
+  }
+
+  function start(path: string, text: string, policyFor: ReturnType<typeof hostPolicy>) {
+    const { entry, grants } = parseApp(text);
+
+    const stops = entry.commands.map((name) =>
+      ports.register(
+        {
+          ...grants,
+          name,
+          package: entry.id,
+          version: entry.version,
+          kind: "command",
+          path,
+          policy: policyFor(name),
+          ...(entry.memory !== undefined && { memory: entry.memory }),
+        },
+        {
+          name,
+          path,
+          package: entry.id,
+          usage: name,
+          description: `${entry.id} ${entry.version}`,
+        },
+      ),
+    );
+
+    active.set(path, {
+      text,
+      stop() {
+        for (const stop of stops) {
+          stop();
+        }
+      },
+    });
+  }
+
+  async function sync() {
+    const wanted = await records();
+    const stale = [...active].filter(([path, { text }]) => wanted.get(path) !== text);
+    const policyFor = hostPolicy(decode(await ports.fs().read("/etc/os.toml")));
+
+    for (const [path, current] of stale) {
+      current.stop();
+      active.delete(path);
+    }
+
+    const fresh = [...wanted].filter(([path]) => !active.has(path));
+
+    for (const [path, text] of fresh) {
+      try {
+        start(path, text, policyFor);
+      } catch (error) {
+        ports.log(`App ${path}: ${messageOf(error)}`);
+      }
+    }
+
+    if (stale.length + fresh.length > 0) {
+      ports.changed();
+    }
+  }
+
+  return {
+    sync() {
+      queue.last = (async (previous) => {
+        await previous;
+
+        try {
+          await sync();
+        } catch (error) {
+          ports.log(`Apps: ${messageOf(error)}`);
+        }
+      })(queue.last);
+
+      return queue.last;
+    },
+  };
+}

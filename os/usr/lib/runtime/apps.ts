@@ -1,0 +1,60 @@
+import * as z from "zod/mini";
+import { parseMetadata } from "~/usr/lib/runtime/pkgm";
+
+export const appHost = "/usr/lib/runtime/app.ts";
+export const appsDirectory = "~/.local/state/apps";
+
+const names = z.array(z.string());
+
+export const grantsSchema = z.object({
+  read: names,
+  write: names,
+  uses: names,
+});
+
+const record = z.object({
+  entry: z.unknown(),
+  granted: grantsSchema,
+});
+
+export type AppGrants = z.infer<typeof grantsSchema>;
+
+export function recordPath(directory: string, id: string) {
+  return `${directory}/${id}.json`;
+}
+
+export function archivePath(path: string) {
+  return `${path.slice(0, -".json".length)}.zip`;
+}
+
+function allowed(asked: ReadonlyArray<string>, given: ReadonlyArray<string>) {
+  return asked.filter((name) => given.includes(name));
+}
+
+export function requested(entry: ReturnType<typeof parseApp>["entry"]): AppGrants {
+  return {
+    read: [...(entry.read ?? [])],
+    write: [...(entry.write ?? [])],
+    uses: [...entry.uses],
+  };
+}
+
+export function parseApp(text: string) {
+  const { entry: value, granted } = record.parse(JSON.parse(text));
+  const entry = parseMetadata("catalogEntry", value);
+
+  if (!entry.provides.includes("app@1")) {
+    throw new Error(`NOT_AN_APP: ${entry.id}`);
+  }
+
+  const asked = requested(entry);
+
+  return {
+    entry,
+    grants: {
+      read: allowed(asked.read, granted.read),
+      write: allowed(asked.write, granted.write),
+      uses: allowed(asked.uses, granted.uses),
+    },
+  };
+}

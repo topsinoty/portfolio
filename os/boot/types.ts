@@ -17,6 +17,7 @@ import type { Fingerprint } from "~/usr/lib/runtime/core";
 export type Source = Readonly<{
   read(file: Fingerprint): Promise<Uint8Array>;
   report(file: ModuleFile, load: () => Promise<string>): Promise<string>;
+  file(path: string): Promise<Uint8Array>;
 }>;
 
 export type Driver = Readonly<{
