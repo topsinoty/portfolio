@@ -24,6 +24,7 @@ function failed(error: string): ActionResult {
 async function resetWorkspace(parts: SessionParts) {
   type ResetChoice = "discard" | "cancel";
   const initial = await parts.changes();
+
   const all = initial.changes.filter(
     ({ path }) => !path.startsWith(kept) && !kept.startsWith(`${path}/`),
   );

@@ -53,7 +53,7 @@ const explanations = new Map<string, (target: string, subject: Subject) => strin
     "NOT_DIRECTORY",
     (target) => `${target} is a file, not a folder. Type cat ${target} to read it.`,
   ],
-  ["ALREADY_EXISTS", (target) => `${target} already exists. Type open ${target} to edit it.`],
+  ["ALREADY_EXISTS", (target) => `${target} already exists.`],
   ["NOT_EMPTY", (target) => `${target} is not empty. Remove the files inside first.`],
   [
     "INVALID_PATH",
@@ -63,7 +63,7 @@ const explanations = new Map<string, (target: string, subject: Subject) => strin
   ["CONFLICT", () => "Another change landed first. Run the command again."],
   ["REVISION_CONFLICT", () => "Another tab saved first. Run the command again."],
   ["REVISION_LOCKED", () => "Another tab is editing your files. Close it or keep working there."],
-  ["UNAVAILABLE", () => "Storage is unavailable. Type export --zip to keep your changes."],
+  ["UNAVAILABLE", () => "Storage is unavailable. Your changes stay in this tab until it closes."],
   ["CANCELLED", () => "Cancelled."],
   ["BUSY", () => "That is busy right now. Try again in a moment."],
 ]);
