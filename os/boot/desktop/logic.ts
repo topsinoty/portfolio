@@ -1,11 +1,5 @@
 import { messageOf } from "@packages/core";
-import {
-  create,
-  type Effect,
-  type Message,
-  type SearchSource,
-  type Shortcut,
-} from "@packages/desktop";
+import { create, type Effect, type Message, type SearchSource } from "@packages/desktop";
 import type { Entry } from "@packages/picker";
 import type { FileSystem } from "~/usr/lib/runtime/filesystem";
 import { perform } from "~/usr/lib/system/call";
@@ -85,10 +79,10 @@ export function connectDesktop(fs: FileSystem, home: string) {
 
       return pending.promise;
     },
-    shortcut(key: string): Shortcut | undefined {
-      const effect = instance.step({ shortcut: { key } })[0];
+    shortcut(shortcut: Extract<Message, { shortcut: unknown }>["shortcut"]) {
+      const effect = instance.step({ shortcut })[0];
 
-      return effect && "shortcut" in effect ? effect.shortcut.action : undefined;
+      return effect && "shortcut" in effect ? effect.shortcut.actions : undefined;
     },
     storageText(backend: string, isReadOnly: boolean): string {
       const effect = instance.step({

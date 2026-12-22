@@ -87,6 +87,9 @@ pub enum Message {
     },
     Shortcut {
         key: String,
+        modified: bool,
+        repeat: bool,
+        focused: Option<u32>,
     },
     Storage {
         backend: String,
@@ -125,7 +128,7 @@ pub enum Effect {
         paths: Vec<String>,
     },
     Shortcut {
-        action: Option<Shortcut>,
+        actions: Vec<Shortcut>,
     },
     StorageText {
         text: String,
@@ -138,15 +141,22 @@ pub enum Effect {
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Tsify)]
 #[serde(rename_all = "camelCase")]
 pub enum Shortcut {
+    OpenTerminal,
+    Search,
+    FocusPage,
+    FocusWindow,
+    Close { id: u32 },
+    FocusToward { direction: Direction },
+    SwitchWorkspace { workspace: u32 },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Tsify)]
+#[serde(rename_all = "camelCase")]
+pub enum Direction {
     Left,
     Right,
     Up,
     Down,
-    Enter,
-    Search,
-    Close,
-    WorkspaceOne,
-    WorkspaceTwo,
 }
 
 topsi_core::export!(Desktop);

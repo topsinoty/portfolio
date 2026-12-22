@@ -78,6 +78,49 @@ fn load(
 }
 
 #[test]
+fn shortcuts_consume_only_matching_keys_and_order_window_and_focus_actions() {
+    use crate::{Direction, Shortcut::*};
+    let mut desktop = desktop();
+    let mut press = |key: &str, modified, repeat, focused| {
+        let effects = desktop
+            .step(Message::Shortcut {
+                key: key.into(),
+                modified,
+                repeat,
+                focused,
+            })
+            .unwrap();
+        match effects.as_slice() {
+            [] => None,
+            [Effect::Shortcut { actions }] => Some(actions.clone()),
+            _ => panic!("{effects:?}"),
+        }
+    };
+    assert_eq!(press("Enter", false, false, None), None);
+    assert_eq!(press("Enter", true, true, None), None);
+    assert_eq!(press("x", true, false, None), None);
+    assert_eq!(press("q", true, false, None), Some(vec![]));
+    for (key, actions) in [
+        ("Enter", vec![OpenTerminal]),
+        (" ", vec![Search]),
+        ("Q", vec![Close { id: 8 }]),
+        ("1", vec![SwitchWorkspace { workspace: 1 }, FocusPage]),
+        ("2", vec![SwitchWorkspace { workspace: 2 }, FocusWindow]),
+        (
+            "ArrowLeft",
+            vec![
+                FocusToward {
+                    direction: Direction::Left,
+                },
+                FocusWindow,
+            ],
+        ),
+    ] {
+        assert_eq!(press(key, true, false, Some(8)), Some(actions));
+    }
+}
+
+#[test]
 fn tables_merge_by_key_and_lists_replace() {
     let base = toml::from_str("list = [1, 2]\n[keys]\na = 1\nb = 2\n").unwrap();
     let change = toml::from_str("list = [9]\n[keys]\nb = 3\n").unwrap();

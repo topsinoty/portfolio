@@ -1,6 +1,8 @@
 use crate::settings::{self, PICKER, PICKER_DEFAULTS, Source, WM, WM_DEFAULTS};
 use crate::walk::{Next, Walk};
-use crate::{Config, Effect, Message, PickerSettings, SearchEntry, Shortcut, State, WmSettings};
+use crate::{
+    Config, Direction, Effect, Message, PickerSettings, SearchEntry, Shortcut, State, WmSettings,
+};
 use std::collections::BTreeMap;
 use topsi_core::Package;
 use topsi_core::system::{Call, Reply};
@@ -22,6 +24,24 @@ pub struct Desktop {
 
 fn defaults<T: serde::de::DeserializeOwned>(text: &str) -> Result<T, String> {
     toml::from_str(text).map_err(|error| error.to_string())
+}
+
+fn shortcut(key: &str, focused: Option<u32>) -> Vec<Effect> {
+    use Shortcut::*;
+    let toward = |direction| vec![FocusToward { direction }, FocusWindow];
+    let actions = match key {
+        "ArrowLeft" => toward(Direction::Left),
+        "ArrowRight" => toward(Direction::Right),
+        "ArrowUp" => toward(Direction::Up),
+        "ArrowDown" => toward(Direction::Down),
+        "Enter" => vec![OpenTerminal],
+        " " => vec![Search],
+        "q" | "Q" => focused.into_iter().map(|id| Close { id }).collect(),
+        "1" => vec![SwitchWorkspace { workspace: 1 }, FocusPage],
+        "2" => vec![SwitchWorkspace { workspace: 2 }, FocusWindow],
+        _ => return vec![],
+    };
+    vec![Effect::Shortcut { actions }]
 }
 
 impl Desktop {
@@ -162,20 +182,13 @@ impl Package for Desktop {
                 self.walks.insert(id, Walk::new(roots.clone()));
                 self.list(id, &roots)
             }
-            Message::Shortcut { key } => vec![Effect::Shortcut {
-                action: match key.as_str() {
-                    "ArrowLeft" => Some(Shortcut::Left),
-                    "ArrowRight" => Some(Shortcut::Right),
-                    "ArrowUp" => Some(Shortcut::Up),
-                    "ArrowDown" => Some(Shortcut::Down),
-                    "Enter" => Some(Shortcut::Enter),
-                    " " => Some(Shortcut::Search),
-                    "q" | "Q" => Some(Shortcut::Close),
-                    "1" => Some(Shortcut::WorkspaceOne),
-                    "2" => Some(Shortcut::WorkspaceTwo),
-                    _ => None,
-                },
-            }],
+            Message::Shortcut {
+                key,
+                modified: true,
+                repeat: false,
+                focused,
+            } => shortcut(&key, focused),
+            Message::Shortcut { .. } => vec![],
             Message::Storage { backend, read_only } => vec![Effect::StorageText {
                 text: if read_only {
                     format!("Storage {backend}, read only")
