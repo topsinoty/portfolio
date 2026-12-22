@@ -174,7 +174,6 @@ export default defineConfig(
       "max-params": ["error", 7],
       "new-cap": "error",
       "no-alert": "error",
-      "no-await-in-loop": "error",
       "no-caller": "error",
       "no-constructor-return": "error",
       "no-continue": "error",

@@ -1,7 +1,7 @@
 import type { Desk, Effect, Message } from "@packages/wm";
 import type { Launch, Placement } from "~/usr/lib/runtime/types";
 import { processList, savedDesk } from "~/usr/lib/runtime/schema";
-import { sequence, type Link } from "~/usr/lib/runtime/core";
+import type { Link } from "~/usr/lib/runtime/core";
 import { collect } from "~/usr/lib/runtime/package";
 import type { Control } from "~/usr/lib/runtime/ports";
 import type { System } from "~/boot/display/types";
@@ -135,6 +135,14 @@ export function createDesk(kernel: Link<Control>, system: System, wm: Manager) {
     return pid;
   }
 
+  async function reopen(saved: Placement) {
+    try {
+      await open(saved.program, saved.args, saved);
+    } catch {
+      await Promise.resolve();
+    }
+  }
+
   async function restore() {
     try {
       const saved = savedDesk.safeParse(await kernel.call("readState", "wm"));
@@ -142,13 +150,9 @@ export function createDesk(kernel: Link<Control>, system: System, wm: Manager) {
       if (saved.success) {
         const windows = saved.data.windows.toSorted((a, b) => a.z - b.z);
 
-        await sequence(windows, async (item) => {
-          try {
-            await open(item.program, item.args, item);
-          } catch {
-            await Promise.resolve();
-          }
-        });
+        for (const item of windows) {
+          await reopen(item);
+        }
 
         wm.step({ switchWorkspace: { workspace: saved.data.workspace } });
       }

@@ -1,5 +1,5 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { checked, sequence } from "~/usr/lib/runtime/core";
+import { checked } from "~/usr/lib/runtime/core";
 import { install, type ArtifactSource, type CatalogEntry, type Lock } from "~/usr/lib/runtime/pkgm";
 import { entryOf } from "~/usr/lib/runtime/packages";
 
@@ -32,13 +32,13 @@ export async function installPackages(
   archive: Map<string, Uint8Array>,
   external: ReadonlyArray<CatalogEntry>,
 ) {
-  await sequence(locks, async (lock) => {
+  for (const lock of locks) {
     const { artifacts } = await install(lock, archive, network);
 
     for (const [hash, bytes] of artifacts) {
       archive.set(hash, bytes);
     }
-  });
+  }
 
   await Promise.all(
     external.map(async (item) => {

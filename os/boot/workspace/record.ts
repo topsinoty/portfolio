@@ -8,7 +8,7 @@ import type {
 } from "~/boot/workspace/types";
 import * as z from "zod/mini";
 import type { StoredChange } from "~/usr/lib/runtime/filesystem";
-import { canonicalBytes, checked, decode, fingerprint, sequence } from "~/usr/lib/runtime/core";
+import { canonicalBytes, checked, decode, fingerprint } from "~/usr/lib/runtime/core";
 import { head } from "~/boot/workspace/stores";
 
 function isHex(value: string): boolean {
@@ -115,26 +115,24 @@ async function save(
 ) {
   const index: Array<z.infer<typeof changeSchema>> = [];
 
-  await sequence(changes, async (change) => {
-    if (change.type !== "write") {
+  for (const change of changes) {
+    if (change.type === "write") {
+      const info = await fingerprint(change.value);
+
+      if (!present.has(info.sha256)) {
+        await store.write(info.sha256, change.value);
+        present.add(info.sha256);
+      }
+
+      index.push({
+        type: "write",
+        path: change.path,
+        ...info,
+      });
+    } else {
       index.push(change);
-
-      return;
     }
-
-    const info = await fingerprint(change.value);
-
-    if (!present.has(info.sha256)) {
-      await store.write(info.sha256, change.value);
-      present.add(info.sha256);
-    }
-
-    index.push({
-      type: "write",
-      path: change.path,
-      ...info,
-    });
-  });
+  }
 
   await store.write(
     head,

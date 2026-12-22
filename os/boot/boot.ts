@@ -1,6 +1,6 @@
 import { manifestSchema, indexSchema } from "~/boot/schema";
 import type { BootLog, BootSettings, Running } from "~/boot/types";
-import { checked, decode, sequence } from "~/usr/lib/runtime/core";
+import { checked, decode } from "~/usr/lib/runtime/core";
 import { createDisplay } from "~/boot/display/display";
 import { openWorkspace } from "~/boot/workspace/browser";
 import { httpBase } from "~/boot/workspace/http";
@@ -163,9 +163,9 @@ function pageParts() {
 }
 
 async function exitSystem(run: Running, settings: BootSettings) {
-  await sequence(run.undo.toReversed(), async (undo) => {
+  for (const undo of run.undo.toReversed()) {
     await undo();
-  });
+  }
 
   run.undo.length = 0;
   state.isRunning = false;

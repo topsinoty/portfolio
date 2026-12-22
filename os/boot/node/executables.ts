@@ -1,4 +1,4 @@
-import { comparePaths, sequence, type Files } from "~/usr/lib/runtime/core";
+import { comparePaths, type Files } from "~/usr/lib/runtime/core";
 import { compileModule } from "~/usr/lib/runtime/compile";
 import type { Lock } from "~/usr/lib/runtime/pkgm";
 import type { Archive, ModuleFile, Executable } from "~/usr/lib/runtime/executable";
@@ -36,11 +36,9 @@ export function compiler() {
   }
 
   async function library(lock: Lock, artifacts: Files) {
-    await sequence(lock.packages, async (item) => {
-      if (item.format !== "js-module") {
-        return;
-      }
+    const scripts = lock.packages.filter((item) => item.format === "js-module");
 
+    for (const item of scripts) {
       const bytes = artifacts.get(item.sha256);
 
       if (!bytes) {
@@ -54,7 +52,7 @@ export function compiler() {
       for (const name of item.provides) {
         services.set(`topsi:${name}`, hash);
       }
-    });
+    }
 
     const command = "/usr/lib/command";
     const program = "/usr/lib/program";

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import type { Browser, Page } from "playwright";
 import * as z from "zod/mini";
-import { decode, sequence } from "~/usr/lib/runtime/core";
+import { decode } from "~/usr/lib/runtime/core";
 import { logger } from "~/boot/node/core";
 import { folder } from "~/boot/node";
 import { localServices, startOrigins } from "~/boot/node/site-worker";
@@ -110,7 +110,7 @@ async function visit(browser: Browser, width: number, isEnabled: boolean) {
 
     watch(page, problems);
 
-    await sequence(routes, async (path) => {
+    for (const path of routes) {
       const response = await page.goto(origin + path);
 
       assert.equal(response?.status(), 200, path);
@@ -123,7 +123,7 @@ async function visit(browser: Browser, width: number, isEnabled: boolean) {
       if (isEnabled && width === 1280 && checked.has(path)) {
         await accessible(page);
       }
-    });
+    }
 
     assert.deepEqual(problems, []);
     logger.info(prefix, browser.version(), routes.length, "pages, no early system requests");
