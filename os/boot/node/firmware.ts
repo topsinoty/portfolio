@@ -1,4 +1,4 @@
-import { canonicalBytes, fingerprint, sha256 } from "~/usr/lib/runtime/core";
+import { canonicalBytes, fingerprint, sha256 } from "~/lib/runtime/core";
 import type { installation } from "~/boot/node/installation";
 import { bundle } from "~/boot/node/pkgm";
 

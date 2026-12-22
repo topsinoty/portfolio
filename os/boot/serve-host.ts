@@ -1,7 +1,7 @@
 import { entrySchema } from "~/boot/schema";
-import type { Pulse } from "~/usr/lib/runtime/core";
-import { link } from "~/usr/lib/runtime/core/port";
-import type { Host } from "~/usr/lib/runtime/executable";
+import type { Pulse } from "~/lib/runtime/core";
+import { link } from "~/lib/runtime/core/port";
+import type { Host } from "~/lib/runtime/executable";
 
 export function serveHost(port: MessagePort, heap: () => number | undefined) {
   const live = new Map<number, number>();

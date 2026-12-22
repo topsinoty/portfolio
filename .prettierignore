@@ -10,4 +10,4 @@ target
 Cargo.lock
 **/Cargo.toml
 rust-toolchain.toml
-/os/usr/share/interfaces/types/
+/os/share/interfaces/types/

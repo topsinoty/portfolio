@@ -1,5 +1,5 @@
-import { readChecked } from "~/usr/lib/runtime/core";
-import type { Base } from "~/usr/lib/runtime/filesystem";
+import { readChecked } from "~/lib/runtime/core";
+import type { Base } from "~/lib/runtime/filesystem";
 import type { RemoteFile } from "~/boot/workspace/types";
 
 export function httpBase(

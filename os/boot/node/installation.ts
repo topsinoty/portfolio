@@ -1,9 +1,9 @@
-import { decode, type Files } from "~/usr/lib/runtime/core";
-import { install, archiveOnly, parseDefinition, type Lock } from "~/usr/lib/runtime/pkgm";
-import { distroCommands } from "~/usr/lib/commands";
-import type { Binding } from "~/usr/lib/command";
-import { essential, makePlan, runtimeRoot } from "~/usr/lib/runtime/distro";
-import { appHost } from "~/usr/lib/runtime/apps";
+import { decode, type Files } from "~/lib/runtime/core";
+import { install, archiveOnly, parseDefinition, type Lock } from "~/lib/runtime/pkgm";
+import { distroCommands } from "~/lib/commands";
+import type { Binding } from "~/lib/command";
+import { essential, makePlan, runtimeRoot } from "~/lib/runtime/distro";
+import { appHost } from "~/lib/runtime/apps";
 import { compiler } from "~/boot/node/executables";
 
 export async function installation(
@@ -38,7 +38,7 @@ export async function installation(
           "site@1": "platform",
         }
       : essential,
-    definition: (name) => parseDefinition(name, source(`/usr/share/interfaces/${name}.toml`)),
+    definition: (name) => parseDefinition(name, source(`/share/interfaces/${name}.toml`)),
   });
 
   await builder.library(lock, artifacts);

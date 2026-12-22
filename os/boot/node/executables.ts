@@ -1,8 +1,8 @@
-import { comparePaths, type Files } from "~/usr/lib/runtime/core";
-import { compileModule } from "~/usr/lib/runtime/compile";
-import type { Lock } from "~/usr/lib/runtime/pkgm";
-import type { Archive, ModuleFile, Executable } from "~/usr/lib/runtime/executable";
-import { entryOf } from "~/usr/lib/runtime/packages";
+import { comparePaths, type Files } from "~/lib/runtime/core";
+import { compileModule } from "~/lib/runtime/compile";
+import type { Lock } from "~/lib/runtime/pkgm";
+import type { Archive, ModuleFile, Executable } from "~/lib/runtime/executable";
+import { entryOf } from "~/lib/runtime/packages";
 import { bundle } from "~/boot/node/pkgm";
 
 export function compiler() {
@@ -54,8 +54,8 @@ export function compiler() {
       }
     }
 
-    const command = "/usr/lib/command";
-    const program = "/usr/lib/program";
+    const command = "/lib/command";
+    const program = "/lib/program";
 
     imports.set(`~${program}`, await entry(`${program}/index.ts`));
     imports.set(`~${command}`, await entry(`${command}/index.ts`));

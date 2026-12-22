@@ -1,4 +1,4 @@
-import { messageOf } from "~/usr/lib/runtime/core";
+import { messageOf } from "~/lib/runtime/core";
 import type { Shared } from "~/boot/display/types";
 
 export const home = "/home/visitor";

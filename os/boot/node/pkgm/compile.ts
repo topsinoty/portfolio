@@ -1,16 +1,16 @@
 import { readFile, readdir } from "node:fs/promises";
 import { build, type BuildOptions } from "esbuild";
 import { parse } from "smol-toml";
-import { comparePaths, decode, encode } from "~/usr/lib/runtime/core";
-import { parseMetadata, type Descriptor } from "~/usr/lib/runtime/pkgm";
-import { linkModule } from "~/usr/lib/runtime/compile";
-import { checkPackage, type PackageIO } from "~/usr/lib/runtime/packages";
+import { comparePaths, decode, encode } from "~/lib/runtime/core";
+import { parseMetadata, type Descriptor } from "~/lib/runtime/pkgm";
+import { linkModule } from "~/lib/runtime/compile";
+import { checkPackage, type PackageIO } from "~/lib/runtime/packages";
 import { download } from "~/boot/node/pkgm/network";
 
 export const nodeIO: PackageIO = {
   download,
   async definition(name) {
-    return readFile(`os/usr/share/interfaces/${name}.toml`, "utf8");
+    return readFile(`os/share/interfaces/${name}.toml`, "utf8");
   },
 };
 

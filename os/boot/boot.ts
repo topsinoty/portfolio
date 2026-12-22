@@ -1,6 +1,6 @@
 import { manifestSchema, indexSchema } from "~/boot/schema";
 import type { BootLog, BootSettings, Running } from "~/boot/types";
-import { checked, decode } from "~/usr/lib/runtime/core";
+import { checked, decode } from "~/lib/runtime/core";
 import { createDisplay } from "~/boot/display/display";
 import { openWorkspace } from "~/boot/workspace/browser";
 import { httpBase } from "~/boot/workspace/http";

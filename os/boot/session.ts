@@ -1,6 +1,6 @@
 import type { SessionParts, Handler } from "~/boot/types";
-import { messageOf } from "~/usr/lib/runtime/core";
-import type { Action, ActionResult } from "~/usr/lib/commands";
+import { messageOf } from "~/lib/runtime/core";
+import type { Action, ActionResult } from "~/lib/commands";
 
 const home = "/home/visitor";
 const kept = `${home}/.local/state/`;

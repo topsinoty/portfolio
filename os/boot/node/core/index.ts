@@ -1,4 +1,4 @@
-import { createLogger } from "~/usr/lib/runtime/core/log";
+import { createLogger } from "~/lib/runtime/core/log";
 
 export const logger = createLogger({
   write({ level, message }) {

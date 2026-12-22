@@ -29,7 +29,7 @@ export default defineConfig(
       ".next/**",
       "build/**",
       "packages/*/build/**",
-      "os/usr/share/interfaces/types/**",
+      "os/share/interfaces/types/**",
       "target/**",
       "dist/**",
       "coverage/**",
@@ -215,7 +215,7 @@ export default defineConfig(
     languageOptions: { globals: { Compartment: "readonly" } },
   },
   {
-    files: ["os/usr/lib/runtime/filesystem/missing.ts"],
+    files: ["os/lib/runtime/filesystem/missing.ts"],
     rules: { "unicorn/no-null": "off" },
   },
   {

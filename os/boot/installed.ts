@@ -1,8 +1,8 @@
 import { parse as parseModule } from "es-module-lexer/js";
-import { checked, decode } from "~/usr/lib/runtime/core";
-import { linkModule } from "~/usr/lib/runtime/compile";
-import { unpack } from "~/usr/lib/runtime/packages";
-import { archivePath, parseApp } from "~/usr/lib/runtime/apps";
+import { checked, decode } from "~/lib/runtime/core";
+import { linkModule } from "~/lib/runtime/compile";
+import { unpack } from "~/lib/runtime/packages";
+import { archivePath, parseApp } from "~/lib/runtime/apps";
 
 type Linker = Readonly<{
   file(path: string): Promise<Uint8Array>;

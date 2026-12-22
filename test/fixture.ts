@@ -1,8 +1,8 @@
 import { once } from "node:events";
 import { createServer } from "node:http";
-import { encode, sha256 } from "~/usr/lib/runtime/core";
+import { encode, sha256 } from "~/lib/runtime/core";
 import type { Page } from "playwright";
-import { pack } from "~/usr/lib/runtime/packages";
+import { pack } from "~/lib/runtime/packages";
 import { terminalText, type } from "./browsers.ts";
 
 export const fixtureOrigin = "http://127.0.0.1:4391";
@@ -16,7 +16,7 @@ entry = 'index.js'
 provides = ['app@1']
 requires = []
 commands = ['hello']
-read = ['~', '/usr/share/doc', '/var/log']
+read = ['~', '/share/doc', '/var/log']
 write = ['~/notes']
 uses = ['display@1']
 `;

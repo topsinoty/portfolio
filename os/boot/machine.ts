@@ -1,9 +1,9 @@
 import type { Drivers } from "~/boot/types";
-import type { Fault } from "~/usr/lib/runtime/core";
-import { link } from "~/usr/lib/runtime/core/port";
-import { watch } from "~/usr/lib/runtime/core/watch";
-import type { Control, Platform } from "~/usr/lib/runtime/ports";
-import type { Plan } from "~/usr/lib/runtime/types";
+import type { Fault } from "~/lib/runtime/core";
+import { link } from "~/lib/runtime/core/port";
+import { watch } from "~/lib/runtime/core/watch";
+import type { Control, Platform } from "~/lib/runtime/ports";
+import type { Plan } from "~/lib/runtime/types";
 import { createHosts } from "~/boot/hosts";
 
 export async function powerOn(plan: Plan, drivers: Drivers) {

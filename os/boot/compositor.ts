@@ -1,11 +1,11 @@
 import { create, type Message } from "@packages/wm";
-import { listeners, type Link } from "~/usr/lib/runtime/core";
-import type { FileSystem } from "~/usr/lib/runtime/filesystem";
-import { collect } from "~/usr/lib/runtime/package";
-import type { Control } from "~/usr/lib/runtime/ports";
+import { listeners, type Link } from "~/lib/runtime/core";
+import type { FileSystem } from "~/lib/runtime/filesystem";
+import { collect } from "~/lib/runtime/package";
+import type { Control } from "~/lib/runtime/ports";
 import type { System, Windows } from "~/boot/display/types";
 import { createDesk } from "~/boot/desk";
-import { readSources } from "~/usr/lib/runtime/filesystem/sources";
+import { readSources } from "~/lib/runtime/filesystem/sources";
 
 export async function createCompositor(kernel: Link<Control>, system: System, fs: FileSystem) {
   const manager = create({ home: await kernel.call("home") });

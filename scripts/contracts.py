@@ -4,7 +4,7 @@ from pathlib import Path
 
 from wasm import instances
 
-TYPES = Path("os/usr/share/interfaces/types")
+TYPES = Path("os/share/interfaces/types")
 
 FACTORIES = """
 export declare function createName(config: ConstructorParameters<typeof Class>[0]): Class;

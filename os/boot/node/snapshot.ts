@@ -1,6 +1,6 @@
 import { readdir, readFile, realpath } from "node:fs/promises";
 import paths from "node:path";
-import { isFilePath } from "~/usr/lib/runtime/core";
+import { isFilePath } from "~/lib/runtime/core";
 
 export async function folder(directory: string): Promise<Map<string, Uint8Array>> {
   const root = await realpath(directory);
@@ -37,4 +37,4 @@ export async function folder(directory: string): Promise<Map<string, Uint8Array>
   return new Map(snapshot);
 }
 
-export { siteInputs } from "~/usr/lib/site/inputs";
+export { siteInputs } from "~/lib/site/inputs";

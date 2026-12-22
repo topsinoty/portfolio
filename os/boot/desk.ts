@@ -1,9 +1,9 @@
 import type { Desk, Effect, Message } from "@packages/wm";
-import type { Launch, Placement } from "~/usr/lib/runtime/types";
-import { processList, savedDesk } from "~/usr/lib/runtime/schema";
-import type { Link } from "~/usr/lib/runtime/core";
-import { collect } from "~/usr/lib/runtime/package";
-import type { Control } from "~/usr/lib/runtime/ports";
+import type { Launch, Placement } from "~/lib/runtime/types";
+import { processList, savedDesk } from "~/lib/runtime/schema";
+import type { Link } from "~/lib/runtime/core";
+import { collect } from "~/lib/runtime/package";
+import type { Control } from "~/lib/runtime/ports";
 import type { System } from "~/boot/display/types";
 
 const titles = new Map([["sh", "Terminal"]]);

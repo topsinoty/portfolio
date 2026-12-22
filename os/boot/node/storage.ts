@@ -1,6 +1,6 @@
 import type { Inputs } from "~/boot/node/types";
-import { memoryBase } from "~/usr/lib/runtime/filesystem";
-import type { Storage, Volume } from "~/usr/lib/runtime/storage";
+import { memoryBase } from "~/lib/runtime/filesystem";
+import type { Storage, Volume } from "~/lib/runtime/storage";
 
 export function readOnly({ os, identity, options }: Pick<Inputs, "os" | "identity" | "options">) {
   const base = memoryBase(os);

@@ -1,11 +1,11 @@
 import { executable } from "~/boot/schema";
 import * as z from "zod/mini";
 import type { Source } from "~/boot/types";
-import { checked, decode } from "~/usr/lib/runtime/core";
-import { linkModule } from "~/usr/lib/runtime/compile";
-import { pkgm } from "~/usr/lib/runtime/pkgm";
-import type { Archive, ModuleFile, Image } from "~/usr/lib/runtime/executable";
-import { appHost } from "~/usr/lib/runtime/apps";
+import { checked, decode } from "~/lib/runtime/core";
+import { linkModule } from "~/lib/runtime/compile";
+import { pkgm } from "~/lib/runtime/pkgm";
+import type { Archive, ModuleFile, Image } from "~/lib/runtime/executable";
+import { appHost } from "~/lib/runtime/apps";
 import { installedModule } from "~/boot/installed";
 
 const planSchema = z.object({

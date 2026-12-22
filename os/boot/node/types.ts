@@ -1,7 +1,7 @@
 import type { installation } from "~/boot/node/installation";
-import type { Volume } from "~/usr/lib/runtime/storage";
-import type { Files } from "~/usr/lib/runtime/core";
-import type { ReleaseInputs } from "~/usr/lib/runtime/release";
+import type { Volume } from "~/lib/runtime/storage";
+import type { Files } from "~/lib/runtime/core";
+import type { ReleaseInputs } from "~/lib/runtime/release";
 
 export interface Output {
   write(value: string): void;

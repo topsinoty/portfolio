@@ -1,8 +1,8 @@
 import type { Manifest } from "~/boot/types";
-import type { Base, FsStatus } from "~/usr/lib/runtime/filesystem";
+import type { Base, FsStatus } from "~/lib/runtime/filesystem";
 import type { Workspace } from "~/boot/workspace/types";
 import type { BuildOptions } from "@packages/site-build";
-import type { Storage } from "~/usr/lib/runtime/storage";
+import type { Storage } from "~/lib/runtime/storage";
 
 export type VolumeParts = Readonly<{
   base: Base;

@@ -1,5 +1,5 @@
 import type { BootLog } from "~/boot/types";
-import { messageOf } from "~/usr/lib/runtime/core";
+import { messageOf } from "~/lib/runtime/core";
 
 function size(bytes: number) {
   return bytes >= 1024 * 1024

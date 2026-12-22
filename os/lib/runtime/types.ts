@@ -1,0 +1,47 @@
+import type { createStateStore } from "~/lib/runtime/state";
+import type { Kernel } from "~/lib/runtime/kernel";
+import type { Link } from "~/lib/runtime/core";
+import type { Platform } from "~/lib/runtime/ports";
+import type { mountFiles } from "~/lib/runtime/kernel/files";
+
+import type { Binding } from "~/lib/command";
+import type { CatalogEntry, Definition } from "~/lib/runtime/pkgm";
+import type * as z from "zod/mini";
+import type { plan } from "~/lib/runtime/plan";
+import type { placement } from "~/lib/runtime/schema";
+
+export type Plan = Readonly<z.infer<typeof plan>>;
+
+export type Installed = Plan["programs"][number];
+
+export type Distro = Readonly<{
+  system: string;
+  packages: ReadonlyArray<CatalogEntry>;
+  commands: ReadonlyArray<Binding>;
+  services: Readonly<Record<string, string>>;
+  terminals: boolean;
+  definition: (name: string) => Definition;
+}>;
+
+export type TerminalSink = (pid: number, window: string | undefined, port: MessagePort) => void;
+
+export interface TerminalEvents {
+  data(text: string): void;
+  resize(columns: number, rows: number): void;
+  interrupt(): void;
+}
+
+export interface TerminalOutput {
+  write(text: string): void;
+}
+
+export type Ports = Readonly<{
+  kernel: () => Pick<Kernel, "snapshot">;
+  platform: Link<Platform>;
+  files: Pick<Awaited<ReturnType<typeof mountFiles>>, "workspace" | "options">;
+  state: ReturnType<typeof createStateStore>;
+}>;
+
+export type Placement = z.infer<typeof placement>;
+
+export type Launch = Pick<Placement, "key" | "program" | "args">;

@@ -1,6 +1,6 @@
 import * as z from "zod/mini";
 import type { Running } from "~/boot/types";
-import { actionRequest } from "~/usr/lib/commands";
+import { actionRequest } from "~/lib/commands";
 
 const download = z.object({ url: z.string() });
 

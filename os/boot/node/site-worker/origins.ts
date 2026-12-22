@@ -1,7 +1,7 @@
 import type { Handler, OriginMap, Running } from "~/boot/node/site-worker/types";
 import { once } from "node:events";
 import { createServer, type IncomingMessage, type Server } from "node:http";
-import type { Files } from "~/usr/lib/runtime/core";
+import type { Files } from "~/lib/runtime/core";
 import { createSiteWorker, type ReleaseStore } from "~/boot/node/site-worker/worker";
 
 export const localOrigins: OriginMap = {

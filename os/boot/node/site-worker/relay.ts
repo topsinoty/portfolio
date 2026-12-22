@@ -1,4 +1,4 @@
-import { contentType, messageOf, readLimited } from "~/usr/lib/runtime/core";
+import { contentType, messageOf, readLimited } from "~/lib/runtime/core";
 
 const limit = 32_000_000;
 

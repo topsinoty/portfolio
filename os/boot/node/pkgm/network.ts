@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { checked } from "~/usr/lib/runtime/core";
-import { install, type ArtifactSource, type CatalogEntry, type Lock } from "~/usr/lib/runtime/pkgm";
-import { entryOf } from "~/usr/lib/runtime/packages";
+import { checked } from "~/lib/runtime/core";
+import { install, type ArtifactSource, type CatalogEntry, type Lock } from "~/lib/runtime/pkgm";
+import { entryOf } from "~/lib/runtime/packages";
 
 const installed = "node_modules/@packages";
 

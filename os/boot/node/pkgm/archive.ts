@@ -1,5 +1,5 @@
-import { canonicalBytes } from "~/usr/lib/runtime/core";
-import { packageKey } from "~/usr/lib/runtime/pkgm";
+import { canonicalBytes } from "~/lib/runtime/core";
+import { packageKey } from "~/lib/runtime/pkgm";
 import { preparePackages } from "~/boot/node/pkgm/pins";
 
 export async function releasePackage(tag: string) {

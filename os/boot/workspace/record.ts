@@ -7,8 +7,8 @@ import type {
   StoragePlatform,
 } from "~/boot/workspace/types";
 import * as z from "zod/mini";
-import type { StoredChange } from "~/usr/lib/runtime/filesystem";
-import { canonicalBytes, checked, decode, fingerprint } from "~/usr/lib/runtime/core";
+import type { StoredChange } from "~/lib/runtime/filesystem";
+import { canonicalBytes, checked, decode, fingerprint } from "~/lib/runtime/core";
 import { head } from "~/boot/workspace/stores";
 
 function isHex(value: string): boolean {

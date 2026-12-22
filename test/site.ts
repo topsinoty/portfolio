@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import type { Browser, Page } from "playwright";
 import * as z from "zod/mini";
-import { decode } from "~/usr/lib/runtime/core";
+import { decode } from "~/lib/runtime/core";
 import { logger } from "~/boot/node/core";
 import { folder } from "~/boot/node";
 import { localServices, startOrigins } from "~/boot/node/site-worker";

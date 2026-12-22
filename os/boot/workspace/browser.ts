@@ -1,5 +1,5 @@
-import type { Logger } from "~/usr/lib/runtime/core";
-import { createLogBuffer } from "~/usr/lib/runtime/core/log";
+import type { Logger } from "~/lib/runtime/core";
+import { createLogBuffer } from "~/lib/runtime/core/log";
 import { hasSavedStore, rememberStore, selectStore, writerLock } from "~/boot/workspace/stores";
 import { connectWorkspace } from "~/boot/workspace/record";
 import type { WorkspaceBase, StoragePlatform } from "~/boot/workspace/types";

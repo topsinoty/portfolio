@@ -1,8 +1,8 @@
 import { create } from "@packages/tty";
-import type { Link } from "~/usr/lib/runtime/core";
-import { collect } from "~/usr/lib/runtime/package";
-import type { Control } from "~/usr/lib/runtime/ports";
-import { transcripts } from "~/usr/lib/runtime/schema";
+import type { Link } from "~/lib/runtime/core";
+import { collect } from "~/lib/runtime/package";
+import type { Control } from "~/lib/runtime/ports";
+import { transcripts } from "~/lib/runtime/schema";
 import type { Transcript } from "~/boot/display/terminal";
 
 const none: Transcript = {

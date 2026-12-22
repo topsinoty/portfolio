@@ -1,0 +1,43 @@
+import * as z from "zod/mini";
+
+import type { Command, Binding } from "~/lib/command";
+import * as distro from "~/bin";
+
+export type Action = Readonly<{
+  name: string;
+  args: ReadonlyArray<string>;
+  cwd: string;
+}>;
+export type ActionResult = Readonly<{
+  code: number;
+  output?: string;
+  error?: string;
+}>;
+export const actionRequest = z.strictObject({
+  name: z.string(),
+  args: z.array(z.string()),
+  cwd: z._default(z.string(), "/home/visitor"),
+});
+
+export function distroCommands() {
+  const entries = new Map<Binding, Command>();
+
+  function directory(path: string, commands: Readonly<Record<string, Command>>) {
+    for (const command of Object.values(commands)) {
+      const { spec } = command;
+
+      entries.set(
+        {
+          ...spec,
+          path: `${path}/${spec.name}.ts`,
+          package: "distro",
+        },
+        command,
+      );
+    }
+  }
+
+  directory("/bin", distro);
+
+  return entries;
+}

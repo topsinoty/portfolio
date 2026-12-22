@@ -1,9 +1,9 @@
-import type { Files } from "~/usr/lib/runtime/core";
-import type { ReleaseInputs } from "~/usr/lib/runtime/release";
+import type { Files } from "~/lib/runtime/core";
+import type { ReleaseInputs } from "~/lib/runtime/release";
 import type { BuildOptions } from "@packages/site-build";
 import { nodeHost } from "~/boot/node/node-host";
 import type { Installed } from "~/boot/node/types";
-import type { Binding } from "~/usr/lib/command";
+import type { Binding } from "~/lib/command";
 
 export function isSiteCommand({ name }: Binding) {
   return ["build", "check", "verify"].includes(name);

@@ -1,7 +1,7 @@
 import type * as z from "zod/mini";
-import type { StoredChange, FileSystem } from "~/usr/lib/runtime/filesystem";
-import type { Schedule } from "~/usr/lib/runtime/kernel";
-import type { ActionResult } from "~/usr/lib/commands";
+import type { StoredChange, FileSystem } from "~/lib/runtime/filesystem";
+import type { Schedule } from "~/lib/runtime/kernel";
+import type { ActionResult } from "~/lib/commands";
 import type { browserHost } from "~/boot/session";
 import type { browserVolume } from "~/boot/storage";
 import type { startMachine } from "~/boot/browser";
@@ -9,10 +9,10 @@ import type { startMachine } from "~/boot/browser";
 import type { Display } from "~/boot/display/types";
 import type { manifestSchema, indexSchema } from "~/boot/schema";
 
-import type { Platform } from "~/usr/lib/runtime/ports";
-import type { HostMethods, Image, ModuleFile } from "~/usr/lib/runtime/executable";
+import type { Platform } from "~/lib/runtime/ports";
+import type { HostMethods, Image, ModuleFile } from "~/lib/runtime/executable";
 import type { createHosts } from "~/boot/hosts";
-import type { Fingerprint } from "~/usr/lib/runtime/core";
+import type { Fingerprint } from "~/lib/runtime/core";
 
 export type Source = Readonly<{
   read(file: Fingerprint): Promise<Uint8Array>;

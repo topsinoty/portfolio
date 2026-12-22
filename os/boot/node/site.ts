@@ -1,4 +1,4 @@
-import { assembleRelease } from "~/usr/lib/runtime/release";
+import { assembleRelease } from "~/lib/runtime/release";
 import { preparePackages } from "~/boot/node/pkgm";
 import { releaseIdOf, type SourceIdentity, type ReleaseOptions } from "~/boot/node/release";
 import { localOrigins } from "~/boot/node/site-worker";

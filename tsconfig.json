@@ -11,7 +11,7 @@
     "moduleResolution": "bundler",
     "paths": {
       "@packages/*": [
-        "./os/usr/share/interfaces/types/*",
+        "./os/share/interfaces/types/*",
         "./packages/*/build/index",
         "./node_modules/@packages/*/index"
       ],

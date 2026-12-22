@@ -1,11 +1,11 @@
 import type { Installed, Inputs } from "~/boot/node/types";
 import { Worker, MessagePort as NodePort } from "node:worker_threads";
-import { link } from "~/usr/lib/runtime/core/port";
+import { link } from "~/lib/runtime/core/port";
 import { readOnly } from "~/boot/node/storage";
 import { createLoader } from "~/boot/loader";
 import { powerOn } from "~/boot/machine";
-import { deliverySchema } from "~/usr/lib/site/contract";
-import { actionRequest } from "~/usr/lib/commands";
+import { deliverySchema } from "~/lib/site/contract";
+import { actionRequest } from "~/lib/commands";
 
 function open(name: string, port: MessagePort, failed: () => void) {
   if (!(port instanceof NodePort)) {

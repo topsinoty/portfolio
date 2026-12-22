@@ -1,7 +1,7 @@
 import type { Driver } from "~/boot/types";
-import type { Link } from "~/usr/lib/runtime/core";
-import { link } from "~/usr/lib/runtime/core/port";
-import type { Host, HostMethods } from "~/usr/lib/runtime/executable";
+import type { Link } from "~/lib/runtime/core";
+import { link } from "~/lib/runtime/core/port";
+import type { Host, HostMethods } from "~/lib/runtime/executable";
 
 export function createHosts(driver: Driver) {
   type Instance = Readonly<{ link: Link<Host>; stop: () => void }>;

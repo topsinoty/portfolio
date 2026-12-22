@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { parse, stringify } from "smol-toml";
-import { canonicalBytes, comparePaths, encode, fingerprint } from "~/usr/lib/runtime/core";
+import { canonicalBytes, comparePaths, encode, fingerprint } from "~/lib/runtime/core";
 import {
   packageKey,
   parseCatalog,
@@ -12,8 +12,8 @@ import {
   type Descriptor,
   type Distro,
   type Source,
-} from "~/usr/lib/runtime/pkgm";
-import { fetchPackage, pack } from "~/usr/lib/runtime/packages";
+} from "~/lib/runtime/pkgm";
+import { fetchPackage, pack } from "~/lib/runtime/packages";
 import { compilePackage, descriptors, nodeIO } from "~/boot/node/pkgm/compile";
 import { installPackages } from "~/boot/node/pkgm/network";
 

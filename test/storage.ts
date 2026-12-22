@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import type { Browser, Page } from "playwright";
-import { encode } from "~/usr/lib/runtime/core";
+import { encode } from "~/lib/runtime/core";
 import { logger } from "~/boot/node/core";
 import { bundle } from "~/boot/node/pkgm/compile";
 import { forBrowsers } from "./browsers.ts";

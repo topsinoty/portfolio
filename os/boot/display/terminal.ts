@@ -1,7 +1,7 @@
-import { link } from "~/usr/lib/runtime/core/port";
-import { listeners } from "~/usr/lib/runtime/core";
+import { link } from "~/lib/runtime/core/port";
+import { listeners } from "~/lib/runtime/core";
 import { create, type Effect, type Frame, type Message } from "@packages/tty";
-import type { TerminalEvents, TerminalOutput } from "~/usr/lib/runtime/types";
+import type { TerminalEvents, TerminalOutput } from "~/lib/runtime/types";
 
 export type Transcript = Readonly<{
   replay: string;

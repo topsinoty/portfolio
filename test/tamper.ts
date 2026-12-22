@@ -41,7 +41,7 @@ export async function refusesTamperedBoot(browser: Browser, path: string) {
 
 export async function refusesTamperedFile(browser: Browser, source: string) {
   await withPage(browser, async (page) => {
-    await tamper(page, "/_os/usr/share/doc/topsinoty.com/testing.md");
+    await tamper(page, "/_os/share/doc/topsinoty.com/testing.md");
     await page.goto(`${origin}/`);
     await page.locator("#enter-system").click();
     await page.locator("html[data-system=running]").waitFor({ timeout: 30_000 });
@@ -49,7 +49,7 @@ export async function refusesTamperedFile(browser: Browser, source: string) {
     await page.locator(focusedTty).waitFor();
     await terminalText(page, "$");
     await installHello(page, source);
-    await type(page, "hello read /usr/share/doc/topsinoty.com/testing.md");
+    await type(page, "hello read /share/doc/topsinoty.com/testing.md");
     await terminalText(page, "HASH_MISMATCH");
   });
 }

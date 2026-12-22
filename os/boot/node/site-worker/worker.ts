@@ -1,6 +1,6 @@
 import * as z from "zod/mini";
-import { canonicalBytes, contentType, decode, encode, sha256 } from "~/usr/lib/runtime/core";
-import { verifyManifest } from "~/usr/lib/runtime/release";
+import { canonicalBytes, contentType, decode, encode, sha256 } from "~/lib/runtime/core";
+import { verifyManifest } from "~/lib/runtime/release";
 import { relay } from "~/boot/node/site-worker/relay";
 
 export type ReleaseStore = Readonly<{

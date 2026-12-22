@@ -1,2 +1,2 @@
-- This tree is the distro the system boots and runs: each command's logic lives in its own file in `usr/bin/` or `usr/local/bin/`, and runs as a process.
-- `usr/lib/command` only parses arguments. `boot/` is firmware: drivers, loader, watchdog and composition, never program logic.
+- This tree is the distro the system boots and runs: each command's logic lives in its own file in `bin/`, and runs as a process.
+- `lib/command` only parses arguments. `boot/` is firmware: drivers, loader, watchdog and composition, never program logic.

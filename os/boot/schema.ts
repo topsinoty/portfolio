@@ -1,6 +1,6 @@
 import * as z from "zod/mini";
-import type { Start } from "~/usr/lib/runtime/executable";
-import { plan } from "~/usr/lib/runtime/plan";
+import type { Start } from "~/lib/runtime/executable";
+import { plan } from "~/lib/runtime/plan";
 
 export const outputFiles = z.map(z.string(), z.instanceof(Uint8Array));
 

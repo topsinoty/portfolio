@@ -1,9 +1,9 @@
 import type { choose, download } from "~/boot/display/dialog";
-import type { Kernel } from "~/usr/lib/runtime/kernel";
+import type { Kernel } from "~/lib/runtime/kernel";
 import type { TerminalDisplay, Transcript } from "~/boot/display/terminal";
 
-import type { FileSystem, FsStatus } from "~/usr/lib/runtime/filesystem";
-import type { Binding } from "~/usr/lib/command";
+import type { FileSystem, FsStatus } from "~/lib/runtime/filesystem";
+import type { Binding } from "~/lib/command";
 
 import type { Desk, Message, Rect } from "@packages/wm";
 

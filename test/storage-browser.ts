@@ -1,7 +1,7 @@
-import { createOverlay, memoryBase } from "~/usr/lib/runtime/filesystem";
-import { missing } from "~/usr/lib/runtime/filesystem/missing";
+import { createOverlay, memoryBase } from "~/lib/runtime/filesystem";
+import { missing } from "~/lib/runtime/filesystem/missing";
 import { openWorkspace } from "~/boot/workspace/browser";
-import { decode, encode, messageOf } from "~/usr/lib/runtime/core";
+import { decode, encode, messageOf } from "~/lib/runtime/core";
 
 const parameters = new URLSearchParams(location.search);
 const digit = parameters.get("release") ?? "a";

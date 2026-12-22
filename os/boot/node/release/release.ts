@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { releaseIdOf as createReleaseId } from "~/usr/lib/runtime/release";
+import { releaseIdOf as createReleaseId } from "~/lib/runtime/release";
 import type { ReleaseOptions, SourceIdentity } from "~/boot/node/release/types";
 
 const lockFiles = ["os/etc/build.lock", "os/etc/packages.lock", "pnpm-lock.yaml", "Cargo.lock"];
