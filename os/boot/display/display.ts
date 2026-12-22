@@ -77,7 +77,6 @@ export async function createDisplay(options: DisplayOptions): Promise<Display> {
   });
 
   area.observe(layer);
-  wm.send({ configure: { gap: loaded.wm.gap } });
 
   const shared: Shared = {
     options,
@@ -85,10 +84,7 @@ export async function createDisplay(options: DisplayOptions): Promise<Display> {
     logic,
     windows: mountWindows(layer, wm),
     opened: new Map(),
-    settings: {
-      wm: loaded.wm,
-      picker: loaded.picker,
-    },
+    settings: { picker: loaded.picker },
     announce(text) {
       live.textContent = text;
     },
@@ -114,15 +110,35 @@ export async function createDisplay(options: DisplayOptions): Promise<Display> {
   );
 
   function showSpace() {
-    const isSource = wm.desk().workspace === 2;
+    const { workspace, page: pinned } = wm.desk();
+    const isPage = workspace === pinned;
 
-    page.main.hidden = isSource;
-    space.hidden = !isSource;
+    page.main.hidden = !isPage;
+    space.hidden = isPage;
+  }
+
+  const query = () => matchMedia(`(min-width: ${String(wm.desk().minWidth)}px)`);
+  let size = query();
+
+  function fit() {
+    narrowNotice(narrow, wm.desk().minWidth, size.matches);
+  }
+
+  function refit() {
+    if (size.media === query().media) {
+      return;
+    }
+
+    size.removeEventListener("change", fit);
+    size = query();
+    size.addEventListener("change", fit);
+    fit();
   }
 
   const stopWm = wm.subscribe(() => {
     forget(shared);
     showSpace();
+    refit();
     bar.render();
   });
 
@@ -132,12 +148,6 @@ export async function createDisplay(options: DisplayOptions): Promise<Display> {
 
   const keys = shortcuts(shared);
   const stopSite = navigateSite(page, options.release, shared.announce);
-  const query = () => matchMedia(`(min-width: ${String(shared.settings.wm.min_width)}px)`);
-  let size = query();
-
-  function fit() {
-    narrowNotice(narrow, shared.settings.wm.min_width, size.matches);
-  }
 
   document.addEventListener("keydown", keys, { capture: true });
   const stopIdle = exitWhenIdle(shared);
@@ -162,19 +172,6 @@ export async function createDisplay(options: DisplayOptions): Promise<Display> {
     },
     nextPreview: () => nextPreview(shared),
     showPreview: async (generation, files) => showPreview(shared, generation, files),
-    async reload() {
-      const next = await logic.load();
-
-      shared.settings.wm = next.wm;
-      shared.settings.picker = next.picker;
-      wm.send({ configure: { gap: next.wm.gap } });
-      size.removeEventListener("change", fit);
-      size = query();
-      size.addEventListener("change", fit);
-      fit();
-
-      return next.problems[0];
-    },
     dispose() {
       document.removeEventListener("keydown", keys, { capture: true });
       size.removeEventListener("change", fit);

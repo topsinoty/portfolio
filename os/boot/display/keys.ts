@@ -1,43 +1,48 @@
 import { search } from "~/boot/display/search";
 import { attempt, focusWindow } from "~/boot/display/shared";
 import type { Shared } from "~/boot/display/types";
-import { openTerminal } from "~/boot/display/windows";
+
+function focusDesk(shared: Shared) {
+  const { focused, workspace, page } = shared.wm.desk();
+
+  if (focused !== undefined) {
+    focusWindow(shared, focused);
+
+    return;
+  }
+
+  if (workspace === page) {
+    shared.options.page.main.focus();
+  }
+}
 
 export function shortcuts(shared: Shared) {
   const { wm } = shared;
+  const find = attempt(shared, search);
 
-  const handlers = {
-    openTerminal: attempt(shared, openTerminal),
-    search: attempt(shared, search),
-    focusPage() {
-      shared.options.page.main.focus();
-    },
-    focusWindow() {
-      focusWindow(shared, wm.desk().focused);
-    },
-  };
+  async function send(key: string) {
+    const actions = await wm.key(key);
+
+    focusDesk(shared);
+
+    if (actions.includes("search")) {
+      find();
+    }
+  }
 
   return (event: KeyboardEvent) => {
-    const actions = shared.logic.shortcut({
-      key: event.key,
-      modified: event.getModifierState(shared.settings.wm.keys.modifier),
-      repeat: event.repeat,
-      focused: wm.desk().focused,
-    });
+    const { grabs } = wm.desk();
 
-    if (!actions) {
+    if (
+      event.repeat ||
+      !event.getModifierState(grabs.modifier) ||
+      !grabs.keys.includes(event.key)
+    ) {
       return;
     }
 
     event.preventDefault();
     event.stopPropagation();
-
-    for (const action of actions) {
-      if (typeof action === "string") {
-        handlers[action]();
-      } else {
-        wm.send(action);
-      }
-    }
+    attempt(shared, async () => send(event.key))();
   };
 }

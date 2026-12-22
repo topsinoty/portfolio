@@ -11,5 +11,6 @@ export function remoteWindows(server: Link<WindowServer>, desk: Observed<Desk>):
       server.send("step", message);
     },
     open: async (program, parameters) => server.call("open", program, parameters),
+    key: async (key) => server.call("key", key),
   };
 }

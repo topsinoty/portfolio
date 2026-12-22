@@ -31,6 +31,7 @@ export const desktop: ReadonlyArray<Component> = [
     server: true,
     driver: "display",
     canSpawn: true,
+    read: ["/etc/wm.toml", "~/.config/wm.toml"],
     uses: ["state@1", "process@1"],
   },
   {
@@ -53,6 +54,7 @@ export const essential = {
   "state@1": "kernel",
   "workspace@1": "fs",
   "release@1": "fs",
+  "window@1": "wm",
 };
 
 export const workstation = {

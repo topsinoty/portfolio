@@ -55,6 +55,7 @@ export interface WindowSession extends Session {
 export interface WindowServer {
   step(message: Message): void;
   open(program: string, parameters: ReadonlyArray<string>): Promise<number>;
+  key(key: string): Promise<ReadonlyArray<"search">>;
 }
 
 export interface WindowEvents {

@@ -3,7 +3,7 @@ core = [
   'kernel@0.12.0',
   'shell@0.7.0',
   'tty@0.6.2',
-  'wm@0.4.2',
+  'wm@0.5.0',
   'picker',
   'web-editor@0.3.2',
   'core@0.7.1',

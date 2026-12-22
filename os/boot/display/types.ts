@@ -9,7 +9,7 @@ import type { EditorHandle } from "~/boot/display/editing";
 
 import type { Desk, Message, Rect } from "@packages/wm";
 
-import type { PickerSettings, WmSettings } from "@packages/desktop";
+import type { PickerSettings } from "@packages/desktop";
 import type { connectLogic } from "~/boot/display/logic";
 
 export type Windows = Readonly<{
@@ -17,6 +17,7 @@ export type Windows = Readonly<{
   subscribe(listener: () => void): () => void;
   send(message: Message): void;
   open(program: string, parameters: ReadonlyArray<string>): Promise<number>;
+  key(key: string): Promise<ReadonlyArray<"search">>;
 }>;
 
 export interface WindowsView {
@@ -115,7 +116,6 @@ export type Opened = Readonly<{
 }>;
 
 export interface Settings {
-  wm: WmSettings;
   picker: PickerSettings;
 }
 
@@ -139,7 +139,6 @@ export interface Display {
   pickFiles(start?: string, isMultiple?: boolean): Promise<ReadonlyArray<string>>;
   pickApps(): Promise<ReadonlyArray<string>>;
   search(): Promise<void>;
-  reload(): Promise<string | undefined>;
   announce(text: string): void;
   choose: typeof choose;
   download: typeof download;

@@ -80,9 +80,6 @@ export function connectLogic(fs: FileSystem, home: string) {
 
       return pending.promise;
     },
-    shortcut(shortcut: Extract<Message, { shortcut: unknown }>["shortcut"]) {
-      return collect(instance.step({ shortcut }), "shortcut")[0]?.actions;
-    },
     storageText(backend: string, isReadOnly: boolean): string {
       const message = {
         storage: {

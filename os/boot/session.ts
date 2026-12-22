@@ -198,14 +198,6 @@ const handlers = new Map<string, Handler>([
     },
   ],
   [
-    "wm",
-    async (parts) => {
-      const problem = await parts.display.reload();
-
-      return problem === undefined ? done("Window settings applied") : failed(problem);
-    },
-  ],
-  [
     "profile",
     async (parts, [name]) => {
       const names = await profileNames(parts.fs);

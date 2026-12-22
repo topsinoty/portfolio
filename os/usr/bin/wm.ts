@@ -1,12 +1,25 @@
-import { createCommand, action } from "~/usr/lib/command";
+import * as z from "zod/mini";
+import { createCommand } from "~/usr/lib/command";
+import { invoke } from "~/usr/lib/program";
+
+const reloaded = z.object({ problem: z.optional(z.string()) });
 
 export const { spec, run } = createCommand(
   {
+    grants: { uses: ["window@1"] },
     name: "wm",
     usage: "wm reload",
     description: "Apply window settings",
     count: [1, 1],
     subcommands: { reload: "Reload wm.toml" },
   },
-  action,
+  async ({ context, print }) => {
+    const { problem } = reloaded.parse(await invoke(context, "window@1", "reload"));
+
+    if (problem !== undefined) {
+      throw new Error(problem);
+    }
+
+    print("Window settings applied");
+  },
 );
