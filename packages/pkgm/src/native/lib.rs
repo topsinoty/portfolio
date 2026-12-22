@@ -1,5 +1,6 @@
 mod install;
 mod linker;
+mod metadata;
 mod resolver;
 mod validator;
 
@@ -14,6 +15,9 @@ pub struct Config {}
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum Message {
     Resolve { request: String },
+    Parse { kind: String, value: String },
+    VerifyLock { expected: String, bytes: Vec<u8> },
+    PackageKey { id: String, version: String },
     InstallPlan { request: String },
     Link { request: String },
     Validate { kind: String, value: String },
@@ -21,8 +25,11 @@ pub enum Message {
 
 #[derive(Clone, Serialize, Deserialize, Tsify)]
 #[serde(tag = "type", rename_all = "camelCase")]
+#[tsify(hashmap_as_object)]
 pub enum Effect {
     Resolved { result: String },
+    Parsed { item: Box<metadata::Metadata> },
+    PackageKey { key: String },
     Planned { result: String },
     Linked { result: String },
     Validated { valid: bool },
@@ -47,6 +54,27 @@ impl Package for Pkgm {
 
     fn step(&mut self, message: Self::Message) -> Result<Vec<Self::Effect>, Self::Error> {
         match message {
+            Message::Parse { kind, value } => {
+                Ok(vec![match metadata::Metadata::parse(&kind, &value) {
+                    Some(item) => Effect::Parsed {
+                        item: Box::new(item),
+                    },
+                    None => Effect::Failed {
+                        error: format!("INVALID_METADATA: {kind}"),
+                    },
+                }])
+            }
+            Message::VerifyLock { expected, bytes } => {
+                Ok(vec![match metadata::Lock::verify(&expected, &bytes) {
+                    Ok(lock) => Effect::Parsed {
+                        item: Box::new(metadata::Metadata::Lock(lock)),
+                    },
+                    Err(error) => Effect::Failed { error },
+                }])
+            }
+            Message::PackageKey { id, version } => Ok(vec![Effect::PackageKey {
+                key: metadata::key(&id, &version),
+            }]),
             Message::Resolve { request } => Ok(vec![match resolver::resolve(&request) {
                 Ok(result) => Effect::Resolved { result },
                 Err(error) => Effect::Failed { error },

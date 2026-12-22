@@ -1,16 +1,21 @@
-import { canonicalBytes, decode } from "@packages/core";
+import { canonicalBytes } from "@packages/core";
 import { create } from "../build/index.js";
-import {
-  catalogSchema,
-  distroSchema,
-  lockSchema,
-  type CatalogEntry,
-  type Distro,
-  type Lock,
-} from "./schema.ts";
+import { lockSchema, type CatalogEntry, type Distro, type Lock } from "./schema.ts";
 
-export function packageKey(item: Pick<CatalogEntry, "id" | "version">): string {
-  return `${item.id}@${item.version}`;
+const instance = create({});
+
+export function packageKey({ id, version }: Pick<CatalogEntry, "id" | "version">): string {
+  const [effect] = instance.step({
+    id,
+    version,
+    type: "packageKey",
+  });
+
+  if (effect?.type !== "packageKey") {
+    throw new Error("PKGM_NO_KEY");
+  }
+
+  return effect.key;
 }
 
 export function resolveLock(
@@ -18,16 +23,12 @@ export function resolveLock(
   selection: Distro,
   catalog: Array<CatalogEntry>,
 ): Lock {
-  const distro = distroSchema.parse(selection);
-  const { packages } = catalogSchema.parse({ packages: catalog });
-  const instance = create({});
-
   const effects = instance.step({
     type: "resolve",
     request: JSON.stringify({
       kind,
-      selection: distro,
-      catalog: packages,
+      selection,
+      catalog,
     }),
   });
 
@@ -49,11 +50,19 @@ export function lockBytes(lock: Lock): Uint8Array<ArrayBuffer> {
 }
 
 export function verifyLock(bytes: Uint8Array, expected: Lock): Lock {
-  const actual = decode(bytes);
+  const [effect] = instance.step({
+    type: "verifyLock",
+    expected: JSON.stringify(expected),
+    bytes: [...bytes],
+  });
 
-  if (decode(lockBytes(expected)) !== actual) {
-    throw new Error(`STALE_LOCK: ${expected.kind}`);
+  if (effect?.type === "failed") {
+    throw new Error(effect.error);
   }
 
-  return lockSchema.parse(JSON.parse(actual));
+  if (effect?.type !== "parsed" || !("lock" in effect.item)) {
+    throw new Error("PKGM_NO_RESULT");
+  }
+
+  return effect.item.lock;
 }
