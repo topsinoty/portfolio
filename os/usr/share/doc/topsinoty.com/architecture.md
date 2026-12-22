@@ -83,8 +83,9 @@ installation in a runner frame.
 Each package's `provides` and `requires` in `package.toml` form the dependency graph. Interface definitions live in
 `os/usr/share/interfaces/{name}@{major}.toml`. Imports never point upward: the kernel knows nothing above it, and the
 site build knows only snapshots. Cargo dependencies enforce this, and `config/boundaries.ts` keeps host code on `@packages/<name>`.
-Host code compiles against the contract's types, so a package can live in its own repo: its catalog entry pins the
-artifact, and the distro never needs its source.
+Host code compiles against the contract's types, so a package can live in its own repo: `[sources]` in
+`os/etc/distro.toml` names its release record, `pnpm lock` pins the artifact that record describes, and the distro
+never needs its source.
 
 A package is an installable artifact, not a one-function or one-crate rule. Keep code with the owner and lifecycle
 that already coordinate it. Split an artifact when a consumer needs an independently versioned contract, dependency
@@ -174,6 +175,6 @@ causes, and the adapter only dispatches them. TypeScript still holds the host ti
 restored.
 
 The browser desktop supports terminal commands, editing, a private preview, change export and reset. Internal page links navigate within the CV workspace while the desktop stays running. The browser test covers this flow and session reload in Chromium and WebKit. Current gaps include modified-system reboot, app installation and the separate runner and auth services.
-Picker lives in its own repo, `topsinoty/topsi-dmenu`, and installs from its catalog pin. Its repo carries its own
+Picker lives in its own repo, `topsinoty/topsi-dmenu`, and installs from its `[sources]` entry. Its repo carries its own
 build and release script; only this repo's check compares the types of packages still in `packages/` with their
 contract.

@@ -24,3 +24,5 @@ build = [
 ]
 apps = []
 
+[sources]
+picker = 'https://github.com/topsinoty/topsi-dmenu/releases/download/package-picker@0.4.0/release.json'

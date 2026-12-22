@@ -15,11 +15,13 @@ import {
   verifyLock,
   type CatalogEntry,
   type Descriptor,
+  type Distro,
 } from "~/usr/lib/runtime/pkgm";
 import { compilePackage, descriptors } from "~/boot/node/pkgm/compile";
 
 const catalogPath = "os/etc/catalog.json";
 const repository = "topsinoty/portfolio";
+const installed = "node_modules/@packages";
 
 export async function publishedEntry(
   item: Descriptor,
@@ -37,17 +39,35 @@ export async function publishedEntry(
   };
 }
 
-export async function installedArtifact(item: CatalogEntry, directory = "node_modules/@packages") {
+export async function installedArtifact(item: CatalogEntry, directory = installed) {
   const bytes = await readFile(`${directory}/${item.id}/index.js`);
 
   return checked(bytes, item);
 }
 
-async function sources(commits?: Readonly<Record<string, string>>) {
+async function release(id: string, local: ReadonlyArray<Descriptor>) {
+  if (local.some((item) => item.id === id)) {
+    throw new Error(`Package is both local and sourced: ${id}`);
+  }
+
+  const entry = parseMetadata(
+    "catalogEntry",
+    JSON.parse(await readFile(`${installed}/${id}/release.json`, "utf8")),
+  );
+
+  if (entry.id !== id) {
+    throw new Error(`Source for ${id} describes ${entry.id}`);
+  }
+
+  return entry;
+}
+
+async function sources(distro: Distro, commits?: Readonly<Record<string, string>>) {
   const text = await readFile(catalogPath, "utf8");
   const catalog = parseCatalog(JSON.parse(text));
   const local = await descriptors();
-  const external = catalog.filter((entry) => local.every(({ id }) => id !== entry.id));
+  const ids = Object.keys(distro.sources ?? {});
+  const external = await Promise.all(ids.map(async (id) => release(id, local)));
   const all = [...local, ...external];
   const archive = new Map<string, Uint8Array>();
 
@@ -80,9 +100,9 @@ async function sources(commits?: Readonly<Record<string, string>>) {
 }
 
 export async function resolvePackages(commits?: Readonly<Record<string, string>>) {
-  const { packages, archive } = await sources(commits);
   const source = await readFile("os/etc/distro.toml", "utf8");
   const distro = parseMetadata("distro", parse(source));
+  const { packages, archive } = await sources(distro, commits);
   const build = resolveLock("build", distro, packages);
   const browser = resolveLock("browser", distro, packages);
 

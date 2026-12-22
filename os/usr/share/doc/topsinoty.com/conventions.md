@@ -46,7 +46,8 @@ How code, types, dependencies, docs and commits are written here. Lint enforces 
 - Host code is typed against a package's contract, `os/usr/share/interfaces/types/<name>.d.ts`, never its build.
   `pnpm contracts` writes it from the package's Rust exports and `pnpm check` refuses a stale one. At run time
   `@packages/<name>` loads `packages/<name>/build`, or for a package kept in its own repo the copy that every project
-  command downloads into `node_modules/@packages/<name>` and checks against its catalog pin.
+  command downloads into `node_modules/@packages/<name>` from the release record its `[sources]` entry in
+  `os/etc/distro.toml` names. `os/etc/catalog.json` is generated; never edit it.
 - Import a package only as `@packages/<name>`. Its host adapter lives in `os/` and reaches it through
   `~/usr/lib/runtime/package` (`ask`, `answer`, `collect`). Import distro modules from the OS root, for example
   `~/usr/lib/command` and `~/bin`. Runtime paths such as `/bin/ls.ts` are filesystem paths.
