@@ -112,7 +112,7 @@ impl Machine {
     }
 
     pub fn mount_paths(&self) -> Vec<String> {
-        let mut paths = vec!["/".to_string(), self.home.clone(), "/usr/src".to_string()];
+        let mut paths = vec!["/".to_string(), self.home.clone(), "/src".to_string()];
         paths.extend(self.generated());
         paths.extend(self.mounts.iter().cloned());
         paths
@@ -163,7 +163,7 @@ impl Machine {
         if write
             && (generated(path)
                 || within(&self.home, path)
-                || within("/usr/src", path)
+                || within("/src", path)
                 || GENERATED.iter().any(|root| within(root, path))
                 || self.mounts.iter().any(|root| within(root, path)))
         {

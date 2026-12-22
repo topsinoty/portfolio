@@ -30,7 +30,7 @@ pub fn collect(
         source: format!("release + {root_backend}"),
         writable: !root_read_only,
     }];
-    for path in [home, "/usr/src".to_string()] {
+    for path in [home, "/src".to_string()] {
         mounts.push(MountRecord {
             path,
             source: root_backend.clone(),
