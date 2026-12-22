@@ -193,6 +193,8 @@ other runs as
 `sh <command>` in a terminal that closes when it exits. wm and picker run as an adapter whose implementation is the
 locked package that provides `window@1` or `picker@1`. The base is kernel, fs, core and pkgm;
 every other package in `os/etc/distro.toml` is a choice.
+The kernel restarts a server that stops, but a restarted wm does not keep window contents: its new window ids and its
+first empty desk make the display drop the running programs' views, and its restore opens fresh shells.
 
 Picker lives in its own repo, `topsinoty/topsi-dmenu`, and installs from its `[sources]` entry. Its repo carries its own
 build and release script; only this repo's check compares the types of packages still in `packages/` with their

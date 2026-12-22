@@ -33,7 +33,15 @@ export function createRouter(plan: Plan, ports: Ports) {
     const { pid, signal } = process;
 
     if (driver) {
-      channel.expose({ driver: () => platform.call("driver", driver, pid) });
+      channel.expose({
+        driver() {
+          if (driver === "display") {
+            current.wm = channel;
+          }
+
+          return platform.call("driver", driver, pid);
+        },
+      });
     }
 
     if (item.server) {
@@ -86,8 +94,6 @@ export function createRouter(plan: Plan, ports: Ports) {
       }
 
       case "display": {
-        current.wm = channel;
-
         channel.expose<Pick<WindowSession, "setWindow" | "inspect">>({
           setWindow(id, window) {
             ports.kernel().setWindow(id, String(window));
@@ -114,6 +120,10 @@ export function createRouter(plan: Plan, ports: Ports) {
       () => {
         if (endpoints.get(name) === channel) {
           endpoints.delete(name);
+        }
+
+        if (current.wm === channel) {
+          delete current.wm;
         }
 
         windows.delete(pid);

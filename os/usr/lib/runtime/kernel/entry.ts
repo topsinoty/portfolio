@@ -92,6 +92,7 @@ function boot(plan: Plan, status: FsStatus, platform: Link<Platform>) {
   const output = {
     write(text: string) {
       platform.send("output", text);
+      kernel.log(text.trimEnd());
     },
   };
 
@@ -119,7 +120,9 @@ function boot(plan: Plan, status: FsStatus, platform: Link<Platform>) {
     const { pid, ready } = kernel.spawn(name, [], { stderr: output });
 
     if (!(await ready)) {
-      throw new Error(`Could not start ${name}`);
+      const { reason } = await kernel.wait(pid);
+
+      throw new Error(`Could not start ${name} (${reason})`);
     }
 
     servers.set(pid, name);
@@ -132,6 +135,8 @@ function boot(plan: Plan, status: FsStatus, platform: Link<Platform>) {
       await launch(name);
       kernel.log(`Restarted ${name}`);
     } catch (error) {
+      kernel.log(`Could not restart ${name}: ${messageOf(error)}`);
+
       if (!isClosing) {
         platform.send("failed", messageOf(error));
       }

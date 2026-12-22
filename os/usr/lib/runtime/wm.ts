@@ -77,25 +77,9 @@ export function start(port: MessagePort, services: MessagePort, target: unknown)
 
   serveProgram(port, {
     async start(context) {
-      const display = link<Changes<Desk>>(await system.call("driver"));
       const measured = Promise.withResolvers<undefined>();
       const windows = manage(context, provider);
       const desk = createDesk(context, windows);
-
-      async function exec(program: string, parameters: ReadonlyArray<string>) {
-        await context.sys.spawn(program, parameters);
-      }
-
-      async function key(name: string) {
-        const effects = windows.step({ key: { key: name } });
-
-        await Promise.all([
-          ...collect(effects, "exec").map(async (effect) => exec(effect.program, effect.args)),
-          ...collect(effects, "open").map(async (effect) => desk.open(effect.program, effect.args)),
-        ]);
-
-        return windows.state();
-      }
 
       system.expose<WindowEvents & Endpoint>({
         exited: desk.exited,
@@ -120,6 +104,23 @@ export function start(port: MessagePort, services: MessagePort, target: unknown)
           }
         },
       });
+
+      const display = link<Changes<Desk>>(await system.call("driver"));
+
+      async function exec(program: string, parameters: ReadonlyArray<string>) {
+        await context.sys.spawn(program, parameters);
+      }
+
+      async function key(name: string) {
+        const effects = windows.step({ key: { key: name } });
+
+        await Promise.all([
+          ...collect(effects, "exec").map(async (effect) => exec(effect.program, effect.args)),
+          ...collect(effects, "open").map(async (effect) => desk.open(effect.program, effect.args)),
+        ]);
+
+        return windows.state();
+      }
 
       display.expose<WindowServer>({
         step(message) {
