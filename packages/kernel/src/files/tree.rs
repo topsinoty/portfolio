@@ -1,4 +1,4 @@
-use crate::model::{Change, FileInfo, IndexedFile, Kind};
+use crate::files::model::{Change, FileInfo, IndexedFile, Kind};
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 pub use topsi_core::paths::{normalize, parent, within};

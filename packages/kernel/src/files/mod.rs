@@ -1,6 +1,6 @@
-mod files;
 mod model;
 mod query;
+mod store;
 mod transaction;
 mod tree;
 mod volume;
@@ -10,8 +10,8 @@ use serde_bytes::ByteBuf;
 use topsi_core::system::{Backend, FsStatus};
 use tsify::Tsify;
 
-pub use files::Files;
 pub use model::{Change, DirectoryEntry, Edit, FileInfo, IndexedFile, Kind, Operation};
+pub use store::Files;
 
 #[derive(Serialize, Deserialize, Tsify)]
 #[serde(rename_all = "camelCase")]
@@ -42,7 +42,7 @@ pub struct State {
 
 #[derive(Serialize, Deserialize, Tsify)]
 #[serde(rename_all = "camelCase")]
-pub enum Message {
+pub enum FilesMessage {
     Read {
         request: u32,
         path: String,
@@ -141,7 +141,7 @@ pub enum Answer {
 
 #[derive(Serialize, Deserialize, Tsify)]
 #[serde(rename_all = "camelCase")]
-pub enum Effect {
+pub enum FilesEffect {
     Reply {
         request: u32,
         answer: Answer,
@@ -179,4 +179,4 @@ pub enum Effect {
     },
 }
 
-topsi_core::export!(Files);
+topsi_core::export_as!(Files, FilesInstance);

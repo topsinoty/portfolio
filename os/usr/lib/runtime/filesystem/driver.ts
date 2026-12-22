@@ -1,5 +1,5 @@
 import { messageOf } from "~/usr/lib/runtime/core";
-import { create, type Answer, type Effect, type Message } from "@packages/fs";
+import { createFiles, type Answer, type FilesEffect, type FilesMessage } from "@packages/kernel";
 import type { Base, OverlayOptions } from "~/usr/lib/runtime/filesystem/types";
 import { answer, type Tag } from "~/usr/lib/runtime/package";
 
@@ -10,9 +10,9 @@ function pick<K extends Key>(value: Answer | undefined, key: K) {
 }
 
 export function connect(base: Base, options: OverlayOptions) {
-  type PersistEffect = Extract<Effect, { persist: unknown }>["persist"];
+  type PersistEffect = Extract<FilesEffect, { persist: unknown }>["persist"];
 
-  const instance = create({
+  const instance = createFiles({
     index: [...base.index],
     directories: [...(base.directories ?? [])],
     changes: [...(options.changes ?? [])],
@@ -75,7 +75,7 @@ export function connect(base: Base, options: OverlayOptions) {
     }
   }
 
-  function handle(effect: Effect) {
+  function handle(effect: FilesEffect) {
     if ("reply" in effect) {
       return settle(effect.reply.request, effect.reply.answer);
     }
@@ -95,7 +95,7 @@ export function connect(base: Base, options: OverlayOptions) {
     return undefined;
   }
 
-  function step(message: Message): Answer | undefined {
+  function step(message: FilesMessage): Answer | undefined {
     const outcomes = instance.step(message).map((effect) => handle(effect));
     const failure = outcomes.find((outcome) => outcome instanceof Error);
 
@@ -108,7 +108,7 @@ export function connect(base: Base, options: OverlayOptions) {
     );
   }
 
-  function query<K extends Key>(key: K, build: (request: number) => Message) {
+  function query<K extends Key>(key: K, build: (request: number) => FilesMessage) {
     counter.next += 1;
 
     return pick(step(build(counter.next)), key);
@@ -148,7 +148,7 @@ export function connect(base: Base, options: OverlayOptions) {
     ).value;
   }
 
-  function transactionChange(message: Message) {
+  function transactionChange(message: FilesMessage) {
     answer(instance.step(message), "transactionChanged");
   }
 
@@ -160,7 +160,7 @@ export function connect(base: Base, options: OverlayOptions) {
     answer(instance.step({ dropTransaction: { id } }), "transactionDropped");
   }
 
-  async function ask<K extends Key>(key: K, build: (request: number) => Message) {
+  async function ask<K extends Key>(key: K, build: (request: number) => FilesMessage) {
     counter.next += 1;
     const request = counter.next;
     const pending = Promise.withResolvers<Answer>();

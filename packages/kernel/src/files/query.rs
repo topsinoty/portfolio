@@ -1,7 +1,7 @@
-use crate::files::Files;
-use crate::model::{Change, Edit, Operation};
-use crate::tree::{Node, Result, normalize};
-use crate::{Answer, Effect, Message};
+use crate::files::model::{Change, Edit, Operation};
+use crate::files::store::Files;
+use crate::files::tree::{Node, Result, normalize};
+use crate::files::{Answer, FilesEffect, FilesMessage};
 use topsi_core::system::{Backend, FsStatus};
 
 pub(crate) fn label(backend: Backend, read_only: bool) -> String {
@@ -21,18 +21,18 @@ pub(crate) fn label(backend: Backend, read_only: bool) -> String {
 }
 
 impl Files {
-    pub(crate) fn answer(&self, message: &Message) -> Result<Answer> {
+    pub(crate) fn answer(&self, message: &FilesMessage) -> Result<Answer> {
         let volume = &self.volume;
         Ok(match message {
-            Message::Stat { path, .. } => Answer::Info(
+            FilesMessage::Stat { path, .. } => Answer::Info(
                 volume
                     .at(volume.revision)?
                     .0
                     .get(&normalize(path)?)
                     .map(Node::info),
             ),
-            Message::List { path, .. } => Answer::Entries(volume.list(&normalize(path)?)?),
-            Message::Paths { revision, .. } => Answer::Paths(
+            FilesMessage::List { path, .. } => Answer::Entries(volume.list(&normalize(path)?)?),
+            FilesMessage::Paths { revision, .. } => Answer::Paths(
                 volume
                     .at(revision.unwrap_or(volume.revision))?
                     .0
@@ -41,7 +41,7 @@ impl Files {
                     .map(|(path, _)| path.clone())
                     .collect(),
             ),
-            Message::Status { .. } => Answer::Status(FsStatus {
+            FilesMessage::Status { .. } => Answer::Status(FsStatus {
                 backend: self.backend,
                 revision: volume.revision,
                 read_only: volume.read_only,
@@ -50,10 +50,10 @@ impl Files {
                 free_bytes: None,
                 label: Some(label(self.backend, volume.read_only)),
             }),
-            Message::Indexed { path, .. } => {
+            FilesMessage::Indexed { path, .. } => {
                 Answer::Indexed(self.index.iter().any(|item| item.path == *path))
             }
-            Message::Changes { .. } => Answer::Changes(volume.changes(false)?),
+            FilesMessage::Changes { .. } => Answer::Changes(volume.changes(false)?),
             _ => return Err("NOT_A_QUERY"),
         })
     }
@@ -63,7 +63,7 @@ impl Files {
         request: u32,
         expected: Vec<Change>,
         ignored: &str,
-    ) -> Result<Vec<Effect>> {
+    ) -> Result<Vec<FilesEffect>> {
         let current: Vec<Change> = self
             .volume
             .changes(false)?

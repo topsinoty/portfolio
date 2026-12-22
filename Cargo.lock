@@ -986,21 +986,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "topsi-fs"
-version = "0.0.0"
-dependencies = [
- "serde",
- "serde_bytes",
- "topsi-core",
- "tsify",
- "wasm-bindgen",
-]
-
-[[package]]
 name = "topsi-kernel"
 version = "0.0.0"
 dependencies = [
  "serde",
+ "serde_bytes",
  "serde_jcs",
  "serde_json",
  "toml",

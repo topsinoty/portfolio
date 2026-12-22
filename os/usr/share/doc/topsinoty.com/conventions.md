@@ -21,7 +21,7 @@ How code, types, dependencies, docs and commits are written here. Lint enforces 
   a reason; lint refuses more than 300, or 100 under `scripts/`.
 - **Forbidden by lint:** type assertions and casts, non-null `!`, regular expressions, comments, inline
   suppressions, direct console calls (use the logger in `packages/core`), `null` (except the `missing` result
-  of fs@1), and `.then`/`.catch` chains.
+  of the filesystem), and `.then`/`.catch` chains.
 - **Invariants become checks.** A rule that can be a test, lint rule or CI check becomes one, and its prose shrinks.
 
 ## Types

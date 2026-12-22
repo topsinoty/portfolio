@@ -1,7 +1,7 @@
-use crate::transaction::Transaction;
-use crate::tree::{Node, Result, Tree, normalize};
-use crate::volume::Volume;
-use crate::{Answer, Edit, Effect, IndexedFile, Message, State};
+use crate::files::transaction::Transaction;
+use crate::files::tree::{Node, Result, Tree, normalize};
+use crate::files::volume::Volume;
+use crate::files::{Answer, Edit, FilesEffect, FilesMessage, IndexedFile, State};
 use serde_bytes::ByteBuf;
 use std::collections::BTreeMap;
 use topsi_core::Package;
@@ -33,10 +33,10 @@ pub struct Files {
 pub(crate) fn reply(
     request: u32,
     answer: std::result::Result<Answer, impl Into<String>>,
-) -> Effect {
+) -> FilesEffect {
     match answer {
-        Ok(answer) => Effect::Reply { request, answer },
-        Err(error) => Effect::Rejected {
+        Ok(answer) => FilesEffect::Reply { request, answer },
+        Err(error) => FilesEffect::Rejected {
             request,
             error: error.into(),
         },
@@ -44,22 +44,27 @@ pub(crate) fn reply(
 }
 
 impl Files {
-    fn wait(&mut self, source: &str, waiter: Waiter, effects: &mut Vec<Effect>) {
+    fn wait(&mut self, source: &str, waiter: Waiter, effects: &mut Vec<FilesEffect>) {
         let queue = self.waiting.entry(source.into()).or_default();
         if queue.is_empty() {
-            effects.push(Effect::Fetch {
+            effects.push(FilesEffect::Fetch {
                 path: source.into(),
             });
         }
         queue.push(waiter);
     }
 
-    fn read(&mut self, request: u32, path: &str, revision: Option<u32>) -> Result<Vec<Effect>> {
+    fn read(
+        &mut self,
+        request: u32,
+        path: &str,
+        revision: Option<u32>,
+    ) -> Result<Vec<FilesEffect>> {
         let path = normalize(path)?;
         let tree = self.volume.at(revision.unwrap_or(self.volume.revision))?;
         let mut effects = Vec::new();
         match tree.0.get(&path) {
-            Some(Node::File(bytes)) => effects.push(Effect::Reply {
+            Some(Node::File(bytes)) => effects.push(FilesEffect::Reply {
                 request,
                 answer: Answer::Bytes(ByteBuf::from(bytes.to_vec())),
             }),
@@ -78,10 +83,10 @@ impl Files {
         request: u32,
         expected: u32,
         edits: Vec<Edit>,
-    ) -> Result<Vec<Effect>> {
+    ) -> Result<Vec<FilesEffect>> {
         if edits.is_empty() {
             self.volume.stage(expected, edits)?;
-            return Ok(vec![Effect::Reply {
+            return Ok(vec![FilesEffect::Reply {
                 request,
                 answer: Answer::Revision(self.volume.revision),
             }]);
@@ -113,9 +118,9 @@ impl Files {
         }
     }
 
-    fn persist(&self) -> Result<Effect> {
+    fn persist(&self) -> Result<FilesEffect> {
         let commit = self.commit.as_ref().ok_or("NO_TRANSACTION")?;
-        Ok(Effect::Persist {
+        Ok(FilesEffect::Persist {
             request: commit.request,
             expected: commit.expected,
             revision: commit.expected + 1,
@@ -123,7 +128,7 @@ impl Files {
         })
     }
 
-    fn abort(&mut self, error: String) -> Result<Vec<Effect>> {
+    fn abort(&mut self, error: String) -> Result<Vec<FilesEffect>> {
         let commit = self.commit.take().ok_or("NO_TRANSACTION")?;
         self.volume.finish(false)?;
         for queue in self.waiting.values_mut() {
@@ -131,7 +136,7 @@ impl Files {
         }
         self.waiting.retain(|_, queue| !queue.is_empty());
         self.error = Some(error.clone());
-        Ok(vec![Effect::Rejected {
+        Ok(vec![FilesEffect::Rejected {
             request: commit.request,
             error,
         }])
@@ -141,7 +146,7 @@ impl Files {
         &mut self,
         source: &str,
         bytes: std::result::Result<&[u8], &str>,
-    ) -> Result<Vec<Effect>> {
+    ) -> Result<Vec<FilesEffect>> {
         let mut effects = Vec::new();
         let mut failure = None;
         let mut copied = false;
@@ -183,8 +188,8 @@ impl Files {
 
 impl Package for Files {
     type Config = State;
-    type Message = Message;
-    type Effect = Effect;
+    type Message = FilesMessage;
+    type Effect = FilesEffect;
     type State = State;
     type Error = &'static str;
 
@@ -203,57 +208,59 @@ impl Package for Files {
         })
     }
 
-    fn step(&mut self, message: Message) -> Result<Vec<Effect>> {
+    fn step(&mut self, message: FilesMessage) -> Result<Vec<FilesEffect>> {
         match message {
-            Message::Read {
+            FilesMessage::Read {
                 request,
                 path,
                 revision,
             } => Ok(self
                 .read(request, &path, revision)
                 .unwrap_or_else(|error| vec![reply(request, Err(error))])),
-            Message::Commit {
+            FilesMessage::Commit {
                 request,
                 expected,
                 edits,
             } => Ok(self
                 .commit(request, expected, edits)
                 .unwrap_or_else(|error| vec![reply(request, Err(error))])),
-            Message::Filled { path, bytes } => self.filled(&path, Ok(&bytes)),
-            Message::Unavailable { path, error } => self.filled(&path, Err(&error)),
-            Message::Persisted { request } => {
+            FilesMessage::Filled { path, bytes } => self.filled(&path, Ok(&bytes)),
+            FilesMessage::Unavailable { path, error } => self.filled(&path, Err(&error)),
+            FilesMessage::Persisted { request } => {
                 self.current(request)?;
                 self.commit = None;
                 self.error = None;
                 let revision = self.volume.finish(true)?;
-                Ok(vec![Effect::Reply {
+                Ok(vec![FilesEffect::Reply {
                     request,
                     answer: Answer::Revision(revision),
                 }])
             }
-            Message::Unsaved { request, error } => {
+            FilesMessage::Unsaved { request, error } => {
                 self.current(request)?;
                 self.abort(error)
             }
-            message @ (Message::BeginTransaction { .. }
-            | Message::ReadTransaction { .. }
-            | Message::WriteTransaction { .. }
-            | Message::RemoveTransaction { .. }
-            | Message::TakeTransaction { .. }
-            | Message::DropTransaction { .. }) => self.transaction(message),
-            Message::Reset {
+            message @ (FilesMessage::BeginTransaction { .. }
+            | FilesMessage::ReadTransaction { .. }
+            | FilesMessage::WriteTransaction { .. }
+            | FilesMessage::RemoveTransaction { .. }
+            | FilesMessage::TakeTransaction { .. }
+            | FilesMessage::DropTransaction { .. }) => self.transaction(message),
+            FilesMessage::Reset {
                 request,
                 expected,
                 ignored,
             } => Ok(self
                 .reset(request, expected, &ignored)
                 .unwrap_or_else(|error| vec![reply(request, Err(error))])),
-            Message::Stat { request, .. }
-            | Message::List { request, .. }
-            | Message::Paths { request, .. }
-            | Message::Status { request }
-            | Message::Changes { request }
-            | Message::Indexed { request, .. } => Ok(vec![reply(request, self.answer(&message))]),
+            FilesMessage::Stat { request, .. }
+            | FilesMessage::List { request, .. }
+            | FilesMessage::Paths { request, .. }
+            | FilesMessage::Status { request }
+            | FilesMessage::Changes { request }
+            | FilesMessage::Indexed { request, .. } => {
+                Ok(vec![reply(request, self.answer(&message))])
+            }
         }
     }
 

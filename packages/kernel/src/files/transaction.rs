@@ -1,6 +1,6 @@
-use crate::files::Files;
-use crate::tree::{Result, normalize};
-use crate::{Edit, Effect, Message};
+use crate::files::store::Files;
+use crate::files::tree::{Result, normalize};
+use crate::files::{Edit, FilesEffect, FilesMessage};
 use serde_bytes::ByteBuf;
 use std::collections::BTreeMap;
 
@@ -11,9 +11,9 @@ pub(super) struct Transaction {
 }
 
 impl Files {
-    pub(super) fn transaction(&mut self, message: Message) -> Result<Vec<Effect>> {
+    pub(super) fn transaction(&mut self, message: FilesMessage) -> Result<Vec<FilesEffect>> {
         match message {
-            Message::BeginTransaction {
+            FilesMessage::BeginTransaction {
                 id,
                 revision,
                 entries,
@@ -33,9 +33,9 @@ impl Files {
                         edits: vec![],
                     },
                 );
-                Ok(vec![Effect::TransactionBegun { id }])
+                Ok(vec![FilesEffect::TransactionBegun { id }])
             }
-            Message::ReadTransaction { id, path } => {
+            FilesMessage::ReadTransaction { id, path } => {
                 let path = normalize(&path)?;
                 let value = self
                     .transactions
@@ -44,38 +44,38 @@ impl Files {
                     .files
                     .get(&path)
                     .map(|value| ByteBuf::from(value.clone()));
-                Ok(vec![Effect::TransactionValue { id, value }])
+                Ok(vec![FilesEffect::TransactionValue { id, value }])
             }
-            Message::WriteTransaction { id, path, value } => {
+            FilesMessage::WriteTransaction { id, path, value } => {
                 let path = normalize(&path)?;
                 let value = value.into_vec();
                 let transaction = self.transactions.get_mut(&id).ok_or("NO_TRANSACTION")?;
                 transaction.files.insert(path.clone(), value.clone());
                 transaction
                     .edits
-                    .push(Edit::Modify(crate::Change::Write { path, value }));
-                Ok(vec![Effect::TransactionChanged { id }])
+                    .push(Edit::Modify(crate::files::Change::Write { path, value }));
+                Ok(vec![FilesEffect::TransactionChanged { id }])
             }
-            Message::RemoveTransaction { id, path } => {
+            FilesMessage::RemoveTransaction { id, path } => {
                 let path = normalize(&path)?;
                 let transaction = self.transactions.get_mut(&id).ok_or("NO_TRANSACTION")?;
                 transaction.files.remove(&path);
                 transaction
                     .edits
-                    .push(Edit::Modify(crate::Change::Remove { path }));
-                Ok(vec![Effect::TransactionChanged { id }])
+                    .push(Edit::Modify(crate::files::Change::Remove { path }));
+                Ok(vec![FilesEffect::TransactionChanged { id }])
             }
-            Message::TakeTransaction { id } => {
+            FilesMessage::TakeTransaction { id } => {
                 let transaction = self.transactions.get(&id).ok_or("NO_TRANSACTION")?;
-                Ok(vec![Effect::TransactionEdits {
+                Ok(vec![FilesEffect::TransactionEdits {
                     id,
                     revision: transaction.revision,
                     edits: transaction.edits.clone(),
                 }])
             }
-            Message::DropTransaction { id } => {
+            FilesMessage::DropTransaction { id } => {
                 self.transactions.remove(&id);
-                Ok(vec![Effect::TransactionDropped { id }])
+                Ok(vec![FilesEffect::TransactionDropped { id }])
             }
             _ => Err("NOT_A_TRANSACTION"),
         }

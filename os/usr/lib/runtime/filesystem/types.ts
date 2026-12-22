@@ -1,4 +1,4 @@
-import type * as Native from "@packages/fs";
+import type * as Native from "@packages/kernel";
 import type { fileMethods } from "~/usr/lib/runtime/filesystem/port";
 
 import type { missing } from "~/usr/lib/runtime/filesystem/missing";

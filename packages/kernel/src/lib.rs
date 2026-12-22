@@ -1,6 +1,7 @@
 mod contract;
 mod control;
 mod effect;
+pub mod files;
 mod host_policy;
 pub use effect::{EventKind, SystemEvent};
 pub use host_policy::HostPolicy;

@@ -1,5 +1,5 @@
-use crate::model::{Change, Copy, DirectoryEntry, Edit, FileInfo, Operation};
-use crate::tree::{Node, Result, Tree, parent};
+use crate::files::model::{Change, Copy, DirectoryEntry, Edit, FileInfo, Operation};
+use crate::files::tree::{Node, Result, Tree, parent};
 use std::collections::BTreeMap;
 
 pub struct Volume {
