@@ -1,47 +1,15 @@
-import type { KernelPorts, Mount, SystemState } from "~/usr/lib/runtime/kernel/types";
+import type { KernelPorts, Mount } from "~/usr/lib/runtime/kernel/types";
 import type { FileSystem } from "~/usr/lib/runtime/filesystem";
-import { canonicalBytes, encode } from "@packages/core";
+import type { VirtualFile } from "@packages/kernel";
 
 export function liveFiles(
-  state: SystemState,
-  logs: ReadonlyArray<string>,
-  boot: ReadonlyArray<string>,
+  records: ReadonlyArray<VirtualFile>,
+  directories: ReadonlyArray<string>,
   virtual: KernelPorts["virtual"],
 ): FileSystem {
-  const files = new Map<string, Uint8Array>();
+  const files = new Map(records.map(({ path, bytes }) => [path, new Uint8Array(bytes)]));
 
-  for (const process of state.processes) {
-    const prefix = `/proc/${String(process.pid)}/`;
-
-    files.set(`${prefix}cmdline`, encode([process.name, ...process.args].join(" ")));
-    files.set(`${prefix}status`, canonicalBytes(process));
-
-    files.set(
-      `${prefix}caps`,
-      canonicalBytes({
-        handles: process.handles,
-        timers: process.timers,
-        ...(process.window && { window: process.window }),
-      }),
-    );
-  }
-
-  for (const item of state.interfaces) {
-    files.set(`/sys/interfaces/${item.name}`, canonicalBytes(item));
-  }
-
-  for (const device of state.devices) {
-    files.set(`/dev/${device.name}`, canonicalBytes(device));
-  }
-
-  files.set("/dev/null", new Uint8Array());
-  files.set("/var/log/system.log", encode(logs.join("\n")));
-
-  if (boot.length > 0) {
-    files.set("/var/log/boot.log", encode(boot.join("\n")));
-  }
-
-  return virtual(files, ["/sys/interfaces", "/proc"]);
+  return virtual(files, directories);
 }
 
 export function mountList(

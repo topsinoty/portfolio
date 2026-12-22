@@ -30,9 +30,25 @@ import {
   stopped,
   sequence,
   waited,
+  virtualFiles,
 } from "~/usr/lib/runtime/kernel/effects";
 
 export type { Revoked } from "~/usr/lib/runtime/kernel/effects";
+
+function collectVirtualFiles(
+  instance: ReturnType<typeof create>,
+  logs: ReadonlyArray<string>,
+  boot: ReadonlyArray<string>,
+) {
+  return virtualFiles(
+    receive(instance, {
+      virtualFiles: {
+        logs: [...logs],
+        boot: [...boot],
+      },
+    }),
+  );
+}
 
 export function kernelMachine(home: string, version: string, now: number) {
   const instance = create({
@@ -223,6 +239,9 @@ export function kernelMachine(home: string, version: string, now: number) {
           },
         }),
       );
+    },
+    virtualFiles(logs: ReadonlyArray<string>, boot: ReadonlyArray<string>) {
+      return collectVirtualFiles(instance, logs, boot);
     },
   };
 }

@@ -9,6 +9,7 @@ mod package;
 mod paths;
 mod process;
 mod services;
+mod virtual_files;
 
 const DENIED: &str = "PERMISSION_DENIED";
 type Result<T> = std::result::Result<T, &'static str>;

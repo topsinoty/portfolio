@@ -172,6 +172,10 @@ impl Package for Machine {
             } => Effect::ChildMounts {
                 entries: crate::paths::child_mounts(&path, entries, &mounts),
             },
+            Message::VirtualFiles { logs, boot } => {
+                let (files, directories) = crate::virtual_files::collect(self, &logs, &boot)?;
+                Effect::VirtualFiles { files, directories }
+            }
         };
         Ok(vec![effect])
     }

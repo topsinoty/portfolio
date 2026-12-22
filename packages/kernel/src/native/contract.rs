@@ -168,6 +168,10 @@ pub enum Message {
         entries: Vec<DirectoryEntry>,
         mounts: Vec<String>,
     },
+    VirtualFiles {
+        logs: Vec<String>,
+        boot: Vec<String>,
+    },
 }
 
 #[derive(Debug, Serialize, Deserialize, Tsify)]
@@ -246,6 +250,17 @@ pub enum Effect {
     ChildMounts {
         entries: Vec<DirectoryEntry>,
     },
+    VirtualFiles {
+        files: Vec<VirtualFile>,
+        directories: Vec<String>,
+    },
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+#[tsify(hashmap_as_object)]
+pub struct VirtualFile {
+    pub path: String,
+    pub bytes: Vec<u8>,
 }
 
 pub(crate) fn restored_mounts(mounts: Vec<String>) -> BTreeSet<String> {

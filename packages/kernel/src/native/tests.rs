@@ -171,6 +171,29 @@ fn event_sequence_is_owned_and_saved_by_the_kernel_package() {
 }
 
 #[test]
+fn generated_files_are_kernel_records_with_canonical_content() {
+    let machine = Machine::new("/home/visitor".into(), "1".into(), 0.0);
+    let (files, directories) =
+        crate::virtual_files::collect(&machine, &["system line".into()], &["boot line".into()])
+            .unwrap();
+    let find = |path: &str| {
+        files
+            .iter()
+            .find(|file| file.path == path)
+            .map(|file| String::from_utf8_lossy(&file.bytes).to_string())
+    };
+    assert_eq!(find("/proc/1/cmdline"), Some("kernel".into()));
+    assert_eq!(
+        find("/proc/1/caps"),
+        Some(r#"{"handles":[],"timers":0}"#.into())
+    );
+    assert_eq!(find("/var/log/system.log"), Some("system line".into()));
+    assert_eq!(find("/var/log/boot.log"), Some("boot line".into()));
+    assert_eq!(find("/dev/null"), Some(String::new()));
+    assert_eq!(directories, vec!["/sys/interfaces", "/proc"]);
+}
+
+#[test]
 fn a_pending_prompt_reserves_an_exclusive_device_before_the_browser_responds() {
     let mut processes = Processes::new("1".into(), 0.0);
     let pid = processes.spawn(app(), start(1)).unwrap();

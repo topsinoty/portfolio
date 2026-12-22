@@ -1,4 +1,4 @@
-import type { MountPorts, SystemState } from "~/usr/lib/runtime/kernel/types";
+import type { MountPorts } from "~/usr/lib/runtime/kernel/types";
 import type { KernelMachine } from "~/usr/lib/runtime/kernel/client";
 import { missing, type Edit, type FileSystem } from "~/usr/lib/runtime/filesystem";
 import { normalize } from "@packages/core";
@@ -29,7 +29,6 @@ function mapEdit(edit: Edit, convert: (path: string) => string): Edit {
 
 export function createMounts(
   machine: KernelMachine,
-  snapshot: () => SystemState,
   { logs, fs: root, bootLog: boot, virtual, home }: MountPorts,
 ) {
   const custom = new Map<string, FileSystem>();
@@ -60,8 +59,10 @@ export function createMounts(
       const prefix = machine.resolve(pid, path, isWrite);
 
       if (prefix === "kernel") {
+        const generatedFiles = machine.virtualFiles(logs.lines(), boot);
+
         return {
-          adapter: liveFiles(snapshot(), logs.lines(), boot, virtual),
+          adapter: liveFiles(generatedFiles.files, generatedFiles.directories, virtual),
           path,
         };
       }

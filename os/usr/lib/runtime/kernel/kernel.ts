@@ -27,7 +27,7 @@ export function kernelCore(options: KernelPorts): Kernel {
     notify("caps", pid);
   });
 
-  const table = createMounts(machine, snapshot, options);
+  const table = createMounts(machine, options);
   let shutdown: Promise<void> | undefined;
 
   function snapshot(): SystemState {

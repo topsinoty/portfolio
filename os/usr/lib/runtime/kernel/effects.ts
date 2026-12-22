@@ -202,4 +202,12 @@ export function children(effect: Effect): Array<DirectoryEntry> {
   throw new Error("INVALID_EFFECT");
 }
 
+export function virtualFiles(effect: Effect) {
+  if (typeof effect !== "string" && "virtualFiles" in effect) {
+    return effect.virtualFiles;
+  }
+
+  throw new Error("INVALID_EFFECT");
+}
+
 export type Revoked = ReturnType<typeof revoked>;
