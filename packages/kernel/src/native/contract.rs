@@ -174,7 +174,9 @@ pub enum Message {
     },
     MountList {
         home: String,
+        #[serde(rename = "rootBackend")]
         root_backend: String,
+        #[serde(rename = "rootReadOnly")]
         root_read_only: bool,
         custom: Vec<CustomMount>,
         generated: Vec<String>,
