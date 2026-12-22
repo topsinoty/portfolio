@@ -1,6 +1,5 @@
-import { expandHome, messageOf, type Link, sequence } from "~/usr/lib/runtime/core";
+import { expandHome, type Link } from "~/usr/lib/runtime/core";
 import { link } from "~/usr/lib/runtime/core/port";
-import { remoteFiles, type FsStatus } from "~/usr/lib/runtime/filesystem";
 import {
   createKernel,
   defaultHome,
@@ -14,19 +13,24 @@ import type { Plan } from "~/usr/lib/runtime/types";
 import type { Control, Platform } from "~/usr/lib/runtime/ports";
 import { createRouter } from "~/usr/lib/runtime/router";
 import { createStateStore } from "~/usr/lib/runtime/state";
-import { createServers } from "~/usr/lib/runtime/kernel/servers";
+import { mountFiles } from "~/usr/lib/runtime/kernel/files";
+import type { Storage } from "~/usr/lib/runtime/storage";
 
 const statePath = "~/.local/state/system.json";
 
-function boot(plan: Plan, status: FsStatus, platform: Link<Platform>) {
+async function boot(plan: Plan, platform: Link<Platform>) {
   const installed = new Map(plan.programs.map((item) => [item.name, item]));
   const commands = [...plan.commands];
-  const servers = new Map<number, string>();
   const log: Array<string> = [];
   const starting = new Map<number, Promise<boolean>>();
+  const storage = link<Storage>(await platform.call("driver", "storage", 1));
+
+  const files = await mountFiles(storage, defaultHome, (next) => {
+    hosts.revision(next);
+    kernel.log(`Workspace revision ${String(next.revision)}`);
+  });
+
   const state = createStateStore(() => files.fs, expandHome(statePath, defaultHome));
-  let isClosing = false;
-  let isReady = false;
 
   function lookup(name: string) {
     const item = installed.get(name);
@@ -45,17 +49,11 @@ function boot(plan: Plan, status: FsStatus, platform: Link<Platform>) {
     },
     {
       kernel: (): Kernel => kernel,
-      revision(next) {
-        files.update(next);
-        hosts.revision(next);
-        kernel.log(`Workspace revision ${String(next.revision)}`);
-      },
+      files,
       state,
       platform,
     },
   );
-
-  const files = remoteFiles(() => router.files(), status);
 
   const hosts = supervise({
     schedule,
@@ -118,73 +116,17 @@ function boot(plan: Plan, status: FsStatus, platform: Link<Platform>) {
     };
   }
 
-  async function restart(name: string) {
-    try {
-      await launcher.launch(name);
-      kernel.log(`Restarted ${name}`);
-    } catch (error) {
-      kernel.log(`Could not restart ${name}: ${messageOf(error)}`);
-
-      if (!isClosing) {
-        platform.send("failed", messageOf(error));
-      }
-    }
-  }
-
-  function publish(event: SystemEvent) {
+  const cancel = kernel.subscribe((event: SystemEvent) => {
     platform.send("changed", event, snapshot());
-
-    if (isClosing || event.kind !== "exited") {
-      return;
-    }
-
-    const name = servers.get(event.pid);
-
-    if (!name) {
-      return;
-    }
-
-    servers.delete(event.pid);
-
-    if (isReady) {
-      void restart(name);
-    } else {
-      platform.send("failed", `${name} stopped during boot`);
-    }
-  }
-
-  const cancel = kernel.subscribe(publish);
-
-  const launcher = createServers({
-    kernel,
-    servers,
-    output,
-    started: (name) => {
-      platform.send("report", `Started ${name}`);
-    },
   });
 
   return {
     snapshot,
     commands: () => commands,
-    async start() {
-      await sequence(
-        plan.programs.filter((item) => item.server),
-        async ({ name }) => launcher.launch(name),
-      );
-
-      isReady = true;
-    },
     log(lines: ReadonlyArray<string>) {
       log.splice(0, log.length, ...lines);
     },
-    files() {
-      const { port1, port2 } = new MessageChannel();
-
-      router.files().send("connect", port1);
-
-      return port2;
-    },
+    files: () => files.client(),
     async run(name: string, parameters: ReadonlyArray<string>) {
       const { pid } = kernel.spawn(name, parameters, {
         stdout: output,
@@ -215,7 +157,6 @@ function boot(plan: Plan, status: FsStatus, platform: Link<Platform>) {
     readState: async (key: string) => state.read(key),
     writeState: async (key: string, value: unknown) => state.write(key, value),
     async shutdown() {
-      isClosing = true;
       cancel();
 
       try {
@@ -230,7 +171,7 @@ function boot(plan: Plan, status: FsStatus, platform: Link<Platform>) {
 export function start(port: MessagePort, services: MessagePort) {
   const platform = link<Platform>(services);
   const control = link(port);
-  let system: ReturnType<typeof boot> | undefined;
+  let system: Awaited<ReturnType<typeof boot>> | undefined;
 
   function active() {
     if (!system) {
@@ -241,13 +182,12 @@ export function start(port: MessagePort, services: MessagePort) {
   }
 
   control.expose<Control>({
-    async boot(plan, status) {
+    async boot(plan) {
       if (system) {
         throw new Error("ALREADY_RUNNING");
       }
 
-      system = boot(plan, status, platform);
-      await system.start();
+      system = await boot(plan, platform);
     },
     log(lines) {
       active().log(lines);

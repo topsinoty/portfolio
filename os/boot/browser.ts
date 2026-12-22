@@ -96,7 +96,7 @@ export async function startMachine(parts: MachineParts) {
 
   const transcripts = Promise.withResolvers<Awaited<ReturnType<typeof createTranscripts>>>();
 
-  const machine = await powerOn(runtime.plan, status, {
+  const machine = await powerOn(runtime.plan, {
     driver: pageDriver(parts.storage, display.promise),
     terminal(pid, window, port) {
       void (async () => {

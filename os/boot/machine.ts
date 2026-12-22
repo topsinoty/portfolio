@@ -2,12 +2,11 @@ import type { Drivers } from "~/boot/types";
 import type { Fault } from "~/usr/lib/runtime/core";
 import { link } from "~/usr/lib/runtime/core/port";
 import { watch } from "~/usr/lib/runtime/core/watch";
-import type { FsStatus } from "~/usr/lib/runtime/filesystem";
 import type { Control, Platform } from "~/usr/lib/runtime/ports";
 import type { Plan } from "~/usr/lib/runtime/types";
 import { createHosts } from "~/boot/hosts";
 
-export async function powerOn(plan: Plan, status: FsStatus, drivers: Drivers) {
+export async function powerOn(plan: Plan, drivers: Drivers) {
   const hosts = createHosts(drivers);
   const { methods } = hosts;
   const process = new MessageChannel();
@@ -56,7 +55,7 @@ export async function powerOn(plan: Plan, status: FsStatus, drivers: Drivers) {
 
   try {
     await methods.launch(key, 1, plan.kernel.path, process.port2, services.port2);
-    await kernel.call("boot", plan, status);
+    await kernel.call("boot", plan);
   } catch (error) {
     stop();
     throw error;

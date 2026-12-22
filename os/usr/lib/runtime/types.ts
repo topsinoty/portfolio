@@ -2,7 +2,7 @@ import type { createStateStore } from "~/usr/lib/runtime/state";
 import type { Kernel, Registration } from "~/usr/lib/runtime/kernel";
 import type { Link } from "~/usr/lib/runtime/core";
 import type { Platform } from "~/usr/lib/runtime/ports";
-import type { FsStatus } from "~/usr/lib/runtime/filesystem";
+import type { mountFiles } from "~/usr/lib/runtime/kernel/files";
 
 import type { Binding } from "~/usr/lib/command";
 import type { CatalogEntry, Definition } from "~/usr/lib/runtime/pkgm";
@@ -19,7 +19,6 @@ export type Component = Pick<Registration, "name" | "kind"> &
   Readonly<{
     provides?: string;
     driver?: string;
-    server?: boolean;
     canSpawn?: boolean;
     canManage?: boolean;
   }>;
@@ -49,7 +48,7 @@ export interface TerminalOutput {
 export type Ports = Readonly<{
   kernel: () => Pick<Kernel, "snapshot">;
   platform: Link<Platform>;
-  revision: (status: FsStatus) => void;
+  files: Pick<Awaited<ReturnType<typeof mountFiles>>, "workspace" | "options">;
   state: ReturnType<typeof createStateStore>;
 }>;
 

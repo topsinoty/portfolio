@@ -4,18 +4,7 @@ import { commandDefinition } from "~/usr/lib/command";
 import { hostPolicy } from "~/usr/lib/runtime/policy";
 import { plan } from "~/usr/lib/runtime/plan";
 
-export const base: ReadonlyArray<Component> = [
-  {
-    name: "fs",
-    package: "fs",
-    kind: "session",
-    server: true,
-    driver: "storage",
-  },
-];
-
 export const desktop: ReadonlyArray<Component> = [
-  ...base,
   {
     name: "picker",
     provides: "picker@1",
@@ -37,8 +26,8 @@ export const essential = {
   "session@1": "kernel",
   "process@1": "kernel",
   "state@1": "kernel",
-  "workspace@1": "fs",
-  "release@1": "fs",
+  "workspace@1": "kernel",
+  "release@1": "kernel",
   "window@1": "platform",
 };
 
@@ -78,7 +67,7 @@ export function makePlan(input: Distro) {
       ...component,
       package: id,
       version,
-      memory,
+      ...(memory !== undefined && { memory }),
       path: `${runtimeRoot}/${component.name}.ts`,
       policy: policyFor(component.name),
     };
@@ -117,7 +106,7 @@ export function makePlan(input: Distro) {
       {
         ...shellDefinition(shell.version),
         path: `${runtimeRoot}/shell.ts`,
-        memory: shell.memory,
+        ...(shell.memory !== undefined && { memory: shell.memory }),
         policy: policyFor(shell.id),
         terminal: input.terminals,
       },

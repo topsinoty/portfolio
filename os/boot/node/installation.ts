@@ -2,7 +2,7 @@ import { decode, type Files } from "~/usr/lib/runtime/core";
 import { install, archiveOnly, parseDefinition, type Lock } from "~/usr/lib/runtime/pkgm";
 import { distroCommands } from "~/usr/lib/commands";
 import type { Binding } from "~/usr/lib/command";
-import { base, desktop, essential, makePlan, runtimeRoot } from "~/usr/lib/runtime/distro";
+import { desktop, essential, makePlan, runtimeRoot } from "~/usr/lib/runtime/distro";
 import { compiler } from "~/boot/node/executables";
 
 export async function installation(
@@ -14,7 +14,7 @@ export async function installation(
   const { artifacts } = await install(lock, archive, archiveOnly);
   const builder = compiler();
   const isBuild = lock.kind === "build";
-  const components = isBuild ? base : desktop;
+  const components = isBuild ? [] : desktop;
   const commands = distroCommands().keys().filter(isWanted).toArray();
 
   function source(path: string) {

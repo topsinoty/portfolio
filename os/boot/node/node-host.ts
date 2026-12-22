@@ -25,7 +25,7 @@ function open(name: string, port: MessagePort, failed: () => void) {
 export async function nodeHost(system: Installed, input: Inputs) {
   const { options, deliver } = input;
 
-  const { volume, storage } = readOnly(input);
+  const { storage } = readOnly(input);
 
   const load = createLoader(system.archive, {
     read({ sha256 }) {
@@ -40,7 +40,7 @@ export async function nodeHost(system: Installed, input: Inputs) {
     report: (_file, read) => read(),
   });
 
-  return powerOn(system.plan, volume, {
+  return powerOn(system.plan, {
     open,
     load,
     schedule(run, delay) {

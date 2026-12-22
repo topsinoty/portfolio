@@ -17,7 +17,7 @@ export interface Platform extends HostMethods {
 }
 
 export interface Control {
-  boot(plan: Plan, status: FsStatus): Promise<void>;
+  boot(plan: Plan): Promise<void>;
   log(lines: ReadonlyArray<string>): void;
   snapshot(): Frame;
   run(name: string, parameters: ReadonlyArray<string>): Promise<ExitResult>;
@@ -51,13 +51,6 @@ export type FileClient = FileMethods &
     reset(expected: ReadonlyArray<StoredChange>, ignored: string): Promise<number>;
   }>;
 
-export interface FileClients {
-  connect(port: MessagePort): void;
-}
-
-export interface FilesystemSession extends Session {
-  changed(status: FsStatus): void;
-}
 export type PickRequest = Readonly<{ title: string; lines: number; position: Position }>;
 
 export interface PickerView {

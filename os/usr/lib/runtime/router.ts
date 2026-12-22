@@ -1,17 +1,13 @@
 import type { Ports, Plan, Installed } from "~/usr/lib/runtime/types";
 import type { Link } from "~/usr/lib/runtime/core";
 import { link } from "~/usr/lib/runtime/core/port";
-import type { FileMethods } from "~/usr/lib/runtime/filesystem";
 import { service, type Launch } from "~/usr/lib/runtime/kernel";
-import type { Endpoint, FileClients, FilesystemSession } from "~/usr/lib/runtime/ports";
 import { connections } from "~/usr/lib/runtime/streams";
 import type { ShellHandle } from "~/usr/lib/runtime/sh";
 import { processList, stateEntry, stateKey } from "~/usr/lib/runtime/schema";
 
 export function createRouter(plan: Plan, ports: Ports) {
-  const endpoints = new Map<string, Link<Endpoint>>();
   const sessions = new Set<Link<Pick<ShellHandle, "bind">>>();
-  const current: { fs?: Link<FileMethods & FileClients> } = {};
   const { platform } = ports;
 
   const terminals = connections(
@@ -26,9 +22,9 @@ export function createRouter(plan: Plan, ports: Ports) {
   function connect(item: Installed, process: Launch) {
     const { port1, port2 } = new MessageChannel();
 
-    const channel = link<Endpoint & FileMethods & FileClients>(port1);
+    const channel = link(port1);
 
-    const { name, driver } = item;
+    const { driver } = item;
     const { pid, signal } = process;
 
     if (driver) {
@@ -37,10 +33,6 @@ export function createRouter(plan: Plan, ports: Ports) {
           return platform.call("driver", driver, pid);
         },
       });
-    }
-
-    if (item.server) {
-      endpoints.set(name, channel);
     }
 
     if (item.kind === "session") {
@@ -53,30 +45,9 @@ export function createRouter(plan: Plan, ports: Ports) {
       });
     }
 
-    switch (driver) {
-      case "storage": {
-        current.fs = channel;
-        channel.expose<Pick<FilesystemSession, "changed">>({ changed: ports.revision });
-
-        break;
-      }
-
-      case undefined: {
-        break;
-      }
-
-      default: {
-        break;
-      }
-    }
-
     signal.addEventListener(
       "abort",
       () => {
-        if (endpoints.get(name) === channel) {
-          endpoints.delete(name);
-        }
-
         sessions.delete(channel);
         channel.close();
       },
@@ -88,6 +59,8 @@ export function createRouter(plan: Plan, ports: Ports) {
 
   const kernelServices = new Map<string, (input: unknown) => unknown>([
     ["process@1.snapshot", () => ports.kernel().snapshot()],
+    ["workspace@1.status", () => ports.files.workspace()],
+    ["release@1.options", () => ports.files.options()],
     ["state@1.read", async (input) => ports.state.read(stateKey.parse(input))],
     [
       "state@1.write",
@@ -113,13 +86,11 @@ export function createRouter(plan: Plan, ports: Ports) {
         return answer(input);
       }
 
-      const server = ["platform", "kernel"].includes(provider) ? platform : endpoints.get(provider);
-
-      if (!server) {
+      if (!["platform", "kernel"].includes(provider)) {
         throw new Error("UNAVAILABLE");
       }
 
-      return server.call("invoke", name, method, input, client.pid);
+      return platform.call("invoke", name, method, input, client.pid);
     }),
   );
 
@@ -127,13 +98,6 @@ export function createRouter(plan: Plan, ports: Ports) {
     providers,
     connect,
     streams: terminals.streams.bind(terminals),
-    files() {
-      if (!current.fs) {
-        throw new Error("UNAVAILABLE");
-      }
-
-      return current.fs;
-    },
     rebind() {
       for (const session of sessions) {
         session.send("bind", plan.commands);
