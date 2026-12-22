@@ -119,36 +119,3 @@ export async function fetchPackage(id: string, source: Source, address: string, 
     archive,
   };
 }
-
-export function installChanges(
-  lock: string,
-  entry: CatalogEntry,
-  source: Source,
-  reserved: ReadonlyArray<string>,
-  swappable: ReadonlyArray<string>,
-) {
-  return pkgm(
-    {
-      install: {
-        lock,
-        entry,
-        source,
-        reserved: [...reserved],
-        swappable: [...swappable],
-      },
-    },
-    "changes",
-  ).changes;
-}
-
-export function uninstallChanges(lock: string, id: string) {
-  return pkgm(
-    {
-      uninstall: {
-        lock,
-        id,
-      },
-    },
-    "changes",
-  ).changes;
-}

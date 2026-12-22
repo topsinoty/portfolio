@@ -138,8 +138,6 @@ export function createRouter(plan: Plan, ports: Ports) {
 
   const kernelServices = new Map<string, (input: unknown) => unknown>([
     ["process@1.snapshot", () => ports.kernel().snapshot()],
-    ["session@1.inspect", () => plan.commands],
-    ["session@1.swappable", () => plan.programs.flatMap(({ provides }) => provides ?? [])],
     ["state@1.read", async (input) => ports.state.read(stateKey.parse(input))],
     [
       "state@1.write",

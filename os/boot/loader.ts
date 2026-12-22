@@ -1,20 +1,10 @@
 import { executable } from "~/boot/schema";
 import * as z from "zod/mini";
 import type { Source } from "~/boot/types";
-import { parse as parseModule } from "es-module-lexer/js";
 import { checked, decode } from "~/usr/lib/runtime/core";
 import { linkModule } from "~/usr/lib/runtime/compile";
 import { pkgm } from "~/usr/lib/runtime/pkgm";
-import { unpack } from "~/usr/lib/runtime/packages";
 import type { Archive, ModuleFile, Image } from "~/usr/lib/runtime/executable";
-import type { Installed } from "~/usr/lib/runtime/types";
-
-const appRecord = z.object({
-  archive: z.string(),
-  sha256: z.string(),
-  size: z.int(),
-  entry: z.string(),
-});
 
 const planSchema = z.object({
   executable,
@@ -31,7 +21,7 @@ function dataUrl(text: string) {
   return `data:text/javascript,${encodeURIComponent(text)}`;
 }
 
-export function createLoader(archive: Archive, source: Source, programs: ReadonlyArray<Installed>) {
+export function createLoader(archive: Archive, source: Source) {
   const available = new Map(archive.modules.map((item) => [item.sha256, item]));
   const urls = new Map<string, Promise<string>>();
 
@@ -81,90 +71,9 @@ export function createLoader(archive: Archive, source: Source, programs: Readonl
     return linked;
   }
 
-  async function packaged(record: z.infer<typeof appRecord>) {
-    const files = unpack(await checked(await source.file(record.archive), record));
-    const bytes = files.get(record.entry);
-
-    if (!bytes) {
-      throw new Error(`MISSING_FILE: ${record.entry}`);
-    }
-
-    const module = decode(bytes);
-    const [found] = parseModule(module);
-
-    const addresses = new Map(
-      await Promise.all(
-        found.flatMap((item) => {
-          const specifier = item.specifier ?? "";
-          const hash = archive.services[specifier];
-
-          return hash === undefined
-            ? []
-            : [(async (): Promise<[string, string]> => [specifier, await url(hash, new Set())])()];
-        }),
-      ),
-    );
-
-    return dataUrl(linkModule(module, addresses));
-  }
-
-  async function app(path: string): Promise<Image> {
-    const text = decode(await source.file(path));
-    const record = appRecord.parse(JSON.parse(text));
-    const entry = archive.adapters["app"] ?? "";
-
-    return {
-      size: record.size,
-      entry: await url(entry, new Set()),
-      target: await packaged(record),
-    };
-  }
-
-  async function provided(path: string, image: Image): Promise<Image> {
-    const program = programs.find((item) => item.path === path);
-
-    if (program?.provides === undefined) {
-      return image;
-    }
-
-    try {
-      const lock = decode(await source.file("/etc/packages.lock"));
-
-      const { provider } = pkgm(
-        {
-          provider: {
-            lock,
-            interface: program.provides,
-          },
-        },
-        "provider",
-      );
-
-      if (
-        !provider ||
-        (provider.entry.id === program.package && provider.entry.version === program.version)
-      ) {
-        return image;
-      }
-
-      const { archive: zip, entry } = provider;
-
-      return {
-        ...image,
-        size: entry.size,
-        target: await packaged({
-          ...entry,
-          archive: zip,
-        }),
-      };
-    } catch {
-      return image;
-    }
-  }
-
   return async (path: string): Promise<Image> => {
     if (archive.paths[path] === undefined) {
-      return app(path);
+      throw new Error(`UNKNOWN_PROGRAM: ${path}`);
     }
 
     const plan = step({
@@ -176,10 +85,10 @@ export function createLoader(archive: Archive, source: Source, programs: Readonl
     const size = plan.modules.reduce((total, key) => total + (available.get(key)?.size ?? 0), 0);
     const { entry, target } = plan.executable;
 
-    return provided(path, {
+    return {
       size,
       entry: await url(entry, new Set()),
       ...(target !== undefined && { target: await url(target, new Set()) }),
-    });
+    };
   };
 }

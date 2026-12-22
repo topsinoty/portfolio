@@ -1,15 +1,10 @@
-mod apps;
 mod archive;
 mod definition;
-mod install;
 mod linker;
 mod metadata;
-mod provide;
 mod resolver;
 mod source;
 mod validator;
-
-use provide::Provider;
 
 use serde::{Deserialize, Serialize};
 use serde_bytes::ByteBuf;
@@ -36,9 +31,6 @@ pub enum Message {
     PackageKey {
         id: String,
         version: String,
-    },
-    InstallPlan {
-        request: String,
     },
     Link {
         request: String,
@@ -73,21 +65,6 @@ pub enum Message {
     Unpack {
         bytes: ByteBuf,
     },
-    Install {
-        lock: String,
-        entry: Box<metadata::CatalogEntry>,
-        source: source::Source,
-        reserved: Vec<String>,
-        swappable: Vec<String>,
-    },
-    Uninstall {
-        lock: String,
-        id: String,
-    },
-    Provider {
-        lock: String,
-        interface: String,
-    },
 }
 
 #[derive(Clone, Serialize, Deserialize, Tsify)]
@@ -97,7 +74,6 @@ pub enum Effect {
     Resolved { result: String },
     Parsed { item: Box<metadata::Metadata> },
     PackageKey { key: String },
-    Planned { result: String },
     Linked { result: String },
     Validated { valid: bool },
     Failed { error: String },
@@ -106,8 +82,6 @@ pub enum Effect {
     SourceAddress { address: Option<String> },
     Packed { bytes: ByteBuf },
     Unpacked { files: Vec<(String, ByteBuf)> },
-    Changes { changes: apps::Changes },
-    Provider { provider: Option<Box<Provider>> },
 }
 
 #[derive(Clone, Serialize, Deserialize, Tsify)]
@@ -151,10 +125,6 @@ impl Package for Pkgm {
             }]),
             Message::Resolve { request } => Ok(vec![match resolver::resolve(&request) {
                 Ok(result) => Effect::Resolved { result },
-                Err(error) => Effect::Failed { error },
-            }]),
-            Message::InstallPlan { request } => Ok(vec![match install::plan(&request) {
-                Ok(result) => Effect::Planned { result },
                 Err(error) => Effect::Failed { error },
             }]),
             Message::Link { request } => Ok(vec![match linker::link(&request) {
@@ -204,24 +174,6 @@ impl Package for Pkgm {
                 Ok(files) => Effect::Unpacked { files },
                 Err(error) => Effect::Failed { error },
             }]),
-            Message::Install {
-                lock,
-                entry,
-                source,
-                reserved,
-                swappable,
-            } => Ok(vec![changed(apps::install(
-                &lock, *entry, source, &reserved, &swappable,
-            ))]),
-            Message::Uninstall { lock, id } => Ok(vec![changed(apps::uninstall(&lock, &id))]),
-            Message::Provider { lock, interface } => {
-                Ok(vec![match provide::provider(&lock, &interface) {
-                    Ok(provider) => Effect::Provider {
-                        provider: provider.map(Box::new),
-                    },
-                    Err(error) => Effect::Failed { error },
-                }])
-            }
         }
     }
 
@@ -230,13 +182,6 @@ impl Package for Pkgm {
     }
     fn restore(_: Self::State) -> Result<Self, Self::Error> {
         Ok(Self)
-    }
-}
-
-fn changed(result: Result<apps::Changes, String>) -> Effect {
-    match result {
-        Ok(changes) => Effect::Changes { changes },
-        Err(error) => Effect::Failed { error },
     }
 }
 

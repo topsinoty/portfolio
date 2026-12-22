@@ -9,9 +9,3 @@ params = { name = 'string', args = 'string[]' }
 
 [methods.complete]
 params = { source = 'string' }
-
-[methods.inspect]
-params = { name = 'string' }
-
-[methods.swappable]
-params = {}

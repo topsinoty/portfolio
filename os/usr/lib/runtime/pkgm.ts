@@ -11,7 +11,7 @@ import {
 } from "@packages/pkgm";
 import { parse as parseToml } from "smol-toml";
 import * as z from "zod/mini";
-import { checked, encode, readChecked, sequence, type Files } from "~/usr/lib/runtime/core";
+import { checked, readChecked, sequence, type Files } from "~/usr/lib/runtime/core";
 import { answer, ask, type Tag } from "~/usr/lib/runtime/package";
 
 export type {
@@ -26,7 +26,6 @@ export type {
 
 export type Installation = Readonly<{
   artifacts: Files;
-  files: Files;
 }>;
 
 export interface ArtifactSource {
@@ -34,7 +33,6 @@ export interface ArtifactSource {
 }
 
 const instance = create({});
-const installPlan = z.array(z.tuple([z.string(), z.string()]));
 
 export function pkgm<Key extends Tag<Effect>>(message: Message, tag: Key) {
   return ask(instance, message, tag);
@@ -169,16 +167,7 @@ export async function install(
     artifacts.set(item.sha256, bytes);
   });
 
-  const { result } = pkgm({ installPlan: { request: JSON.stringify(lock) } }, "planned");
-
-  const files = new Map(
-    installPlan.parse(JSON.parse(result)).map(([path, text]) => [path, encode(text)]),
-  );
-
-  return {
-    artifacts,
-    files,
-  };
+  return { artifacts };
 }
 
 export const archiveOnly: ArtifactSource = {

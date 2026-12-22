@@ -69,7 +69,6 @@ export const essential = {
 export const workstation = {
   ...essential,
   "site@1": "platform",
-  "packages@1": "platform",
 };
 
 export const runtimeRoot = "/usr/lib/runtime";
@@ -140,7 +139,6 @@ export function makePlan(input: Distro) {
       path: `${runtimeRoot}/kernel/entry.ts`,
       policy: policyFor("kernel"),
     },
-    app: policyFor("app"),
     commands: input.commands,
     programs: [
       ...components,

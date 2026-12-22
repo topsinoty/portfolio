@@ -1,7 +1,6 @@
 import * as z from "zod/mini";
 import { canonicalBytes, contentType, decode, encode, sha256 } from "~/usr/lib/runtime/core";
 import { verifyManifest } from "~/usr/lib/runtime/release";
-import { relay } from "~/boot/node/site-worker/relay";
 
 export type ReleaseStore = Readonly<{
   read: (path: string) => Promise<Uint8Array | undefined>;
@@ -219,16 +218,6 @@ export function createSiteWorker(store: ReleaseStore, origins: Origins): SiteWor
 
       if (!isSafe(pathname)) {
         return missing(pathname);
-      }
-
-      if (pathname === "/_relay") {
-        const { status, body, type } = await relay(new URL(request.url));
-
-        return respond(status, body, {
-          "Content-Type": type,
-          "Cache-Control": "no-store",
-          "X-Robots-Tag": "noindex",
-        });
       }
 
       if (pathname === pointerPath) {

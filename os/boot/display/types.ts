@@ -84,11 +84,6 @@ export interface PreviewState {
   delivered?: (generation: number, files: ReadonlyMap<string, Uint8Array>) => Promise<string>;
 }
 
-export type AppEntry = Readonly<{
-  name: string;
-  description: string;
-}>;
-
 export type PageParts = Readonly<{
   main: HTMLElement;
   bar: HTMLElement;
@@ -102,8 +97,6 @@ export type DisplayOptions = Readonly<{
   release: string;
   page: PageParts;
   commands: () => Promise<ReadonlyArray<Binding>>;
-  apps?: () => ReadonlyArray<AppEntry>;
-  launch?: (name: string) => void;
   check?: (path: string) => Promise<ReadonlyArray<Problem>>;
   exit: () => Promise<void>;
   preview?: string;

@@ -1,8 +1,3 @@
-[limits]
-apps_memory = '512MB'
-max_app_size = '10MB'
-app_storage = '50MB'
-
 [hosts]
 interval_ms = 750
 deadline_ms = 3500

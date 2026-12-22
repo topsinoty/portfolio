@@ -37,10 +37,6 @@ export async function firmware(
     for (const [hash, bytes] of system.artifacts) {
       payload.set(`/_packages/${hash}`, bytes);
     }
-
-    for (const [path, bytes] of system.files) {
-      os.set(path, bytes);
-    }
   }
 
   const entry = await bundle("os/srv/site/entry.ts", {

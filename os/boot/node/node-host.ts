@@ -27,23 +27,18 @@ export async function nodeHost(system: Installed, input: Inputs) {
 
   const { volume, storage } = readOnly(input);
 
-  const load = createLoader(
-    system.archive,
-    {
-      read({ sha256 }) {
-        const record = system.records.get(sha256);
+  const load = createLoader(system.archive, {
+    read({ sha256 }) {
+      const record = system.records.get(sha256);
 
-        if (!record) {
-          throw new Error("NOT_FOUND");
-        }
+      if (!record) {
+        throw new Error("NOT_FOUND");
+      }
 
-        return Promise.resolve(record);
-      },
-      file: (path) => Promise.reject(new Error(`NOT_FOUND: ${path}`)),
-      report: (_file, read) => read(),
+      return Promise.resolve(record);
     },
-    system.plan.programs,
-  );
+    report: (_file, read) => read(),
+  });
 
   return powerOn(system.plan, volume, {
     open,

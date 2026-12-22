@@ -18,7 +18,7 @@ export async function installation(
   os: Files,
   isWanted: (command: Binding) => boolean = () => true,
 ) {
-  const { files, artifacts } = await install(lock, archive, archiveOnly);
+  const { artifacts } = await install(lock, archive, archiveOnly);
   const builder = compiler();
   const isBuild = lock.kind === "build";
   const components = isBuild ? base : desktop;
@@ -50,7 +50,6 @@ export async function installation(
 
   await builder.library(lock, artifacts);
   const command = await builder.entry(`${runtimeRoot}/command.ts`);
-  const app = await builder.entry(`${runtimeRoot}/app.ts`);
 
   await builder.program(plan.kernel.path);
 
@@ -68,9 +67,8 @@ export async function installation(
 
   return {
     plan,
-    files,
     artifacts,
-    archive: builder.archive({ app }),
+    archive: builder.archive(),
     records: builder.records,
   };
 }

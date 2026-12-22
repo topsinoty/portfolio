@@ -155,7 +155,6 @@ export async function preparePackages() {
       browser: {
         ...browser,
         packages: [],
-        apps: [],
       },
     };
   }

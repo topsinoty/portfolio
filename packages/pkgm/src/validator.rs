@@ -33,7 +33,6 @@ pub fn valid(kind: &str, text: &str) -> bool {
         "unique" => value.as_array().is_some_and(|items| {
             items.iter().all(Value::is_string) && unique(items.iter().filter_map(Value::as_str))
         }),
-        "appRoute" => value.as_str().is_some_and(app_route),
         _ => false,
     }
 }
@@ -84,13 +83,6 @@ pub fn entry(value: &str) -> bool {
 
 pub fn address(value: &str) -> bool {
     Url::parse(value).is_ok()
-}
-
-pub fn app_route(value: &str) -> bool {
-    value
-        .strip_prefix("/apps/")
-        .and_then(|path| path.strip_suffix('/'))
-        .is_some_and(identifier)
 }
 
 pub fn definition(value: &Value) -> bool {

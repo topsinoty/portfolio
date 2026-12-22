@@ -65,7 +65,7 @@ export async function buildSite(
     os,
     pages,
     runtime,
-    installed: release?.files ?? new Map(),
+    installed: new Map(),
   });
 
   return {

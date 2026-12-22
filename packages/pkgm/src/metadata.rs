@@ -1,4 +1,4 @@
-use crate::validator::{address, app_route, entry, hex, identifier, major, memory, pair, version};
+use crate::validator::{address, entry, hex, identifier, major, memory, pair, version};
 use serde::{Deserialize, Deserializer, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use tsify::Tsify;
@@ -31,9 +31,6 @@ pub struct Descriptor {
     pub uses: Vec<String>,
     pub commands: Vec<String>,
     pub memory: String,
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    #[tsify(optional)]
-    pub graphical: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
@@ -54,10 +51,6 @@ impl Descriptor {
         key(&self.id, &self.version)
     }
 
-    pub fn app(&self) -> bool {
-        self.provides.iter().any(|name| name == "app@1")
-    }
-
     pub fn valid(&self) -> bool {
         identifier(&self.id)
             && version(&self.version)
@@ -73,7 +66,6 @@ impl Descriptor {
             && [&self.provides, &self.requires, &self.uses]
                 .iter()
                 .all(|names| unique(names.iter()) && names.iter().all(|name| pair(name, major)))
-            && (!self.app() || self.provides.len() == 1 && !self.commands.is_empty())
     }
 }
 
@@ -148,44 +140,6 @@ impl Release {
     }
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
-#[serde(deny_unknown_fields)]
-pub struct AppSelection {
-    pub package: String,
-    pub command: String,
-    pub route: String,
-    pub profiles: Vec<String>,
-    pub hidden: bool,
-    #[serde(deserialize_with = "text")]
-    pub name: String,
-    #[serde(deserialize_with = "text")]
-    pub description: String,
-    #[serde(deserialize_with = "text")]
-    pub storage: String,
-    #[serde(deserialize_with = "text")]
-    pub limits: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[tsify(optional)]
-    pub source: Option<crate::source::Source>,
-}
-
-impl AppSelection {
-    fn valid(&self) -> bool {
-        pair(&self.package, version)
-            && identifier(&self.command)
-            && app_route(&self.route)
-            && unique(self.profiles.iter())
-            && self.profiles.iter().all(|item| identifier(item))
-    }
-}
-
-pub fn valid_apps(apps: &[AppSelection]) -> bool {
-    apps.iter().all(AppSelection::valid)
-        && unique(apps.iter().map(|app| &app.route))
-        && unique(apps.iter().map(|app| &app.command))
-        && unique(apps.iter().map(|app| &app.package))
-}
-
 pub fn unique<T: Ord>(mut items: impl Iterator<Item = T>) -> bool {
     let mut seen = BTreeSet::new();
     items.all(|item| seen.insert(item))
@@ -197,7 +151,6 @@ pub fn unique<T: Ord>(mut items: impl Iterator<Item = T>) -> bool {
 pub struct Distro {
     pub core: Vec<String>,
     pub build: Vec<String>,
-    pub apps: Vec<AppSelection>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[tsify(optional)]
     pub sources: BTreeMap<String, crate::source::Source>,
@@ -214,8 +167,7 @@ impl Distro {
                     .split('@')
                     .next()
                     .is_some_and(|id| !self.sources.contains_key(id))
-        }) && valid_apps(&self.apps)
-            && self.sources.iter().all(|(id, source)| source.valid(id))
+        }) && self.sources.iter().all(|(id, source)| source.valid(id))
     }
 }
 
@@ -234,10 +186,6 @@ pub struct Lock {
     pub kind: LockKind,
     pub selection: String,
     pub packages: Vec<CatalogEntry>,
-    pub apps: Vec<AppSelection>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    #[tsify(optional)]
-    pub replaced: Vec<CatalogEntry>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
@@ -246,7 +194,6 @@ pub enum Metadata {
     Descriptor(Descriptor),
     CatalogEntry(CatalogEntry),
     Release(Release),
-    AppSelection(AppSelection),
     Distro(Distro),
     Lock(Lock),
     Definition(crate::definition::Definition),
@@ -267,10 +214,6 @@ impl Metadata {
                 .ok()
                 .filter(Release::valid)
                 .map(Self::Release),
-            "appSelection" => serde_json::from_str::<AppSelection>(data)
-                .ok()
-                .filter(AppSelection::valid)
-                .map(Self::AppSelection),
             "distro" => serde_json::from_str::<Distro>(data)
                 .ok()
                 .filter(Distro::valid)

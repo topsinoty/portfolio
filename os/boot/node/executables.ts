@@ -99,10 +99,8 @@ export function compiler() {
         target,
       });
     },
-    archive(adapters: Archive["adapters"]): Archive {
+    archive(): Archive {
       return {
-        adapters,
-        services: Object.fromEntries(services),
         modules: modules
           .values()
           .toArray()

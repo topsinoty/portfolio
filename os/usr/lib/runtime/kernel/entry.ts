@@ -13,7 +13,6 @@ import type { Plan } from "~/usr/lib/runtime/types";
 import type { Control, Platform } from "~/usr/lib/runtime/ports";
 import { createRouter } from "~/usr/lib/runtime/router";
 import { createStateStore } from "~/usr/lib/runtime/state";
-import { createApps } from "~/usr/lib/runtime/kernel/apps";
 import { createServers } from "~/usr/lib/runtime/kernel/servers";
 
 const statePath = "~/.local/state/system.json";
@@ -47,8 +46,6 @@ function boot(plan: Plan, status: FsStatus, platform: Link<Platform>) {
       revision(next) {
         files.update(next);
         hosts.revision(next);
-        void apps.sync();
-        void launcher.sync();
         kernel.log(`Workspace revision ${String(next.revision)}`);
       },
       state: createStateStore(() => files.fs, expandHome(statePath, defaultHome)),
@@ -160,33 +157,10 @@ function boot(plan: Plan, status: FsStatus, platform: Link<Platform>) {
 
   const cancel = kernel.subscribe(publish);
 
-  const apps = createApps({
-    commands,
-    fs: () => files.fs,
-    policy: plan.app,
-    register(item) {
-      installed.set(item.name, item);
-      const unregister = kernel.register(item);
-
-      return () => {
-        unregister();
-        installed.delete(item.name);
-      };
-    },
-    changed: () => {
-      router.rebind();
-    },
-    log: (text) => {
-      kernel.log(text);
-    },
-  });
-
   const launcher = createServers({
     kernel,
     servers,
     output,
-    fs: () => files.fs,
-    programs: plan.programs,
     started: (name) => {
       platform.send("report", `Started ${name}`);
     },
@@ -202,7 +176,6 @@ function boot(plan: Plan, status: FsStatus, platform: Link<Platform>) {
       );
 
       isReady = true;
-      await Promise.all([apps.sync(), launcher.sync()]);
     },
     log(lines: ReadonlyArray<string>) {
       log.splice(0, log.length, ...lines);
