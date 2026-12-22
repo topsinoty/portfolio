@@ -5,13 +5,13 @@ const theme = document.querySelector("#theme");
 const clock = document.querySelector("#clock");
 const entry = document.querySelector("#enter-system");
 
-function preference(key: string, value?: string): string | undefined {
+function preference(key: string, value?: string, storage = localStorage): string | undefined {
   try {
     if (value !== undefined) {
-      localStorage.setItem(key, value);
+      storage.setItem(key, value);
     }
 
-    return localStorage.getItem(key) ?? undefined;
+    return storage.getItem(key) ?? undefined;
   } catch {
     return undefined;
   }
@@ -168,14 +168,14 @@ async function start(button: HTMLButtonElement, release: string): Promise<void> 
 
     await request;
 
-    preference(clientMode, "on");
+    preference(clientMode, "on", sessionStorage);
 
     await module.boot({
       release,
       status,
       button,
       left() {
-        preference(clientMode, "");
+        preference(clientMode, "", sessionStorage);
       },
     });
 
@@ -236,7 +236,7 @@ if (canStart && release && entry instanceof HTMLButtonElement) {
 
   entry.addEventListener("click", enter);
 
-  if (preference(clientMode) === "on") {
+  if (preference(clientMode, undefined, sessionStorage) === "on") {
     enter();
   }
 }

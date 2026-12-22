@@ -42,9 +42,10 @@ To present a CV that stands on its own, and to let anyone run, change and verify
 ## Principles
 
 - The state is the system. The session is one saved state, written on every change; the page is drawn from it and
-  holds none of its own. Reload test: once Enter system is chosen, a reload boots back in with no click, and the same
-  windows return in the same places, terminals with their scrollback and working folder, until the visitor chooses
-  Exit. Persisted files alone do not pass it.
+  holds none of its own. Reload test: once Enter system is chosen, a reload of that tab boots back in with no click,
+  and the same windows return in the same places, terminals with their scrollback and working folder, until the
+  visitor chooses Exit. Persisted files alone do not pass it. A new tab or browser opens on the CV; Enter system then
+  resumes the saved session.
 - The CV comes first. It is complete without the system, is never covered when it loads, and no system code downloads
   until someone chooses Enter system. Loading the system may take visible time; the static version is the fast path.
 - It is a real system. The stateful version executes only code it loaded from its own tree or installation, by hash,

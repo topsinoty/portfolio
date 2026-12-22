@@ -133,8 +133,9 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
   permissions. — `packages/desktop/src/tests.rs`
 - **R16.5** The desktop MUST pass an automated accessibility check and work by keyboard alone. — `test/system.ts`
   (keyboard-only _unverified_)
-- **R16.6** A reload MUST resume the saved OS session until Exit, including its windows, terminal history and working
-  folders. — `test/system.ts` (windows and terminal history; working folders _unverified_)
+- **R16.6** A reload of the tab MUST resume the saved OS session until Exit, including its windows, terminal history
+  and working folders. A new tab or browser MUST open on the CV, and Enter system MUST resume the saved session. —
+  `test/system.ts` (windows and terminal history; working folders _unverified_)
 - **R16.7** Exit system MUST offer unsaved work, stop every process, media track and host, leave full screen and
   restore the current public page. — `test/system.ts`
 
