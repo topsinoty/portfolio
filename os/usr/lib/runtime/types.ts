@@ -49,7 +49,7 @@ export interface TerminalOutput {
 }
 
 export type Ports = Readonly<{
-  kernel: () => Pick<Kernel, "snapshot" | "setWindow">;
+  kernel: () => Pick<Kernel, "snapshot">;
   platform: Link<Platform>;
   revision: (status: FsStatus) => void;
   state: ReturnType<typeof createStateStore>;

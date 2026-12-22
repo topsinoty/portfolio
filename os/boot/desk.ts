@@ -1,28 +1,28 @@
+import type { Desk, Effect, Message } from "@packages/wm";
 import type { Launch, Placement } from "~/usr/lib/runtime/types";
 import { processList, savedDesk } from "~/usr/lib/runtime/schema";
-import { sequence } from "~/usr/lib/runtime/core";
+import { sequence, type Link } from "~/usr/lib/runtime/core";
 import { collect } from "~/usr/lib/runtime/package";
-import { invoke, type ProgramContext } from "~/usr/lib/program";
-import type { Windows } from "~/usr/lib/runtime/wm";
+import type { Control } from "~/usr/lib/runtime/ports";
+import type { System } from "~/boot/display/types";
 
 const titles = new Map([
   ["sh", "Terminal"],
   ["edit", "Editor"],
 ]);
 
-async function running(context: ProgramContext) {
-  const snapshot = await invoke(context, "process@1", "snapshot");
+export type Manager = Readonly<{
+  state(): Desk;
+  step(message: Message): ReadonlyArray<Effect>;
+}>;
 
-  return processList.parse(snapshot).processes;
-}
-
-export function createDesk(context: ProgramContext, wm: Windows) {
+export function createDesk(kernel: Link<Control>, system: System, wm: Manager) {
   const launches = new Map<number, Launch>();
   let pending: Promise<void> = Promise.resolve();
   let isRestored = false;
 
   async function persist() {
-    const processes = await running(context);
+    const { processes } = processList.parse(system.snapshot());
     const cwds = new Map(processes.map((item) => [item.pid, item.cwd]));
 
     const windows = wm.state().windows.flatMap((item) => {
@@ -43,12 +43,9 @@ export function createDesk(context: ProgramContext, wm: Windows) {
         : [];
     });
 
-    await invoke(context, "state@1", "write", {
-      key: "wm",
-      value: {
-        workspace: wm.state().workspace,
-        windows,
-      },
+    await kernel.call("writeState", "wm", {
+      workspace: wm.state().workspace,
+      windows,
     });
   }
 
@@ -104,59 +101,6 @@ export function createDesk(context: ProgramContext, wm: Windows) {
     }
   }
 
-  async function open(program: string, parameters: ReadonlyArray<string>, saved?: Placement) {
-    const launch = {
-      program,
-      key: saved?.key ?? crypto.randomUUID(),
-      args: [...parameters],
-    };
-
-    const ticket = await context.sys.spawn(program, parameters, {
-      window: launch.key,
-      ...(saved && { cwd: saved.cwd }),
-    });
-
-    place(ticket.pid, launch, saved);
-
-    if (!(await ticket.ready)) {
-      exited(ticket.pid);
-      throw new Error(`Could not start ${program}`);
-    }
-
-    return ticket.pid;
-  }
-
-  async function restore() {
-    try {
-      await adopt();
-    } finally {
-      isRestored = true;
-    }
-  }
-
-  async function adopt() {
-    const saved = savedDesk.safeParse(await invoke(context, "state@1", "read", "wm"));
-
-    if (!saved.success) {
-      return;
-    }
-
-    const alive = await running(context);
-    const windows = saved.data.windows.toSorted((a, b) => a.z - b.z);
-
-    await sequence(windows, async (item) => {
-      const live = alive.find((entry) => entry.window === item.key);
-
-      if (live) {
-        place(live.pid, item, item);
-      } else {
-        await open(item.program, item.args, item);
-      }
-    });
-
-    wm.step({ switchWorkspace: { workspace: saved.data.workspace } });
-  }
-
   function exited(pid: number) {
     const window = wm.state().windows.find((item) => item.pid === pid);
 
@@ -166,6 +110,46 @@ export function createDesk(context: ProgramContext, wm: Windows) {
 
     launches.delete(window.id);
     wm.step({ remove: { id: window.id } });
+  }
+
+  async function open(program: string, parameters: ReadonlyArray<string>, saved?: Placement) {
+    const launch = {
+      program,
+      key: saved?.key ?? crypto.randomUUID(),
+      args: [...parameters],
+    };
+
+    const pid = await kernel.call("spawn", program, parameters, {
+      window: launch.key,
+      ...(saved && { cwd: saved.cwd }),
+    });
+
+    place(pid, launch, saved);
+
+    if (!(await kernel.call("ready", pid))) {
+      exited(pid);
+      throw new Error(`Could not start ${program}`);
+    }
+
+    return pid;
+  }
+
+  async function restore() {
+    try {
+      const saved = savedDesk.safeParse(await kernel.call("readState", "wm"));
+
+      if (saved.success) {
+        const windows = saved.data.windows.toSorted((a, b) => a.z - b.z);
+
+        await sequence(windows, async (item) => {
+          await open(item.program, item.args, item);
+        });
+
+        wm.step({ switchWorkspace: { workspace: saved.data.workspace } });
+      }
+    } finally {
+      isRestored = true;
+    }
   }
 
   return {

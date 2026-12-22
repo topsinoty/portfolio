@@ -7,6 +7,7 @@ import {
   schedule,
   supervise,
   type Kernel,
+  type SpawnOptions,
   type SystemEvent,
 } from "~/usr/lib/runtime/kernel";
 import type { Plan } from "~/usr/lib/runtime/types";
@@ -22,6 +23,8 @@ function boot(plan: Plan, status: FsStatus, platform: Link<Platform>) {
   const commands = [...plan.commands];
   const servers = new Map<number, string>();
   const log: Array<string> = [];
+  const starting = new Map<number, Promise<boolean>>();
+  const state = createStateStore(() => files.fs, expandHome(statePath, defaultHome));
   let isClosing = false;
   let isReady = false;
 
@@ -41,14 +44,14 @@ function boot(plan: Plan, status: FsStatus, platform: Link<Platform>) {
       commands,
     },
     {
-      platform,
       kernel: (): Kernel => kernel,
       revision(next) {
         files.update(next);
         hosts.revision(next);
         kernel.log(`Workspace revision ${String(next.revision)}`);
       },
-      state: createStateStore(() => files.fs, expandHome(statePath, defaultHome)),
+      state,
+      platform,
     },
   );
 
@@ -131,15 +134,10 @@ function boot(plan: Plan, status: FsStatus, platform: Link<Platform>) {
   function publish(event: SystemEvent) {
     platform.send("changed", event, snapshot());
 
-    if (event.kind === "cwd") {
-      router.moved(event.pid);
-    }
-
     if (isClosing || event.kind !== "exited") {
       return;
     }
 
-    router.exited(event.pid);
     const name = servers.get(event.pid);
 
     if (!name) {
@@ -195,6 +193,27 @@ function boot(plan: Plan, status: FsStatus, platform: Link<Platform>) {
 
       return kernel.wait(pid);
     },
+    spawn(
+      name: string,
+      parameters: ReadonlyArray<string>,
+      options: Pick<SpawnOptions, "cwd" | "window">,
+    ) {
+      const { pid, ready } = kernel.spawn(name, parameters, options);
+
+      starting.set(pid, ready);
+
+      return pid;
+    },
+    async ready(pid: number) {
+      const ready = starting.get(pid);
+
+      starting.delete(pid);
+
+      return (await ready) ?? false;
+    },
+    kill: async (pid: number) => kernel.kill(pid),
+    readState: async (key: string) => state.read(key),
+    writeState: async (key: string, value: unknown) => state.write(key, value),
     async shutdown() {
       isClosing = true;
       cancel();
@@ -235,6 +254,12 @@ export function start(port: MessagePort, services: MessagePort) {
     },
     snapshot: () => active().snapshot(),
     run: (name, parameters) => active().run(name, parameters),
+    spawn: (name, parameters, options) => active().spawn(name, parameters, options),
+    ready: async (pid) => active().ready(pid),
+    kill: async (pid) => active().kill(pid),
+    home: () => defaultHome,
+    readState: async (key) => active().readState(key),
+    writeState: async (key, value) => active().writeState(key, value),
     files: () => active().files(),
     commands: () => active().commands(),
     shutdown: () => active().shutdown(),

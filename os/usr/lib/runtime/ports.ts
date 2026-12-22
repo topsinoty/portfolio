@@ -1,6 +1,5 @@
-import type { Desk, Message } from "@packages/wm";
 import type { Match, Position } from "@packages/picker";
-import type { SystemEvent, SystemState, ExitResult } from "~/usr/lib/runtime/kernel";
+import type { SystemEvent, SystemState, ExitResult, SpawnOptions } from "~/usr/lib/runtime/kernel";
 import type { FileMethods, FsStatus, StoredChange } from "~/usr/lib/runtime/filesystem";
 import type { HostMethods } from "~/usr/lib/runtime/executable";
 import type { Plan } from "~/usr/lib/runtime/types";
@@ -21,6 +20,16 @@ export interface Control {
   log(lines: ReadonlyArray<string>): void;
   snapshot(): Frame;
   run(name: string, parameters: ReadonlyArray<string>): Promise<ExitResult>;
+  spawn(
+    name: string,
+    parameters: ReadonlyArray<string>,
+    options: Pick<SpawnOptions, "cwd" | "window">,
+  ): number;
+  ready(pid: number): Promise<boolean>;
+  kill(pid: number): Promise<ExitResult>;
+  home(): string;
+  readState(key: string): Promise<unknown>;
+  writeState(key: string, value: unknown): Promise<void>;
   files(): MessagePort;
   commands(): Plan["commands"];
   shutdown(): Promise<void>;
@@ -48,18 +57,6 @@ export interface FileClients {
 export interface FilesystemSession extends Session {
   changed(status: FsStatus): void;
 }
-export interface WindowSession extends Session {
-  setWindow(pid: number, id: number): void;
-  inspect(pid: number): Promise<unknown>;
-}
-
-export interface WindowServer {
-  step(message: Message): void;
-  open(program: string, parameters: ReadonlyArray<string>): Promise<number>;
-  exec(program: string, parameters: ReadonlyArray<string>): Promise<void>;
-  key(key: string): Promise<Desk>;
-}
-
 export type PickRequest = Readonly<{ title: string; lines: number; position: Position }>;
 
 export interface PickerView {
@@ -68,11 +65,6 @@ export interface PickerView {
 
 export interface PickerDriver {
   filter(query: string, limit: number): ReadonlyArray<Match>;
-}
-
-export interface WindowEvents {
-  exited(pid: number): void;
-  moved(pid: number): void;
 }
 
 export interface TerminalDriver {

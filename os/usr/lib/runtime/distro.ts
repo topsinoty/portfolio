@@ -25,16 +25,6 @@ export const desktop: ReadonlyArray<Component> = [
     uses: ["state@1", "process@1"],
   },
   {
-    name: "wm",
-    provides: "window@1",
-    kind: "session",
-    server: true,
-    driver: "display",
-    canSpawn: true,
-    read: ["/etc/wm.toml", "~/.config/wm.toml"],
-    uses: ["state@1", "process@1"],
-  },
-  {
     name: "picker",
     provides: "picker@1",
     kind: "session",
@@ -57,7 +47,7 @@ export const essential = {
   "state@1": "kernel",
   "workspace@1": "fs",
   "release@1": "fs",
-  "window@1": "wm",
+  "window@1": "platform",
 };
 
 export const runtimeRoot = "/usr/lib/runtime";

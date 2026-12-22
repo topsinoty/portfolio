@@ -1,9 +1,7 @@
 import { runtimeSchema } from "~/boot/schema";
 import { checked, decode, type Fingerprint, type Link } from "~/usr/lib/runtime/core";
 import { link } from "~/usr/lib/runtime/core/port";
-import { mirror } from "~/usr/lib/runtime/core/mirror";
-import type { Desk } from "@packages/wm";
-import { remoteWindows, type WindowLink } from "~/boot/windows";
+import { createCompositor } from "~/boot/compositor";
 import type { Display, System } from "~/boot/display/types";
 import { remoteFiles, type FsStatus, type StoredChange } from "~/usr/lib/runtime/filesystem";
 import type { SystemEvent } from "~/usr/lib/runtime/kernel";
@@ -15,7 +13,6 @@ import type {
   Platform,
   TerminalDriver,
   WindowDriver,
-  WindowServer,
 } from "~/usr/lib/runtime/ports";
 import type { Storage } from "~/usr/lib/runtime/storage";
 import { createLoader } from "~/boot/loader";
@@ -31,11 +28,7 @@ export type MachineParts = Pick<Platform, "invoke" | "report" | "failed"> &
     fetchBytes: (url: string) => Promise<Uint8Array>;
   }>;
 
-function pageDriver(
-  storage: Storage,
-  display: Promise<Display>,
-  windows: (found: WindowLink) => void,
-) {
+function pageDriver(storage: Storage, display: Promise<Display>) {
   async function shown() {
     return display;
   }
@@ -57,22 +50,11 @@ function pageDriver(
       return port2;
     }
 
-    const page = link<WindowServer>(port1);
+    const page = link(port1);
 
     switch (name) {
       case "storage": {
         page.expose(storage);
-
-        break;
-      }
-
-      case "display": {
-        void (async () => {
-          windows({
-            server: page,
-            desk: await mirror<Desk>(page),
-          });
-        })();
 
         break;
       }
@@ -116,7 +98,6 @@ export async function startMachine(parts: MachineParts) {
   const { root, fetchBytes, status } = parts;
   const runtime = await readRuntime(root, fetchBytes);
   const display = Promise.withResolvers<Display>();
-  const remote = remoteWindows();
   const listeners = new Set<(event: SystemEvent) => void>();
   let frame: Frame | undefined;
   const connection: { client?: Link<FileClient> } = {};
@@ -130,7 +111,7 @@ export async function startMachine(parts: MachineParts) {
   }, status);
 
   const machine = await powerOn(runtime.plan, status, {
-    driver: pageDriver(parts.storage, display.promise, remote.attach),
+    driver: pageDriver(parts.storage, display.promise),
     invoke: parts.invoke,
     report: parts.report,
     failed: parts.failed,
@@ -186,11 +167,12 @@ export async function startMachine(parts: MachineParts) {
     },
   };
 
-  const windows = await remote.ready();
+  const compositor = await createCompositor(machine.kernel, system, files.fs);
 
   return {
     system,
-    windows,
+    compositor,
+    windows: compositor.windows,
     plan: runtime.plan,
     commands: async () => machine.kernel.call("commands"),
     fs: files.fs,

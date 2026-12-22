@@ -244,7 +244,7 @@ export async function boot(settings: BootSettings): Promise<void> {
     );
 
     await log.step("Start the kernel and servers", async () => startSystem(root, run, log));
-    await log.step("Attach wm to the page", async () => attachDesktop(run, settings));
+    await log.step("Attach the desktop to the page", async () => attachDesktop(run, settings));
     await log.step("Ready", () => Promise.resolve({}));
     await need(run.machine, "The machine").log();
   } catch (error) {

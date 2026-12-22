@@ -56,12 +56,3 @@ export interface Monitor {
   fail(reason: Fault): void;
   schedule(callback: Cancel, delay: number): Cancel;
 }
-
-export type Observed<State> = Readonly<{
-  state(): State;
-  subscribe(listener: () => void): () => void;
-}>;
-
-export interface Changes<State> {
-  changed(state: State): void;
-}

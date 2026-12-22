@@ -3,13 +3,7 @@ import type { Link } from "~/usr/lib/runtime/core";
 import { link } from "~/usr/lib/runtime/core/port";
 import type { FileMethods } from "~/usr/lib/runtime/filesystem";
 import { service, type Launch } from "~/usr/lib/runtime/kernel";
-import type {
-  Endpoint,
-  FileClients,
-  WindowSession,
-  WindowEvents,
-  FilesystemSession,
-} from "~/usr/lib/runtime/ports";
+import type { Endpoint, FileClients, FilesystemSession } from "~/usr/lib/runtime/ports";
 import { connections } from "~/usr/lib/runtime/streams";
 import type { ShellHandle } from "~/usr/lib/runtime/sh";
 import { stateEntry, stateKey } from "~/usr/lib/runtime/schema";
@@ -17,17 +11,14 @@ import { stateEntry, stateKey } from "~/usr/lib/runtime/schema";
 export function createRouter(plan: Plan, ports: Ports) {
   const endpoints = new Map<string, Link<Endpoint>>();
   const terminals = connections();
-  const windows = new Map<number, Link<{ inspect(): unknown }>>();
   const sessions = new Set<Link<Pick<ShellHandle, "bind">>>();
-  const current: { fs?: Link<FileMethods & FileClients>; wm?: Link<WindowEvents> } = {};
+  const current: { fs?: Link<FileMethods & FileClients> } = {};
   const { platform } = ports;
 
   function connect(item: Installed, process: Launch) {
     const { port1, port2 } = new MessageChannel();
 
-    const channel = link<
-      Endpoint & FileMethods & FileClients & TerminalControl & WindowEvents & { inspect(): unknown }
-    >(port1);
+    const channel = link<Endpoint & FileMethods & FileClients & TerminalControl>(port1);
 
     const { name, driver } = item;
     const { pid, signal } = process;
@@ -35,10 +26,6 @@ export function createRouter(plan: Plan, ports: Ports) {
     if (driver) {
       channel.expose({
         driver() {
-          if (driver === "display") {
-            current.wm = channel;
-          }
-
           return platform.call("driver", driver, pid);
         },
       });
@@ -48,28 +35,14 @@ export function createRouter(plan: Plan, ports: Ports) {
       endpoints.set(name, channel);
     }
 
-    switch (item.kind) {
-      case "window": {
-        windows.set(pid, channel);
+    if (item.kind === "session") {
+      channel.expose({
+        commands() {
+          sessions.add(channel);
 
-        break;
-      }
-
-      case "session": {
-        channel.expose({
-          commands() {
-            sessions.add(channel);
-
-            return plan.commands;
-          },
-        });
-
-        break;
-      }
-
-      case "command": {
-        break;
-      }
+          return plan.commands;
+        },
+      });
     }
 
     switch (driver) {
@@ -93,19 +66,6 @@ export function createRouter(plan: Plan, ports: Ports) {
         break;
       }
 
-      case "display": {
-        channel.expose<Pick<WindowSession, "setWindow" | "inspect">>({
-          setWindow(id, window) {
-            ports.kernel().setWindow(id, String(window));
-          },
-          async inspect(id) {
-            return windows.get(id)?.call("inspect");
-          },
-        });
-
-        break;
-      }
-
       case undefined: {
         break;
       }
@@ -122,11 +82,6 @@ export function createRouter(plan: Plan, ports: Ports) {
           endpoints.delete(name);
         }
 
-        if (current.wm === channel) {
-          delete current.wm;
-        }
-
-        windows.delete(pid);
         sessions.delete(channel);
         channel.close();
       },
@@ -188,12 +143,6 @@ export function createRouter(plan: Plan, ports: Ports) {
       for (const session of sessions) {
         session.send("bind", plan.commands);
       }
-    },
-    exited(pid: number) {
-      current.wm?.send("exited", pid);
-    },
-    moved(pid: number) {
-      current.wm?.send("moved", pid);
     },
   };
 }

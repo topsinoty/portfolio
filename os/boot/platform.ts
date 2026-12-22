@@ -1,5 +1,11 @@
+import * as z from "zod/mini";
 import type { Running } from "~/boot/types";
 import { actionRequest } from "~/usr/lib/commands";
+
+const opening = z.object({
+  program: z.string(),
+  args: z.array(z.string()),
+});
 
 function ready<T>(value: T | undefined): T {
   if (value === undefined) {
@@ -15,7 +21,19 @@ export async function platformCall(
   method: string,
   parameters: unknown,
 ): Promise<unknown> {
-  if (`${service}.${method}` !== "session@1.execute") {
+  const call = `${service}.${method}`;
+
+  if (call === "window@1.open") {
+    const { program, args } = opening.parse(parameters);
+
+    return ready(run.machine).compositor.open(program, args);
+  }
+
+  if (call === "window@1.reload") {
+    return ready(run.machine).compositor.reload();
+  }
+
+  if (call !== "session@1.execute") {
     throw new Error("UNAVAILABLE");
   }
 
