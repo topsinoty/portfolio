@@ -1,14 +1,21 @@
 import { create, type Message } from "@packages/wm";
-import { decode, listeners, type Link } from "~/usr/lib/runtime/core";
+import { listeners, type Link } from "~/usr/lib/runtime/core";
 import type { FileSystem } from "~/usr/lib/runtime/filesystem";
-import { missing } from "~/usr/lib/runtime/filesystem/missing";
 import { collect } from "~/usr/lib/runtime/package";
 import type { Control } from "~/usr/lib/runtime/ports";
-import type { System, Windows } from "~/boot/display/types";
+import type { Display, System, Windows } from "~/boot/display/types";
 import { createDesk } from "~/boot/desk";
+import { createPicker } from "~/boot/picker";
+import { readSources } from "~/boot/sources";
 
-export async function createCompositor(kernel: Link<Control>, system: System, fs: FileSystem) {
-  const manager = create({ home: await kernel.call("home") });
+export async function createCompositor(
+  kernel: Link<Control>,
+  system: System,
+  fs: FileSystem,
+  display: Promise<Display>,
+) {
+  const home = await kernel.call("home");
+  const manager = create({ home });
   const changed = listeners<[]>();
   const measured = Promise.withResolvers<undefined>();
   const [initial] = collect(manager.step({ settings: { sources: [] } }), "render");
@@ -41,28 +48,28 @@ export async function createCompositor(kernel: Link<Control>, system: System, fs
     step,
   });
 
-  async function source(path: string) {
-    const isFound = (await fs.stat(path)) !== missing;
-
-    return isFound
-      ? [
-          {
-            path,
-            text: decode(await fs.read(path)),
-          },
-        ]
-      : [];
-  }
-
   async function reload() {
     const [read] = collect(step("load"), "read");
-    const found = await Promise.all((read?.paths ?? []).map(async (path) => source(path)));
-    const [result] = collect(step({ settings: { sources: found.flat() } }), "problems");
+    const sources = await readSources(fs, read?.paths ?? []);
+    const [result] = collect(step({ settings: { sources } }), "problems");
 
     return { problem: result?.problems[0] };
   }
 
+  const search = createPicker({
+    fs,
+    home,
+    display,
+    open: desk.open,
+  });
+
   async function exec(program: string, parameters: ReadonlyArray<string>) {
+    if (program === "picker") {
+      void search(parameters);
+
+      return;
+    }
+
     await kernel.call("ready", await kernel.call("spawn", program, parameters, {}));
   }
 

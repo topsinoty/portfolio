@@ -20,7 +20,6 @@ export const program = z.object({
   kind: z.enum(["session", "command", "window"]),
   policy,
   driver: z.exactOptional(word),
-  provides: z.exactOptional(word),
   terminal: optional,
 });
 

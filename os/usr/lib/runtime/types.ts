@@ -14,10 +14,9 @@ export type Plan = Readonly<z.infer<typeof plan>>;
 
 export type Installed = Plan["programs"][number];
 
-export type Component = Pick<Registration, "name" | "kind"> &
-  Partial<Pick<Registration, "package" | "read" | "write" | "uses">> &
+export type Component = Pick<Registration, "name" | "kind" | "package"> &
+  Partial<Pick<Registration, "read" | "write" | "uses">> &
   Readonly<{
-    provides?: string;
     driver?: string;
     canSpawn?: boolean;
     canManage?: boolean;

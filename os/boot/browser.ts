@@ -6,14 +6,7 @@ import { createTranscripts } from "~/boot/transcripts";
 import type { Display, System } from "~/boot/display/types";
 import { remoteFiles, type FsStatus, type StoredChange } from "~/usr/lib/runtime/filesystem";
 import type { SystemEvent } from "~/usr/lib/runtime/kernel";
-import type {
-  FileClient,
-  Frame,
-  PickerDriver,
-  PickerView,
-  Platform,
-  WindowDriver,
-} from "~/usr/lib/runtime/ports";
+import type { FileClient, Frame, Platform, WindowDriver } from "~/usr/lib/runtime/ports";
 import type { Storage } from "~/usr/lib/runtime/storage";
 import { createLoader } from "~/boot/loader";
 import { powerOn } from "~/boot/machine";
@@ -29,18 +22,6 @@ export type MachineParts = Pick<Platform, "invoke" | "report" | "failed"> &
   }>;
 
 function pageDriver(storage: Storage, display: Promise<Display>) {
-  function picker(port: MessagePort) {
-    const channel = link<PickerDriver>(port);
-
-    channel.expose<PickerView>({
-      async open(request) {
-        const screen = await display;
-
-        return screen.pick(request, async (query, limit) => channel.call("filter", query, limit));
-      },
-    });
-  }
-
   function editor(port: MessagePort) {
     link(port).expose<WindowDriver>({
       async open(pid, parameters) {
@@ -52,7 +33,6 @@ function pageDriver(storage: Storage, display: Promise<Display>) {
   }
 
   const drivers = new Map<string, (port: MessagePort) => void>([
-    ["picker", picker],
     [
       "storage",
       (port) => {
@@ -161,7 +141,7 @@ export async function startMachine(parts: MachineParts) {
     },
   };
 
-  const compositor = await createCompositor(machine.kernel, system, files.fs);
+  const compositor = await createCompositor(machine.kernel, system, files.fs, display.promise);
 
   return {
     system,

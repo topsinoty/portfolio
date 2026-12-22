@@ -6,15 +6,6 @@ import { plan } from "~/usr/lib/runtime/plan";
 
 export const desktop: ReadonlyArray<Component> = [
   {
-    name: "picker",
-    provides: "picker@1",
-    kind: "session",
-    driver: "picker",
-    read: ["/"],
-    write: ["~/.local/state/picker"],
-    uses: ["window@1"],
-  },
-  {
     name: "edit",
     package: "web-editor",
     kind: "window",
@@ -46,25 +37,11 @@ export function makePlan(input: Distro) {
     return item;
   }
 
-  function packageOf(component: Component) {
-    const id =
-      component.package ??
-      input.packages.find((item) => item.provides.some((name) => name === component.provides))?.id;
-
-    if (id === undefined) {
-      throw new Error(`NO_PROVIDER: ${component.provides ?? component.name}`);
-    }
-
-    return id;
-  }
-
   const components = input.components.map((component) => {
-    const id = packageOf(component);
-    const { version, memory } = descriptor(id);
+    const { version, memory } = descriptor(component.package);
 
     return {
       ...component,
-      package: id,
       version,
       ...(memory !== undefined && { memory }),
       path: `${runtimeRoot}/${component.name}.ts`,
