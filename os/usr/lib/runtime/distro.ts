@@ -28,6 +28,7 @@ export const essential = {
   "workspace@1": "kernel",
   "release@1": "kernel",
   "window@1": "platform",
+  "packages@1": "platform",
 };
 
 export const runtimeRoot = "/usr/lib/runtime";

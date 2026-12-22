@@ -2,6 +2,8 @@ import * as z from "zod/mini";
 import type { Running } from "~/boot/types";
 import { actionRequest } from "~/usr/lib/commands";
 
+const download = z.object({ url: z.string() });
+
 const opening = z.object({
   program: z.string(),
   args: z.array(z.string()),
@@ -27,6 +29,16 @@ export async function platformCall(
     const { program, args } = opening.parse(parameters);
 
     return ready(run.machine).compositor.open(program, args);
+  }
+
+  if (call === "packages@1.download") {
+    const { url } = download.parse(parameters);
+    const response = await fetch(`/_relay?url=${encodeURIComponent(url)}`);
+
+    return {
+      status: response.status,
+      body: new Uint8Array(await response.arrayBuffer()),
+    };
   }
 
   if (call === "window@1.reload") {

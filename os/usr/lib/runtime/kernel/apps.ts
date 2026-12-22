@@ -17,6 +17,7 @@ export type AppPorts = Readonly<{
 
 export function createApps(ports: AppPorts) {
   const directory = expandHome(appsDirectory, ports.home);
+  const commandDirectory = expandHome("~/.local/bin", ports.home);
   const active = new Map<string, Readonly<{ text: string; stop: () => void }>>();
   const queue = { last: Promise.resolve() };
 
@@ -44,27 +45,29 @@ export function createApps(ports: AppPorts) {
   function start(path: string, text: string, policyFor: ReturnType<typeof hostPolicy>) {
     const { entry, grants } = parseApp(text);
 
-    const stops = entry.commands.map((name) =>
-      ports.register(
+    const stops = entry.commands.map((name) => {
+      const command = `${commandDirectory}/${name}`;
+
+      return ports.register(
         {
           ...grants,
-          name,
+          path,
+          name: command,
           package: entry.id,
           version: entry.version,
           kind: "command",
-          path,
           policy: policyFor(name),
           ...(entry.memory !== undefined && { memory: entry.memory }),
         },
         {
           name,
-          path,
           package: entry.id,
+          path: command,
           usage: name,
           description: `${entry.id} ${entry.version}`,
         },
-      ),
-    );
+      );
+    });
 
     active.set(path, {
       text,
