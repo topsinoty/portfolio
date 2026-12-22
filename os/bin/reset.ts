@@ -5,6 +5,7 @@ export const { spec, run } = createCommand(
     grants: {
       write: ["/"],
       canSpawn: true,
+      uses: ["session@1"],
     },
     name: "reset",
     usage: "reset",

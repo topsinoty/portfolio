@@ -9,6 +9,12 @@ const opening = z.object({
   args: z.array(z.string()),
 });
 
+export const browserServices = {
+  "session@1": "kernel",
+  "window@1": "platform",
+  "packages@1": "platform",
+};
+
 function ready<T>(value: T | undefined): T {
   if (value === undefined) {
     throw new Error("UNAVAILABLE");

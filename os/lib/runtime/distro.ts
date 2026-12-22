@@ -4,13 +4,10 @@ import { commandDefinition } from "~/lib/command";
 import { hostPolicy } from "~/lib/runtime/policy";
 import { plan } from "~/lib/runtime/plan";
 
-export const essential = {
-  "session@1": "kernel",
+export const kernelServices = {
   "process@1": "kernel",
   "workspace@1": "kernel",
   "release@1": "kernel",
-  "window@1": "platform",
-  "packages@1": "platform",
 };
 
 export const runtimeRoot = "/lib/runtime";

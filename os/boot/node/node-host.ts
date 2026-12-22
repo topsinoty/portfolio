@@ -5,7 +5,6 @@ import { readOnly } from "~/boot/node/storage";
 import { createLoader } from "~/boot/loader";
 import { powerOn } from "~/boot/machine";
 import { deliverySchema } from "~/lib/site/contract";
-import { actionRequest } from "~/lib/commands";
 
 function open(name: string, port: MessagePort, failed: () => void) {
   if (!(port instanceof NodePort)) {
@@ -21,6 +20,8 @@ function open(name: string, port: MessagePort, failed: () => void) {
     void worker.terminate();
   };
 }
+
+export const nodeServices = { "site@1": "platform" };
 
 export async function nodeHost(system: Installed, input: Inputs) {
   const { options, deliver } = input;
@@ -79,15 +80,6 @@ export async function nodeHost(system: Installed, input: Inputs) {
           base: options.base,
           features: options.features,
           generation: 0,
-        };
-      }
-
-      if (name === "session@1" && method === "execute") {
-        const { name: command } = actionRequest.parse(parameters);
-
-        return {
-          code: 1,
-          error: `${command} needs the browser system. Open the site, choose Enter system, then type ${command}`,
         };
       }
 

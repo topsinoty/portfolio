@@ -1,7 +1,9 @@
 import { decode, type Files } from "~/lib/runtime/core";
 import { install, archiveOnly, parseDefinition, type Lock } from "~/lib/runtime/pkgm";
 import { distroCommands } from "~/lib/commands";
-import { essential, makePlan, runtimeRoot } from "~/lib/runtime/distro";
+import { kernelServices, makePlan, runtimeRoot } from "~/lib/runtime/distro";
+import { browserServices } from "~/boot/platform";
+import { nodeServices } from "~/boot/node/node-host";
 import { appHost } from "~/lib/runtime/apps";
 import { compiler } from "~/boot/node/executables";
 
@@ -26,12 +28,10 @@ export async function installation(lock: Lock, archive: Files, os: Files) {
     terminals: !isBuild,
     system: source("/etc/os.toml"),
     packages: lock.packages,
-    services: isBuild
-      ? {
-          ...essential,
-          "site@1": "platform",
-        }
-      : essential,
+    services: {
+      ...kernelServices,
+      ...(isBuild ? nodeServices : browserServices),
+    },
     definition: (name) => parseDefinition(name, source(`/share/interfaces/${name}.toml`)),
   });
 

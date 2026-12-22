@@ -3,11 +3,7 @@ import { invoke } from "~/lib/program";
 import type { Invocation } from "~/lib/command/types";
 
 function actionArguments(input: Invocation) {
-  const { name, parameters, flags, path } = input;
-
-  if (name === "check" && parameters.length > 0) {
-    return [path()];
-  }
+  const { parameters, flags } = input;
 
   return [
     ...flags.entries().flatMap(([flag, value]) => (value ? [flag, value] : [flag])),
