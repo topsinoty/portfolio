@@ -1,2 +1,6 @@
 allowBuilds:
   esbuild: false
+packageExtensions:
+  eslint-plugin-import-x@4.20.4:
+    dependencies:
+      '@typescript-eslint/scope-manager': 8.76.0
