@@ -40,15 +40,17 @@ export async function installPackages(
     }
   });
 
-  await sequence(external, async (item) => {
-    const bytes = archive.get(item.sha256);
+  await Promise.all(
+    external.map(async (item) => {
+      const bytes = archive.get(item.sha256);
 
-    if (!bytes) {
-      return;
-    }
+      if (!bytes) {
+        return;
+      }
 
-    await mkdir(`${installed}/${item.id}`, { recursive: true });
-    await writeFile(`${installed}/${item.id}/package.zip`, bytes);
-    await writeFile(`${installed}/${item.id}/index.js`, entryOf(item, bytes));
-  });
+      await mkdir(`${installed}/${item.id}`, { recursive: true });
+      await writeFile(`${installed}/${item.id}/package.zip`, bytes);
+      await writeFile(`${installed}/${item.id}/index.js`, entryOf(item, bytes));
+    }),
+  );
 }

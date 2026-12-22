@@ -74,11 +74,14 @@ async function restore(store: Store, platform: StoragePlatform) {
   }
 
   const state = stateSchema.parse(JSON.parse(decode(bytes)));
-  const changes: Array<StoredChange> = [];
   const present = new Set<string>();
 
-  await sequence(state.changes, async (change) => {
-    if (change.type === "write") {
+  const changes = await Promise.all(
+    state.changes.map(async (change): Promise<StoredChange> => {
+      if (change.type !== "write") {
+        return change;
+      }
+
       const data = await store.read(change.sha256);
 
       if (!data) {
@@ -89,15 +92,13 @@ async function restore(store: Store, platform: StoragePlatform) {
 
       present.add(change.sha256);
 
-      changes.push({
+      return {
         value,
         type: "write",
         path: change.path,
-      });
-    } else {
-      changes.push(change);
-    }
-  });
+      };
+    }),
+  );
 
   return {
     changes,

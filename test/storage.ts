@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import type { Browser, Page } from "playwright";
-import { encode, sequence } from "~/usr/lib/runtime/core";
+import { encode } from "~/usr/lib/runtime/core";
 import { logger } from "~/boot/node/core";
 import { bundle } from "~/boot/node/pkgm/compile";
 import { forBrowsers } from "./browsers.ts";
@@ -117,7 +117,7 @@ try {
     logger.info(browser.browserType().name(), browser.version());
     await verifyEviction(browser);
 
-    await sequence(["native", "indexeddb", "memory"], async (mode) => check(browser, mode));
+    await Promise.all(["native", "indexeddb", "memory"].map(async (mode) => check(browser, mode)));
   });
 } finally {
   server.closeAllConnections();

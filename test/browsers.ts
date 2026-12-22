@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { AxeBuilder } from "@axe-core/playwright";
 import { chromium, webkit, type Browser, type BrowserType, type Page } from "playwright";
-import { sequence } from "~/usr/lib/runtime/core";
 
 export const viewport = {
   width: 1280,
@@ -19,15 +18,17 @@ function launch(engine: BrowserType) {
 }
 
 export async function forBrowsers(run: (browser: Browser) => Promise<void>) {
-  await sequence([chromium, webkit], async (engine) => {
-    const browser = await launch(engine);
+  await Promise.all(
+    [chromium, webkit].map(async (engine) => {
+      const browser = await launch(engine);
 
-    try {
-      await run(browser);
-    } finally {
-      await browser.close();
-    }
-  });
+      try {
+        await run(browser);
+      } finally {
+        await browser.close();
+      }
+    }),
+  );
 }
 
 export async function accessible(page: Page) {

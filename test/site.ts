@@ -136,10 +136,12 @@ const running = await startOrigins(localServices(site).handlers, testOrigins);
 
 try {
   await forBrowsers(async (browser) => {
-    await sequence([390, 768, 1280], async (width) => {
-      await visit(browser, width, true);
-      await visit(browser, width, false);
-    });
+    await Promise.all(
+      [390, 768, 1280].flatMap((width) => [
+        visit(browser, width, true),
+        visit(browser, width, false),
+      ]),
+    );
   });
 } finally {
   await running.close();

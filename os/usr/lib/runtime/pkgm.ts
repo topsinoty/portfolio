@@ -11,7 +11,7 @@ import {
 } from "@packages/pkgm";
 import { parse as parseToml } from "smol-toml";
 import * as z from "zod/mini";
-import { checked, readChecked, sequence, type Files } from "~/usr/lib/runtime/core";
+import { checked, readChecked, type Files } from "~/usr/lib/runtime/core";
 import { answer, ask, type Tag } from "~/usr/lib/runtime/package";
 
 export type {
@@ -155,19 +155,20 @@ export async function install(
   source: ArtifactSource,
 ): Promise<Installation> {
   const lock = parseMetadata("lock", input);
-  const artifacts = new Map<string, Uint8Array>();
 
-  await sequence(lock.packages, async (item) => {
-    const archived = archive.get(item.sha256) ?? artifacts.get(item.sha256);
+  const artifacts = await Promise.all(
+    lock.packages.map(async (item): Promise<[string, Uint8Array]> => {
+      const archived = archive.get(item.sha256);
 
-    const bytes = archived
-      ? await checked(archived, item)
-      : await readChecked(await source.download(item), item);
+      const bytes = archived
+        ? await checked(archived, item)
+        : await readChecked(await source.download(item), item);
 
-    artifacts.set(item.sha256, bytes);
-  });
+      return [item.sha256, bytes];
+    }),
+  );
 
-  return { artifacts };
+  return { artifacts: new Map(artifacts) };
 }
 
 export const archiveOnly: ArtifactSource = {

@@ -1,5 +1,5 @@
 import type { Match, Invocation } from "~/usr/lib/command/types";
-import { decode, normalize, sequence } from "~/usr/lib/runtime/core";
+import { decode, normalize } from "~/usr/lib/runtime/core";
 import { integer } from "~/usr/lib/command/arguments";
 
 export async function listFiles(input: Invocation) {
@@ -81,34 +81,44 @@ function findLines(text: string, input: Invocation) {
   return text ? lines(text).filter((line) => normalizeCase(line).includes(needle)) : [];
 }
 
+function printHits(input: Invocation, label: string, hits: ReadonlyArray<string>, prefix: string) {
+  if (input.flags.has("-l")) {
+    if (hits.length > 0) {
+      input.print(label);
+    }
+  } else if (input.flags.has("-c")) {
+    input.print(prefix + String(hits.length));
+  } else {
+    for (const line of hits) {
+      input.print(prefix + line);
+    }
+  }
+}
+
 export async function grep(input: Invocation) {
   const files = await targets(input);
-  const result = { matches: 0 };
 
-  await sequence(files, async ({ path, label }) => {
-    const bytes = await input.context.fs.read(path);
+  const found = await Promise.all(
+    files.map(async ({ path, label }) => {
+      const bytes = await input.context.fs.read(path);
 
-    if (bytes.includes(0)) {
-      return;
-    }
+      return bytes.includes(0)
+        ? []
+        : [
+            {
+              label,
+              hits: findLines(decode(bytes), input),
+            },
+          ];
+    }),
+  );
 
-    const hits = findLines(decode(bytes), input);
-    const prefix = files.length === 1 ? "" : `${label}:`;
+  let matches = 0;
 
-    result.matches += hits.length;
+  for (const { label, hits } of found.flat()) {
+    matches += hits.length;
+    printHits(input, label, hits, files.length === 1 ? "" : `${label}:`);
+  }
 
-    if (input.flags.has("-l")) {
-      if (hits.length > 0) {
-        input.print(label);
-      }
-    } else if (input.flags.has("-c")) {
-      input.print(prefix + String(hits.length));
-    } else {
-      for (const line of hits) {
-        input.print(prefix + line);
-      }
-    }
-  });
-
-  return result.matches > 0 ? 0 : 1;
+  return matches > 0 ? 0 : 1;
 }
