@@ -1,7 +1,9 @@
 import { once } from "node:events";
 import { createServer } from "node:http";
 import { encode, sha256 } from "~/usr/lib/runtime/core";
+import type { Page } from "playwright";
 import { pack } from "~/usr/lib/runtime/packages";
+import { terminalText, type } from "./browsers.ts";
 
 export const fixtureOrigin = "http://127.0.0.1:4391";
 
@@ -14,7 +16,7 @@ entry = 'index.js'
 provides = ['app@1']
 requires = []
 commands = ['hello']
-read = ['~']
+read = ['~', '/usr/share/doc', '/var/log']
 write = ['~/notes']
 uses = ['display@1']
 `;
@@ -27,9 +29,15 @@ export function create() {
     step(message) {
       if (message === "stop") return [{ exit: { code: 0 } }];
       if (message.init) {
+        const [mode, path] = message.init.args;
+        if (mode === "read") return [{ fs: { id: 2, op: "read", path } }];
         const said = [write("hello " + message.init.args.join(" ") + "\\r\\n")];
         const folder = { id: 0, op: "mkdir", path: "/home/visitor/notes" };
-        return message.init.args[0] === "save" ? [...said, { fs: folder }, { fs: note }] : said;
+        return mode === "save" ? [...said, { fs: folder }, { fs: note }] : said;
+      }
+      if (message.result && message.result.id === 2) {
+        const text = message.result.error ?? new TextDecoder().decode(message.result.value);
+        return [write(text + "\\r\\n"), { exit: { code: 0 } }];
       }
       if (message.result) return message.result.id === 1 ? [write((message.result.error ?? "saved") + "\\r\\n")] : [];
       if (message.stdin && message.stdin.data.includes("q")) return [write("bye\\r\\n"), { exit: { code: 0 } }];
@@ -84,4 +92,11 @@ export async function serveFixture() {
       await once(server, "close");
     },
   };
+}
+
+export async function installHello(page: Page, source: string) {
+  await type(page, `pkgm install hello ${source}`);
+  await terminalText(page, "Install? [y/N]", 30_000);
+  await type(page, "y");
+  await terminalText(page, "Installed hello 1.0.0");
 }

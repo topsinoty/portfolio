@@ -15,7 +15,7 @@ import {
   type,
   viewport,
 } from "./browsers.ts";
-import { serveFixture } from "./fixture.ts";
+import { installHello, serveFixture } from "./fixture.ts";
 import { refusesTamperedBoot, refusesTamperedFile } from "./tamper.ts";
 
 const reports = "build/reports/";
@@ -48,19 +48,14 @@ async function useSiteLinks(page: Page) {
 async function useTerminal(page: Page) {
   await page.keyboard.press("Alt+Enter");
   await terminalText(page, "$");
-  await type(page, "ls /srv/site");
-  await terminalText(page, "templates/");
-  await type(page, "cat /var/log/boot.log");
-  await terminalText(page, "Ready");
   await type(page, "missing-command");
   await terminalText(page, "command not found");
 }
 
 async function useApp(page: Page, fixture: string) {
-  await type(page, `pkgm install hello ${fixture}`);
-  await terminalText(page, "Install? [y/N]", 30_000);
-  await type(page, "y");
-  await terminalText(page, "Installed hello 1.0.0");
+  await installHello(page, fixture);
+  await type(page, "hello read /var/log/boot.log");
+  await terminalText(page, "Ready");
   await type(page, "hello save");
   await terminalText(page, "saved");
   await page.keyboard.type("q");
@@ -75,8 +70,8 @@ async function useReset(page: Page) {
   await type(page, "reset");
   await page.locator("dialog").getByRole("button", { name: "Discard changes" }).click();
   await terminalText(page, "Reset to release");
-  await type(page, "cat ~/notes/hello.txt");
-  await terminalText(page, "does not exist");
+  await type(page, "hello read /home/visitor/notes/hello.txt");
+  await terminalText(page, "NOT_FOUND");
   await type(page, "pkgm list");
   await terminalText(page, "hello 1.0.0: hello");
 }
@@ -159,7 +154,7 @@ try {
     await visit(browser, fixture.source);
     await refusesTamperedBoot(browser, "/_os/index.json");
     await refusesTamperedBoot(browser, "/_runtime.json");
-    await refusesTamperedFile(browser);
+    await refusesTamperedFile(browser, fixture.source);
     logger.info(browser.browserType().name(), "refused a tampered index, runtime plan and file");
   });
 } finally {

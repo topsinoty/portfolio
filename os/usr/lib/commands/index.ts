@@ -1,7 +1,6 @@
 import * as z from "zod/mini";
 
 import type { Command, Binding } from "~/usr/lib/command";
-import * as core from "~/bin";
 import * as general from "~/usr/bin";
 import * as site from "~/usr/local/bin";
 
@@ -39,7 +38,6 @@ export function distroCommands() {
     }
   }
 
-  directory("/bin", core);
   directory("/usr/bin", general);
   directory("/usr/local/bin", site);
 

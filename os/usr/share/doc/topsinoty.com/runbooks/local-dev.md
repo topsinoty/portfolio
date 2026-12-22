@@ -12,6 +12,6 @@
    `os/boot/node/site-worker/origins.ts`.
 2. Open the site origin and choose Enter system on a window at least 760 px wide.
 
-**Verify.** The CV loads, Enter system boots the desktop, and `ls /` in a terminal lists the tree.
+**Verify.** The CV loads, Enter system boots the desktop, and `pkgm list` in a terminal answers.
 
 **Roll back.** Stop the server. `dist/` and `build/` are generated and safe to delete.

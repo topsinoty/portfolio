@@ -32,7 +32,7 @@ The client is fully trusted. The site Worker only serves bytes; no system logic 
   them by `import()` from `data:` URLs that the loader links.
 - **Messages only.** Data crosses processes by structured clone or transfer, never by reference. A process reaches
   anything beyond itself only through a port the kernel handed it. Holding a port is the capability.
-- **Kernel state** is a store: only the kernel changes it, and it publishes a snapshot plus numbered events. `ps`,
+- **Kernel state** is a store: only the kernel changes it, and it publishes a snapshot plus numbered events.
   `/proc`, `/sys` and the bar read that. A reader subscribes, takes the snapshot, drops older events and resyncs on a
   gap.
 

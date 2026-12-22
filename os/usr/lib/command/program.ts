@@ -1,4 +1,4 @@
-import { expandHome, messageOf, normalize, parentOf } from "~/usr/lib/runtime/core";
+import { expandHome, messageOf, normalize } from "~/usr/lib/runtime/core";
 import type { Grants, Registration } from "~/usr/lib/runtime/kernel";
 import type { Program, ProgramContext } from "~/usr/lib/program";
 import type * as Shell from "@packages/shell";
@@ -33,13 +33,7 @@ export function resolvePath(value: string, context: Pick<ProgramContext, "env" |
 }
 
 const explanations = new Map<string, (target: string, subject: Subject) => string>([
-  [
-    "NOT_FOUND",
-    (target, subject) =>
-      subject.name === "kill"
-        ? `No process ${target}. Type ps to list processes.`
-        : `${target} does not exist. Type ls ${parentOf(target)} to see what is there.`,
-  ],
+  ["NOT_FOUND", (target) => `${target} does not exist.`],
   [
     "PERMISSION_DENIED",
     (target) => `${target} cannot be changed here. Your own files live in /home/visitor and /srv.`,
@@ -48,11 +42,8 @@ const explanations = new Map<string, (target: string, subject: Subject) => strin
     "READ_ONLY",
     (target) => `${target} is read-only. Your own files live in /home/visitor and /srv.`,
   ],
-  ["IS_DIRECTORY", (target) => `${target} is a folder. Type ls ${target} to see inside.`],
-  [
-    "NOT_DIRECTORY",
-    (target) => `${target} is a file, not a folder. Type cat ${target} to read it.`,
-  ],
+  ["IS_DIRECTORY", (target) => `${target} is a folder.`],
+  ["NOT_DIRECTORY", (target) => `${target} is a file, not a folder.`],
   ["ALREADY_EXISTS", (target) => `${target} already exists.`],
   ["NOT_EMPTY", (target) => `${target} is not empty. Remove the files inside first.`],
   [

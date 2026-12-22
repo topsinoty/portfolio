@@ -53,7 +53,7 @@ How code, types, dependencies, docs and commits are written here. Lint enforces 
   package in `core` or `build` by id alone. `os/etc/catalog.json` is generated; never edit it.
 - Import a package only as `@packages/<name>`. Its host adapter lives in `os/` and reaches it through
   `~/usr/lib/runtime/package` (`ask`, `answer`, `collect`). Import distro modules from the OS root, for example
-  `~/usr/lib/command` and `~/bin`. Runtime paths such as `/bin/ls.ts` are filesystem paths.
+  `~/usr/lib/command` and `~/usr/bin`. Runtime paths such as `/usr/bin/pkgm.ts` are filesystem paths.
 - A package's exports match `os/usr/share/interfaces/{name}@{major}.toml`. `pnpm check:packages` checks them and
   rejects undeclared dependencies.
 - A release is one archive, `package.zip` (its `package.toml` plus files), and `release.json`: `id`, `version`,

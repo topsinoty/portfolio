@@ -62,7 +62,7 @@ the system knowing it exists.
 
 4. In a terminal, `pkgm install hello <source>`, read what it asks for and answer `y`.
 
-**Verify.** `hello` runs in the terminal, `open hello` runs it in a window, `ps` lists it, `kill` stops it and
-`pkgm list` shows what it was granted. A reload brings its window back.
+**Verify.** `hello` runs in the terminal, `open hello` runs it in a window and `pkgm list` shows what it was
+granted. A reload brings its window back.
 
 **Roll back.** `pkgm remove hello`.

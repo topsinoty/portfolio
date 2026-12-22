@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import type { Browser, Page } from "playwright";
+import { installHello } from "./fixture.ts";
 import { focusedTty, terminalText, testOrigins, type, viewport } from "./browsers.ts";
 
 const origin = testOrigins.site;
@@ -38,16 +39,17 @@ export async function refusesTamperedBoot(browser: Browser, path: string) {
   });
 }
 
-export async function refusesTamperedFile(browser: Browser) {
+export async function refusesTamperedFile(browser: Browser, source: string) {
   await withPage(browser, async (page) => {
-    await tamper(page, "/_os/etc/os.toml");
+    await tamper(page, "/_os/usr/share/doc/topsinoty.com/testing.md");
     await page.goto(`${origin}/`);
     await page.locator("#enter-system").click();
     await page.locator("html[data-system=running]").waitFor({ timeout: 30_000 });
     await page.keyboard.press("Alt+Enter");
     await page.locator(focusedTty).waitFor();
     await terminalText(page, "$");
-    await type(page, "cat /etc/os.toml");
+    await installHello(page, source);
+    await type(page, "hello read /usr/share/doc/topsinoty.com/testing.md");
     await terminalText(page, "HASH_MISMATCH");
   });
 }

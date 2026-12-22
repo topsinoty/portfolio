@@ -1,26 +1,5 @@
 import * as z from "zod/mini";
 
-export const processInfo = z.object({
-  pid: z.number(),
-  parentPid: z.number(),
-  name: z.string(),
-  state: z.string(),
-  package: z.string(),
-  declaredMemory: z.optional(z.string()),
-  measuredBytes: z.optional(z.number()),
-});
-
-export const mountInfo = z.object({
-  path: z.string(),
-  source: z.string(),
-  writable: z.boolean(),
-});
-
-export const state = z.object({
-  processes: z.array(processInfo),
-  mounts: z.array(mountInfo),
-});
-
 export const descriptions = z.record(z.string(), z.string());
 
 export const bindings = z.array(

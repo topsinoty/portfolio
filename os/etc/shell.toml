@@ -1,11 +1,8 @@
 save_history = false
 
 [env]
-PATH = '/usr/local/bin:/usr/bin:/bin:~/.local/bin'
+PATH = '/usr/local/bin:/usr/bin:~/.local/bin'
 PS1 = "\\w $ "
-
-[alias]
-ll = 'ls -a'
 
 [[complete]]
 command = 'profile'

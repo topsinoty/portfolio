@@ -70,16 +70,6 @@ function parse(parameters: ReadonlyArray<string>, spec: Options) {
   };
 }
 
-export function integer(input: string, minimum = 0): number {
-  const value = Number(input);
-
-  if (!Number.isSafeInteger(value) || value < minimum || String(value) !== input) {
-    throw new UsageError(`Expected a whole number from ${String(minimum)}`);
-  }
-
-  return value;
-}
-
 export function createCommand(spec: Options, execute: Execute): Command {
   return {
     spec,
