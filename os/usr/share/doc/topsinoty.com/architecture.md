@@ -19,10 +19,10 @@ Both read the same tree. The static pages are what the build program wrote when 
 | Firmware  | The tab's main thread             | Drivers (DOM compositor, input, devices), the loader, the watchdog, the recovery controls | Runs program code or kernel logic            |
 | Kernel    | Its own Worker                    | Process table, message router, capabilities, permission checks, the state store           | Touches the DOM or holds a program's objects |
 | Processes | Shared or dedicated host Workers  | Server and program compartments with separate ports and state                             | Treat every process as a separate Worker     |
-| Untrusted | A runner frame on a separate site | Apps, or a visitor's modified system with its own kernel                                  | Reach the site origin                        |
+| Modified  | A runner frame on a separate site | A visitor's modified system with its own kernel                                           | Reach the site origin                        |
 
-Hosting Workers (site, preview, runner, auth) only serve bytes and guard trust boundaries. No system logic runs on a
-server.
+The client is fully trusted: apps a visitor installs run as ordinary processes in the SES hosts. Hosting Workers
+(site, preview, runner, auth) only serve bytes and guard trust boundaries. No system logic runs on a server.
 
 ## Processes
 
@@ -58,6 +58,13 @@ server.
    installation, fetches it by hash and verifies it.
 3. The loader links the artifact's imports to verified URLs (`linkModule` in `packages/pkgm`) and gives it to a host.
 4. Boot reports each step and artifact with its size and time.
+
+`pkgm install <id> <url> [version]` adds an app live. Firmware fetches the release record and archive through the
+site's `/_relay`, a plain download pipe, and checks the hash and the `app@1` contract. It compiles the entry in the
+lazy `compile-worker.js` with the same compiler the build uses, writes `/var/lib/pkg/modules/<sha256>` and
+`/usr/share/applications/<id>.json`, and registers the command with the kernel, which pushes the new command list to
+running shells. The app runs through the `app.ts` adapter. Boot registers every application record again, so a reload
+brings installed apps back.
 
 Edits to code, `/boot` or the locks take effect through a local rebuild and `reboot`, which starts the modified
 installation in a runner frame.
@@ -136,12 +143,12 @@ Published, live and personal information stay apart; a save, build or preview ne
 
 ## Origins
 
-| Origin  | Serves                                                   | Trusts                                               |
-| ------- | -------------------------------------------------------- | ---------------------------------------------------- |
-| site    | Releases, the CV and the firmware                        | Only code from the pinned release; edits are data    |
-| preview | Private renders of edited pages                          | Nothing: pages run without scripts                   |
-| runner  | Frames for apps and modified systems, on a separate site | Nothing: each frame gets one checked channel         |
-| auth    | GitHub sign-in and pull requests                         | Nothing a client claims: it revalidates every change |
+| Origin  | Serves                                          | Trusts                                               |
+| ------- | ----------------------------------------------- | ---------------------------------------------------- |
+| site    | Releases, the CV, the firmware and `/_relay`    | Only code from the pinned release; edits are data    |
+| preview | Private renders of edited pages                 | Nothing: pages run without scripts                   |
+| runner  | Frames for modified systems, on a separate site | Nothing: each frame gets one checked channel         |
+| auth    | GitHub sign-in and pull requests                | Nothing a client claims: it revalidates every change |
 
 Local origins are defined in `os/boot/node/site-worker/origins.ts`.
 
@@ -174,7 +181,7 @@ causes, and the adapter only dispatches them. TypeScript still holds the host ti
 `os/usr/lib/runtime/kernel/composition.ts`; the kernel's process state is created fresh on each boot rather than
 restored.
 
-The browser desktop supports terminal commands, editing, a private preview, change export and reset. Internal page links navigate within the CV workspace while the desktop stays running. The browser test covers this flow and session reload in Chromium and WebKit. Current gaps include modified-system reboot, app installation and the separate runner and auth services.
+The browser desktop supports terminal commands, editing, a private preview, change export and reset. Internal page links navigate within the CV workspace while the desktop stays running. The browser test covers this flow and session reload in Chromium and WebKit. Current gaps include modified-system reboot, window apps (`app@1` open, close and event) and the separate runner and auth services.
 Picker lives in its own repo, `topsinoty/topsi-dmenu`, and installs from its `[sources]` entry. Its repo carries its own
 build and release script; only this repo's check compares the types of packages still in `packages/` with their
 contract.
