@@ -12,3 +12,4 @@ __pycache__/
 npm-debug.log*
 .env*
 *.tsbuildinfo
+.idea/
