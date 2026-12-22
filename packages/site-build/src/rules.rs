@@ -88,22 +88,6 @@ pub fn check(kind: &str, value: &Value, path: &str) -> Result<(), Failure> {
                 }
             }
         }
-        "app" => {
-            identifier(value, "id", path)?;
-            identifier(value, "command", path)?;
-            unique(value, "profiles", path, true)?;
-            if value["profiles"].as_array().is_some_and(|profiles| {
-                profiles.iter().any(|profile| {
-                    !matches!(profile.as_str(), Some("default" | "recruiter" | "curious"))
-                })
-            }) {
-                return Err(invalid(path, "Unknown app audience"));
-            }
-            let route = text(value, "route", path)?;
-            if route != format!("/apps/{}/", text(value, "id", path)?) {
-                return Err(invalid(path, "Invalid app route"));
-            }
-        }
         "timeline" | "tools" | "facts" => {
             if let Some(items) = value.as_array() {
                 for item in items {

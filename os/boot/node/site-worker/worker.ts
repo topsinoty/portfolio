@@ -6,9 +6,6 @@ export type ReleaseStore = Readonly<{
   read: (path: string) => Promise<Uint8Array | undefined>;
   write: (path: string, bytes: Uint8Array) => Promise<void>;
 }>;
-export type Origins = Readonly<{
-  preview: string;
-}>;
 export type SiteWorker = Readonly<{
   fetch: (request: Request) => Promise<Response>;
   publish: (releaseId: string) => Promise<void>;
@@ -43,7 +40,7 @@ const immutable = "public, max-age=31536000, immutable";
 const releasePrefix = "/releases/";
 const surprise = "/curious/";
 
-export function securityHeaders(origins: Origins): Record<string, string> {
+export function securityHeaders(): Record<string, string> {
   return {
     "Content-Security-Policy": [
       "default-src 'self'",
@@ -51,7 +48,7 @@ export function securityHeaders(origins: Origins): Record<string, string> {
       "style-src 'self'",
       "img-src 'self' data:",
       "connect-src 'self'",
-      `frame-src ${origins.preview}`,
+      "frame-src 'none'",
       "worker-src 'self'",
       "object-src 'none'",
       "base-uri 'none'",
@@ -88,7 +85,6 @@ function filePath(path: string) {
 
 const workerPolicies = {
   host: "default-src 'none'; script-src data: 'wasm-unsafe-eval'; frame-ancestors 'none'",
-  builder: "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; frame-ancestors 'none'",
 };
 
 function workerKind(stored: string) {
@@ -98,19 +94,15 @@ function workerKind(stored: string) {
     return undefined;
   }
 
-  if (segments[3] === "_hosts" && segments.length === 5) {
-    return "host";
-  }
-
-  return segments[3] === "build-worker.js" && segments.length === 4 ? "builder" : undefined;
+  return segments[3] === "_hosts" && segments.length === 5 ? "host" : undefined;
 }
 
 function isSafe(path: string) {
   return path.split("/").every((part) => !(part === ".." || part === ".")) && !path.includes("//");
 }
 
-export function createSiteWorker(store: ReleaseStore, origins: Origins): SiteWorker {
-  const headers = securityHeaders(origins);
+export function createSiteWorker(store: ReleaseStore): SiteWorker {
+  const headers = securityHeaders();
 
   function respond(status: number, body: Uint8Array | string, extra: Record<string, string>) {
     const bytes = typeof body === "string" ? encode(body) : body;

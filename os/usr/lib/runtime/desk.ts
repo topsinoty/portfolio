@@ -8,7 +8,6 @@ import type { Windows } from "~/usr/lib/runtime/wm";
 const titles = new Map([
   ["sh", "Terminal"],
   ["edit", "Editor"],
-  ["preview", "Preview"],
 ]);
 
 async function running(context: ProgramContext) {

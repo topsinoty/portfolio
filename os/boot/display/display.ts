@@ -4,7 +4,6 @@ import { mountBar } from "~/boot/display/bar";
 import { choose, download } from "~/boot/display/dialog";
 import { exitWhenIdle, requestExit } from "~/boot/display/exit";
 import { shortcuts } from "~/boot/display/keys";
-import { createPreviewState, nextPreview, showPreview, startPreview } from "~/boot/display/preview";
 import { pick } from "~/boot/display/pick";
 import { navigateSite } from "~/boot/display/site";
 import { attempt, forget, keepFocus } from "~/boot/display/shared";
@@ -86,7 +85,6 @@ export function createDisplay(options: DisplayOptions): Display {
     announce(text) {
       live.textContent = text;
     },
-    preview: createPreviewState(),
     terminals: new Map(),
   };
 
@@ -169,11 +167,7 @@ export function createDisplay(options: DisplayOptions): Display {
     announce: shared.announce,
     unsaved: () => unsaved(shared),
     showTerminal: async (pid, port) => showTerminal(shared, pid, port),
-    async showWindow(name, pid, parameters) {
-      await (name === "preview" ? startPreview(shared, pid) : showEditor(shared, pid, parameters));
-    },
-    nextPreview: () => nextPreview(shared),
-    showPreview: async (generation, files) => showPreview(shared, generation, files),
+    showEditor: async (pid, parameters) => showEditor(shared, pid, parameters),
     dispose() {
       document.removeEventListener("keydown", keys, { capture: true });
       size.removeEventListener("change", fit);

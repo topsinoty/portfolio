@@ -1,4 +1,3 @@
-import { messageOf } from "~/usr/lib/runtime/core";
 import { mountTerminal } from "~/boot/display/console";
 import { connectTerminal, type TerminalDisplay } from "~/boot/display/terminal";
 import { connectEditor, type EditorHandle } from "~/boot/display/editing";
@@ -51,29 +50,6 @@ export async function openTerminal(shared: Shared, line?: string) {
   return pid;
 }
 
-async function check(shared: Shared, editor: EditorHandle) {
-  const { path } = editor.state();
-  const run = shared.options.check;
-
-  if (!run || path === undefined) {
-    return;
-  }
-
-  try {
-    const problems = await run(path);
-
-    editor.problems(problems);
-  } catch (error) {
-    editor.problems([
-      {
-        line: 1,
-        column: 1,
-        message: `Check could not run: ${messageOf(error)}`,
-      },
-    ]);
-  }
-}
-
 export async function showEditor(shared: Shared, pid: number, parameters: ReadonlyArray<string>) {
   const { windows, opened, options, announce } = shared;
   const [path = `${home}/notes.txt`, line = "1"] = parameters;
@@ -86,23 +62,11 @@ export async function showEditor(shared: Shared, pid: number, parameters: Readon
 
   const body = windows.content(pid);
   const view = body ? mountEditor(body, editor) : undefined;
-  let last = editor.state().status;
-
-  const stop = editor.subscribe(() => {
-    const state = editor.state().status;
-
-    if (last === "pending" && (state === "saved" || state === "memory")) {
-      void check(shared, editor);
-    }
-
-    last = state;
-  });
 
   opened.set(pid, {
     opener,
     editor,
     cleanup() {
-      stop();
       view?.dispose();
     },
   });

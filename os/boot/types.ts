@@ -9,8 +9,6 @@ import type { startMachine } from "~/boot/browser";
 import type { Display } from "~/boot/display/types";
 import type { manifestSchema, indexSchema } from "~/boot/schema";
 
-import type { BuildResponse } from "@packages/site-build";
-
 import type { Platform } from "~/usr/lib/runtime/ports";
 import type { HostMethods, Image, ModuleFile } from "~/usr/lib/runtime/executable";
 import type { createHosts } from "~/boot/hosts";
@@ -31,32 +29,6 @@ export type Drivers = Omit<Platform, keyof HostMethods> &
   Readonly<{
     schedule: Schedule;
   }>;
-
-export type BuildRequest = Readonly<{
-  profiles: "all" | ReadonlyArray<string>;
-  base: string;
-  files?: ReadonlyMap<string, Uint8Array>;
-}>;
-
-export type Built = Readonly<{
-  revision: number;
-  generation: number;
-  result: BuildResponse;
-  finishedAt: number;
-}>;
-
-export interface Builder {
-  run(request: BuildRequest): Promise<Built>;
-  last(): Built | undefined;
-}
-
-export type BuilderOptions = Readonly<{
-  fs: FileSystem;
-  workerUrl: string;
-  releaseId: string;
-  sourceDateEpoch: number;
-  origin: string;
-}>;
 
 export interface BootLog {
   step(label: string, run: () => Promise<Done>): Promise<void>;
@@ -101,7 +73,6 @@ export interface Running {
   index?: Index;
   volume?: ReturnType<typeof browserVolume>;
   machine?: Awaited<ReturnType<typeof startMachine>>;
-  builder?: Builder;
   display?: Display;
   host?: ReturnType<typeof browserHost>;
   readBase?: (path: string) => Promise<Uint8Array | undefined>;

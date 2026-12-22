@@ -1,4 +1,3 @@
-import { canonicalBytes } from "~/usr/lib/runtime/core";
 import { assembleRelease } from "~/usr/lib/runtime/release";
 import { preparePackages } from "~/boot/node/pkgm";
 import { releaseIdOf, type SourceIdentity, type ReleaseOptions } from "~/boot/node/release";
@@ -27,19 +26,12 @@ export async function buildSite(
     },
   };
 
-  const origins = {
-    site: options.origin,
-    preview: environment["PREVIEW_ORIGIN"] ?? localOrigins.preview,
-  };
+  const releaseId = await releaseIdOf(source, options);
 
-  const releaseId = await releaseIdOf(source, {
-    ...options,
-    origins,
-  });
+  const release = hasSystem
+    ? await installation(browser, archive, os, (command) => !isSiteCommand(command))
+    : undefined;
 
-  os.set("/etc/origins.json", canonicalBytes(origins));
-
-  const release = hasSystem ? await installation(browser, archive, os) : undefined;
   const runtime = await firmware(os, release);
   const builder = await installation(build, archive, os, isSiteCommand);
   const { commit, sourceDateEpoch } = source;
@@ -65,7 +57,6 @@ export async function buildSite(
     os,
     pages,
     runtime,
-    installed: new Map(),
   });
 
   return {

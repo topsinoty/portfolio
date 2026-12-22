@@ -11,7 +11,6 @@ pub struct Model {
     pub profiles: BTreeMap<String, Value>,
     pub pinned: Vec<Value>,
     pub projects: Vec<Value>,
-    pub apps: Vec<Value>,
     pub timeline: Vec<Value>,
     pub contributors: Vec<Value>,
     pub facts: Vec<Value>,
@@ -86,29 +85,6 @@ fn profiles(input: &Input, options: &BuildOptions) -> Result<BTreeMap<String, Va
         }
     }
     Ok(selected)
-}
-
-fn apps(input: &Input) -> Result<Vec<Value>, Failure> {
-    let root = "/usr/share/applications/";
-    let mut values = Vec::new();
-    for path in input.under(root, ".json") {
-        values.push(schema::validate(input, "app", &path, input.json(&path)?)?);
-    }
-    projects::index(&values, root)?;
-    let mut routes = BTreeSet::new();
-    for app in &values {
-        let route = projects::text(app, "route", root)?;
-        if !routes.insert(route) {
-            return Err(Failure::new(Code::Ref, route, "Duplicate app route"));
-        }
-    }
-    Ok(values
-        .into_iter()
-        .filter(|app| {
-            app.get("hidden") == Some(&Value::Bool(false))
-                && app.get("stub") == Some(&Value::Bool(false))
-        })
-        .collect())
 }
 
 fn contributors(input: &Input) -> Result<Vec<Value>, Failure> {
@@ -201,7 +177,6 @@ pub fn read(input: &Input, options: &BuildOptions) -> Result<Model, Failure> {
         profiles,
         pinned,
         projects: project_list,
-        apps: apps(input)?,
         timeline,
         contributors: contributors(input)?,
         facts,

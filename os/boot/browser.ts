@@ -94,7 +94,7 @@ function pageDriver(
           async open(pid, parameters) {
             const screen = await shown();
 
-            await screen.showWindow(name, pid, parameters);
+            await screen.showEditor(pid, parameters);
           },
         });
       }

@@ -2,14 +2,7 @@ import { decode, type Files } from "~/usr/lib/runtime/core";
 import { install, archiveOnly, parseDefinition, type Lock } from "~/usr/lib/runtime/pkgm";
 import { distroCommands } from "~/usr/lib/commands";
 import type { Binding } from "~/usr/lib/command";
-import {
-  base,
-  desktop,
-  essential,
-  workstation,
-  makePlan,
-  runtimeRoot,
-} from "~/usr/lib/runtime/distro";
+import { base, desktop, essential, makePlan, runtimeRoot } from "~/usr/lib/runtime/distro";
 import { compiler } from "~/boot/node/executables";
 
 export async function installation(
@@ -44,7 +37,7 @@ export async function installation(
           ...essential,
           "site@1": "platform",
         }
-      : workstation,
+      : essential,
     definition: (name) => parseDefinition(name, source(`/usr/share/interfaces/${name}.toml`)),
   });
 

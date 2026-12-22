@@ -1,6 +1,6 @@
 import * as z from "zod/mini";
-import { service, type Kernel, type Client, type Cancel } from "~/usr/lib/runtime/kernel";
-import { commandRegistration, type Command, type Binding } from "~/usr/lib/command";
+
+import type { Command, Binding } from "~/usr/lib/command";
 import * as core from "~/bin";
 import * as general from "~/usr/bin";
 import * as site from "~/usr/local/bin";
@@ -15,25 +15,11 @@ export type ActionResult = Readonly<{
   output?: string;
   error?: string;
 }>;
-export interface CommandHost {
-  execute(action: Action, client: Client): ActionResult | Promise<ActionResult>;
-}
-export type CommandRegistry = Readonly<{
-  commands: () => ReadonlyArray<Binding>;
-  add(binding: Binding, command: Command): Cancel;
-  dispose(): void;
-}>;
-
 export const actionRequest = z.strictObject({
   name: z.string(),
   args: z.array(z.string()),
   cwd: z._default(z.string(), "/home/visitor"),
 });
-
-const provider = {
-  version: "0.1.0",
-  provider: "distro",
-};
 
 export function distroCommands() {
   const entries = new Map<Binding, Command>();
@@ -58,90 +44,4 @@ export function distroCommands() {
   directory("/usr/local/bin", site);
 
   return entries;
-}
-
-function install(kernel: Kernel, host: CommandHost, bindings: Map<string, Binding>) {
-  const session = service(
-    {
-      ...provider,
-      name: "session@1",
-      access: "system",
-    },
-    (method, input, client): unknown => {
-      switch (method) {
-        case "execute": {
-          return host.execute(actionRequest.parse(input), client);
-        }
-
-        case "inspect": {
-          return bindings.values().toArray();
-        }
-
-        default: {
-          throw new Error("NOT_FOUND");
-        }
-      }
-    },
-  );
-
-  const processes = service(
-    {
-      ...provider,
-      name: "process@1",
-      access: "system",
-    },
-    (method) => {
-      if (method !== "snapshot") {
-        throw new Error("NOT_FOUND");
-      }
-
-      return kernel.snapshot();
-    },
-  );
-
-  return [kernel.provide(session), kernel.provide(processes)];
-}
-
-export function registerCommands(kernel: Kernel, host: CommandHost): CommandRegistry {
-  const bindings = new Map<string, Binding>();
-  const stops = new Set(install(kernel, host, bindings));
-
-  function add(binding: Binding, command: Command) {
-    if (bindings.has(binding.path)) {
-      throw new Error("DUPLICATE_COMMAND");
-    }
-
-    const unregister = kernel.register(commandRegistration(binding, command));
-
-    bindings.set(binding.path, binding);
-
-    function remove() {
-      if (!stops.delete(remove)) {
-        return;
-      }
-
-      unregister();
-      bindings.delete(binding.path);
-    }
-
-    stops.add(remove);
-
-    return remove;
-  }
-
-  for (const [binding, command] of distroCommands()) {
-    add(binding, command);
-  }
-
-  return {
-    add,
-    commands: () => bindings.values().toArray(),
-    dispose() {
-      for (const stop of stops) {
-        stop();
-      }
-
-      stops.clear();
-    },
-  };
 }

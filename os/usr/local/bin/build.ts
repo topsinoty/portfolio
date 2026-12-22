@@ -1,34 +1,16 @@
 import { createCommand } from "~/usr/lib/command";
 
-import {
-  knownProfile,
-  optionsFor,
-  printDiagnostics,
-  renderSaved,
-  savedProfile,
-} from "~/usr/lib/site/saved";
+import { optionsFor, printDiagnostics, renderSaved } from "~/usr/lib/site/saved";
 import { targetSchema } from "~/usr/lib/site/contract";
 
 export const { spec, run } = createCommand(
   {
     grants: { uses: ["release@1", "site@1"] },
     name: "build",
-    usage: "build [--all | --profile name]",
+    usage: "build",
     description: "Build the site",
-    flags: {
-      "--all": "Build all profiles",
-      "--profile": "Choose a profile",
-    },
-    values: ["--profile"],
-    exclusive: ["--all", "--profile"],
-    sources: ["", "profiles"],
   },
-  async ({ context, flags, print }) => {
-    const named = flags.get("--profile") ?? (await savedProfile(context));
-
-    const profile =
-      named === undefined || flags.has("--all") ? undefined : await knownProfile(context.fs, named);
-
+  async ({ context, print }) => {
     const site = await context.request("site@1");
 
     try {
@@ -37,7 +19,7 @@ export const { spec, run } = createCommand(
 
       const { result, revision } = await renderSaved(context.fs, {
         ...options,
-        profiles: profile ? [profile] : "all",
+        profiles: "all",
         base,
         features,
       });

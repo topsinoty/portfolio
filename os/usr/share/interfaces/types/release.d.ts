@@ -1,14 +1,3 @@
-export interface ChangeSet {
-    baseRelease: string;
-    baseCommit: string;
-    files: ReleaseChange[];
-}
-
-export interface Collected {
-    changes: ReleaseChange[];
-    skipped: Skipped[];
-}
-
 export interface Config {}
 
 export interface Manifest {
@@ -43,7 +32,6 @@ export interface ReleaseOptions {
     origin: string;
     base: string;
     features: Record<string, boolean>;
-    origins?: Record<string, string>;
 }
 
 export interface ReleaseParts {
@@ -51,13 +39,7 @@ export interface ReleaseParts {
     source: SourceIdentity;
     pages: [string, Uint8Array][];
     os: [string, Uint8Array][];
-    installed: [string, Uint8Array][];
     runtime: [string, Uint8Array][];
-}
-
-export interface Skipped {
-    path: string;
-    reason: string;
 }
 
 export interface SourceIdentity {
@@ -76,23 +58,13 @@ export interface Verification {
     changed: string[];
 }
 
-export interface WorkspaceChange {
-    type: WorkspaceKind;
-    path: string;
-    value?: Uint8Array;
-}
+export type Effect = { files: { files: [string, Uint8Array][] } } | { identity: { value: string } } | { manifest: { value: Manifest } } | { verification: { value: Verification } };
 
-export type Effect = { files: { files: [string, Uint8Array][] } } | { identity: { value: string } } | { manifest: { value: Manifest } } | { verification: { value: Verification } } | { collected: { value: Collected } } | { patch: { text: string } } | { archive: { bytes: Uint8Array } } | { excluded: { reason: string | undefined } } | { text: { value: boolean } } | { groups: { values: [string, ReleaseChange[]][] } } | { secret: { reason: string | undefined } };
+export type Message = { assembleRelease: { parts: ReleaseParts } } | { releaseId: { source: SourceIdentity; locks: [string, Uint8Array][]; node: string; options: ReleaseOptions } } | { createManifest: { files: [string, Uint8Array][]; inputs: ManifestInput } } | { verifyManifest: { files: [string, Uint8Array][]; manifest: Manifest } };
 
-export type Message = { assembleRelease: { parts: ReleaseParts } } | { releaseId: { source: SourceIdentity; locks: [string, Uint8Array][]; node: string; options: ReleaseOptions } } | { createManifest: { files: [string, Uint8Array][]; inputs: ManifestInput } } | { verifyManifest: { files: [string, Uint8Array][]; manifest: Manifest } } | { collectChanges: { changes: WorkspaceChange[] } } | { renderPatch: { changes: ReleaseChange[]; base: Map<string, string | undefined> } } | { zipChanges: { changes: ChangeSet } } | { groupByRepository: { changes: ReleaseChange[] } } | { secretIn: { path: string; text: string } } | { exclusion: { path: string; bytes?: Uint8Array } } | { isText: { bytes: Uint8Array } };
-
-export type OriginKind = "tracked" | "generated" | "installed";
+export type OriginKind = "tracked" | "generated";
 
 export type Profiles = string | string[];
-
-export type ReleaseChange = { type: "write"; path: string; content: string } | { type: "delete"; path: string };
-
-export type WorkspaceKind = "write" | "remove" | "mkdir";
 
 export class Instance {
     free(): void;

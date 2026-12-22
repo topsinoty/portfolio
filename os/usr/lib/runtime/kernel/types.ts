@@ -16,7 +16,6 @@ export type Ticket = Readonly<{
   ready: Promise<boolean>;
 }>;
 export type Process = Readonly<ReturnType<KernelMachine["ps"]>[number]>;
-export type Mount = Native.MountRecord;
 export type InterfaceState = Readonly<Omit<Native.InterfaceState, "device">>;
 export type Device = Readonly<Native.Device>;
 export type SystemState = Readonly<Native.SystemState>;

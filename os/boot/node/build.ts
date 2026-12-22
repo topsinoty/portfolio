@@ -46,7 +46,7 @@ export async function buildPages(
 
   try {
     await run("check", []);
-    await run("build", ["--all"]);
+    await run("build", []);
 
     if (!pages) {
       throw new Error("Build produced no output");

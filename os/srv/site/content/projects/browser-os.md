@@ -1,7 +1,7 @@
 +++
 id = 'browser-os'
 title = 'Browser OS'
-summary = 'A desktop you can run in a tab. Edit this site, rebuild it and see a private preview.'
+summary = 'A desktop you can run in a tab. Edit the files behind this site in a private copy.'
 start = 2026
 end = 2026
 role = 'Developer'

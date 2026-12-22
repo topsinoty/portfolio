@@ -29,7 +29,3 @@ export type Match = Readonly<{
 }>;
 
 export type Key = string | number;
-
-export type KeyPath = ReadonlyArray<Key>;
-
-export type Range = readonly [number, number];

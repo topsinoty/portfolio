@@ -1026,17 +1026,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "topsi-preview"
-version = "0.0.0"
-dependencies = [
- "serde",
- "serde_bytes",
- "topsi-core",
- "tsify",
- "wasm-bindgen",
-]
-
-[[package]]
 name = "topsi-release"
 version = "0.0.0"
 dependencies = [

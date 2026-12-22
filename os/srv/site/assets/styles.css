@@ -636,7 +636,6 @@ h3 {
 
   #contact,
   #facts,
-  #apps,
   .text :where(h3) span,
   .prose .label {
     display: none;

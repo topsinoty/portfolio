@@ -4,7 +4,6 @@ import type { TerminalDisplay } from "~/boot/display/terminal";
 
 import type { FileSystem, FsStatus } from "~/usr/lib/runtime/filesystem";
 import type { Binding } from "~/usr/lib/command";
-import type { Problem } from "@packages/web-editor";
 import type { EditorHandle } from "~/boot/display/editing";
 
 import type { Desk, Message, Rect } from "@packages/wm";
@@ -76,14 +75,6 @@ export type Choice<T extends string> = Readonly<{
   label: string;
 }>;
 
-export interface PreviewState {
-  readonly session: string;
-  generation: number;
-  view?: HTMLIFrameElement;
-  pid?: number;
-  delivered?: (generation: number, files: ReadonlyMap<string, Uint8Array>) => Promise<string>;
-}
-
 export type PageParts = Readonly<{
   main: HTMLElement;
   bar: HTMLElement;
@@ -97,9 +88,7 @@ export type DisplayOptions = Readonly<{
   release: string;
   page: PageParts;
   commands: () => Promise<ReadonlyArray<Binding>>;
-  check?: (path: string) => Promise<ReadonlyArray<Problem>>;
   exit: () => Promise<void>;
-  preview?: string;
   now?: () => number;
 }>;
 
@@ -116,7 +105,6 @@ export type Shared = Readonly<{
   opened: Map<number, Opened>;
   isAlive: (pid: number) => boolean;
   announce: (text: string) => void;
-  preview: PreviewState;
   terminals: Map<number, PromiseWithResolvers<TerminalDisplay>>;
 }>;
 
@@ -134,11 +122,6 @@ export interface Display {
   download: typeof download;
   unsaved(): ReadonlyArray<Readonly<{ path: string; text: string }>>;
   showTerminal(pid: number, port: MessagePort): Promise<void>;
-  showWindow(name: string, pid: number, parameters: ReadonlyArray<string>): Promise<void>;
-  nextPreview(): Readonly<{ generation: number; base: string }>;
-  showPreview(
-    generation: number,
-    files: ReadonlyMap<string, Uint8Array>,
-  ): Promise<string | undefined>;
+  showEditor(pid: number, parameters: ReadonlyArray<string>): Promise<void>;
   dispose(): void;
 }

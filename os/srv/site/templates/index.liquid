@@ -139,22 +139,6 @@
           {% endfor %}
         </ul>
       </section>
-    {% when 'apps' %}
-      {% if apps.size > 0 %}
-        <section class="section" id="apps">
-          <h2>Things to play with</h2>
-          <ul class="archive">
-            {% for app in apps %}
-              <li>
-                <a href="{{ app.route | url }}"
-                  ><strong>{{ app.name }}</strong><span>{{ app.description }}</span
-                  ><span aria-hidden="true">↗</span></a
-                >
-              </li>
-            {% endfor %}
-          </ul>
-        </section>
-      {% endif %}
     {% when 'contact' %}
       <section class="section split" id="contact">
         <h2>Get in touch</h2>

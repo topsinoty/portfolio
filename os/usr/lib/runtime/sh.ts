@@ -196,10 +196,3 @@ export function shellDefinition(version: string): Registration {
     uses: ["workspace@1"],
   };
 }
-
-export function shellRegistration(options: ShellOptions): Registration {
-  return {
-    ...shellDefinition("local"),
-    create: () => shellProgram(options),
-  };
-}

@@ -1,6 +1,5 @@
 import type { Running } from "~/boot/types";
 import { actionRequest } from "~/usr/lib/commands";
-import { deliverySchema } from "~/usr/lib/site/contract";
 
 function ready<T>(value: T | undefined): T {
   if (value === undefined) {
@@ -16,27 +15,9 @@ export async function platformCall(
   method: string,
   parameters: unknown,
 ): Promise<unknown> {
-  switch (`${service}.${method}`) {
-    case "session@1.execute": {
-      return ready(run.host).execute(actionRequest.parse(parameters));
-    }
-
-    case "site@1.target": {
-      return {
-        ...ready(run.display).nextPreview(),
-        features: { system: true },
-      };
-    }
-
-    case "site@1.deliver": {
-      const { generation, files } = deliverySchema.parse(parameters);
-      const problem = await ready(run.display).showPreview(generation, files);
-
-      return problem ?? "";
-    }
-
-    default: {
-      throw new Error("UNAVAILABLE");
-    }
+  if (`${service}.${method}` !== "session@1.execute") {
+    throw new Error("UNAVAILABLE");
   }
+
+  return ready(run.host).execute(actionRequest.parse(parameters));
 }

@@ -5,14 +5,3 @@ description = 'Reproduce and verify release bytes'
 exports = ['create', 'restore']
 
 [methods.options]
-
-[methods.manifest]
-
-[methods.original]
-
-[methods.staged]
-
-[methods.read]
-params = { path = 'string' }
-
-[methods.changes]

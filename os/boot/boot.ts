@@ -1,14 +1,12 @@
-import { manifestSchema, indexSchema, originsSchema } from "~/boot/schema";
+import { manifestSchema, indexSchema } from "~/boot/schema";
 import type { BootLog, BootSettings, Running } from "~/boot/types";
 import { checked, decode, sequence } from "~/usr/lib/runtime/core";
 import { createDisplay } from "~/boot/display/display";
-import type { FileSystem } from "~/usr/lib/runtime/filesystem";
 import { openWorkspace } from "~/boot/workspace/browser";
 import { httpBase } from "~/boot/workspace/http";
 import { platformCall } from "~/boot/platform";
 import { startMachine } from "~/boot/browser";
 import { browserVolume } from "~/boot/storage";
-import { createBuilder } from "~/boot/builder";
 import { createBootLog } from "~/boot/log";
 import { browserHost } from "~/boot/session";
 
@@ -117,16 +115,6 @@ async function startSystem(root: string, run: Running, log: BootLog) {
   run.machine = machine;
   run.undo.push(async () => machine.shutdown());
 
-  const manifest = need(run.manifest, manifestName);
-
-  run.builder = createBuilder({
-    fs: machine.fs,
-    workerUrl: `${root}/build-worker.js`,
-    releaseId: manifest.releaseId,
-    sourceDateEpoch: manifest.sourceDateEpoch,
-    origin: location.origin,
-  });
-
   return {
     detail: `${String(machine.plan.commands.length)} commands`,
   };
@@ -194,49 +182,22 @@ async function exitSystem(run: Running, settings: BootSettings) {
   settings.button.focus();
 }
 
-const originsPath = "/etc/origins.json";
-
-async function readOrigins(fs: FileSystem) {
-  const info = await fs.stat(originsPath);
-
-  if (!info) {
-    return undefined;
-  }
-
-  const text = decode(await fs.read(originsPath));
-  const parsed = originsSchema.safeParse(JSON.parse(text));
-
-  return parsed.success ? parsed.data : undefined;
-}
-
 async function attachDesktop(run: Running, settings: BootSettings) {
   const machine = need(run.machine, "The machine");
   const { fs } = machine;
-  const builder = need(run.builder, "The builder");
   const link = await loadStyles();
 
   run.undo.push(() => {
     link.remove();
   });
 
-  const origins = await readOrigins(fs);
-
   const display = createDisplay({
+    fs,
     system: machine.system,
     windows: machine.windows,
-    fs,
-    ...(origins && { preview: origins.preview }),
     release: settings.release,
     page: pageParts(),
     commands: machine.commands,
-    async check(path) {
-      const built = await builder.run({
-        profiles: "all",
-        base: "/",
-      });
-
-      return built.result.diagnostics.filter((item) => item.path === path);
-    },
     exit: async () => exitSystem(run, settings),
   });
 

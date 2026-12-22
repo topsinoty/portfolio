@@ -1,4 +1,3 @@
-import * as z from "zod/mini";
 import type { Link } from "~/usr/lib/runtime/core";
 import { link } from "~/usr/lib/runtime/core/port";
 import {
@@ -9,30 +8,14 @@ import {
   type StoredChange,
 } from "~/usr/lib/runtime/filesystem";
 import { serveProgram } from "~/usr/lib/program";
-import { isSiteInput } from "~/usr/lib/site/inputs";
 import type { Endpoint, FilesystemSession } from "~/usr/lib/runtime/ports";
 import type { Storage, Volume } from "~/usr/lib/runtime/storage";
 
-async function original(base: Base) {
-  const keys = base.index.filter((item) => isSiteInput(item.path));
-
-  const entries = await Promise.all(
-    keys.map(async ({ path }): Promise<[string, Uint8Array]> => [path, await base.read(path)]),
-  );
-
-  return new Map(entries);
-}
-
-function releaseMethods(
-  volume: Volume,
-  fs: FsAdapter,
-  base: Base,
-  storage: Link<Storage>,
-): Endpoint {
+function releaseMethods(volume: Volume, fs: FsAdapter): Endpoint {
   const { manifest, options } = volume;
 
   return {
-    invoke(name, method, parameters) {
+    invoke(name, method) {
       switch (`${name}.${method}`) {
         case "workspace@1.status": {
           return {
@@ -44,33 +27,6 @@ function releaseMethods(
 
         case "release@1.options": {
           return options;
-        }
-
-        case "release@1.manifest": {
-          return manifest;
-        }
-
-        case "release@1.original": {
-          return original(base);
-        }
-
-        case "release@1.staged": {
-          return storage.call("staged");
-        }
-
-        case "release@1.read": {
-          const path = z.string().parse(parameters);
-
-          return fs.indexed(path) ? base.read(path) : undefined;
-        }
-
-        case "release@1.changes": {
-          return {
-            baseRelease: manifest.releaseId,
-            baseCommit: manifest.commit,
-            revision: fs.status().revision,
-            changes: fs.changes(),
-          };
         }
 
         default: {
@@ -147,7 +103,7 @@ async function mount(system: Link<FilesystemSession>, storage: Link<Storage>, ho
 
   system.expose({
     ...files,
-    ...releaseMethods(volume, fs, base, storage),
+    ...releaseMethods(volume, fs),
     connect(client: MessagePort) {
       link(client).expose({
         ...files,

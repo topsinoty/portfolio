@@ -58,30 +58,6 @@ export const commandModule = z.object({
   spec,
 });
 
-const callable = z.custom<(value: unknown) => unknown>((value) => typeof value === "function");
-
-export const appModule = z.object({ create: callable });
-
-export const appInstance = z.object({ step: callable });
-
-const write = z.strictObject({ text: z.string() });
-const exit = z.strictObject({ code: z.int() });
-
-const call = z.strictObject({
-  id: z.int(),
-  interface: z.string(),
-  method: z.string(),
-  args: z.unknown(),
-});
-
-const effect = z.union([
-  z.strictObject({ write }),
-  z.strictObject({ exit }),
-  z.strictObject({ call }),
-]);
-
-export const appEffects = z.array(effect);
-
 export const stateKey = z.string().check(z.minLength(1));
 
 export const stateEntry = z.object({

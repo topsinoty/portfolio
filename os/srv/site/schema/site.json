@@ -8,7 +8,7 @@
       "type": "array",
       "items": {
         "type": "string",
-        "enum": ["projects", "timeline", "tools", "personal", "facts", "apps", "contact"]
+        "enum": ["projects", "timeline", "tools", "personal", "facts", "contact"]
       }
     },
     "primary": { "type": "string", "enum": ["resume", "projects", "contact"] },

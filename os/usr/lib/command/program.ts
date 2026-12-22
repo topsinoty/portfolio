@@ -123,10 +123,3 @@ export function commandDefinition(binding: Binding, version: string): Registrati
     ...binding.grants,
   };
 }
-
-export function commandRegistration(binding: Binding, command: Command): Registration {
-  return {
-    ...commandDefinition(binding, "local"),
-    create: () => commandProgram(command),
-  };
-}

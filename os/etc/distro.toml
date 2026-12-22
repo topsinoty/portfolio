@@ -7,18 +7,15 @@ core = [
   'picker',
   'web-editor@0.3.3',
   'core@0.8.0',
-  'pkgm@0.12.0',
-  'preview@0.3.1',
-  'site-build@0.4.1',
-  'release@0.3.3'
+  'pkgm@0.12.0'
 ]
 build = [
   'fs@0.7.0',
   'kernel@0.12.0',
   'shell@0.8.0',
   'core@0.8.0',
-  'site-build@0.4.1',
-  'release@0.3.3',
+  'site-build@0.5.0',
+  'release@0.4.0',
   'pkgm@0.12.0'
 ]
 

@@ -48,33 +48,13 @@ fn home(model: &Model, profile: &str, view: Value) -> Result<Page, Failure> {
     for item in &model.pinned {
         sources.push(projects::text(item, "source", &route)?.to_owned());
     }
-    let apps: Vec<_> = if profile == "recruiter" {
-        Vec::new()
-    } else {
-        model
-            .apps
-            .iter()
-            .filter(|app| {
-                app["profiles"]
-                    .as_array()
-                    .is_some_and(|profiles| profiles.contains(&Value::String(profile.to_owned())))
-            })
-            .cloned()
-            .collect()
-    };
-    for app in &apps {
-        sources.push(format!(
-            "/usr/share/applications/{}.json",
-            projects::text(app, "id", &route)?
-        ));
-    }
     Ok(Page {
         route,
         template: "index.liquid".to_owned(),
         title: projects::text(&model.site, "title", "/")?.to_owned(),
         description: projects::text(&model.site, "description", "/")?.to_owned(),
         sources,
-        scope: json!({"profile":profile,"view":view,"apps":apps}),
+        scope: json!({"profile":profile,"view":view}),
         indexed: profile == "default",
         canonical: "/".to_owned(),
     })
@@ -116,23 +96,6 @@ pub fn all(model: &Model) -> Result<Vec<Page>, Failure> {
             json!({"project":project}),
         ));
     }
-    for app in &model.apps {
-        let route = projects::text(app, "route", "/apps/")?;
-        pages.push(page(
-            route,
-            "app",
-            projects::text(app, "name", route)?,
-            projects::text(app, "description", route)?,
-            vec![
-                format!(
-                    "/usr/share/applications/{}.json",
-                    projects::text(app, "id", route)?
-                ),
-                "/etc/distro.toml".to_owned(),
-            ],
-            json!({"app":app}),
-        ));
-    }
     pages.push(page(
         "/system/",
         "system",
@@ -145,7 +108,7 @@ pub fn all(model: &Model) -> Result<Vec<Page>, Failure> {
         "/dev/",
         "dev",
         "Open the desktop",
-        "Explore the terminal, editor and apps in a private workspace.",
+        "Explore the terminal and editor in a private workspace.",
         Vec::new(),
         json!({}),
     ));

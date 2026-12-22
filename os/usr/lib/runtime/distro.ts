@@ -49,12 +49,6 @@ export const desktop: ReadonlyArray<Component> = [
     kind: "window",
     driver: "editor",
   },
-  {
-    name: "preview",
-    package: "preview",
-    kind: "window",
-    driver: "preview",
-  },
 ];
 
 export const essential = {
@@ -64,11 +58,6 @@ export const essential = {
   "workspace@1": "fs",
   "release@1": "fs",
   "window@1": "wm",
-};
-
-export const workstation = {
-  ...essential,
-  "site@1": "platform",
 };
 
 export const runtimeRoot = "/usr/lib/runtime";

@@ -44,7 +44,7 @@ switch (action) {
   }
 
   case "serve": {
-    const services = await localServices(await folder("dist"));
+    const services = localServices(await folder("dist"));
 
     await startOrigins(services.handlers);
     logger.info(`CV available at ${localOrigins.site}`);

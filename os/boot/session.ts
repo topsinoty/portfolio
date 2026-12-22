@@ -1,21 +1,8 @@
-import { buildFile } from "~/boot/schema";
 import type { SessionParts, Handler } from "~/boot/types";
-import { parse, stringify } from "smol-toml";
-import { decode, encode, messageOf } from "~/usr/lib/runtime/core";
-import type { FileSystem } from "~/usr/lib/runtime/filesystem";
-import {
-  collectChanges,
-  groupByRepository,
-  isText,
-  renderPatch,
-  zipChanges,
-  type Collected,
-} from "~/usr/lib/runtime/release";
+import { messageOf } from "~/usr/lib/runtime/core";
 import type { Action, ActionResult } from "~/usr/lib/commands";
 
 const home = "/home/visitor";
-const buildSettings = `${home}/.config/build.toml`;
-const profiles = "/srv/site/content/profiles";
 
 function done(output?: string): ActionResult {
   return output === undefined
@@ -33,98 +20,8 @@ function failed(error: string): ActionResult {
   };
 }
 
-async function profileNames(fs: FileSystem) {
-  const entries = await fs.list(profiles);
-
-  return entries
-    .filter((entry) => entry.name.endsWith(".json"))
-    .map((entry) => entry.name.slice(0, -".json".length));
-}
-
-async function savedProfile(fs: FileSystem) {
-  const info = await fs.stat(buildSettings);
-
-  if (!info) {
-    return undefined;
-  }
-
-  const bytes = await fs.read(buildSettings);
-
-  return buildFile.parse(parse(decode(bytes))).profile;
-}
-
-async function collected(parts: SessionParts) {
-  const { changes } = await parts.changes();
-
-  return collectChanges(changes.filter((item) => !item.path.startsWith(`${home}/.local/state/`)));
-}
-
-async function patchOf(parts: SessionParts, set: Collected) {
-  return renderPatch(set.changes, async (path) => {
-    const bytes = await parts.readBase(path);
-
-    return bytes && isText(bytes) ? decode(bytes) : undefined;
-  });
-}
-
-function skippedLines(set: Collected) {
-  return set.skipped.map((item) => `Left out ${item.path}: ${item.reason}`);
-}
-
-async function showDiff(parts: SessionParts) {
-  const set = await collected(parts);
-  const short = parts.release.slice(0, 12);
-
-  if (set.changes.length === 0 && set.skipped.length === 0) {
-    return done(`No changes since release ${short}`);
-  }
-
-  const groups = await Promise.all(
-    groupByRepository(set.changes)
-      .entries()
-      .map(async ([repository, changes]) => {
-        const patch = await patchOf(parts, {
-          changes,
-          skipped: [],
-        });
-
-        return `${repository} against ${short}\n${patch}`;
-      }),
-  );
-
-  return done([...groups, ...skippedLines(set)].join("\n"));
-}
-
-async function exportChanges(parts: SessionParts, parameters: ReadonlyArray<string>) {
-  const set = await collected(parts);
-
-  if (set.changes.length === 0) {
-    return failed(
-      ["Nothing to export. Edit a file under /srv or /etc first.", ...skippedLines(set)].join("\n"),
-    );
-  }
-
-  const short = parts.release.slice(0, 12);
-
-  if (parameters.includes("--patch")) {
-    parts.display.download(`changes-${short}.patch`, await patchOf(parts, set), "text/x-diff");
-  } else {
-    const archive = zipChanges({
-      baseRelease: parts.release,
-      baseCommit: parts.commit,
-      files: [...set.changes],
-    });
-
-    parts.display.download(`changes-${short}.zip`, new Uint8Array(archive), "application/zip");
-  }
-
-  const noun = set.changes.length === 1 ? "file" : "files";
-
-  return done([`Exported ${String(set.changes.length)} ${noun}`, ...skippedLines(set)].join("\n"));
-}
-
 async function resetWorkspace(parts: SessionParts) {
-  type ResetChoice = "export" | "discard" | "cancel";
+  type ResetChoice = "discard" | "cancel";
   const initial = await parts.changes();
   const all = initial.changes.filter((item) => !item.path.startsWith(`${home}/.local/state/`));
 
@@ -136,10 +33,6 @@ async function resetWorkspace(parts: SessionParts) {
     `Reset discards ${String(all.length)} saved changes, including files in your home folder.`,
     all.map((change) => `${change.type} ${change.path}`),
     [
-      {
-        value: "export",
-        label: "Export a ZIP first",
-      },
       {
         value: "discard",
         label: "Discard changes",
@@ -156,10 +49,6 @@ async function resetWorkspace(parts: SessionParts) {
     return failed("Reset cancelled. Nothing changed.");
   }
 
-  if (choice === "export") {
-    return exportChanges(parts, ["--zip"]);
-  }
-
   try {
     await parts.reset(all, `${home}/.local/state/`);
   } catch (error) {
@@ -174,8 +63,6 @@ async function resetWorkspace(parts: SessionParts) {
 }
 
 const handlers = new Map<string, Handler>([
-  ["diff", showDiff],
-  ["export", exportChanges],
   ["reset", resetWorkspace],
   [
     "open",
@@ -183,26 +70,6 @@ const handlers = new Map<string, Handler>([
       await parts.display.openEditor(path);
 
       return done();
-    },
-  ],
-  [
-    "profile",
-    async (parts, [name]) => {
-      const names = await profileNames(parts.fs);
-
-      if (name === undefined) {
-        const current = (await savedProfile(parts.fs)) ?? "all";
-
-        return done(`Building ${current}. Profiles: ${names.join(", ")}`);
-      }
-
-      if (!names.includes(name)) {
-        return failed(`Unknown profile ${name}. Type profile to list them.`);
-      }
-
-      await parts.fs.write(buildSettings, encode(stringify({ profile: name })));
-
-      return done(`Build will use the ${name} profile`);
     },
   ],
 ]);

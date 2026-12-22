@@ -2,26 +2,11 @@ import type { Handler, OriginMap, Running } from "~/boot/node/site-worker/types"
 import { once } from "node:events";
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { Files } from "~/usr/lib/runtime/core";
-import { createPreviewWorker } from "~/usr/lib/runtime/preview/worker";
 import { createSiteWorker, type ReleaseStore } from "~/boot/node/site-worker/worker";
-import { bundle } from "~/boot/node/pkgm";
 
 export const localOrigins: OriginMap = {
   site: "http://127.0.0.1:4390",
-  preview: "http://127.0.0.1:4391",
 };
-
-export const testOrigins: OriginMap = {
-  site: "http://127.0.0.1:4490",
-  preview: "http://127.0.0.1:4491",
-};
-
-export function originEnvironment(origins: OriginMap): Record<string, string> {
-  return {
-    SITE_ORIGIN: origins.site,
-    PREVIEW_ORIGIN: origins.preview,
-  };
-}
 
 async function requestOf(message: IncomingMessage, origin: string): Promise<Request> {
   const headers = new Headers();
@@ -74,7 +59,7 @@ export async function startOrigins(
   handlers: Partial<Record<keyof OriginMap, Handler>>,
   origins: OriginMap = localOrigins,
 ): Promise<Running> {
-  const names: Array<keyof OriginMap> = ["site", "preview"];
+  const names: Array<keyof OriginMap> = ["site"];
 
   const active = names.flatMap((name) => {
     const handler = handlers[name];
@@ -112,19 +97,11 @@ export async function startOrigins(
   };
 }
 
-export async function localServices(distro: Files, origins: OriginMap = localOrigins) {
-  const site = createSiteWorker(filesStore(distro), origins);
-
-  const preview = createPreviewWorker(origins.site, {
-    host: await bundle("os/usr/lib/runtime/preview/host.ts"),
-    sw: await bundle("os/usr/lib/runtime/preview/sw.ts"),
-  });
+export function localServices(distro: Files) {
+  const site = createSiteWorker(filesStore(distro));
 
   return {
     site,
-    handlers: {
-      site: site.fetch,
-      preview,
-    },
+    handlers: { site: site.fetch },
   };
 }
