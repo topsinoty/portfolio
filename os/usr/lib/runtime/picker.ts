@@ -1,0 +1,152 @@
+import type { PickerDriver, PickerView, Session } from "~/usr/lib/runtime/ports";
+import { decode, encode, messageOf } from "~/usr/lib/runtime/core";
+import { link } from "~/usr/lib/runtime/core/port";
+import { missing } from "~/usr/lib/runtime/filesystem/missing";
+import { collect } from "~/usr/lib/runtime/package";
+import { invoke, serveProgram, type ProgramContext } from "~/usr/lib/program";
+import { create, type Item, type Message } from "@packages/picker";
+
+type Picker = ReturnType<typeof create>;
+
+async function text(context: ProgramContext, path: string) {
+  return (await context.fs.stat(path)) === missing
+    ? undefined
+    : decode(await context.fs.read(path));
+}
+
+async function listing(context: ProgramContext, path: string): Promise<Array<Item>> {
+  try {
+    const entries = await context.fs.list(path);
+
+    return entries.map((entry) => ({
+      name: entry.name,
+      directory: entry.type === "directory",
+    }));
+  } catch {
+    return [];
+  }
+}
+
+async function walk(context: ProgramContext, picker: Picker, message: Message): Promise<void> {
+  const [next] = collect(picker.step(message), "list");
+
+  if (!next) {
+    return;
+  }
+
+  const listings = await Promise.all(next.paths.map(async (path) => listing(context, path)));
+
+  await walk(context, picker, { listed: { listings } });
+}
+
+async function configure(context: ProgramContext, picker: Picker) {
+  const [read] = collect(picker.step("load"), "read");
+
+  const sources = await Promise.all(
+    (read?.paths ?? []).map(async (path) => {
+      const found = await text(context, path);
+
+      return found === undefined
+        ? []
+        : [
+            {
+              path,
+              text: found,
+            },
+          ];
+    }),
+  );
+
+  const [loaded] = collect(picker.step({ configure: { sources: sources.flat() } }), "settings");
+
+  const problems = loaded?.problems ?? [];
+
+  context.stderr.write(problems.map((problem) => `${problem}\n`).join(""));
+
+  return loaded?.settings;
+}
+
+async function act(context: ProgramContext, picker: Picker, value: string, isPrinted: boolean) {
+  const effects = picker.step({
+    choose: {
+      at: Date.now(),
+      print: isPrinted,
+      value,
+    },
+  });
+
+  const [recent] = collect(effects, "recent");
+
+  if (recent) {
+    await context.fs.write(recentPath(context), encode(recent.text));
+  }
+
+  const printed = collect(effects, "print").map((effect) => `${effect.text}\n`);
+
+  context.stdout.write(printed.join(""));
+
+  await Promise.all(
+    collect(effects, "launch").map(async (launch) => invoke(context, "window@1", "open", launch)),
+  );
+}
+
+function recentPath(context: ProgramContext) {
+  return `${context.env["HOME"] ?? "/"}/.local/state/picker/recent`;
+}
+
+export function start(port: MessagePort, services: MessagePort) {
+  const system = link<Session>(services);
+
+  serveProgram(port, {
+    async start(context) {
+      const view = link<PickerView>(await system.call("driver"));
+      const home = context.env["HOME"] ?? "/";
+
+      const picker = create({
+        home,
+        recent: (await text(context, recentPath(context))) ?? "",
+      });
+
+      const isPrint = context.args.length > 0;
+
+      view.expose<PickerDriver>({
+        filter: (query, limit) =>
+          collect(
+            picker.step({
+              filter: {
+                query,
+                limit,
+              },
+            }),
+            "matches",
+          ).flatMap((effect) => effect.matches),
+      });
+
+      context.ready();
+
+      try {
+        const settings = await configure(context, picker);
+
+        await walk(context, picker, { walk: { roots: [...context.args] } });
+
+        const [value] = await view.call("open", {
+          title: isPrint ? "Choose a file" : "Search",
+          lines: settings?.lines ?? 12,
+          position: settings?.position ?? "top",
+        });
+
+        if (value !== undefined) {
+          await act(context, picker, value, isPrint);
+        }
+
+        context.exit(value === undefined && isPrint ? 1 : 0);
+      } catch (error) {
+        context.stderr.write(`picker: ${messageOf(error)}\n`);
+        context.exit(1);
+      }
+    },
+    stop() {
+      system.close();
+    },
+  });
+}

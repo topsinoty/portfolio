@@ -5,7 +5,7 @@ import { choose, download } from "~/boot/display/dialog";
 import { exitWhenIdle, requestExit } from "~/boot/display/exit";
 import { shortcuts } from "~/boot/display/keys";
 import { createPreviewState, nextPreview, showPreview, startPreview } from "~/boot/display/preview";
-import { pickApps, pickFiles, search } from "~/boot/display/search";
+import { pick } from "~/boot/display/pick";
 import { connectLogic } from "~/boot/display/logic";
 import { navigateSite } from "~/boot/display/site";
 import { attempt, forget, home } from "~/boot/display/shared";
@@ -49,10 +49,9 @@ function narrowNotice(notice: HTMLElement, width: number, isWide: boolean) {
   notice.textContent = `This window is too narrow for the system. Make it at least ${String(width)} pixels wide, or choose Exit system.`;
 }
 
-export async function createDisplay(options: DisplayOptions): Promise<Display> {
+export function createDisplay(options: DisplayOptions): Display {
   const { system, fs, page } = options;
   const logic = connectLogic(fs, home);
-  const loaded = await logic.load();
   const layer = division("display-layer");
   const space = sourceSpace();
   const live = division("visually-hidden");
@@ -84,7 +83,6 @@ export async function createDisplay(options: DisplayOptions): Promise<Display> {
     logic,
     windows: mountWindows(layer, wm),
     opened: new Map(),
-    settings: { picker: loaded.picker },
     announce(text) {
       live.textContent = text;
     },
@@ -103,7 +101,7 @@ export async function createDisplay(options: DisplayOptions): Promise<Display> {
     },
     {
       terminal: attempt(shared, openTerminal),
-      search: attempt(shared, search),
+      search: attempt(shared, async () => wm.exec("picker", [])),
       exit: attempt(shared, requestExit),
       fullscreen: () => void document.documentElement.requestFullscreen().catch(() => undefined),
     },
@@ -161,9 +159,11 @@ export async function createDisplay(options: DisplayOptions): Promise<Display> {
     download,
     openTerminal: async (line) => openTerminal(shared, line),
     openEditor: async (path, line) => openEditor(shared, path, line),
-    pickFiles: async (start, isMultiple) => pickFiles(shared, start, isMultiple),
-    pickApps: async () => pickApps(shared),
-    search: async () => search(shared),
+    pick: async (request, filter) =>
+      pick(document.body, {
+        ...request,
+        picker: { filter },
+      }),
     announce: shared.announce,
     unsaved: () => unsaved(shared),
     showTerminal: async (pid, port) => showTerminal(shared, pid, port),

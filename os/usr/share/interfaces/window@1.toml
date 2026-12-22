@@ -22,3 +22,6 @@ params = { id = 'number' }
 [methods.list]
 
 [methods.reload]
+
+[methods.open]
+params = { program = 'string', args = 'string[]' }

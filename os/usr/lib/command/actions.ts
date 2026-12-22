@@ -1,6 +1,5 @@
 import { response } from "~/usr/lib/command/schema";
 import { invoke } from "~/usr/lib/program";
-import { UsageError } from "~/usr/lib/command/program";
 import type { Invocation } from "~/usr/lib/command/types";
 
 function actionArguments(input: Invocation) {
@@ -8,14 +7,6 @@ function actionArguments(input: Invocation) {
 
   if (name === "open" || (name === "check" && parameters.length > 0)) {
     return [path()];
-  }
-
-  if (name === "pick" && parameters.length > 0) {
-    if (!flags.has("--files")) {
-      throw new UsageError("Use pick --files [folder]");
-    }
-
-    return ["--files", path()];
   }
 
   return [

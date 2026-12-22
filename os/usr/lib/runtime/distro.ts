@@ -35,6 +35,15 @@ export const desktop: ReadonlyArray<Component> = [
     uses: ["state@1", "process@1"],
   },
   {
+    name: "picker",
+    package: "picker",
+    kind: "command",
+    driver: "picker",
+    read: ["/"],
+    write: ["~/.local/state/picker"],
+    uses: ["window@1"],
+  },
+  {
     name: "edit",
     package: "web-editor",
     kind: "window",

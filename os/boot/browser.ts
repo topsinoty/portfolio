@@ -16,6 +16,8 @@ import type { SystemEvent } from "~/usr/lib/runtime/kernel";
 import type {
   FileClient,
   Frame,
+  PickerDriver,
+  PickerView,
   Platform,
   TerminalDriver,
   WindowDriver,
@@ -48,6 +50,21 @@ function pageDriver(
 
   return (name: string) => {
     const { port1, port2 } = new MessageChannel();
+
+    if (name === "picker") {
+      const picker = link<PickerDriver>(port1);
+
+      picker.expose<PickerView>({
+        async open(request) {
+          const screen = await shown();
+
+          return screen.pick(request, async (query, limit) => picker.call("filter", query, limit));
+        },
+      });
+
+      return port2;
+    }
+
     const page = link<WindowServer>(port1);
 
     switch (name) {

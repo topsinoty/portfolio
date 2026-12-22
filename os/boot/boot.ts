@@ -221,7 +221,7 @@ async function attachDesktop(run: Running, settings: BootSettings) {
 
   const origins = await readOrigins(fs);
 
-  const display = await createDisplay({
+  const display = createDisplay({
     system: machine.system,
     windows: machine.windows,
     fs,

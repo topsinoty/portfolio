@@ -1,17 +1,20 @@
-import { createCommand, action } from "~/usr/lib/command";
+import { createCommand } from "~/usr/lib/command";
 
 export const { spec, run } = createCommand(
   {
+    grants: { canSpawn: true },
     name: "pick",
-    usage: "pick [--files [folder] | --apps]",
-    description: "Choose a file or an app",
-    count: [0, 1],
+    usage: "pick [folder...]",
+    description: "Choose a file and print its path",
     sources: ["dirs"],
-    flags: {
-      "--files": "Choose a file",
-      "--apps": "Choose an app",
-    },
-    exclusive: ["--files", "--apps"],
   },
-  action,
+  async ({ context, parameters }) => {
+    const ticket = await context.sys.spawn(
+      "picker",
+      parameters.length > 0 ? parameters : [context.cwd],
+    );
+    const exit = await context.sys.wait(ticket.pid);
+
+    return exit.code;
+  },
 );

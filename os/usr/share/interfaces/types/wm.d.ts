@@ -77,7 +77,7 @@ export interface WindowInfo {
 
 export type Direction = "left" | "right" | "up" | "down";
 
-export type Effect = { opened: { id: number } } | { render: Desk } | { stop: { pid: number } } | { read: { paths: string[] } } | { problems: { problems: string[] } } | { run: { program: string; args: string[] } } | "search";
+export type Effect = { opened: { id: number } } | { render: Desk } | { stop: { pid: number } } | { read: { paths: string[] } } | { problems: { problems: string[] } } | { exec: { program: string; args: string[] } } | { open: { program: string; args: string[] } };
 
 export type Message = { create: { pid: number; title: string; workspace?: number; rect?: Placement } } | { focus: { id: number } } | { move: { id: number; rect: Placement } } | { setState: { id: number; state: WindowState } } | { setTitle: { id: number; title: string } } | { close: { id: number } } | { remove: { id: number } } | { switchWorkspace: { workspace: number } } | { focusToward: { direction: Direction } } | "load" | { settings: { sources: Source[] } } | { key: { key: string } } | { resize: { area: Area } };
 

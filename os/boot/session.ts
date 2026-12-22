@@ -186,18 +186,6 @@ const handlers = new Map<string, Handler>([
     },
   ],
   [
-    "pick",
-    async (parts, parameters) => {
-      const picked = parameters.includes("--apps")
-        ? await parts.display.pickApps()
-        : await parts.display.pickFiles(parameters[1] ?? home, false);
-
-      return picked.length > 0
-        ? done(picked.join("\n"))
-        : failed("Cancelled. Type pick to try again.");
-    },
-  ],
-  [
     "profile",
     async (parts, [name]) => {
       const names = await profileNames(parts.fs);

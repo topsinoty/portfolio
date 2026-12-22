@@ -1,4 +1,3 @@
-import { search } from "~/boot/display/search";
 import { attempt, focusWindow } from "~/boot/display/shared";
 import type { Shared } from "~/boot/display/types";
 import type { Desk } from "@packages/wm";
@@ -17,16 +16,9 @@ function focusDesk(shared: Shared, { focused, workspace, page }: Desk) {
 
 export function shortcuts(shared: Shared) {
   const { wm } = shared;
-  const find = attempt(shared, search);
 
   async function send(key: string) {
-    const reply = await wm.key(key);
-
-    focusDesk(shared, reply.desk);
-
-    if (reply.search) {
-      find();
-    }
+    focusDesk(shared, await wm.key(key));
   }
 
   return (event: KeyboardEvent) => {

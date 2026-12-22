@@ -9,7 +9,8 @@ import type { EditorHandle } from "~/boot/display/editing";
 
 import type { Desk, Message, Rect } from "@packages/wm";
 
-import type { PickerSettings } from "@packages/desktop";
+import type { PickRequest } from "~/usr/lib/runtime/ports";
+import type { Match } from "@packages/picker";
 import type { connectLogic } from "~/boot/display/logic";
 
 export type Windows = Readonly<{
@@ -17,7 +18,8 @@ export type Windows = Readonly<{
   subscribe(listener: () => void): () => void;
   send(message: Message): void;
   open(program: string, parameters: ReadonlyArray<string>): Promise<number>;
-  key(key: string): Promise<Readonly<{ search: boolean; desk: Desk }>>;
+  exec(program: string, parameters: ReadonlyArray<string>): Promise<void>;
+  key(key: string): Promise<Desk>;
 }>;
 
 export interface WindowsView {
@@ -115,17 +117,12 @@ export type Opened = Readonly<{
   editor?: EditorHandle;
 }>;
 
-export interface Settings {
-  picker: PickerSettings;
-}
-
 export type Shared = Readonly<{
   options: DisplayOptions;
   wm: Windows;
   logic: ReturnType<typeof connectLogic>;
   windows: WindowsView;
   opened: Map<number, Opened>;
-  settings: Settings;
   announce: (text: string) => void;
   preview: PreviewState;
   terminals: Map<number, PromiseWithResolvers<TerminalDisplay>>;
@@ -136,9 +133,10 @@ export type Exit = "download" | "discard" | "cancel";
 export interface Display {
   openTerminal(line?: string): Promise<number | undefined>;
   openEditor(path: string, line?: number): Promise<void>;
-  pickFiles(start?: string, isMultiple?: boolean): Promise<ReadonlyArray<string>>;
-  pickApps(): Promise<ReadonlyArray<string>>;
-  search(): Promise<void>;
+  pick(
+    request: PickRequest,
+    filter: (query: string, limit: number) => Promise<ReadonlyArray<Match>>,
+  ): Promise<ReadonlyArray<string>>;
   announce(text: string): void;
   choose: typeof choose;
   download: typeof download;

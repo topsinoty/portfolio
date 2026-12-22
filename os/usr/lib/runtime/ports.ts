@@ -1,4 +1,5 @@
 import type { Desk, Message } from "@packages/wm";
+import type { Match, Position } from "@packages/picker";
 import type { SystemEvent, SystemState, ExitResult } from "~/usr/lib/runtime/kernel";
 import type { FileMethods, FsStatus, StoredChange } from "~/usr/lib/runtime/filesystem";
 import type { HostMethods } from "~/usr/lib/runtime/executable";
@@ -55,7 +56,18 @@ export interface WindowSession extends Session {
 export interface WindowServer {
   step(message: Message): void;
   open(program: string, parameters: ReadonlyArray<string>): Promise<number>;
-  key(key: string): Promise<Readonly<{ search: boolean; desk: Desk }>>;
+  exec(program: string, parameters: ReadonlyArray<string>): Promise<void>;
+  key(key: string): Promise<Desk>;
+}
+
+export type PickRequest = Readonly<{ title: string; lines: number; position: Position }>;
+
+export interface PickerView {
+  open(request: PickRequest): Promise<ReadonlyArray<string>>;
+}
+
+export interface PickerDriver {
+  filter(query: string, limit: number): ReadonlyArray<Match>;
 }
 
 export interface WindowEvents {

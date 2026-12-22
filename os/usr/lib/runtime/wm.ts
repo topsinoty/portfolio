@@ -1,3 +1,4 @@
+import * as z from "zod/mini";
 import type { Endpoint, Session, WindowEvents, WindowServer } from "~/usr/lib/runtime/ports";
 import { createDesk } from "~/usr/lib/runtime/desk";
 import { publish } from "~/usr/lib/runtime/core/mirror";
@@ -7,6 +8,11 @@ import { missing } from "~/usr/lib/runtime/filesystem/missing";
 import { collect } from "~/usr/lib/runtime/package";
 import { serveProgram, type ProgramContext } from "~/usr/lib/program";
 import { create, type Desk, type Effect, type Message } from "@packages/wm";
+
+const opening = z.object({
+  program: z.string(),
+  args: z.array(z.string()),
+});
 
 function manage(context: ProgramContext) {
   const manager = create({ home: context.env["HOME"] ?? "/" });
@@ -74,17 +80,19 @@ export function start(port: MessagePort, services: MessagePort) {
       const windows = manage(context);
       const desk = createDesk(context, windows);
 
+      async function exec(program: string, parameters: ReadonlyArray<string>) {
+        await context.sys.spawn(program, parameters);
+      }
+
       async function key(name: string) {
         const effects = windows.step({ key: { key: name } });
 
-        await Promise.all(
-          collect(effects, "run").map(async (effect) => desk.open(effect.program, effect.args)),
-        );
+        await Promise.all([
+          ...collect(effects, "exec").map(async (effect) => exec(effect.program, effect.args)),
+          ...collect(effects, "open").map(async (effect) => desk.open(effect.program, effect.args)),
+        ]);
 
-        return {
-          search: effects.includes("search"),
-          desk: windows.state(),
-        };
+        return windows.state();
       }
 
       system.expose<WindowEvents & Endpoint>({
@@ -92,12 +100,22 @@ export function start(port: MessagePort, services: MessagePort) {
         moved() {
           void desk.save();
         },
-        async invoke(service, method) {
-          if (`${service}.${method}` !== "window@1.reload") {
-            throw new Error(`UNSUPPORTED: ${service}.${method}`);
-          }
+        async invoke(service, method, parameters) {
+          switch (`${service}.${method}`) {
+            case "window@1.reload": {
+              return { problem: await load(context, windows) };
+            }
 
-          return { problem: await load(context, windows) };
+            case "window@1.open": {
+              const { program, args } = opening.parse(parameters);
+
+              return desk.open(program, args);
+            }
+
+            default: {
+              throw new Error(`UNSUPPORTED: ${service}.${method}`);
+            }
+          }
         },
       });
 
@@ -110,6 +128,7 @@ export function start(port: MessagePort, services: MessagePort) {
           }
         },
         open: desk.open,
+        exec,
         key,
       });
 
