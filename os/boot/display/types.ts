@@ -17,7 +17,7 @@ export type Windows = Readonly<{
   subscribe(listener: () => void): () => void;
   send(message: Message): void;
   open(program: string, parameters: ReadonlyArray<string>): Promise<number>;
-  key(key: string): Promise<ReadonlyArray<"search">>;
+  key(key: string): Promise<Readonly<{ search: boolean; desk: Desk }>>;
 }>;
 
 export interface WindowsView {

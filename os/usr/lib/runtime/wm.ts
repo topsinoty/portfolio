@@ -74,14 +74,17 @@ export function start(port: MessagePort, services: MessagePort) {
       const windows = manage(context);
       const desk = createDesk(context, windows);
 
-      async function key(name: string): Promise<ReadonlyArray<"search">> {
+      async function key(name: string) {
         const effects = windows.step({ key: { key: name } });
 
         await Promise.all(
           collect(effects, "run").map(async (effect) => desk.open(effect.program, effect.args)),
         );
 
-        return effects.filter((effect) => effect === "search");
+        return {
+          search: effects.includes("search"),
+          desk: windows.state(),
+        };
       }
 
       system.expose<WindowEvents & Endpoint>({

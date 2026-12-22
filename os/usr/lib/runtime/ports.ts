@@ -1,4 +1,4 @@
-import type { Message } from "@packages/wm";
+import type { Desk, Message } from "@packages/wm";
 import type { SystemEvent, SystemState, ExitResult } from "~/usr/lib/runtime/kernel";
 import type { FileMethods, FsStatus, StoredChange } from "~/usr/lib/runtime/filesystem";
 import type { HostMethods } from "~/usr/lib/runtime/executable";
@@ -55,7 +55,7 @@ export interface WindowSession extends Session {
 export interface WindowServer {
   step(message: Message): void;
   open(program: string, parameters: ReadonlyArray<string>): Promise<number>;
-  key(key: string): Promise<ReadonlyArray<"search">>;
+  key(key: string): Promise<Readonly<{ search: boolean; desk: Desk }>>;
 }
 
 export interface WindowEvents {

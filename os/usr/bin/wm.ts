@@ -17,9 +17,13 @@ export const { spec, run } = createCommand(
     const { problem } = reloaded.parse(await invoke(context, "window@1", "reload"));
 
     if (problem !== undefined) {
-      throw new Error(problem);
+      context.stderr.write(`${problem}\n`);
+
+      return 1;
     }
 
     print("Window settings applied");
+
+    return 0;
   },
 );

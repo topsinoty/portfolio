@@ -9,7 +9,10 @@ export function activeElement(): Element | undefined {
 
 export function focusWindow(shared: Shared, id: number | undefined) {
   const content = id === undefined ? undefined : shared.windows.content(id);
-  const target = content?.querySelector<HTMLElement>("textarea, .tty, input, button");
+
+  const target = ["textarea", ".tty", "input", "button"]
+    .map((selector) => content?.querySelector<HTMLElement>(selector))
+    .find((found) => found !== null && found !== undefined);
 
   target?.focus();
 }
