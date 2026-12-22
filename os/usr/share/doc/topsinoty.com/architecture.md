@@ -161,6 +161,7 @@ owns event records and sequence numbers; TypeScript dispatches each event to hos
 The kernel also bounds permission-prompt reason text before the browser permission adapter displays it.
 The kernel merges mount children into filesystem listings and sorts them with the shared core comparator; the
 filesystem adapter supplies the underlying directory entries. It also builds the `/proc`, `/sys`, `/dev`, and log
-file records; browser code only converts those records into the read-only virtual filesystem adapter.
+file records and decides mount-list labels and access flags from filesystem backend facts; browser code converts
+those records into the read-only virtual filesystem adapter.
 
 The browser desktop supports terminal commands, editing, a private preview, change export and reset. Internal page links navigate within the CV workspace while the desktop stays running. The browser test covers this flow and session reload in Chromium and WebKit. Current gaps include modified-system reboot, app installation and the separate runner and auth services.

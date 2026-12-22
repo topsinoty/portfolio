@@ -5,6 +5,8 @@ import {
   type DirectoryEntry,
   type Executable,
   type InterfaceState,
+  type CustomMount,
+  type MountRecord,
   type Process as PackageProcess,
   type Provider,
   type Start,
@@ -31,6 +33,7 @@ import {
   sequence,
   waited,
   virtualFiles,
+  mountRecords,
 } from "~/usr/lib/runtime/kernel/effects";
 
 export type { Revoked } from "~/usr/lib/runtime/kernel/effects";
@@ -242,6 +245,25 @@ export function kernelMachine(home: string, version: string, now: number) {
     },
     virtualFiles(logs: ReadonlyArray<string>, boot: ReadonlyArray<string>) {
       return collectVirtualFiles(instance, logs, boot);
+    },
+    mountList(
+      home: string,
+      rootBackend: string,
+      rootReadOnly: boolean,
+      custom: ReadonlyArray<CustomMount>,
+      generated: ReadonlyArray<string>,
+    ): Array<MountRecord> {
+      return mountRecords(
+        receive(instance, {
+          mountList: {
+            home,
+            rootBackend,
+            rootReadOnly,
+            custom: [...custom],
+            generated: [...generated],
+          },
+        }),
+      );
     },
   };
 }

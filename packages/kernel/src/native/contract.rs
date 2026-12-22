@@ -172,6 +172,13 @@ pub enum Message {
         logs: Vec<String>,
         boot: Vec<String>,
     },
+    MountList {
+        home: String,
+        root_backend: String,
+        root_read_only: bool,
+        custom: Vec<CustomMount>,
+        generated: Vec<String>,
+    },
 }
 
 #[derive(Debug, Serialize, Deserialize, Tsify)]
@@ -254,6 +261,9 @@ pub enum Effect {
         files: Vec<VirtualFile>,
         directories: Vec<String>,
     },
+    MountList {
+        mounts: Vec<MountRecord>,
+    },
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
@@ -261,6 +271,22 @@ pub enum Effect {
 pub struct VirtualFile {
     pub path: String,
     pub bytes: Vec<u8>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+#[serde(rename_all = "camelCase")]
+pub struct CustomMount {
+    pub path: String,
+    pub backend: String,
+    pub read_only: bool,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+pub struct MountRecord {
+    pub path: String,
+    pub source: String,
+    pub writable: bool,
+    pub exportable: bool,
 }
 
 pub(crate) fn restored_mounts(mounts: Vec<String>) -> BTreeSet<String> {

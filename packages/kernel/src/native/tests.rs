@@ -194,6 +194,28 @@ fn generated_files_are_kernel_records_with_canonical_content() {
 }
 
 #[test]
+fn mount_records_are_assembled_by_the_kernel_from_backend_facts() {
+    let mounts = crate::mount_list::collect(
+        "/home/visitor".into(),
+        "memory".into(),
+        false,
+        vec![crate::contract::CustomMount {
+            path: "/mnt/data".into(),
+            backend: "opfs".into(),
+            read_only: true,
+        }],
+        vec!["/proc".into(), "/var/log".into()],
+    );
+    assert_eq!(mounts[0].source, "release + memory");
+    assert!(mounts[0].writable);
+    assert!(mounts[0].exportable);
+    assert_eq!(mounts[1].path, "/home/visitor");
+    assert_eq!(mounts[3].source, "kernel");
+    assert_eq!(mounts[4].source, "tab");
+    assert!(!mounts[5].writable);
+}
+
+#[test]
 fn a_pending_prompt_reserves_an_exclusive_device_before_the_browser_responds() {
     let mut processes = Processes::new("1".into(), 0.0);
     let pid = processes.spawn(app(), start(1)).unwrap();

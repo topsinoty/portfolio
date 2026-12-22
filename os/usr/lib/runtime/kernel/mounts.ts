@@ -2,7 +2,7 @@ import type { MountPorts } from "~/usr/lib/runtime/kernel/types";
 import type { KernelMachine } from "~/usr/lib/runtime/kernel/client";
 import { missing, type Edit, type FileSystem } from "~/usr/lib/runtime/filesystem";
 import { normalize } from "@packages/core";
-import { liveFiles, mountList } from "~/usr/lib/runtime/kernel/virtual";
+import { liveFiles } from "~/usr/lib/runtime/kernel/virtual";
 
 function absolute(path: string) {
   if (!path.startsWith("/")) {
@@ -33,7 +33,17 @@ export function createMounts(
 ) {
   const custom = new Map<string, FileSystem>();
   const generated = machine.generated();
-  const mounts = () => mountList(root, custom, home, generated);
+  const mounts = () => {
+    const status = root.status();
+
+    return machine.mountList(
+      home,
+      status.backend,
+      status.readOnly,
+      [...custom].map(([path, adapter]) => ({ path, ...adapter.status() })),
+      generated,
+    );
+  };
 
   function mount(key: string, adapter: FileSystem) {
     const path = absolute(key);

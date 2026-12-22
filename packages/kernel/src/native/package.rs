@@ -176,6 +176,21 @@ impl Package for Machine {
                 let (files, directories) = crate::virtual_files::collect(self, &logs, &boot)?;
                 Effect::VirtualFiles { files, directories }
             }
+            Message::MountList {
+                home,
+                root_backend,
+                root_read_only,
+                custom,
+                generated,
+            } => Effect::MountList {
+                mounts: crate::mount_list::collect(
+                    home,
+                    root_backend,
+                    root_read_only,
+                    custom,
+                    generated,
+                ),
+            },
         };
         Ok(vec![effect])
     }

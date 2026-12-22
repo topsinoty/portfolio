@@ -210,4 +210,12 @@ export function virtualFiles(effect: Effect) {
   throw new Error("INVALID_EFFECT");
 }
 
+export function mountRecords(effect: Effect) {
+  if (typeof effect !== "string" && "mountList" in effect) {
+    return effect.mountList.mounts;
+  }
+
+  throw new Error("INVALID_EFFECT");
+}
+
 export type Revoked = ReturnType<typeof revoked>;

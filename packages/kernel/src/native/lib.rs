@@ -5,6 +5,7 @@ pub use contract::{EventKind, SystemEvent};
 pub use host_policy::{HostKind, HostPolicy};
 mod leases;
 mod model;
+mod mount_list;
 mod package;
 mod paths;
 mod process;
