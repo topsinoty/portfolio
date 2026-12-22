@@ -7,16 +7,9 @@ function terminal() {
   const input = listeners<[string]>();
   const size = listeners<[number, number]>();
   const interrupt = listeners<[]>();
-  const pending: Array<string> = [];
 
   const events: TerminalEvents = {
-    data(text) {
-      if (input.hasListeners()) {
-        input.emit(text);
-      } else {
-        pending.push(text);
-      }
-    },
+    data: input.emit,
     resize: size.emit,
     interrupt: interrupt.emit,
   };
@@ -31,15 +24,7 @@ function terminal() {
 
   const streams: Streams = {
     stdin: {
-      onData(consume) {
-        const cancel = input.add(consume);
-
-        for (const text of pending.splice(0)) {
-          consume(text);
-        }
-
-        return cancel;
-      },
+      onData: input.add,
       onResize: size.add,
       onInterrupt: interrupt.add,
     },
