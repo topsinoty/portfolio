@@ -4,11 +4,18 @@ import { commandDefinition } from "~/lib/command";
 import { hostPolicy } from "~/lib/runtime/policy";
 import { plan } from "~/lib/runtime/plan";
 
-export const kernelServices = {
-  "process@1": "kernel",
-  "workspace@1": "kernel",
-  "release@1": "kernel",
-};
+export function implemented(calls: Readonly<Record<string, unknown>>, provider: string) {
+  return Object.fromEntries(Object.keys(calls).map((call) => [call, provider]));
+}
+
+function split(call: string) {
+  const at = call.lastIndexOf(".");
+
+  return {
+    name: call.slice(0, at),
+    method: call.slice(at + 1),
+  };
+}
 
 export const runtimeRoot = "/lib/runtime";
 
@@ -27,7 +34,8 @@ export function makePlan(input: Distro) {
   }
 
   const shell = descriptor("shell");
-  const offered = new Set(Object.keys(input.services));
+  const byService = Map.groupBy(Object.entries(input.services), ([call]) => split(call).name);
+  const offered = new Set(byService.keys());
 
   const usable = input.commands.filter(({ grants }) =>
     (grants?.uses ?? []).every((name) => offered.has(name)),
@@ -39,17 +47,27 @@ export function makePlan(input: Distro) {
     policy: policyFor(item.name),
   }));
 
-  const services = Object.entries(input.services).map(([name, provider]) => {
-    const { access, version, methods = {} } = input.definition(name);
+  const services = byService
+    .entries()
+    .map(([name, calls]) => {
+      const { access, version, methods = {} } = input.definition(name);
+      const names = calls.map(([call]) => split(call).method);
+      const providers = new Set(calls.map(([, provider]) => provider));
+      const undeclared = names.filter((method) => !Object.hasOwn(methods, method));
 
-    return {
-      name,
-      provider,
-      access,
-      version,
-      methods: Object.keys(methods),
-    };
-  });
+      if (undeclared.length > 0 || providers.size !== 1) {
+        throw new Error(`INVALID_SERVICE: ${name} ${undeclared.join(", ")}`);
+      }
+
+      return {
+        name,
+        access,
+        version,
+        provider: [...providers].join(""),
+        methods: names,
+      };
+    })
+    .toArray();
 
   return plan.parse({
     kernel: {

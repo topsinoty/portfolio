@@ -1,6 +1,7 @@
 import * as z from "zod/mini";
 import type { Running } from "~/boot/types";
 import { actionRequest } from "~/lib/commands";
+import { implemented } from "~/lib/runtime/distro";
 
 const download = z.object({ url: z.string() });
 
@@ -8,12 +9,6 @@ const opening = z.object({
   program: z.string(),
   args: z.array(z.string()),
 });
-
-export const browserServices = {
-  "session@1": "kernel",
-  "window@1": "platform",
-  "packages@1": "platform",
-};
 
 function ready<T>(value: T | undefined): T {
   if (value === undefined) {
@@ -23,21 +18,21 @@ function ready<T>(value: T | undefined): T {
   return value;
 }
 
-export async function platformCall(
-  run: Running,
-  service: string,
-  method: string,
-  parameters: unknown,
-): Promise<unknown> {
-  const call = `${service}.${method}`;
+type Call = Readonly<{
+  run: Running;
+  parameters: unknown;
+}>;
 
-  if (call === "window@1.open") {
+const calls = {
+  async "window@1.open"({ run, parameters }: Call) {
     const { program, args } = opening.parse(parameters);
 
     return ready(run.machine).compositor.open(program, args);
-  }
-
-  if (call === "packages@1.download") {
+  },
+  async "window@1.reload"({ run }: Call) {
+    return ready(run.machine).compositor.reload();
+  },
+  async "packages@1.download"({ parameters }: Call) {
     const { url } = download.parse(parameters);
     const response = await fetch(`/_relay?url=${encodeURIComponent(url)}`);
 
@@ -45,15 +40,30 @@ export async function platformCall(
       status: response.status,
       body: new Uint8Array(await response.arrayBuffer()),
     };
-  }
+  },
+  async "session@1.execute"({ run, parameters }: Call) {
+    return ready(run.host).execute(actionRequest.parse(parameters));
+  },
+};
 
-  if (call === "window@1.reload") {
-    return ready(run.machine).compositor.reload();
-  }
+const handlers = new Map(Object.entries(calls));
 
-  if (call !== "session@1.execute") {
+export const browserServices = implemented(calls, "platform");
+
+export async function platformCall(
+  run: Running,
+  service: string,
+  method: string,
+  parameters: unknown,
+): Promise<unknown> {
+  const handler = handlers.get(`${service}.${method}`);
+
+  if (!handler) {
     throw new Error("UNAVAILABLE");
   }
 
-  return ready(run.host).execute(actionRequest.parse(parameters));
+  return handler({
+    run,
+    parameters,
+  });
 }

@@ -6,6 +6,14 @@ import { connections } from "~/lib/runtime/streams";
 import type { ShellHandle } from "~/lib/runtime/sh";
 import { processList } from "~/lib/runtime/schema";
 
+export const kernelCalls = {
+  "process@1.snapshot": (ports: Ports) => ports.kernel().snapshot(),
+  "workspace@1.status": (ports: Ports) => ports.files.workspace(),
+  "release@1.options": (ports: Ports) => ports.files.options(),
+};
+
+const kernelHandlers = new Map(Object.entries(kernelCalls));
+
 export function createRouter(plan: Plan, ports: Ports) {
   const sessions = new Set<Link<Pick<ShellHandle, "bind">>>();
   const { platform } = ports;
@@ -48,12 +56,6 @@ export function createRouter(plan: Plan, ports: Ports) {
     return port2;
   }
 
-  const kernelServices = new Map<string, (input: unknown) => unknown>([
-    ["process@1.snapshot", () => ports.kernel().snapshot()],
-    ["workspace@1.status", () => ports.files.workspace()],
-    ["release@1.options", () => ports.files.options()],
-  ]);
-
   const providers = plan.services.map(({ methods, ...spec }) =>
     service(spec, (method, input, client): unknown => {
       const { provider, name } = spec;
@@ -62,13 +64,13 @@ export function createRouter(plan: Plan, ports: Ports) {
         throw new Error("NOT_FOUND");
       }
 
-      const answer = provider === "kernel" ? kernelServices.get(`${name}.${method}`) : undefined;
+      const answer = kernelHandlers.get(`${name}.${method}`);
 
-      if (answer) {
-        return answer(input);
+      if (provider === "kernel" && answer) {
+        return answer(ports);
       }
 
-      if (!["platform", "kernel"].includes(provider)) {
+      if (provider !== "platform") {
         throw new Error("UNAVAILABLE");
       }
 
