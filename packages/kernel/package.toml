@@ -1,5 +1,5 @@
 id = 'kernel'
-version = '0.13.0'
+version = '0.14.0'
 stub = false
 license = 'MIT'
 format = 'js-module'

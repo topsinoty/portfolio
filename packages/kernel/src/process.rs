@@ -61,6 +61,9 @@ impl Processes {
                 return Err(DENIED);
             }
         }
+        if start.window.is_some() && !displays(&start.grants) {
+            return Err(DENIED);
+        }
         let pid = self.last_pid.checked_add(1).ok_or("PROCESS_LIMIT")?;
         self.last_pid = pid;
         self.active.insert(pid, Task::new(pid, executable, start));
@@ -147,5 +150,39 @@ impl Processes {
 
     pub fn forget(&mut self, pid: u32) {
         self.completed.remove(&pid);
+    }
+}
+
+fn displays(grants: &crate::model::Grants) -> bool {
+    grants.system
+        || grants
+            .uses
+            .as_ref()
+            .is_some_and(|uses| uses.iter().any(|name| name == "display@1"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::displays;
+    use crate::model::Grants;
+
+    fn grants(system: bool, uses: Option<Vec<String>>) -> Grants {
+        Grants {
+            system,
+            can_spawn: false,
+            can_manage: false,
+            can_chdir: false,
+            read: vec![],
+            write: vec![],
+            uses,
+        }
+    }
+
+    #[test]
+    fn only_system_programs_and_display_grants_get_windows() {
+        assert!(displays(&grants(true, None)));
+        assert!(displays(&grants(false, Some(vec!["display@1".into()]))));
+        assert!(!displays(&grants(false, Some(vec!["workspace@1".into()]))));
+        assert!(!displays(&grants(false, None)));
     }
 }
