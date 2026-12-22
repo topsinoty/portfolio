@@ -4,7 +4,7 @@ core = [
   'shell@0.6.1',
   'tty@0.6.1',
   'wm@0.4.1',
-  'picker@0.3.1',
+  'picker@0.4.0',
   'web-editor@0.3.1',
   'core@0.7.0',
   'pkgm@0.4.0',

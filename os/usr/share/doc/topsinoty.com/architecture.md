@@ -73,7 +73,7 @@ installation in a runner frame.
 | Terminal                        | Server, drawing through the display driver  | `packages/tty`                                                                |
 | Shell and prompt                | Program                                     | `packages/shell`                                                              |
 | Commands                        | Program, one file each                      | `os/bin`, `os/usr/bin`, `os/usr/local/bin`                                    |
-| Editor and picker               | Program, drawing through the display driver | `packages/web-editor`, `packages/picker`                                      |
+| Editor and picker               | Program, drawing through the display driver | `packages/web-editor`, picker from `topsinoty/topsi-dmenu`                    |
 | Site build                      | Program                                     | `packages/site-build`, `os/usr/lib/site/build`                                |
 | Releases, verify, changes       | Program                                     | `packages/release`                                                            |
 | Package manager and linker      | Program and loader                          | `packages/pkgm`                                                               |
@@ -174,5 +174,6 @@ causes, and the adapter only dispatches them. TypeScript still holds the host ti
 restored.
 
 The browser desktop supports terminal commands, editing, a private preview, change export and reset. Internal page links navigate within the CV workspace while the desktop stays running. The browser test covers this flow and session reload in Chromium and WebKit. Current gaps include modified-system reboot, app installation and the separate runner and auth services.
-Every package still lives in `packages/`: moving one out also needs it removed from the Cargo workspace, and the build
-and publish steps in `scripts/wasm.py` and `os/boot/node/pkgm` available to its new repo.
+Picker lives in its own repo, `topsinoty/topsi-dmenu`, and installs from its catalog pin. Its repo carries its own
+build and release script; only this repo's check compares the types of packages still in `packages/` with their
+contract.
