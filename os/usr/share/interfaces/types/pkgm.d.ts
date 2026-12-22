@@ -40,7 +40,7 @@ export interface Descriptor {
     requires: string[];
     uses: string[];
     commands: string[];
-    memory: string;
+    memory?: string;
 }
 
 export interface Distro {

@@ -30,7 +30,9 @@ pub struct Descriptor {
     pub requires: Vec<String>,
     pub uses: Vec<String>,
     pub commands: Vec<String>,
-    pub memory: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[tsify(optional)]
+    pub memory: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
@@ -55,7 +57,7 @@ impl Descriptor {
         identifier(&self.id)
             && version(&self.version)
             && self.stub == (self.version == "0.0.1")
-            && memory(&self.memory)
+            && self.memory.as_deref().is_none_or(memory)
             && entry(&self.entry)
             && !self.provides.is_empty()
             && self.requires.len() <= 64

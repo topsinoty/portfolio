@@ -1,5 +1,5 @@
 id = 'fs'
-version = '0.7.0'
+version = '0.7.1'
 stub = false
 license = 'MIT'
 format = 'js-module'
@@ -8,4 +8,3 @@ provides = ['fs@1']
 requires = ['core@1']
 uses = []
 commands = []
-memory = '4MB'

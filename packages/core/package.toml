@@ -1,5 +1,5 @@
 id = 'core'
-version = '0.8.0'
+version = '0.8.1'
 stub = false
 license = 'MIT'
 format = 'js-module'
@@ -8,4 +8,3 @@ provides = ['core@1']
 requires = []
 uses = []
 commands = []
-memory = '4MB'

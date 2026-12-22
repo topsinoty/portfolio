@@ -4,8 +4,6 @@ deadline_ms = 3500
 memory_mb = 128
 
 [hosts.memory]
-kernel = 192
-fs = 256
+kernel = 448
 build = 384
 check = 384
-verify = 384
