@@ -5,12 +5,12 @@ import * as z from "zod/mini";
 import { decode, sequence } from "~/usr/lib/runtime/core";
 import { logger } from "~/boot/node/core";
 import { folder } from "~/boot/node";
-import { localOrigins, localServices, startOrigins } from "~/boot/node/site-worker";
-import { accessible, forBrowsers } from "./browsers.ts";
+import { localServices, startOrigins } from "~/boot/node/site-worker";
+import { accessible, forBrowsers, testOrigins } from "./browsers.ts";
 
 const site = await folder("dist");
 const reports = "build/reports/";
-const origin = localOrigins.site;
+const origin = testOrigins.site;
 const pointer = z.object({ releaseId: z.string() });
 const built = site.get("/_build.json") ?? new Uint8Array();
 const { releaseId } = pointer.parse(JSON.parse(decode(built)));
@@ -132,7 +132,7 @@ async function visit(browser: Browser, width: number, isEnabled: boolean) {
   }
 }
 
-const running = await startOrigins(localServices(site).handlers);
+const running = await startOrigins(localServices(site).handlers, testOrigins);
 
 try {
   await forBrowsers(async (browser) => {

@@ -4,9 +4,17 @@ import { json } from "node:stream/consumers";
 import type { Browser, Page } from "playwright";
 import { logger } from "~/boot/node/core";
 import { sourceSchema } from "~/boot/node/release";
-import { localOrigins, localServices, startOrigins } from "~/boot/node/site-worker";
+import { localServices, startOrigins } from "~/boot/node/site-worker";
 import { buildSite } from "~/boot/node";
-import { accessible, focusedTty, forBrowsers, terminalText, type, viewport } from "./browsers.ts";
+import {
+  accessible,
+  focusedTty,
+  forBrowsers,
+  terminalText,
+  testOrigins,
+  type,
+  viewport,
+} from "./browsers.ts";
 import { serveFixture } from "./fixture.ts";
 import { refusesTamperedBoot, refusesTamperedFile } from "./tamper.ts";
 
@@ -14,7 +22,7 @@ const reports = "build/reports/";
 const enterButton = "#enter-system";
 const runningSystem = "html[data-system=running]";
 const cv = "#workspace";
-const origin = localOrigins.site;
+const origin = testOrigins.site;
 
 const source = sourceSchema.parse(await json(process.stdin));
 const { files } = await buildSite(source, {});
@@ -73,20 +81,25 @@ async function useReset(page: Page) {
   await terminalText(page, "hello 1.0.0: hello");
 }
 
-async function reload(page: Page) {
-  const before = await page.locator(".window").count();
+function shown(expected: string) {
+  const windows = Array.from(document.querySelectorAll<HTMLElement>(".window"), (item) => [
+    item.getAttribute("aria-label"),
+    item.hidden,
+  ]);
 
+  const now = JSON.stringify(windows);
+
+  return (expected === "" || now === expected) && now;
+}
+
+async function reload(page: Page) {
+  const read = await page.waitForFunction(shown, "");
+  const before = await read.jsonValue();
+
+  assert.ok(before);
   await page.reload();
   await page.locator(runningSystem).waitFor({ timeout: 30_000 });
-
-  await page.waitForFunction(
-    (count) => document.querySelectorAll(".window").length === count,
-    before,
-  );
-
-  await page
-    .locator(".window[aria-label=hello]", { hasText: "hello from a window" })
-    .waitFor({ state: "attached" });
+  await page.waitForFunction(shown, before, { timeout: 30_000 });
 }
 
 async function exit(page: Page) {
@@ -138,7 +151,7 @@ async function visit(browser: Browser, fixture: string) {
   }
 }
 
-const running = await startOrigins(localServices(files).handlers);
+const running = await startOrigins(localServices(files).handlers, testOrigins);
 const fixture = await serveFixture();
 
 try {

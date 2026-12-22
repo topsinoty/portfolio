@@ -8,6 +8,8 @@ export const viewport = {
   height: 900,
 };
 
+export const testOrigins = { site: "http://127.0.0.1:4393" };
+
 export const focusedTty = ".window.focused .tty";
 
 function launch(engine: BrowserType) {

@@ -61,6 +61,8 @@ async function shareBetweenTabs(first: Page, backend: string) {
   await expectTitle(second, `${backend}|locked|a|1|paid in bytes|Another tab`);
   await second.getByText("Save").click();
   await second.waitForFunction(() => document.title === "READ_ONLY");
+  await second.getByText("Reset").click();
+  await second.waitForFunction(() => document.title === "READ_ONLY");
   await first.close();
   await second.reload();
   await expectTitle(second, `${backend}|writer|a|1|paid in bytes|`);
@@ -114,6 +116,7 @@ try {
   await forBrowsers(async (browser) => {
     logger.info(browser.browserType().name(), browser.version());
     await verifyEviction(browser);
+
     await sequence(["native", "indexeddb", "memory"], async (mode) => check(browser, mode));
   });
 } finally {

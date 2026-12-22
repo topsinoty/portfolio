@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import type { Browser, Page } from "playwright";
-import { localOrigins } from "~/boot/node/site-worker";
-import { focusedTty, terminalText, type, viewport } from "./browsers.ts";
+import { focusedTty, terminalText, testOrigins, type, viewport } from "./browsers.ts";
 
-const origin = localOrigins.site;
+const origin = testOrigins.site;
 
 async function tamper(page: Page, path: string) {
   await page.route(`**${path}`, async (route) => {
