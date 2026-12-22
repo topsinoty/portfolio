@@ -124,19 +124,20 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
   (keyboard-only _unverified_)
 - **R16.6** A reload of the tab MUST resume the saved OS session until Exit, including its windows, terminal history
   and working folders. A new tab or browser MUST open on the CV, and Enter system MUST resume the saved session.
-  After 5 minutes without input the system MUST return to the CV, unless an editor holds unsaved changes. —
+  After 5 minutes without input the system MUST return to the CV. —
   `test/system.ts` (windows and terminal history; working folders _unverified_; idle return _unverified_)
-- **R16.7** Exit system MUST offer unsaved work, stop every process, media track and host, leave full screen and
+- **R16.7** Exit system MUST stop every process, media track and host, leave full screen and
   restore the current public page. — `test/system.ts`
 
-## 17. Editor and local systems
+## 17. Local systems and apps
 
-- **R17.1** The editor MUST save through fs and show saved, pending, memory-only or failed. —
-  `packages/web-editor/src/tests.rs`
 - **R17.2** `reset` MUST discard every saved change outside `~/.local/state` and return to the release. —
   _unverified_
 - **R17.4** Recovery MUST work even if the visitor deleted the shell, package manager or kernel, and MUST never run
   local code. — _unverified_
+- **R17.5** The system MUST NOT name any app. An app MUST install only from the terminal, after it shows what its
+  manifest asks for, and MUST get only what the visitor granted; a window MUST need `display@1`. —
+  `packages/pkgm/src/validator.rs`, `packages/kernel/src/process.rs` (install prompt _unverified_)
 
 ## 21. Hosting
 
@@ -156,8 +157,7 @@ Compressed sizes unless noted. Each target MUST be measured and recorded for eve
 unverified. — _unverified_ unless named
 
 - **R22.1** HTML of `/` under 30 KB, and JavaScript before any interaction under 15 KB.
-- **R22.2** Prompt and picker under 5 KB each.
-- **R22.3** Workspace 2 to the first edit under 300 KB.
+- **R22.2** Prompt under 5 KB.
 - **R22.4** Largest Contentful Paint under 1.5 s on a phone over fast 4G, and Cumulative Layout Shift 0, including
   Enter system.
 - **R22.5** Lighthouse SEO and accessibility 100 each.

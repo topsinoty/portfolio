@@ -58,21 +58,21 @@ The client is fully trusted. The site Worker only serves bytes; no system logic 
 
 ## Where each part lives
 
-| Part                            | Layer                                       | Source                                                                                                 |
-| ------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Boot, drivers, loader, watchdog | Firmware                                    | `os/boot`; the display draws only, in `os/boot/display`                                                |
-| Kernel                          | Kernel                                      | `packages/kernel`                                                                                      |
-| Filesystem, overlay, storage    | Kernel                                      | `packages/kernel/src/files` run by `os/usr/lib/runtime/kernel/files.ts`, stores in `os/boot/workspace` |
-| Windows, workspaces, keys       | Compositor, in firmware                     | `packages/wm` run by `os/boot/compositor.ts`, configured by `wm.toml`                                  |
-| Terminal                        | Terminal view, in firmware                  | `packages/tty` in `os/boot/display/terminal.ts`, `os/boot/transcripts.ts`                              |
-| Shell and prompt                | Program                                     | `packages/shell`                                                                                       |
-| Commands                        | Program, one file each                      | `os/bin`, `os/usr/bin`; `build` and `check` in `os/usr/local/bin`                                      |
-| Editor and picker               | Program, drawing through the display driver | `packages/web-editor`, picker from `topsinoty/topsi-dmenu`                                             |
-| Site build                      | Program, in the build system only           | `packages/site-build`, `os/usr/lib/site/build`                                                         |
-| Release assembly and manifests  | Build tooling and the site Worker           | `packages/release`                                                                                     |
-| Package checks and linker       | Build tooling and loader                    | `packages/pkgm`                                                                                        |
-| Site hosting                    | Hosting Worker                              | `os/boot/node/site-worker`                                                                             |
-| Shared helpers                  | Linked into every artifact                  | `packages/core`                                                                                        |
+| Part                            | Layer                             | Source                                                                                                 |
+| ------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Boot, drivers, loader, watchdog | Firmware                          | `os/boot`; the display draws only, in `os/boot/display`                                                |
+| Kernel                          | Kernel                            | `packages/kernel`                                                                                      |
+| Filesystem, overlay, storage    | Kernel                            | `packages/kernel/src/files` run by `os/usr/lib/runtime/kernel/files.ts`, stores in `os/boot/workspace` |
+| Windows, workspaces, keys       | Compositor, in firmware           | `packages/wm` run by `os/boot/compositor.ts`, configured by `wm.toml`                                  |
+| Terminal                        | Terminal view, in firmware        | `packages/tty` in `os/boot/display/terminal.ts`, `os/boot/transcripts.ts`                              |
+| Shell and prompt                | Program                           | `packages/shell`                                                                                       |
+| Commands                        | Program, one file each            | `os/bin`, `os/usr/bin`; `build` and `check` in `os/usr/local/bin`                                      |
+| Installed apps                  | Program, through one host         | `os/usr/bin/pkgm.ts`, `os/usr/lib/runtime/app.ts`, `os/usr/lib/runtime/kernel/apps.ts`                 |
+| Site build                      | Program, in the build system only | `packages/site-build`, `os/usr/lib/site/build`                                                         |
+| Release assembly and manifests  | Build tooling and the site Worker | `packages/release`                                                                                     |
+| Package checks and linker       | Build tooling and loader          | `packages/pkgm`                                                                                        |
+| Site hosting                    | Hosting Worker                    | `os/boot/node/site-worker`                                                                             |
+| Shared helpers                  | Linked into every artifact        | `packages/core`                                                                                        |
 
 Each package's `provides` and `requires` in `package.toml` form the dependency graph. Interface definitions live in
 `os/usr/share/interfaces/{name}@{major}.toml`. Imports never point upward: the kernel knows nothing above it, and the
@@ -126,7 +126,6 @@ Published, live and personal information stay apart; a save never means publishe
 | Processes, ports, mounts, interfaces | The kernel     |
 | Windows, focus, workspaces           | The compositor |
 | Saved revision, storage and its name | The kernel     |
-| Unsaved text                         | The editor     |
 
 ## Origins
 
@@ -159,17 +158,18 @@ causes, and the adapter only dispatches them. TypeScript still holds the host ti
 `os/usr/lib/runtime/kernel/composition.ts`; the kernel's process state is created fresh on each boot rather than
 restored.
 
-The browser desktop supports terminal commands, editing and `reset`, which discards the visitor's changes. Internal page links navigate within the CV workspace while the desktop stays running. The browser test covers this flow and session reload in Chromium and WebKit.
+The browser desktop supports terminal commands, installed apps and `reset`, which discards the visitor's changes. Internal page links navigate within the CV workspace while the desktop stays running. The browser test covers this flow and session reload in Chromium and WebKit.
 
 The compositor runs on the main thread: it calls the pure wm package directly, reads `/etc/wm.toml` and
 `~/.config/wm.toml` (`wm reload` applies them), and owns windows, focus, workspaces and keys; a `[bind]` entry maps a
 key to `focus`, `workspace`, `close`, `exec` (start a program with no window) or `open` (start it in a window). It
 starts programs and saves the desk through the kernel. `window@1` (open and reload) is answered by the platform for
-the picker and `wm reload`. The kernel hands each terminal program's streams to the page, where the terminal view
-draws them with the tty package. The picker is an app like the editor: Alt+Space or Search execs it as a program that runs
-the picker package in its own Worker, draws through the display driver, reads the paths `picker.toml` names, and opens
-the chosen file in `edit`.
+`open` and `wm reload`. The kernel hands each terminal program's streams to the page, where the terminal view
+draws them with the tty package.
 
-Picker lives in its own repo, `topsinoty/topsi-dmenu`, and installs from its `[sources]` entry. Its repo carries its own
-build and release script; only this repo's check compares the types of packages still in `packages/` with their
-contract.
+The system names no app. `pkgm install id source` fetches a release through `/_relay`, checks its hash and contract,
+shows what its manifest asks for and, if the visitor agrees, writes the record and archive to `~/.local/state/apps`.
+The kernel registers each record's commands under `~/.local/bin` and runs them through the one app host, in their own
+Worker, under the watchdog, with only the granted paths and interfaces. An app runs in the caller's terminal, or with
+`open` in a window of its own, which the kernel allows only with `display@1`. The contract is in
+`docs/runbooks/write-an-app.md`.
