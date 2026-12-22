@@ -26,8 +26,6 @@ def main(args):
             generate("lock", "os/etc", write=True, data=package_commits())
         case ["validate"]:
             host("validate")
-        case ["schemas" | "check:schemas" as task]:
-            generate("schemas", "os/srv/site/schema", write=task == "schemas")
         case ["system"]:
             node("test/system.ts", data=identity())
         case ["storage" | "site" | "parity" as suite]:

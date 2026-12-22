@@ -2,27 +2,4 @@ name = 'core'
 version = '1.0'
 access = 'system'
 description = 'Byte, path and integrity primitives'
-exports = [
-  'contentType',
-  'plainText',
-  'encode',
-  'decode',
-  'sha256',
-  'checked',
-  'normalize',
-  'sequence',
-  'createLogger',
-  'createLogBuffer',
-  'escapeCode',
-  'csi',
-  'rubout',
-  'backspaceKey',
-  'cursorKeys',
-  'controlKey',
-  'link',
-  'watch',
-  'listeners',
-  'isDigits',
-  'publish',
-  'mirror'
-]
+exports = ['create', 'restore']

@@ -1,8 +1,8 @@
 import type { Session, WindowEvents, WindowServer } from "~/usr/lib/runtime/ports";
 import { createDesk } from "~/usr/lib/runtime/desk";
-import { publish, type Changes } from "~/usr/lib/runtime/core";
+import { publish } from "~/usr/lib/runtime/core/mirror";
+import { type Changes, listeners } from "~/usr/lib/runtime/core";
 import { link } from "~/usr/lib/runtime/core/port";
-import { listeners } from "~/usr/lib/runtime/core";
 import { serveProgram, type ProgramContext } from "~/usr/lib/program";
 import { create, type Desk, type Message } from "@packages/wm";
 

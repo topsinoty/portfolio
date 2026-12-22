@@ -40,8 +40,11 @@ How code, types, dependencies, docs and commits are written here. Lint enforces 
 
 ## Packages
 
-- Use `@packages/<name>` for a package's public barrel and `@packages/<name>/node` for its Node adapter.
-  Domain code never imports Node or host code. Import distro modules from the OS root, for example
+- A package holds no TypeScript. Its only exports are `create(config)` and `restore(state)`, returning an instance
+  with `step(message) -> effects` and `save()`; `pnpm check` refuses `.ts` under `packages/`.
+- Messages and effects are tagged by key: `{ "read": { … } }`, or a bare string for a variant without data.
+- Import a package only as `@packages/<name>`. Its host adapter lives in `os/` and reaches it through
+  `~/usr/lib/runtime/package` (`ask`, `answer`, `collect`). Import distro modules from the OS root, for example
   `~/usr/lib/command` and `~/bin`. Runtime paths such as `/bin/ls.ts` are filesystem paths.
 - A package's exports match `os/usr/share/interfaces/{name}@{major}.toml`. `pnpm check:packages` checks them and
   rejects undeclared dependencies.

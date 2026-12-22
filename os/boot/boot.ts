@@ -1,7 +1,6 @@
 import { manifestSchema, indexSchema, originsSchema } from "~/boot/schema";
 import type { BootLog, BootSettings, Running } from "~/boot/types";
-import { checked } from "~/usr/lib/runtime/core";
-import { sequence } from "~/usr/lib/runtime/core";
+import { checked, sequence } from "~/usr/lib/runtime/core";
 import { createDesktop } from "~/boot/desktop/desktop";
 import type { FileSystem } from "~/usr/lib/runtime/filesystem";
 import { openWorkspace } from "~/boot/workspace/browser";

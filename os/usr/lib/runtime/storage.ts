@@ -1,6 +1,6 @@
 import type { Base, FsStatus, StoredChange, OverlayOptions } from "~/usr/lib/runtime/filesystem";
 import type { BuildOptions } from "@packages/site-build";
-import type { Manifest as ReleaseManifest } from "@packages/release/build/index.js";
+import type { ReleaseManifest } from "~/usr/lib/runtime/release";
 import type { Files } from "~/usr/lib/runtime/core";
 
 export type Volume = Readonly<{

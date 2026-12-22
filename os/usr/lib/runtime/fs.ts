@@ -1,5 +1,5 @@
 import * as z from "zod/mini";
-import { type Link } from "~/usr/lib/runtime/core";
+import type { Link } from "~/usr/lib/runtime/core";
 import { link } from "~/usr/lib/runtime/core/port";
 import {
   createOverlay,

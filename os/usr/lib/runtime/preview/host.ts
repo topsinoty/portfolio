@@ -1,4 +1,4 @@
-import { helloSchema } from "./schema.ts";
+import { helloSchema } from "~/usr/lib/runtime/preview/schema";
 
 const site = document.documentElement.dataset["site"] ?? "";
 

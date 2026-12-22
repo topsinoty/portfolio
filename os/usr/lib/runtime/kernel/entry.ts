@@ -1,6 +1,5 @@
-import { expandHome, messageOf, type Link } from "~/usr/lib/runtime/core";
+import { expandHome, messageOf, type Link, sequence } from "~/usr/lib/runtime/core";
 import { link } from "~/usr/lib/runtime/core/port";
-import { sequence } from "~/usr/lib/runtime/core";
 import { remoteFiles, type FsStatus } from "~/usr/lib/runtime/filesystem";
 import {
   createKernel,

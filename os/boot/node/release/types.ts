@@ -1,1 +1,1 @@
-export type { ReleaseOptions, SourceIdentity } from "@packages/release/build/index.js";
+export type { ReleaseOptions, SourceIdentity } from "~/usr/lib/runtime/release";

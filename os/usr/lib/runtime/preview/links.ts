@@ -1,6 +1,6 @@
-import type { Node } from "./types.ts";
+import type { Node } from "~/usr/lib/runtime/preview/types";
 import { parse, serialize } from "parse5";
-import { previewLinkPolicy } from "./protocol.ts";
+import { previewLinkPolicy } from "~/usr/lib/runtime/preview/protocol";
 
 function clean(node: Node, leaving: ReadonlySet<string>) {
   if ("attrs" in node) {

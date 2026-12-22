@@ -1,10 +1,10 @@
-import type { Handler, OriginMap, Running } from "./types.ts";
+import type { Handler, OriginMap, Running } from "~/boot/node/site-worker/types";
 import { once } from "node:events";
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { Files } from "~/usr/lib/runtime/core";
-import { createPreviewWorker } from "../../../os/usr/lib/runtime/preview/worker.ts";
-import { createSiteWorker, type ReleaseStore } from "./index.ts";
-import { bundle } from "../../../os/boot/node/pkgm/index.ts";
+import { createPreviewWorker } from "~/usr/lib/runtime/preview/worker";
+import { createSiteWorker, type ReleaseStore } from "~/boot/node/site-worker/worker";
+import { bundle } from "~/boot/node/pkgm";
 
 export const localOrigins: OriginMap = {
   site: "http://127.0.0.1:4390",

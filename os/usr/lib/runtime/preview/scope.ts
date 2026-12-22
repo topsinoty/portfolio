@@ -1,4 +1,4 @@
-import type { Extendable, FetchLike, PortMessage } from "./types.ts";
+import type { Extendable, FetchLike, PortMessage } from "~/usr/lib/runtime/preview/types";
 
 export function isExtendable(event: Event): event is Extendable {
   return "waitUntil" in event && typeof event.waitUntil === "function";

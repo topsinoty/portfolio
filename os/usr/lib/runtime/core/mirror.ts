@@ -1,5 +1,5 @@
-import type { Observed, Changes, Link } from "~/usr/lib/runtime/core";
-import { listeners } from "./listeners.ts";
+import type { Observed, Changes, Link } from "~/usr/lib/runtime/core/types";
+import { listeners } from "~/usr/lib/runtime/core/listeners";
 
 export function publish<State>(channel: Link<Changes<State>>, source: Observed<State>) {
   function push() {

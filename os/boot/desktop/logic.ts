@@ -3,6 +3,7 @@ import { create, type Effect, type Message, type SearchSource } from "@packages/
 import type { Entry } from "@packages/picker";
 import type { FileSystem } from "~/usr/lib/runtime/filesystem";
 import { perform } from "~/usr/lib/system/call";
+import { collect } from "~/usr/lib/runtime/package";
 
 export function connectDesktop(fs: FileSystem, home: string) {
   type Settled = Extract<Effect, { settings: unknown }>["settings"];
@@ -80,34 +81,32 @@ export function connectDesktop(fs: FileSystem, home: string) {
       return pending.promise;
     },
     shortcut(shortcut: Extract<Message, { shortcut: unknown }>["shortcut"]) {
-      const effect = instance.step({ shortcut })[0];
-
-      return effect && "shortcut" in effect ? effect.shortcut.actions : undefined;
+      return collect(instance.step({ shortcut }), "shortcut")[0]?.actions;
     },
     storageText(backend: string, isReadOnly: boolean): string {
-      const effect = instance.step({
+      const message = {
         storage: {
           backend,
           readOnly: isReadOnly,
         },
-      })[0];
+      };
 
-      return effect && "storageText" in effect ? effect.storageText.text : "";
+      return collect(instance.step(message), "storageText")[0]?.text ?? "";
     },
     searchEntries(
       apps: ReadonlyArray<SearchSource>,
       commands: ReadonlyArray<SearchSource>,
       files: ReadonlyArray<string>,
     ): Array<Entry> {
-      const effect = instance.step({
+      const message = {
         searchEntries: {
           apps: [...apps],
           commands: [...commands],
           files: [...files],
         },
-      })[0];
+      };
 
-      return effect && "searchEntries" in effect ? effect.searchEntries.entries : [];
+      return collect(instance.step(message), "searchEntries")[0]?.entries ?? [];
     },
   };
 }

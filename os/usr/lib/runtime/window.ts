@@ -1,4 +1,4 @@
-import { type Link } from "~/usr/lib/runtime/core";
+import type { Link } from "~/usr/lib/runtime/core";
 import { link } from "~/usr/lib/runtime/core/port";
 import { serveProgram } from "~/usr/lib/program";
 import type { Session, WindowDriver } from "~/usr/lib/runtime/ports";

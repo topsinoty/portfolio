@@ -2,20 +2,7 @@ name = 'release'
 version = '1.0'
 access = 'system'
 description = 'Reproduce and verify release bytes'
-exports = [
-  'create',
-  'restore',
-  'createManifest',
-  'verifyManifest',
-  'changeSetSchema',
-  'collectChanges',
-  'renderPatch',
-  'zipChanges',
-  'groupByRepository',
-  'exclusion',
-  'secretIn',
-  'isText'
-]
+exports = ['create', 'restore']
 
 [methods.options]
 

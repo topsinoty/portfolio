@@ -1,45 +1,14 @@
 import { type Effect, type Session, restore } from "@packages/preview";
-import type { PreviewCache, PreviewStore } from "./types.ts";
+import type { PreviewCache, PreviewStore } from "~/usr/lib/runtime/preview/types";
+import { collect } from "~/usr/lib/runtime/package";
 
 function instance(sessions: ReadonlyMap<string, Session>) {
   return restore({ sessions: Object.fromEntries(sessions) });
 }
 
-function puts(effects: ReadonlyArray<Effect>) {
-  return effects
-    .filter((effect) => typeof effect !== "string" && "put" in effect)
-    .map((effect) => effect.put);
-}
-
-function drops(effects: ReadonlyArray<Effect>) {
-  return effects
-    .filter((effect) => typeof effect !== "string" && "drop" in effect)
-    .map((effect) => effect.drop.prefix);
-}
-
-function saves(effects: ReadonlyArray<Effect>) {
-  return effects
-    .filter((effect) => typeof effect !== "string" && "save" in effect)
-    .map((effect) => effect.save.sessions);
-}
-
-function reads(effects: ReadonlyArray<Effect>) {
-  return effects
-    .filter((effect) => typeof effect !== "string" && "get" in effect)
-    .map((effect) => effect.get.key);
-}
-
-function isStored(effect: Effect): effect is { stored: { generation: number } } {
-  return typeof effect !== "string" && "stored" in effect;
-}
-
-function isRefused(effect: Effect): effect is { refused: { reason: string } } {
-  return typeof effect !== "string" && "refused" in effect;
-}
-
 function outcome(effects: ReadonlyArray<Effect>, value: Uint8Array | undefined) {
-  const stored = effects.find(isStored);
-  const refused = effects.find(isRefused);
+  const [stored] = collect(effects, "stored");
+  const [refused] = collect(effects, "refused");
   const isDiscarded = effects.includes("discarded");
   let result = "missing";
 
@@ -56,29 +25,26 @@ function outcome(effects: ReadonlyArray<Effect>, value: Uint8Array | undefined) 
   }
 
   return {
-    generation: stored?.stored.generation ?? 0,
-    reason: refused?.refused.reason ?? "",
+    generation: stored?.generation ?? 0,
+    reason: refused?.reason ?? "",
     result,
     value,
   };
 }
 
 async function apply(cache: PreviewCache, effects: ReadonlyArray<Effect>) {
-  const writeEffects = puts(effects);
-  const dropEffects = drops(effects);
-  const saveEffects = saves(effects);
-  const readEffects = reads(effects);
+  await Promise.all(collect(effects, "put").map(async ({ key, bytes }) => cache.put(key, bytes)));
 
-  await Promise.all(writeEffects.map(async ({ key, bytes }) => cache.put(key, bytes)));
-
-  await Promise.all(dropEffects.map(async (prefix) => cache.drop(prefix)));
+  await Promise.all(collect(effects, "drop").map(async ({ prefix }) => cache.drop(prefix)));
 
   await Promise.all(
-    saveEffects.map(async (sessions) => cache.saveSessions(new Map(Object.entries(sessions)))),
+    collect(effects, "save").map(async ({ sessions }) =>
+      cache.saveSessions(new Map(Object.entries(sessions))),
+    ),
   );
 
-  const [read] = readEffects;
-  const value = read ? await cache.get(read) : undefined;
+  const [read] = collect(effects, "get");
+  const value = read ? await cache.get(read.key) : undefined;
 
   return outcome(effects, value);
 }

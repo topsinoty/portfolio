@@ -8,8 +8,7 @@ import type {
 } from "~/boot/workspace/types";
 import * as z from "zod/mini";
 import type { StoredChange } from "~/usr/lib/runtime/filesystem";
-import { canonicalBytes, checked, decode, fingerprint } from "~/usr/lib/runtime/core";
-import { sequence } from "~/usr/lib/runtime/core";
+import { canonicalBytes, checked, decode, fingerprint, sequence } from "~/usr/lib/runtime/core";
 import { head } from "~/boot/workspace/stores";
 
 function isHex(value: string): boolean {

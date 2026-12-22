@@ -1,76 +1,61 @@
-import { createCore } from "~/usr/lib/runtime/core";
-import type { Cancel, Monitor, Pulse, WatchPolicy } from "~/usr/lib/runtime/core";
+import type { WatchCommand, WatchEffect } from "@packages/core";
+import { createCore } from "~/usr/lib/runtime/core/native";
+import type { Cancel, Monitor, Pulse, WatchPolicy } from "~/usr/lib/runtime/core/types";
 
 export function watch(policy: WatchPolicy, monitor: Monitor) {
   const instance = createCore();
   const timers = new Map<number, Cancel>();
   let isActive = true;
 
-  function apply(effect: ReturnType<typeof instance.step>[number]) {
-    if (effect.type !== "watch") {
-      return;
-    }
+  function apply(effect: WatchEffect) {
+    if ("schedule" in effect) {
+      const { id, token, delay } = effect.schedule;
 
-    switch (effect.effect.type) {
-      case "schedule": {
-        const { id, token, delay } = effect.effect;
+      const cancel = monitor.schedule(() => {
+        timers.delete(token);
 
-        const cancel = monitor.schedule(() => {
-          timers.delete(token);
-
-          dispatch({
-            type: "timer",
+        dispatch({
+          timer: {
             id,
             token,
-          });
-        }, delay);
+          },
+        });
+      }, delay);
 
-        timers.set(token, cancel);
-        break;
-      }
+      timers.set(token, cancel);
+    }
 
-      case "cancel": {
-        timers.get(effect.effect.token)?.();
-        timers.delete(effect.effect.token);
-        break;
-      }
+    if ("cancel" in effect) {
+      timers.get(effect.cancel.token)?.();
+      timers.delete(effect.cancel.token);
+    }
 
-      case "ping": {
-        void ping(effect.effect.id, effect.effect.token);
-        break;
-      }
+    if ("ping" in effect) {
+      void ping(effect.ping.id, effect.ping.token);
+    }
 
-      case "failed": {
-        isActive = false;
-        timers.clear();
-        monitor.fail(effect.effect.reason);
-        break;
-      }
+    if ("failed" in effect) {
+      isActive = false;
+      timers.clear();
+      monitor.fail(effect.failed.reason);
+    }
 
-      case "rejected": {
-        throw new Error(effect.effect.error);
-      }
-
-      case "stopped": {
-        break;
-      }
+    if ("rejected" in effect) {
+      throw new Error(effect.rejected.error);
     }
   }
 
-  function dispatch(
-    command: Extract<Parameters<typeof instance.step>[0], { type: "watch" }>["command"],
-  ) {
+  function dispatch(command: WatchCommand) {
     if (!isActive) {
       return;
     }
 
-    const effects = instance.step({
-      type: "watch",
-      command,
-    });
+    const effects = instance.step({ watch: { command } });
 
     for (const effect of effects) {
-      apply(effect);
+      if ("watch" in effect) {
+        apply(effect.watch.effect);
+      }
     }
   }
 
@@ -79,16 +64,18 @@ export function watch(policy: WatchPolicy, monitor: Monitor) {
       const pulse: Pulse = await monitor.ping();
 
       dispatch({
-        type: "pong",
-        id,
-        token,
-        pulse,
+        pong: {
+          id,
+          token,
+          pulse,
+        },
       });
     } catch {
       dispatch({
-        type: "crash",
-        id,
-        token,
+        crash: {
+          id,
+          token,
+        },
       });
     }
   }
@@ -98,18 +85,15 @@ export function watch(policy: WatchPolicy, monitor: Monitor) {
       return;
     }
 
-    dispatch({
-      type: "stop",
-      id: 1,
-    });
-
+    dispatch({ stop: { id: 1 } });
     isActive = false;
   }
 
   dispatch({
-    type: "start",
-    id: 1,
-    policy,
+    start: {
+      id: 1,
+      policy,
+    },
   });
 
   return stop;

@@ -6,7 +6,7 @@ Which checks to run, and when a test earns its place. Script names are in `packa
 
 | Run                                      | When                                         | Covers                                                                                                         |
 | ---------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `pnpm check`                             | Every change                                 | Rust format and Clippy, types, lint, unused code, CSS, format, package contracts, schemas and unit tests       |
+| `pnpm check`                             | Every change                                 | Rust format and Clippy, types, lint, unused code, CSS, format, package contracts and unit tests                |
 | `pnpm test:system`                       | `os/`, boot, a Worker or the desktop changed | The browser OS in Chromium and WebKit: boot, commands, editing, preview, changes, tampering                    |
 | `pnpm test:site`                         | Pages, templates or styles changed           | Public pages at 390, 768 and 1280 px with JavaScript on and off, the pre-entry network boundary, accessibility |
 | `pnpm test:storage`                      | `os/boot/workspace` storage changed          | Persistence, read-only tabs, fallback                                                                          |
@@ -16,7 +16,7 @@ Which checks to run, and when a test earns its place. Script names are in `packa
 
 - Run everything through `mise exec node@26.15.1 pnpm@12.28.0 python@3.12 --`.
 - WebKit needs `WEBKIT_EXECUTABLE="$PWD/build/webkit/pw_run.sh"`; the suite needs both Chromium and WebKit.
-- The browser system suite builds in memory and serves on the test origins in `packages/site-worker/node/origins.ts`,
+- The browser system suite builds in memory and serves on the test origins in `os/boot/node/site-worker/origins.ts`,
   apart from `pnpm dev`.
 - Every complete lint run also lints a deliberately invalid sample, proving the gate still rejects.
 - Fix a finding rather than suppressing it.

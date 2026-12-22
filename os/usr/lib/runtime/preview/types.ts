@@ -4,7 +4,7 @@ import type { Session } from "@packages/preview";
 export type { Session } from "@packages/preview";
 
 import type * as z from "zod/mini";
-import type { deliverySchema, requestSchema, replySchema } from "./schema.ts";
+import type { deliverySchema, requestSchema, replySchema } from "~/usr/lib/runtime/preview/schema";
 
 export type Delivery = z.infer<typeof deliverySchema>;
 

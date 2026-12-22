@@ -179,6 +179,7 @@ pub enum Metadata {
     AppSelection(AppSelection),
     Distro(Distro),
     Lock(Lock),
+    Definition(crate::definition::Definition),
 }
 
 impl Metadata {
@@ -201,6 +202,7 @@ impl Metadata {
                 .filter(Distro::valid)
                 .map(Self::Distro),
             "lock" => Lock::parse(data).ok().map(Self::Lock),
+            "definition" => crate::definition::Definition::parse(data).map(Self::Definition),
             _ => None,
         }
     }

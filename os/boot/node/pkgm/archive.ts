@@ -1,14 +1,8 @@
 import { stringify } from "smol-toml";
-import { create } from "@packages/pkgm/build/index.js";
-
-function encode(value: string): Uint8Array<ArrayBuffer> { return new TextEncoder().encode(value); }
-function packageKey(value: { id: string; version: string }): string {
-  const [effect] = create({}).step({ id: value.id, version: value.version, type: "packageKey" });
-  if (effect?.type !== "packageKey") throw new Error("PKGM_NO_KEY");
-  return effect.key;
-}
-import { descriptors } from "./compile.ts";
-import { preparePackages, publishedEntry } from "./pins.ts";
+import { encode } from "~/usr/lib/runtime/core";
+import { packageKey } from "~/usr/lib/runtime/pkgm";
+import { descriptors } from "~/boot/node/pkgm/compile";
+import { preparePackages, publishedEntry } from "~/boot/node/pkgm/pins";
 
 export async function releasePackage(tag: string, commit: string) {
   const local = await descriptors();

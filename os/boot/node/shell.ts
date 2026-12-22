@@ -1,8 +1,8 @@
 import type { Output } from "~/boot/node/types";
 import { installation } from "~/boot/node/installation";
 import { nodeHost } from "~/boot/node/node-host";
-import { localOrigins } from "./site-worker";
-import { preparePackages } from "./pkgm";
+import { localOrigins } from "~/boot/node/site-worker";
+import { preparePackages } from "~/boot/node/pkgm";
 import { folder } from "~/boot/node/snapshot";
 
 const identity = {

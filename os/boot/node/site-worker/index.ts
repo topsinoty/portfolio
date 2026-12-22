@@ -1,3 +1,3 @@
-export * from "./server.ts";
-export * from "./origins.ts";
-export type * from "./types.ts";
+export * from "~/boot/node/site-worker/server";
+export * from "~/boot/node/site-worker/origins";
+export type * from "~/boot/node/site-worker/types";

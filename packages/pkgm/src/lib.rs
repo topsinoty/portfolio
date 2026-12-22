@@ -1,3 +1,4 @@
+mod definition;
 mod install;
 mod linker;
 mod metadata;
@@ -12,7 +13,7 @@ use tsify::Tsify;
 pub struct Config {}
 
 #[derive(Clone, Serialize, Deserialize, Tsify)]
-#[serde(tag = "type", rename_all = "camelCase")]
+#[serde(rename_all = "camelCase")]
 pub enum Message {
     Resolve {
         request: String,
@@ -49,7 +50,7 @@ pub enum Message {
 }
 
 #[derive(Clone, Serialize, Deserialize, Tsify)]
-#[serde(tag = "type", rename_all = "camelCase")]
+#[serde(rename_all = "camelCase")]
 #[tsify(hashmap_as_object)]
 pub enum Effect {
     Resolved { result: String },

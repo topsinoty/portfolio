@@ -28,7 +28,7 @@ pub struct Pulse {
 }
 
 #[derive(Serialize, Deserialize, Tsify)]
-#[serde(tag = "type", rename_all = "camelCase")]
+#[serde(rename_all = "camelCase")]
 pub enum WatchCommand {
     Start { id: u32, policy: WatchPolicy },
     Timer { id: u32, token: u32 },
@@ -47,7 +47,7 @@ pub struct WatchState {
 }
 
 #[derive(Debug, Serialize, Deserialize, Tsify)]
-#[serde(tag = "type", rename_all = "camelCase")]
+#[serde(rename_all = "camelCase")]
 pub enum WatchEffect {
     Ping { id: u32, token: u32 },
     Schedule { id: u32, token: u32, delay: f64 },

@@ -1,5 +1,5 @@
 import type { Drivers } from "~/boot/types";
-import { type Fault } from "~/usr/lib/runtime/core";
+import type { Fault } from "~/usr/lib/runtime/core";
 import { link } from "~/usr/lib/runtime/core/port";
 import { watch } from "~/usr/lib/runtime/core/watch";
 import type { FsStatus } from "~/usr/lib/runtime/filesystem";

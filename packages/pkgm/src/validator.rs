@@ -6,7 +6,7 @@ use url::Url;
 pub fn valid(kind: &str, text: &str) -> bool {
     if matches!(
         kind,
-        "descriptor" | "catalogEntry" | "appSelection" | "distro" | "lock"
+        "descriptor" | "catalogEntry" | "appSelection" | "distro" | "lock" | "definition"
     ) {
         return Metadata::parse(kind, text).is_some();
     }
@@ -28,7 +28,6 @@ pub fn valid(kind: &str, text: &str) -> bool {
             items.iter().all(Value::is_string) && unique(items.iter().filter_map(Value::as_str))
         }),
         "appRoute" => value.as_str().is_some_and(app_route),
-        "definition" => definition(&value),
         _ => false,
     }
 }
@@ -93,7 +92,7 @@ pub fn app_route(value: &str) -> bool {
         .is_some_and(identifier)
 }
 
-fn definition(value: &Value) -> bool {
+pub fn definition(value: &Value) -> bool {
     let Some(spec) = value.get("spec") else {
         return false;
     };

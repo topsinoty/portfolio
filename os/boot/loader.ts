@@ -2,7 +2,7 @@ import { executable, record } from "~/boot/schema";
 import * as z from "zod/mini";
 import type { Source } from "~/boot/types";
 import { checked, decode } from "~/usr/lib/runtime/core";
-import { create } from "@packages/pkgm/build/index.js";
+import { pkgm } from "~/usr/lib/runtime/pkgm";
 import type { Archive, LoadedModule, ModuleFile, Image } from "~/usr/lib/runtime/executable";
 
 const planSchema = z.object({
@@ -11,22 +11,9 @@ const planSchema = z.object({
 });
 
 function step(request: object) {
-  const instance = create({});
+  const { result } = pkgm({ modulePlan: { request: JSON.stringify(request) } }, "modulePlan");
 
-  const [effect] = instance.step({
-    type: "modulePlan",
-    request: JSON.stringify(request),
-  });
-
-  if (effect?.type === "failed") {
-    throw new Error(effect.error);
-  }
-
-  if (effect?.type !== "modulePlan") {
-    throw new Error("PKGM_NO_MODULE_PLAN");
-  }
-
-  return planSchema.parse(JSON.parse(effect.result));
+  return planSchema.parse(JSON.parse(result));
 }
 
 export function createLoader(archive: Archive, source: Source) {
@@ -36,15 +23,18 @@ export function createLoader(archive: Archive, source: Source) {
   async function load(item: ModuleFile) {
     const data = await checked(await source.read(item), item);
     const parsed = record.parse(JSON.parse(decode(data)));
-    const instance = create({});
 
-    const [effect] = instance.step({
-      type: "checkImports",
-      declared: [...item.imports],
-      actual: [...parsed.imports],
-    });
+    const { allowed } = pkgm(
+      {
+        checkImports: {
+          declared: [...item.imports],
+          actual: [...parsed.imports],
+        },
+      },
+      "importsAllowed",
+    );
 
-    if (effect?.type !== "importsAllowed" || !effect.allowed) {
+    if (!allowed) {
       throw new Error("INVALID_IMPORT");
     }
 

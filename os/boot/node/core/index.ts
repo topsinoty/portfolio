@@ -1,4 +1,4 @@
-import { createLogger } from "../src/index.ts";
+import { createLogger } from "~/usr/lib/runtime/core/log";
 
 export const logger = createLogger({
   write({ level, message }) {
@@ -7,4 +7,4 @@ export const logger = createLogger({
     output.write(`${message}\n`);
   },
 });
-export * from "./git.ts";
+export * from "~/boot/node/core/git";

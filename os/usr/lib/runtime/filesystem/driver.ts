@@ -1,23 +1,12 @@
 import { messageOf } from "~/usr/lib/runtime/core";
 import { create, type Answer, type Effect, type Message } from "@packages/fs";
 import type { Base, OverlayOptions } from "~/usr/lib/runtime/filesystem/types";
+import { answer, type Tag } from "~/usr/lib/runtime/package";
 
-export type Key = Answer extends infer Item ? (Item extends Item ? keyof Item : never) : never;
-type Value<K extends Key> = Extract<Answer, Record<K, unknown>>[K];
+export type Key = Tag<Answer>;
 
-function hasKey<K extends Key>(
-  answer: Answer,
-  key: K,
-): answer is Extract<Answer, Record<K, unknown>> {
-  return Object.hasOwn(answer, key);
-}
-
-function pick<K extends Key>(answer: Answer | undefined, key: K): Value<K> {
-  if (answer && hasKey(answer, key)) {
-    return answer[key];
-  }
-
-  throw new Error("UNEXPECTED_ANSWER");
+function pick<K extends Key>(value: Answer | undefined, key: K) {
+  return answer(value ? [value] : [], key);
 }
 
 export function connect(base: Base, options: OverlayOptions) {
@@ -117,20 +106,10 @@ export function connect(base: Base, options: OverlayOptions) {
     );
   }
 
-  function query<K extends Key>(key: K, build: (request: number) => Message): Value<K> {
+  function query<K extends Key>(key: K, build: (request: number) => Message) {
     counter.next += 1;
 
     return pick(step(build(counter.next)), key);
-  }
-
-  function direct(message: Message): Effect {
-    const [effect] = instance.step(message);
-
-    if (!effect) {
-      throw new Error("EMPTY_EFFECT");
-    }
-
-    return effect;
   }
 
   function beginTransaction(
@@ -141,60 +120,42 @@ export function connect(base: Base, options: OverlayOptions) {
     const id = counter.next;
     const files = entries.map(([path, value]): [string, Uint8Array] => [path, value]);
 
-    const effect = direct({
-      beginTransaction: {
-        id,
-        revision,
-        entries: files,
-      },
-    });
+    answer(
+      instance.step({
+        beginTransaction: {
+          id,
+          revision,
+          entries: files,
+        },
+      }),
+      "transactionBegun",
+    );
 
-    if ("transactionBegun" in effect) {
-      return id;
-    }
-
-    throw new Error("UNEXPECTED_EFFECT");
+    return id;
   }
 
   function transactionValue(id: number, path: string): Uint8Array | undefined {
-    const effect = direct({
-      readTransaction: {
-        id,
-        path,
-      },
-    });
-
-    if ("transactionValue" in effect) {
-      return effect.transactionValue.value;
-    }
-
-    throw new Error("UNEXPECTED_EFFECT");
+    return answer(
+      instance.step({
+        readTransaction: {
+          id,
+          path,
+        },
+      }),
+      "transactionValue",
+    ).value;
   }
 
   function transactionChange(message: Message) {
-    const effect = direct(message);
-
-    if (!("transactionChanged" in effect)) {
-      throw new Error("UNEXPECTED_EFFECT");
-    }
+    answer(instance.step(message), "transactionChanged");
   }
 
   function transactionEdits(id: number) {
-    const effect = direct({ takeTransaction: { id } });
-
-    if ("transactionEdits" in effect) {
-      return effect.transactionEdits;
-    }
-
-    throw new Error("UNEXPECTED_EFFECT");
+    return answer(instance.step({ takeTransaction: { id } }), "transactionEdits");
   }
 
   function dropTransaction(id: number) {
-    const effect = direct({ dropTransaction: { id } });
-
-    if (!("transactionDropped" in effect)) {
-      throw new Error("UNEXPECTED_EFFECT");
-    }
+    answer(instance.step({ dropTransaction: { id } }), "transactionDropped");
   }
 
   async function ask<K extends Key>(key: K, build: (request: number) => Message) {

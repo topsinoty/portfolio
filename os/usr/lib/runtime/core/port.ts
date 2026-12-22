@@ -1,5 +1,4 @@
-import type { Method, API, Link } from "~/usr/lib/runtime/core";
-import { messageOf } from "~/usr/lib/runtime/core";
+import { type Method, type API, type Link, messageOf } from "~/usr/lib/runtime/core";
 
 function transfers(values: ReadonlyArray<unknown>) {
   return values.filter((value) => value instanceof MessagePort);

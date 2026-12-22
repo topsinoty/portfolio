@@ -1,6 +1,6 @@
-import type { PreviewClient, PreviewReply } from "./types.ts";
-import { previewBase } from "./protocol.ts";
-import { replySchema } from "./schema.ts";
+import type { PreviewClient, PreviewReply } from "~/usr/lib/runtime/preview/types";
+import { previewBase } from "~/usr/lib/runtime/preview/protocol";
+import { replySchema } from "~/usr/lib/runtime/preview/schema";
 
 async function hello(frame: HTMLIFrameElement, origin: string, timeout: number) {
   const { promise, resolve, reject } = Promise.withResolvers<undefined>();

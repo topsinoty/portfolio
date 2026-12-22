@@ -6,7 +6,7 @@ import globals from "globals";
 import imports from "eslint-plugin-import-x";
 import unicorn from "eslint-plugin-unicorn";
 import ts from "typescript-eslint";
-import { boundaries, domain } from "./config/boundaries.ts";
+import { boundaries } from "./config/boundaries.ts";
 import { noComments } from "./config/no-comments.ts";
 
 const notApplicable = new Set([
@@ -211,10 +211,6 @@ export default defineConfig(
     },
   },
   {
-    files: ["packages/**/*.test.ts"],
-    rules: { "sonarjs/no-empty-test-file": "error" },
-  },
-  {
     files: ["os/boot/compartment.ts"],
     languageOptions: { globals: { Compartment: "readonly" } },
   },
@@ -260,15 +256,7 @@ export default defineConfig(
     },
   },
   {
-    files: [
-      "packages/kernel/test/kernel.test.ts",
-      "packages/tty/src/screen.ts",
-      "os/boot/session.ts",
-      "os/boot/boot.ts",
-      "packages/wm/src/model.ts",
-      "packages/shell/src/line.ts",
-      "packages/fs/src/workspace.ts",
-    ],
+    files: ["os/boot/session.ts", "os/boot/boot.ts"],
     rules: { "max-lines": "off" },
   },
   {
@@ -288,5 +276,4 @@ export default defineConfig(
     rules: { "no-restricted-imports": ["error", { patterns: ["./*", "../*"] }] },
   },
   boundaries,
-  domain,
 );

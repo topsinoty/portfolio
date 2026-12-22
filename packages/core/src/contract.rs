@@ -11,7 +11,7 @@ pub struct CoreConfig {
 }
 
 #[derive(Serialize, Deserialize, Tsify)]
-#[serde(tag = "type", rename_all = "camelCase")]
+#[serde(rename_all = "camelCase")]
 pub enum CoreMessage {
     Normalize {
         input: String,
@@ -85,7 +85,7 @@ pub enum CoreMessage {
 }
 
 #[derive(Serialize, Deserialize, Tsify)]
-#[serde(tag = "type", rename_all = "camelCase")]
+#[serde(rename_all = "camelCase")]
 pub enum CoreEffect {
     Path { value: String },
     Flag { value: bool },

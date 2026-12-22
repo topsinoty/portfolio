@@ -1,6 +1,7 @@
 import type { Launch, Placement } from "~/usr/lib/runtime/types";
 import { processList, savedDesk } from "~/usr/lib/runtime/schema";
 import { sequence } from "~/usr/lib/runtime/core";
+import { collect } from "~/usr/lib/runtime/package";
 import { invoke, type ProgramContext } from "~/usr/lib/program";
 import type { Windows } from "~/usr/lib/runtime/wm";
 
@@ -79,13 +80,13 @@ export function createDesk(context: ProgramContext, wm: Windows) {
       },
     });
 
-    const opened = effects.find((effect) => "opened" in effect);
+    const [opened] = collect(effects, "opened");
 
-    if (!opened || !("opened" in opened)) {
+    if (!opened) {
       return;
     }
 
-    const { id } = opened.opened;
+    const { id } = opened;
 
     launches.set(id, launch);
 

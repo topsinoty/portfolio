@@ -77,12 +77,12 @@ installation in a runner frame.
 | Site build                      | Program                                     | `packages/site-build`, `os/usr/lib/site/build`                                |
 | Releases, verify, changes       | Program                                     | `packages/release`                                                            |
 | Package manager and linker      | Program and loader                          | `packages/pkgm`                                                               |
-| Site and preview hosting        | Hosting Worker                              | `packages/site-worker`, `packages/preview`                                    |
+| Site and preview hosting        | Hosting Worker                              | `os/boot/node/site-worker`, `packages/preview`                                |
 | Shared helpers                  | Linked into every artifact                  | `packages/core`                                                               |
 
 Each package's `provides` and `requires` in `package.toml` form the dependency graph. Interface definitions live in
 `os/usr/share/interfaces/{name}@{major}.toml`. Imports never point upward: the kernel knows nothing above it, and the
-site build knows only snapshots. `scripts/boundaries.ts` enforces this.
+site build knows only snapshots. Cargo dependencies enforce this, and `config/boundaries.ts` keeps host code on `@packages/<name>`.
 
 A package is an installable artifact, not a one-function or one-crate rule. Keep code with the owner and lifecycle
 that already coordinate it. Split an artifact when a consumer needs an independently versioned contract, dependency
@@ -140,7 +140,7 @@ Published, live and personal information stay apart; a save, build or preview ne
 | runner  | Frames for apps and modified systems, on a separate site | Nothing: each frame gets one checked channel         |
 | auth    | GitHub sign-in and pull requests                         | Nothing a client claims: it revalidates every change |
 
-Local origins are defined in `packages/site-worker/node/origins.ts`.
+Local origins are defined in `os/boot/node/site-worker/origins.ts`.
 
 ## Today
 
@@ -150,11 +150,10 @@ Release verification and package selection, metadata validation, dependency reso
 module linking, executable graph selection, and declared import checks run in Rust packages. TypeScript keeps
 structural type descriptions and adapters for TOML decoding, module parsing, Fetch, and browser storage. Preview
 session, generation, path, expiry, host route, response header, and link attribute rules run in Rust; its TypeScript
-adapter applies Cache Storage effects, parses HTML with parse5, and handles Service Worker events and responses. `site-build`'s
-TypeScript schema definitions emit the JSON Schema that its Rust builder reads, so schema files are the contract
-between them. Shared path and directory-name ordering, canonical JSON, terminal, MIME, log-buffer, and watchdog rules run in the Rust core
-package; its TypeScript exports translate browser-safe values to and from that contract and supply timer and ping
-effects. Kernel process state also decides whether a startup deadline still applies; TypeScript supplies the timer
+adapter applies Cache Storage effects, parses HTML with parse5, and handles Service Worker events and responses. The JSON
+Schema files in `os/srv/site/schema` are the content contract that `site-build` validates against. Shared path and directory-name ordering, canonical JSON, terminal, MIME, log-buffer, and watchdog rules run in the Rust core
+package; its adapter in `os/usr/lib/runtime/core` translates browser-safe values to and from that contract and supplies
+timer and ping effects. Kernel process state also decides whether a startup deadline still applies; TypeScript supplies the timer
 and performs host cleanup. Host pool, placement, memory, and deadline rules are parsed and selected by the Rust
 kernel from the system TOML contract. Filesystem transactions keep their revision, snapshot bytes, and edit list in
 the Rust filesystem package; its adapter fetches the snapshot and exchanges transaction messages. The kernel package

@@ -1,7 +1,7 @@
 mod model;
 mod policy;
 
-use model::{Config, Effect, Message, Session, State, MAXIMUM_BYTES};
+use model::{Config, Effect, MAXIMUM_BYTES, Message, Session, State};
 use std::collections::BTreeMap;
 use topsi_core::Package;
 
@@ -57,7 +57,13 @@ impl Package for Preview {
                         bytes,
                     });
                 }
-                self.sessions.insert(session, Session { generation, seen: now });
+                self.sessions.insert(
+                    session,
+                    Session {
+                        generation,
+                        seen: now,
+                    },
+                );
                 out.push(Effect::Save {
                     sessions: self.sessions.clone(),
                 });
@@ -126,7 +132,10 @@ impl Package for Preview {
                 }
                 out
             }
-            Message::Base { session, generation } => vec![Effect::Base {
+            Message::Base {
+                session,
+                generation,
+            } => vec![Effect::Base {
                 path: model::base(&session, generation),
             }],
             Message::Headers { site } => vec![Effect::Headers {

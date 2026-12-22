@@ -2,6 +2,7 @@ import { type processInfo, state, bindings } from "~/usr/lib/command/schema";
 import type * as z from "zod/mini";
 import { invoke } from "~/usr/lib/program";
 import { create } from "@packages/shell";
+import { collect } from "~/usr/lib/runtime/package";
 import { UsageError } from "~/usr/lib/command/program";
 import type { Invocation } from "~/usr/lib/command/types";
 
@@ -14,13 +15,7 @@ export async function inspect({ context, argument, print, name }: Invocation) {
     bindings: commands,
   });
 
-  const located = shell
-    .step({ locate: { name: argument(0) } })
-    .flatMap((effect) =>
-      typeof effect === "object" && "located" in effect ? [effect.located] : [],
-    );
-
-  const [found] = located;
+  const [found] = collect(shell.step({ locate: { name: argument(0) } }), "located");
   const command = found?.binding;
 
   if (!found || !command) {

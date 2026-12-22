@@ -10,12 +10,12 @@ function local(specifier: string) {
   }
 
   if (specifier.startsWith("@packages/")) {
-    const [, name, part, ...rest] = specifier.split("/");
+    const [, name, ...rest] = specifier.split("/");
 
-    if (name && rest.length === 0 && (part === undefined || part === "node")) {
-      const barrel = new URL(`../packages/${name}/${part ?? "src"}/index.ts`, import.meta.url);
+    if (name && rest.length === 0) {
+      const entry = new URL(`../packages/${name}/build/index.js`, import.meta.url);
 
-      return existsSync(barrel) ? barrel : undefined;
+      return existsSync(entry) ? entry : undefined;
     }
   }
 

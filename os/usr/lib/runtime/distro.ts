@@ -99,7 +99,7 @@ export function makePlan(input: Distro) {
   }));
 
   const services = Object.entries(input.services).map(([name, provider]) => {
-    const { access, version, methods } = input.definition(name);
+    const { access, version, methods = {} } = input.definition(name);
 
     return {
       name,

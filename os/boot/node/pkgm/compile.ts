@@ -2,32 +2,25 @@ import { readFile, readdir } from "node:fs/promises";
 import { build, type BuildOptions } from "esbuild";
 import { parse as parseModule } from "es-module-lexer/js";
 import { parse } from "smol-toml";
-import { create } from "@packages/pkgm/build/index.js";
+import { comparePaths, decode, encode } from "~/usr/lib/runtime/core";
+import { parseDefinition, parseMetadata, pkgm, type Descriptor } from "~/usr/lib/runtime/pkgm";
 
-const pkgm = create({});
-function comparePaths(left: string, right: string): number { return left.localeCompare(right); }
-function decode(value: Uint8Array): string { return new TextDecoder().decode(value); }
-function encode(value: string): Uint8Array<ArrayBuffer> { return new TextEncoder().encode(value); }
-function descriptorSchemaParse(input: unknown) {
-  const [effect] = pkgm.step({ type: "parse", kind: "descriptor", value: JSON.stringify(input) } as never);
-  if (effect?.type !== "parsed" || !("descriptor" in effect.item)) throw new Error("Invalid descriptor");
-  return effect.item.descriptor;
+export function linkModule(source: string, addresses: ReadonlyMap<string, string>): string {
+  const [found] = parseModule(source);
+
+  const request = JSON.stringify({
+    source,
+    addresses: Object.fromEntries(addresses),
+    imports: found.map((item) => ({
+      kind: item.type,
+      specifier: item.type === "import-meta" ? "" : item.specifier,
+      start: item.start,
+      end: item.end,
+    })),
+  });
+
+  return pkgm({ link: { request } }, "linked").result;
 }
-function parseDefinition(contract: string, text: string) {
-  const spec = (parse(text) as unknown);
-  const value = JSON.stringify(spec);
-  const [effect] = pkgm.step({ type: "validate", kind: "definition", value: JSON.stringify({ contract, spec }) } as never);
-  if (effect?.type !== "validated" || !effect.valid) throw new Error(`INCOMPATIBLE: ${contract}`);
-  return spec as never;
-}
-function linkModule(source: string, addresses: ReadonlyMap<string, string>): string {
-  const [imports] = parseModule(source);
-  const [effect] = pkgm.step({ type: "link", request: JSON.stringify({ source, addresses: Object.fromEntries(addresses), imports: imports.map((item) => ({ kind: item.type, specifier: item.type === "import-meta" ? "" : item.specifier, start: item.start, end: item.end })) }) } as never);
-  if (effect?.type === "failed") throw new Error(effect.error);
-  if (effect?.type !== "linked") throw new Error("PKGM_NO_LINK");
-  return effect.result;
-}
-type Descriptor = ReturnType<typeof descriptorSchemaParse>;
 
 export async function descriptors(): Promise<Array<Descriptor>> {
   const entries = await readdir("packages", { withFileTypes: true });
@@ -40,7 +33,7 @@ export async function descriptors(): Promise<Array<Descriptor>> {
   return Promise.all(
     names.map(async (name) => {
       const source = await readFile(`packages/${name}/package.toml`, "utf8");
-      const descriptor = descriptorSchemaParse(parse(source));
+      const descriptor = parseMetadata("descriptor", parse(source));
 
       if (descriptor.id !== name) {
         throw new Error(`Incorrect package ID: ${name}`);
@@ -124,13 +117,13 @@ export async function compilePackage(
   item: Descriptor,
   all: Array<Descriptor>,
 ): Promise<Uint8Array<ArrayBuffer>> {
-  const root = `packages/${item.id}/src/`;
+  const entry = `packages/${item.id}/${item.entry}`;
 
   if (item.format === "html" || item.format === "wasm") {
-    return new Uint8Array(await readFile(`${root}index.${item.format}`));
+    return new Uint8Array(await readFile(entry));
   }
 
-  const artifact = await bundle(`${root}index.ts`, { external: ["@packages/*"] });
+  const artifact = await bundle(entry, { external: ["@packages/*"] });
   const source = decode(artifact);
   const linked = linkModule(source, imports(item, all));
 

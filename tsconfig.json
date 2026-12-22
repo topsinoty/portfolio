@@ -10,8 +10,7 @@
     "module": "esnext",
     "moduleResolution": "bundler",
     "paths": {
-      "@packages/*/node": ["./packages/*/node/index.ts"],
-      "@packages/*": ["./packages/*/src/index.ts"],
+      "@packages/*": ["./packages/*/build/index"],
       "~/*": ["./os/*"]
     },
     "resolveJsonModule": true,

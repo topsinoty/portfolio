@@ -1,5 +1,5 @@
 import type { Ports, Plan, Installed, TerminalControl } from "~/usr/lib/runtime/types";
-import { type Link } from "~/usr/lib/runtime/core";
+import type { Link } from "~/usr/lib/runtime/core";
 import { link } from "~/usr/lib/runtime/core/port";
 import type { FileMethods } from "~/usr/lib/runtime/filesystem";
 import { service, type Launch } from "~/usr/lib/runtime/kernel";

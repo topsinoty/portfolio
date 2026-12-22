@@ -1,6 +1,6 @@
-import type { PreviewAssets } from "./types.ts";
+import type { PreviewAssets } from "~/usr/lib/runtime/preview/types";
 import { encode } from "~/usr/lib/runtime/core";
-import { previewHost } from "./protocol.ts";
+import { previewHost } from "~/usr/lib/runtime/preview/protocol";
 
 function bodyOf(bytes: Uint8Array) {
   const buffer = new ArrayBuffer(bytes.byteLength);

@@ -1,6 +1,5 @@
 import type { Match, Invocation } from "~/usr/lib/command/types";
-import { decode, normalize, sha256 } from "~/usr/lib/runtime/core";
-import { sequence } from "~/usr/lib/runtime/core";
+import { decode, normalize, sha256, sequence } from "~/usr/lib/runtime/core";
 import { integer } from "~/usr/lib/command/arguments";
 
 export async function listFiles(input: Invocation) {

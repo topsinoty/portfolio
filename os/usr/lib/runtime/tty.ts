@@ -1,11 +1,12 @@
 import type { Session, TerminalDriver } from "~/usr/lib/runtime/ports";
 import { processList, transcripts } from "~/usr/lib/runtime/schema";
 import type { TerminalControl, TerminalEvents, TerminalOutput } from "~/usr/lib/runtime/types";
-import { type Link } from "~/usr/lib/runtime/core";
+import type { Link } from "~/usr/lib/runtime/core";
 import { link } from "~/usr/lib/runtime/core/port";
 import { invoke, serveProgram, type ProgramContext } from "~/usr/lib/program";
 import { serveTty, type Tty } from "~/usr/lib/runtime/terminal";
 import { create } from "@packages/tty";
+import { collect } from "~/usr/lib/runtime/package";
 
 export function start(port: MessagePort, services: MessagePort) {
   type Attached = Readonly<{ tty: Tty; process: Link<TerminalEvents>; key?: string }>;
@@ -86,10 +87,8 @@ export function start(port: MessagePort, services: MessagePort) {
 
     const key = await windowOf(pid);
 
-    const effect = key === undefined ? undefined : transcript.step({ replay: { key } })[0];
-
-    const replay =
-      effect && typeof effect === "object" && "replayed" in effect ? effect.replayed.text : "";
+    const effects = key === undefined ? [] : transcript.step({ replay: { key } });
+    const replay = collect(effects, "replayed")[0]?.text ?? "";
 
     attached.set(pid, {
       tty,

@@ -1,20 +1,28 @@
-import type { Level, LogRecord, LogSink, Fields, Logger, LogBuffer } from "~/usr/lib/runtime/core";
-import { core, createCore } from "./native.ts";
+import type {
+  Level,
+  LogRecord,
+  LogSink,
+  Fields,
+  Logger,
+  LogBuffer,
+} from "~/usr/lib/runtime/core/types";
+import { core, createCore } from "~/usr/lib/runtime/core/native";
+import { ask } from "~/usr/lib/runtime/package";
 
 export function createLogger(output: LogSink): Logger {
   function emit(level: Level, fields: Fields) {
-    const result = core({
-      level,
-      type: "formatLog",
-      fields: fields.map(String),
-    });
-
-    if (result.type !== "logRecord") {
-      throw new Error("CORE_NO_LOG_RECORD");
-    }
+    const { message } = core(
+      {
+        formatLog: {
+          level,
+          fields: fields.map(String),
+        },
+      },
+      "logRecord",
+    );
 
     output.write({
-      message: result.message,
+      message,
       level,
     });
   }
@@ -36,25 +44,20 @@ export function createLogBuffer(capacity = 1000): LogBuffer {
   const instance = createCore({ capacity });
 
   function lines(): ReadonlyArray<string> {
-    const effect = instance.step({ type: "bufferLines" })[0];
-
-    if (effect?.type !== "lines") {
-      throw new Error("CORE_NO_LOG_LINES");
-    }
-
-    return effect.value;
+    return ask(instance, "bufferLines", "lines").value;
   }
 
   function write({ level, message }: LogRecord) {
-    const effect = instance.step({
-      level,
-      message,
-      type: "bufferWrite",
-    })[0];
-
-    if (effect?.type !== "lines") {
-      throw new Error("CORE_NO_LOG_LINES");
-    }
+    ask(
+      instance,
+      {
+        bufferWrite: {
+          level,
+          message,
+        },
+      },
+      "lines",
+    );
   }
 
   return {

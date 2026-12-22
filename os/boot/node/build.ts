@@ -1,5 +1,5 @@
-type Files = ReadonlyMap<string, Uint8Array>;
-import type { ManifestInput as ReleaseInputs } from "@packages/release/build/index.js";
+import type { Files } from "~/usr/lib/runtime/core";
+import type { ReleaseInputs } from "~/usr/lib/runtime/release";
 import type { BuildOptions } from "@packages/site-build";
 import { nodeHost } from "~/boot/node/node-host";
 import type { Installed } from "~/boot/node/types";

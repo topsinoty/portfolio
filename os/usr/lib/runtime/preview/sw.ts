@@ -1,10 +1,10 @@
-import { sessionsSchema, requestSchema } from "./schema.ts";
+import { sessionsSchema, requestSchema } from "~/usr/lib/runtime/preview/schema";
 import { contentType, decode, encode } from "~/usr/lib/runtime/core";
-import { keepInside } from "./links.ts";
-import { previewHeaders } from "./protocol.ts";
-import type { PreviewReply, PreviewCache, Session } from "./types.ts";
-import { invoke, isExtendable, isFetch, isPortMessage } from "./scope.ts";
-import { createPreviewStore } from "./store.ts";
+import { keepInside } from "~/usr/lib/runtime/preview/links";
+import { previewHeaders } from "~/usr/lib/runtime/preview/protocol";
+import type { PreviewReply, PreviewCache, Session } from "~/usr/lib/runtime/preview/types";
+import { invoke, isExtendable, isFetch, isPortMessage } from "~/usr/lib/runtime/preview/scope";
+import { createPreviewStore } from "~/usr/lib/runtime/preview/store";
 
 const site = new URL(location.href).searchParams.get("site") ?? "";
 const cacheName = "preview";
