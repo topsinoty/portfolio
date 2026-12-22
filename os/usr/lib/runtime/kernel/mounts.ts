@@ -37,9 +37,9 @@ export function createMounts(
       return machine.visible(pid, path);
     }
 
-    function resolve(key: string, isWrite: boolean) {
+    function resolve(key: string) {
       live();
-      const { prefix, path, generated } = machine.resolve(pid, key, isWrite);
+      const { prefix, path, generated } = machine.resolve(pid, key, false);
 
       if (generated) {
         const generatedFiles = machine.virtualFiles(logs.lines(), boot);
@@ -64,9 +64,32 @@ export function createMounts(
     }
 
     async function single(edit: Edit) {
-      const { adapter } = resolve(edit.path, true);
+      live();
+      const { prefix, edits } = machine.resolveEdits(pid, [edit]);
+      const adapter = custom.get(prefix) ?? root;
+      const [resolved = edit] = edits;
 
-      return commit(adapter.status().revision, [edit]);
+      switch (resolved.type) {
+        case "write": {
+          return adapter.write(resolved.path, resolved.value);
+        }
+
+        case "mkdir": {
+          return adapter.mkdir(resolved.path);
+        }
+
+        case "remove": {
+          return adapter.remove(resolved.path);
+        }
+
+        case "rename": {
+          return adapter.rename(resolved.path, resolved.to);
+        }
+
+        case "restore": {
+          return adapter.commit(adapter.status().revision, [resolved]);
+        }
+      }
     }
 
     return {
@@ -77,7 +100,7 @@ export function createMounts(
         return root.status();
       },
       async read(path) {
-        const target = resolve(path, false);
+        const target = resolve(path);
         const value = await target.adapter.read(target.path);
 
         live();
@@ -85,13 +108,13 @@ export function createMounts(
         return value;
       },
       async stat(path) {
-        const target = resolve(path, false);
+        const target = resolve(path);
         const info = await target.adapter.stat(target.path);
 
         return machine.stat(path, info ?? undefined) ?? missing;
       },
       async list(path) {
-        const target = resolve(path, false);
+        const target = resolve(path);
         const entries = await target.adapter.list(target.path);
 
         live();
