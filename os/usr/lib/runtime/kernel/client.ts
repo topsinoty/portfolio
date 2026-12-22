@@ -53,6 +53,27 @@ function collectVirtualFiles(
   );
 }
 
+function collectMounts(
+  instance: ReturnType<typeof create>,
+  homePath: string,
+  rootBackend: string,
+  isRootReadOnly: boolean,
+  customMounts: ReadonlyArray<CustomMount>,
+  generatedPaths: ReadonlyArray<string>,
+) {
+  return mountRecords(
+    receive(instance, {
+      mountList: {
+        home: homePath,
+        rootBackend,
+        rootReadOnly: isRootReadOnly,
+        custom: [...customMounts],
+        generated: [...generatedPaths],
+      },
+    }),
+  );
+}
+
 export function kernelMachine(home: string, version: string, now: number) {
   const instance = create({
     home,
@@ -247,22 +268,19 @@ export function kernelMachine(home: string, version: string, now: number) {
       return collectVirtualFiles(instance, logs, boot);
     },
     mountList(
-      home: string,
+      homePath: string,
       rootBackend: string,
-      rootReadOnly: boolean,
-      custom: ReadonlyArray<CustomMount>,
-      generated: ReadonlyArray<string>,
+      isRootReadOnly: boolean,
+      customMounts: ReadonlyArray<CustomMount>,
+      generatedPaths: ReadonlyArray<string>,
     ): Array<MountRecord> {
-      return mountRecords(
-        receive(instance, {
-          mountList: {
-            home,
-            rootBackend,
-            rootReadOnly,
-            custom: [...custom],
-            generated: [...generated],
-          },
-        }),
+      return collectMounts(
+        instance,
+        homePath,
+        rootBackend,
+        isRootReadOnly,
+        customMounts,
+        generatedPaths,
       );
     },
   };

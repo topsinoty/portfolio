@@ -33,6 +33,7 @@ export function createMounts(
 ) {
   const custom = new Map<string, FileSystem>();
   const generated = machine.generated();
+
   const mounts = () => {
     const status = root.status();
 
@@ -40,7 +41,10 @@ export function createMounts(
       home,
       status.backend,
       status.readOnly,
-      [...custom].map(([path, adapter]) => ({ path, ...adapter.status() })),
+      [...custom].map(([path, adapter]) => ({
+        path,
+        ...adapter.status(),
+      })),
       generated,
     );
   };
