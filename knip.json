@@ -2,6 +2,5 @@
   "$schema": "./node_modules/knip/schema.json",
   "entry": ["config/modules.ts", "os/**/*.ts", "test/*.ts"],
   "project": ["config/**/*.ts", "os/**/*.ts", "test/**/*.ts"],
-  "ignoreExportsUsedInFile": true,
-  "ignoreDependencies": ["@types/babel__generator", "@types/babel__traverse"]
+  "ignoreExportsUsedInFile": true
 }

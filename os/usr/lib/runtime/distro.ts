@@ -26,7 +26,6 @@ export const desktop: ReadonlyArray<Component> = [
   },
   {
     name: "wm",
-    globals: ["uuid"],
     package: "wm",
     kind: "session",
     server: true,
@@ -95,7 +94,6 @@ export function makePlan(input: Distro) {
     ...commandDefinition(item, shell.version),
     path: item.path,
     policy: policyFor(item.name),
-    ...(item.globals && { globals: item.globals }),
   }));
 
   const services = Object.entries(input.services).map(([name, provider]) => {
@@ -123,7 +121,6 @@ export function makePlan(input: Distro) {
       ...commands,
       {
         ...shellDefinition(shell.version),
-        globals: ["clock", "math"],
         path: `${runtimeRoot}/shell.ts`,
         memory: shell.memory,
         policy: policyFor(shell.id),

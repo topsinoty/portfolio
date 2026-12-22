@@ -72,24 +72,6 @@ export const originsSchema = z.object({
 
 export const name = z.string();
 
-export const names = z.array(name);
-
-export const liveExport = z.tuple([name, z.boolean()]);
-
-export const reexport = z.tuple([name, name]);
-
-export const record = z.object({
-  imports: names,
-  exports: names,
-  reexports: names,
-  __syncModuleProgram__: name,
-  __liveExportMap__: z.record(name, liveExport),
-  __fixedExportMap__: z.record(name, z.tuple([name])),
-  __reexportMap__: z.record(name, z.array(reexport)),
-  __needsImport__: z.literal(false),
-  __needsImportMeta__: z.boolean(),
-});
-
 export const entryPoint = z.custom<Start>((value) => typeof value === "function");
 
 export const entrySchema = z.object({ start: entryPoint });
@@ -105,7 +87,6 @@ export const moduleFile = z.object({
 
 export const executable = z.object({
   entry: z.string(),
-  grants: z.exactOptional(strings),
   target: z.exactOptional(z.string()),
 });
 

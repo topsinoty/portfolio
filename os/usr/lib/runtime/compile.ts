@@ -1,7 +1,5 @@
-import { evadeCensorSync } from "@endo/evasive-transform";
-import { ModuleSource } from "@endo/module-source";
 import { parse as parseModule } from "es-module-lexer/js";
-import { canonicalBytes, decode, fingerprint } from "~/usr/lib/runtime/core";
+import { decode, encode, fingerprint } from "~/usr/lib/runtime/core";
 import { pkgm } from "~/usr/lib/runtime/pkgm";
 
 export function linkModule(source: string, addresses: ReadonlyMap<string, string>): string {
@@ -22,14 +20,15 @@ export function linkModule(source: string, addresses: ReadonlyMap<string, string
 }
 
 export async function compileModule(bytes: Uint8Array, dependencies: ReadonlyMap<string, string>) {
-  const linked = linkModule(decode(bytes), dependencies);
-  const { code } = evadeCensorSync(linked, { sourceType: "module" });
-  const record = new ModuleSource(code);
-  const encoded = canonicalBytes(record);
+  const source = decode(bytes);
+  const [found] = parseModule(source);
+  const encoded = encode(linkModule(source, dependencies));
+
+  const imports = new Set(found.flatMap((item) => dependencies.get(item.specifier ?? "") ?? []));
 
   return {
     ...(await fingerprint(encoded)),
     encoded,
-    imports: record.imports,
+    imports: [...imports],
   };
 }

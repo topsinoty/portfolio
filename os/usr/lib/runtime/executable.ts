@@ -1,4 +1,3 @@
-import type { PrecompiledModuleSource } from "ses";
 import type { Fingerprint, Pulse } from "~/usr/lib/runtime/core";
 
 export type ModuleFile = Fingerprint &
@@ -9,7 +8,6 @@ export type ModuleFile = Fingerprint &
 
 export type Executable = Readonly<{
   entry: string;
-  grants?: ReadonlyArray<string>;
   target?: string;
 }>;
 
@@ -20,18 +18,13 @@ export type Archive = Readonly<{
   services: Readonly<Record<string, string>>;
 }>;
 
-export type LoadedModule = Readonly<{
-  source: PrecompiledModuleSource;
-  size: number;
-}>;
-
 export type Image = Executable &
   Readonly<{
-    modules: ReadonlyMap<string, LoadedModule>;
+    size: number;
   }>;
 
 export interface Host {
-  start(pid: number, image: Image, process: MessagePort, services: MessagePort): void;
+  start(pid: number, image: Image, process: MessagePort, services: MessagePort): Promise<void>;
   release(pid: number): void;
   ping(): Pulse;
 }

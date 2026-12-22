@@ -14,8 +14,7 @@ export type Plan = Readonly<z.infer<typeof plan>>;
 
 export type Installed = Plan["programs"][number];
 
-export type Component = Pick<Binding, "globals"> &
-  Pick<Registration, "name" | "package" | "kind"> &
+export type Component = Pick<Registration, "name" | "package" | "kind"> &
   Partial<Pick<Registration, "read" | "write" | "uses">> &
   Readonly<{ driver?: string; server?: boolean; canSpawn?: boolean; canManage?: boolean }>;
 

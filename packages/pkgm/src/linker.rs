@@ -12,8 +12,6 @@ struct ModulePlanRequest {
 struct Executable {
     entry: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    grants: Option<Vec<String>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     target: Option<String>,
 }
 
@@ -69,7 +67,6 @@ pub fn module_plan(text: &str) -> Result<String, String> {
     let plan = ModulePlan {
         executable: Executable {
             entry: executable.entry.clone(),
-            grants: executable.grants.clone(),
             target: executable.target.clone(),
         },
         modules: keys,

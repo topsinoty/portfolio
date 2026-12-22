@@ -12,7 +12,6 @@ const grants = {
 
 const program = z.object({
   ...grants,
-  globals: z.exactOptional(words),
   path: word,
   name: word,
   package: word,

@@ -55,7 +55,7 @@ export async function installation(
 
   await Promise.all(
     plan.programs.map(async (item) => {
-      await builder.program(item.path, item.kind === "command" ? command : undefined, item.globals);
+      await builder.program(item.path, item.kind === "command" ? command : undefined);
     }),
   );
 

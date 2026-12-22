@@ -5,7 +5,6 @@ import { optionsFor, renderSaved, printDiagnostics } from "~/usr/lib/site/saved"
 export const { spec, run } = createCommand(
   {
     grants: { uses: ["release@1"] },
-    globals: ["clock"],
     name: "check",
     usage: "check [path]",
     description: "Validate the site",

@@ -8,7 +8,6 @@ export class UsageError extends Error {}
 export type CommandSpec = Readonly<
   Omit<Shell.Binding, "package" | "path" | "graphical"> & {
     grants?: Grants;
-    globals?: ReadonlyArray<string>;
   }
 >;
 

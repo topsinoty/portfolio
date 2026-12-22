@@ -23,7 +23,7 @@ export function createBootLog(status: HTMLElement): BootLog {
         const module = await load();
         const elapsed = Math.round(performance.now() - start);
 
-        lines.push(`${file.label}: ${String(module.size)} bytes, ${String(elapsed)} ms`);
+        lines.push(`${file.label}: ${String(file.size)} bytes, ${String(elapsed)} ms`);
 
         return module;
       } catch (error) {

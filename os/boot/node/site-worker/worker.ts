@@ -90,7 +90,7 @@ function filePath(path: string) {
 }
 
 const workerPolicies = {
-  host: "default-src 'none'; script-src 'unsafe-eval'; frame-ancestors 'none'",
+  host: "default-src 'none'; script-src data: 'wasm-unsafe-eval'; frame-ancestors 'none'",
   builder: "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; frame-ancestors 'none'",
 };
 

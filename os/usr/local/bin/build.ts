@@ -12,7 +12,6 @@ import { targetSchema } from "~/usr/lib/site/contract";
 export const { spec, run } = createCommand(
   {
     grants: { uses: ["release@1", "site@1"] },
-    globals: ["clock"],
     name: "build",
     usage: "build [--all | --profile name]",
     description: "Build the site",

@@ -74,21 +74,17 @@ export function compiler() {
     entry,
     library,
     records,
-    async program(path: string, adapter?: string, grants: ReadonlyArray<string> = []) {
+    async program(path: string, adapter?: string) {
       const hash = await entry(path);
 
       targets.set(
         path,
         adapter
           ? {
-              grants,
               entry: adapter,
               target: hash,
             }
-          : {
-              entry: hash,
-              grants,
-            },
+          : { entry: hash },
       );
     },
     archive(adapters: Archive["adapters"]): Archive {

@@ -12,13 +12,13 @@ import type { manifestSchema, indexSchema } from "~/boot/schema";
 import type { BuildResponse } from "@packages/site-build";
 
 import type { Platform } from "~/usr/lib/runtime/ports";
-import type { HostMethods, Image, ModuleFile, LoadedModule } from "~/usr/lib/runtime/executable";
+import type { HostMethods, Image, ModuleFile } from "~/usr/lib/runtime/executable";
 import type { createHosts } from "~/boot/hosts";
 import type { Fingerprint } from "~/usr/lib/runtime/core";
 
 export type Source = Readonly<{
   read(file: Fingerprint): Promise<Uint8Array>;
-  report(file: ModuleFile, load: () => Promise<LoadedModule>): Promise<LoadedModule>;
+  report(file: ModuleFile, load: () => Promise<string>): Promise<string>;
 }>;
 
 export type Driver = Readonly<{
