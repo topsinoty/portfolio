@@ -1,5 +1,6 @@
 import * as z from "zod/mini";
-import { messageOf } from "~/usr/lib/runtime/core";
+import { encode, messageOf } from "~/usr/lib/runtime/core";
+import { missing } from "~/usr/lib/runtime/filesystem/missing";
 import { invoke, serveProgram, type Program, type ProgramContext } from "~/usr/lib/program";
 
 const callable = z.custom<(value: unknown) => unknown>((value) => typeof value === "function");
@@ -14,24 +15,66 @@ const call = z.strictObject({
   args: z.unknown(),
 });
 
+const bytes = z.union([z.string(), z.instanceof(Uint8Array)]);
+
+const file = z.strictObject({
+  id: z.int(),
+  op: z.enum(["read", "write", "list", "stat", "mkdir", "remove"]),
+  path: z.string(),
+  value: z.optional(bytes),
+});
+
 const write = z.strictObject({ text: z.string() });
 const exit = z.strictObject({ code: z.int() });
 
 const appEffects = z.array(
-  z.union([z.strictObject({ write }), z.strictObject({ exit }), z.strictObject({ call })]),
+  z.union([
+    z.strictObject({ write }),
+    z.strictObject({ exit }),
+    z.strictObject({ call }),
+    z.strictObject({ fs: file }),
+  ]),
 );
+
+async function perform({ fs }: ProgramContext, { op, path, value = "" }: z.infer<typeof file>) {
+  switch (op) {
+    case "read": {
+      return fs.read(path);
+    }
+
+    case "write": {
+      return fs.write(path, typeof value === "string" ? encode(value) : value);
+    }
+
+    case "list": {
+      return fs.list(path);
+    }
+
+    case "stat": {
+      const info = await fs.stat(path);
+
+      return info === missing ? undefined : info;
+    }
+
+    case "mkdir": {
+      return fs.mkdir(path);
+    }
+
+    case "remove": {
+      return fs.remove(path);
+    }
+  }
+}
 
 function connect(context: ProgramContext, create: (config: unknown) => unknown) {
   const app = appInstance.parse(create({}));
 
-  async function answer(request: z.infer<typeof call>) {
-    const { id } = request;
-
+  async function answer(id: number, work: () => Promise<unknown>) {
     try {
       step({
         result: {
           id,
-          value: await invoke(context, request.interface, request.method, request.args),
+          value: await work(),
         },
       });
     } catch (error) {
@@ -57,7 +100,17 @@ function connect(context: ProgramContext, create: (config: unknown) => unknown) 
       return;
     }
 
-    void answer(effect.call);
+    if ("fs" in effect) {
+      void answer(effect.fs.id, async () => perform(context, effect.fs));
+
+      return;
+    }
+
+    const request = effect.call;
+
+    void answer(request.id, async () =>
+      invoke(context, request.interface, request.method, request.args),
+    );
   }
 
   function step(message: unknown) {

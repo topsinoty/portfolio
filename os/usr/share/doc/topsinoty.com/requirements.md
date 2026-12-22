@@ -136,7 +136,8 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
 - **R17.4** Recovery MUST work even if the visitor deleted the shell, package manager or kernel, and MUST never run
   local code. — _unverified_
 - **R17.5** The system MUST NOT name any app. An app MUST install only from the terminal, after it shows what its
-  manifest asks for, and MUST get only what the visitor granted; a window MUST need `display@1`. —
+  manifest asks for, and MUST reach only the granted paths and declared interfaces, besides `open` ones; a window
+  MUST need `display@1`. —
   `packages/pkgm/src/validator.rs`, `packages/kernel/src/process.rs` (install prompt _unverified_)
 
 ## 21. Hosting

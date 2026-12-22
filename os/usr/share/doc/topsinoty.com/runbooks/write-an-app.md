@@ -27,8 +27,8 @@ the system knowing it exists.
    ```
 
    `commands` are the names the shell finds on `PATH`. `read` and `write` are absolute or `~` paths. `uses` names
-   the interfaces it calls; add `display@1` only if it needs a window. The visitor sees all three before installing,
-   and the app gets nothing else.
+   the interfaces it calls; add `display@1` only if it needs a window. The visitor sees all three before installing.
+   The app gets only those paths and declared interfaces; interfaces whose access is `open` need no grant.
 
 2. Export `create(config)` and `restore(state)` from the entry. Each returns an object with `step(message)`, which
    returns a list of effects. A wasm build must export these exact names.
@@ -41,11 +41,15 @@ the system knowing it exists.
    | `{ result: { id, value } }`     | A call answered; `error` replaces `value` on fail |
    | `"stop"`                        | Ctrl+C                                            |
 
-   | Effect out                                  | Does                                            |
-   | ------------------------------------------- | ----------------------------------------------- |
-   | `{ write: { text } }`                       | Writes text, with terminal escapes, to the grid |
-   | `{ call: { id, interface, method, args } }` | Calls a granted interface; answered by `result` |
-   | `{ exit: { code } }`                        | Ends the app                                    |
+   | Effect out                                  | Does                                                     |
+   | ------------------------------------------- | -------------------------------------------------------- |
+   | `{ write: { text } }`                       | Writes text, with terminal escapes, to the grid          |
+   | `{ call: { id, interface, method, args } }` | Calls a granted interface; answered by `result`          |
+   | `{ fs: { id, op, path, value } }`           | A file operation on a granted path; answered by `result` |
+   | `{ exit: { code } }`                        | Ends the app                                             |
+
+   `op` is `read` (answers bytes), `write` (`value` is text or bytes), `list`, `stat`, `mkdir` or `remove`. Paths are
+   absolute; the terminal is a text grid, so an app draws by writing text with terminal escapes.
 
 3. Zip `package.toml` and the entry, and publish the zip with a `release.json` next to it:
 

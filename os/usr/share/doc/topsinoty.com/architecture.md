@@ -170,6 +170,7 @@ draws them with the tty package.
 The system names no app. `pkgm install id source` fetches a release through `/_relay`, checks its hash and contract,
 shows what its manifest asks for and, if the visitor agrees, writes the record and archive to `~/.local/state/apps`.
 The kernel registers each record's commands under `~/.local/bin` and runs them through the one app host, in their own
-Worker, under the watchdog, with only the granted paths and interfaces. An app runs in the caller's terminal, or with
+Worker, under the watchdog, with only the granted paths and declared interfaces (`open` ones need no grant), reaching
+files through its `fs` effect. An app runs in the caller's terminal, or with
 `open` in a window of its own, which the kernel allows only with `display@1`. The contract is in
 `docs/runbooks/write-an-app.md`.
