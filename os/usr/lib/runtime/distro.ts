@@ -37,7 +37,7 @@ export const desktop: ReadonlyArray<Component> = [
   {
     name: "picker",
     package: "picker",
-    kind: "command",
+    kind: "session",
     driver: "picker",
     read: ["/"],
     write: ["~/.local/state/picker"],

@@ -6,6 +6,7 @@ export const { spec, run } = createCommand(
     name: "pick",
     usage: "pick [folder...]",
     description: "Choose a file and print its path",
+    count: [0, 8],
     sources: ["dirs"],
   },
   async ({ context, parameters }) => {
