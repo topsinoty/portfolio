@@ -38,7 +38,7 @@ export async function publishedEntry(
 }
 
 export async function installedArtifact(item: CatalogEntry, directory = "node_modules/@packages") {
-  const bytes = await readFile(`${directory}/${item.id}/${item.entry}`);
+  const bytes = await readFile(`${directory}/${item.id}/index.js`);
 
   return checked(bytes, item);
 }
@@ -47,16 +47,12 @@ async function sources(commits?: Readonly<Record<string, string>>) {
   const text = await readFile(catalogPath, "utf8");
   const catalog = parseCatalog(JSON.parse(text));
   const local = await descriptors();
-  const external = catalog.filter((entry) => entry.repo !== repository);
+  const external = catalog.filter((entry) => local.every(({ id }) => id !== entry.id));
   const all = [...local, ...external];
   const archive = new Map<string, Uint8Array>();
 
   const compiled = await Promise.all(
     local.map(async (item) => {
-      if (external.some(({ id }) => id === item.id)) {
-        throw new Error(`Package is both installed and local: ${item.id}`);
-      }
-
       const pinned = catalog.find((candidate) => packageKey(candidate) === packageKey(item));
       const commit = commits ? commits[item.id] : pinned?.commit;
 

@@ -3,6 +3,7 @@ import sys
 
 import wasm
 from contracts import write as write_contracts
+from install import install
 from check import check
 from output import generate, host, node, publish
 from source import git, identity, package_commits
@@ -10,6 +11,7 @@ from source import git, identity, package_commits
 
 def main(args):
     wasm.build()
+    install()
     match args:
         case ["check"]:
             check()

@@ -12,7 +12,8 @@
     "paths": {
       "@packages/*": [
         "./os/usr/share/interfaces/types/*",
-        "./packages/*/build/index"
+        "./packages/*/build/index",
+        "./node_modules/@packages/*/index"
       ],
       "~/*": ["./os/*"]
     },

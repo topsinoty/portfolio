@@ -13,9 +13,9 @@ function local(specifier: string) {
     const [, name, ...rest] = specifier.split("/");
 
     if (name && rest.length === 0) {
-      const entry = new URL(`../packages/${name}/build/index.js`, import.meta.url);
-
-      return existsSync(entry) ? entry : undefined;
+      return [`../packages/${name}/build/index.js`, `../node_modules/@packages/${name}/index.js`]
+        .map((path) => new URL(path, import.meta.url))
+        .find((entry) => existsSync(entry));
     }
   }
 
