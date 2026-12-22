@@ -48,8 +48,13 @@ export function createRouter(plan: Plan, ports: Ports) {
       }
 
       case "session": {
-        channel.expose({ commands: () => plan.commands });
-        sessions.add(channel);
+        channel.expose({
+          commands() {
+            sessions.add(channel);
+
+            return plan.commands;
+          },
+        });
 
         break;
       }
