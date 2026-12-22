@@ -1,7 +1,9 @@
 use crate::host_policy::{HostKind, HostPolicy};
 use crate::model::{Details, Executable, Exit, Process, Start};
+use crate::mount_list::{CustomMount, MountRecord};
 use crate::process::Processes;
 use crate::services::{InterfaceState, Provider, Services};
+use crate::virtual_files::VirtualFile;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use topsi_core::system::DirectoryEntry;
@@ -273,29 +275,6 @@ pub enum Effect {
     ResolvedEdits {
         prefix: String,
     },
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
-#[tsify(hashmap_as_object)]
-pub struct VirtualFile {
-    pub path: String,
-    pub bytes: Vec<u8>,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
-#[serde(rename_all = "camelCase")]
-pub struct CustomMount {
-    pub path: String,
-    pub backend: String,
-    pub read_only: bool,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
-pub struct MountRecord {
-    pub path: String,
-    pub source: String,
-    pub writable: bool,
-    pub exportable: bool,
 }
 
 pub(crate) fn restored_mounts(mounts: Vec<String>) -> BTreeSet<String> {

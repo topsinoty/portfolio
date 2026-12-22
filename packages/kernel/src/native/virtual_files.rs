@@ -1,6 +1,14 @@
 use crate::Machine;
 use crate::Result;
-use crate::contract::VirtualFile;
+use serde::{Deserialize, Serialize};
+use tsify::Tsify;
+
+#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+#[tsify(hashmap_as_object)]
+pub struct VirtualFile {
+    pub path: String,
+    pub bytes: Vec<u8>,
+}
 
 pub fn collect(
     machine: &Machine,

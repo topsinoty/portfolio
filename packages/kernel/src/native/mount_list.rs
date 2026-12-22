@@ -1,4 +1,21 @@
-use crate::contract::{CustomMount, MountRecord};
+use serde::{Deserialize, Serialize};
+use tsify::Tsify;
+
+#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+#[serde(rename_all = "camelCase")]
+pub struct CustomMount {
+    pub path: String,
+    pub backend: String,
+    pub read_only: bool,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+pub struct MountRecord {
+    pub path: String,
+    pub source: String,
+    pub writable: bool,
+    pub exportable: bool,
+}
 
 pub fn collect(
     home: String,

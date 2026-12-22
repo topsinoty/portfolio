@@ -199,7 +199,7 @@ fn mount_records_are_assembled_by_the_kernel_from_backend_facts() {
         "/home/visitor".into(),
         "memory".into(),
         false,
-        vec![crate::contract::CustomMount {
+        vec![crate::mount_list::CustomMount {
             path: "/mnt/data".into(),
             backend: "opfs".into(),
             read_only: true,
