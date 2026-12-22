@@ -4,7 +4,7 @@ import type {
   FileSystem,
   FsStatus,
 } from "~/usr/lib/runtime/filesystem/types";
-import type { Link } from "@packages/core";
+import type { Link } from "~/usr/lib/runtime/core";
 import { immutableSnapshot } from "~/usr/lib/runtime/filesystem/snapshot";
 
 export function fileMethods(fs: FileSystem) {

@@ -14,7 +14,7 @@ import type { BuildResponse } from "@packages/site-build";
 import type { Platform } from "~/usr/lib/runtime/ports";
 import type { HostMethods, Image, ModuleFile, LoadedModule } from "~/usr/lib/runtime/executable";
 import type { createHosts } from "~/boot/hosts";
-import type { Fingerprint } from "@packages/core";
+import type { Fingerprint } from "~/usr/lib/runtime/core";
 
 export type Source = Readonly<{
   read(file: Fingerprint): Promise<Uint8Array>;

@@ -1,16 +1,26 @@
 import { evadeCensorSync } from "@endo/evasive-transform";
 import { ModuleSource } from "@endo/module-source";
-import {
-  canonicalBytes,
-  comparePaths,
-  decode,
-  fingerprint,
-  sequence,
-  type Files,
-} from "@packages/core";
-import { linkModule, type Lock } from "@packages/pkgm";
+import { create } from "@packages/pkgm/build/index.js";
+import { parse as parseModule } from "es-module-lexer/js";
+
+type Files = ReadonlyMap<string, Uint8Array>;
+type Lock = any;
+function comparePaths(left: string, right: string): number { return left.localeCompare(right); }
+function decode(value: Uint8Array): string { return new TextDecoder().decode(value); }
+function canonicalBytes(value: unknown): Uint8Array<ArrayBuffer> { return new TextEncoder().encode(JSON.stringify(value)); }
+async function sha256(bytes: Uint8Array): Promise<string> { const d=await crypto.subtle.digest('SHA-256', new Uint8Array(bytes)); return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join(''); }
+async function fingerprint(bytes: Uint8Array){ return { size: bytes.byteLength, sha256: await sha256(bytes) }; }
+async function sequence<T>(items: Iterable<T>, run:(item:T)=>Promise<void>){ for(const item of items) await run(item); }
+const pkgm = create({});
+function linkModule(source: string, addresses: ReadonlyMap<string, string>): string {
+  const [imports] = parseModule(source);
+  const [effect] = pkgm.step({ type: 'link', request: JSON.stringify({ source, addresses: Object.fromEntries(addresses), imports: imports.map((item:any) => ({ kind: item.type, specifier: item.type === 'import-meta' ? '' : item.specifier, start: item.start, end: item.end })) }) } as never);
+  if((effect as any)?.type === 'failed') throw new Error((effect as any).error);
+  if((effect as any)?.type !== 'linked') throw new Error('PKGM_NO_LINK');
+  return (effect as any).result;
+}
 import type { Archive, ModuleFile, Executable } from "~/usr/lib/runtime/executable";
-import { bundle } from "@packages/pkgm/node";
+import { bundle } from "./pkgm";
 
 export function compiler() {
   const modules = new Map<string, ModuleFile>();

@@ -1,11 +1,12 @@
 import type { createStateStore } from "~/usr/lib/runtime/state";
 import type { Kernel, Registration } from "~/usr/lib/runtime/kernel";
-import type { Link } from "@packages/core";
+import type { Link } from "~/usr/lib/runtime/core";
 import type { Platform } from "~/usr/lib/runtime/ports";
 import type { FsStatus } from "~/usr/lib/runtime/filesystem";
 
 import type { Binding } from "~/usr/lib/command";
-import type { CatalogEntry, Definition } from "@packages/pkgm";
+import type { CatalogEntry } from "@packages/pkgm/build/index.js";
+export type Definition = { name: string; version: string; access: 'system' | 'open' | 'declared' | 'ask'; description: string; exports: string[]; methods: Record<string, unknown>; events: Record<string, unknown> };
 import type * as z from "zod/mini";
 import type { plan } from "~/usr/lib/runtime/plan";
 import type { placement } from "~/usr/lib/runtime/schema";

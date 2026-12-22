@@ -1,7 +1,8 @@
 import type { Session, TerminalDriver } from "~/usr/lib/runtime/ports";
 import { processList, transcripts } from "~/usr/lib/runtime/schema";
 import type { TerminalControl, TerminalEvents, TerminalOutput } from "~/usr/lib/runtime/types";
-import { link, type Link } from "@packages/core";
+import { type Link } from "~/usr/lib/runtime/core";
+import { link } from "~/usr/lib/runtime/core/port";
 import { invoke, serveProgram, type ProgramContext } from "~/usr/lib/program";
 import { serveTty, type Tty } from "~/usr/lib/runtime/terminal";
 import { create } from "@packages/tty";

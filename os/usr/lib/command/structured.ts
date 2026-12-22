@@ -2,7 +2,7 @@ import type { Key, KeyPath, Range, Invocation } from "~/usr/lib/command/types";
 import { applyEdits, modify } from "jsonc-parser";
 import { parse, stringify } from "smol-toml";
 import { type AST, parseTOML } from "toml-eslint-parser";
-import { encode } from "@packages/core";
+import { encode } from "~/usr/lib/runtime/core";
 import { UsageError } from "~/usr/lib/command/program";
 
 function keyPath(path: string) {

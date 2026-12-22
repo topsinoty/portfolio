@@ -1,7 +1,7 @@
 import type { MountPorts } from "~/usr/lib/runtime/kernel/types";
 import type { KernelMachine } from "~/usr/lib/runtime/kernel/client";
 import { missing, type Edit, type FileSystem } from "~/usr/lib/runtime/filesystem";
-import { normalize } from "@packages/core";
+import { normalize } from "~/usr/lib/runtime/core";
 import { liveFiles } from "~/usr/lib/runtime/kernel/virtual";
 
 function absolute(path: string) {

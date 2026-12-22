@@ -1,4 +1,4 @@
-import { decode, encode } from "@packages/core";
+import { decode, encode } from "~/usr/lib/runtime/core";
 import { create, type Effect, type Entry, type Message } from "@packages/picker";
 import { pick } from "~/boot/desktop/pick";
 import { home } from "~/boot/desktop/shared";

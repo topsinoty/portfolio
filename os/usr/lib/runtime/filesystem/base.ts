@@ -1,5 +1,5 @@
 import type { Base, IndexedFile } from "~/usr/lib/runtime/filesystem/types";
-import type { Files } from "@packages/core";
+import type { Files } from "~/usr/lib/runtime/core";
 
 export function memoryBase(files: Files, directories: ReadonlyArray<string> = []): Base {
   const data = new Map<string, Uint8Array>();

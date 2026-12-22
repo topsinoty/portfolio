@@ -1,4 +1,4 @@
-import { normalize, compareNames as compareNamesInRust } from "@packages/core";
+import { normalize, compareNames as compareNamesInRust } from "~/usr/lib/runtime/core";
 import type { DirectoryEntry, FsSnapshot } from "~/usr/lib/runtime/filesystem/types";
 
 export function absolute(input: string): string {

@@ -1,5 +1,5 @@
 import * as z from "zod/mini";
-import { decode, encode } from "@packages/core";
+import { decode, encode } from "~/usr/lib/runtime/core";
 import type { FileSystem } from "~/usr/lib/runtime/filesystem";
 
 const values = z.record(z.string(), z.unknown());

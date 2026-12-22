@@ -1,6 +1,6 @@
 import type { Database, Store } from "~/boot/workspace/types";
 import { openDB } from "idb";
-import { decode, encode, messageOf, type Logger } from "@packages/core";
+import { decode, encode, messageOf, type Logger } from "~/usr/lib/runtime/core";
 
 const namespace = "topsinoty-workspace-v1";
 

@@ -1,4 +1,5 @@
-import { link, listeners } from "@packages/core";
+import { link } from "~/usr/lib/runtime/core/port";
+import { listeners } from "~/usr/lib/runtime/core";
 import { remoteFiles, type RemoteFiles } from "~/usr/lib/runtime/filesystem";
 import type {
   Cancel,

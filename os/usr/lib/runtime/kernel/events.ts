@@ -1,4 +1,4 @@
-import type { Logger } from "@packages/core";
+import type { Logger } from "~/usr/lib/runtime/core";
 import type { ExitResult, SystemEvent, EventKind } from "~/usr/lib/runtime/kernel/types";
 import type { KernelMachine } from "~/usr/lib/runtime/kernel/client";
 

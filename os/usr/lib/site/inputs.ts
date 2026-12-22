@@ -1,5 +1,5 @@
 import type { CheckOutcome } from "~/usr/lib/site/types";
-import type { Files } from "@packages/core";
+import type { Files } from "~/usr/lib/runtime/core";
 import type { Diagnostic } from "@packages/site-build";
 
 const roots = ["/srv/site/", "/usr/share/applications/", "/var/lib/site/"];

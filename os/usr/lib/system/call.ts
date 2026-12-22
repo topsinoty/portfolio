@@ -1,4 +1,4 @@
-import type { Call, Reply } from "@packages/core";
+import type { Call, Reply } from "~/usr/lib/runtime/core";
 import type { FileSystem } from "~/usr/lib/runtime/filesystem";
 
 export async function perform(fs: FileSystem, call: Call): Promise<Reply> {

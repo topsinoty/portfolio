@@ -1,6 +1,6 @@
 import { format, resolveConfig } from "prettier";
 import { z } from "zod";
-import { encode } from "@packages/core";
+import { encode } from "~/usr/lib/runtime/core";
 import { contentSchemas } from "@packages/site-build";
 
 export async function schemaFiles() {

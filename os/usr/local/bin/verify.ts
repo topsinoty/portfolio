@@ -1,7 +1,7 @@
 import { createCommand } from "~/usr/lib/command";
 
 import { invoke } from "~/usr/lib/program";
-import { verifyManifest } from "@packages/release";
+import { create } from "@packages/release/build/index.js";
 import { build } from "~/usr/lib/site/build/run";
 import { optionsFor, printDiagnostics, renderSaved } from "~/usr/lib/site/saved";
 import { filesSchema, manifestSchema } from "~/usr/lib/site/contract";
@@ -58,10 +58,10 @@ export const { spec, run } = createCommand(
             !path.startsWith("/_") && path !== "/boot.js" && path !== "/build-worker.js",
         );
 
-    const report = verifyManifest(result.files, {
-      ...manifest,
-      files,
-    });
+    const effects = create({}).step({ verifyManifest: { files: [...result.files], manifest: { ...manifest, files } } });
+    const found = effects.find((effect) => typeof effect !== "string" && "verification" in effect);
+    if (!found || typeof found === "string" || !("verification" in found)) throw new Error("Missing release verification effect");
+    const report = found.verification.value;
 
     if (report.ok) {
       const source = isStaged

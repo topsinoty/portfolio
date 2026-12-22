@@ -1,4 +1,4 @@
-import type { Link, Observed } from "@packages/core";
+import type { Link, Observed } from "~/usr/lib/runtime/core";
 import type { Windows } from "~/boot/desktop/types";
 import type { Desk } from "@packages/wm";
 import type { WindowServer } from "~/usr/lib/runtime/ports";

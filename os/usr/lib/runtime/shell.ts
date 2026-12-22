@@ -1,4 +1,4 @@
-import { link } from "@packages/core";
+import { link } from "~/usr/lib/runtime/core/port";
 import { serveProgram, type Program } from "~/usr/lib/program";
 import type { Session } from "~/usr/lib/runtime/ports";
 import { shellProgram } from "~/usr/lib/runtime/sh";

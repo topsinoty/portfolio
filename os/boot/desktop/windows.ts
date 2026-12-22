@@ -1,4 +1,4 @@
-import { messageOf } from "@packages/core";
+import { messageOf } from "~/usr/lib/runtime/core";
 import { mountTerminal } from "~/boot/desktop/console";
 import { connectTerminal, type TerminalDisplay } from "~/boot/desktop/terminal";
 import { connectEditor, type EditorHandle } from "~/boot/desktop/editing";

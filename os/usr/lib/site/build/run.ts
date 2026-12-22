@@ -1,4 +1,4 @@
-import type { Files } from "@packages/core";
+import type { Files } from "~/usr/lib/runtime/core";
 import { create, type BuildOptions } from "@packages/site-build";
 
 export function build(files: Files, options: BuildOptions) {

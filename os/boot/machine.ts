@@ -1,5 +1,7 @@
 import type { Drivers } from "~/boot/types";
-import { link, watch, type Fault } from "@packages/core";
+import { type Fault } from "~/usr/lib/runtime/core";
+import { link } from "~/usr/lib/runtime/core/port";
+import { watch } from "~/usr/lib/runtime/core/watch";
 import type { FsStatus } from "~/usr/lib/runtime/filesystem";
 import type { Control, Platform } from "~/usr/lib/runtime/ports";
 import type { Plan } from "~/usr/lib/runtime/types";

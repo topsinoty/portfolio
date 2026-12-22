@@ -1,4 +1,4 @@
-import { messageOf } from "@packages/core";
+import { messageOf } from "~/usr/lib/runtime/core";
 import { create, type Effect, type Message, type SearchSource } from "@packages/desktop";
 import type { Entry } from "@packages/picker";
 import type { FileSystem } from "~/usr/lib/runtime/filesystem";

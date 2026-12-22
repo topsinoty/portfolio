@@ -1,5 +1,5 @@
 import type { KernelPorts, Registration, SpawnOptions } from "~/usr/lib/runtime/kernel/types";
-import { normalize } from "@packages/core";
+import { normalize } from "~/usr/lib/runtime/core";
 import { kernelMachine } from "~/usr/lib/runtime/kernel/client";
 
 export function createPrograms(options: KernelPorts) {

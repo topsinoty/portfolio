@@ -5,7 +5,8 @@ import type {
   Launch,
   Cancel,
 } from "~/usr/lib/runtime/kernel/types";
-import { watch, type Fault } from "@packages/core";
+import { type Fault } from "~/usr/lib/runtime/core";
+import { watch } from "~/usr/lib/runtime/core/watch";
 import { portHost } from "~/usr/lib/runtime/kernel/host";
 
 export function supervise(ports: HostPorts) {

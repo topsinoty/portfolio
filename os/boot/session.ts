@@ -1,16 +1,21 @@
 import { buildFile } from "~/boot/schema";
 import type { SessionParts, Handler } from "~/boot/types";
 import { parse, stringify } from "smol-toml";
-import { decode, encode, messageOf } from "@packages/core";
+import { decode, encode, messageOf } from "~/usr/lib/runtime/core";
 import type { FileSystem } from "~/usr/lib/runtime/filesystem";
-import {
-  collectChanges,
-  groupByRepository,
-  isText,
-  renderPatch,
-  zipChanges,
-  type Collected,
-} from "@packages/release";
+import { create } from "@packages/release/build/index.js";
+import type { Collected } from "@packages/release/build/index.js";
+
+const release = create({});
+function one(message: any){ const [e]=release.step(message); if(!e) throw new Error('RELEASE_NO_EFFECT'); return e as any; }
+function isText(bytes: Uint8Array): boolean { return Boolean(one({isText:{bytes}}).text?.value); }
+function collectChanges(changes: any): Collected { return one({collectChanges:{changes:[...changes]}}).collected.value; }
+function groupByRepository(changes: any){ return new Map(one({groupByRepository:{changes:[...changes]}}).groups.values); }
+async function renderPatch(changes: any, readBase:(path:string)=>Promise<string|undefined>){
+  const entries = await Promise.all(changes.map(async (c:any)=>[c.path, await readBase(c.path)]));
+  return one({renderPatch:{changes:[...changes], base:new Map(entries)}}).patch.text;
+}
+function zipChanges(input:any){ return one({zipChanges:{changes:input}}).archive.bytes; }
 import type { Action, ActionResult } from "~/usr/lib/commands";
 
 const home = "/home/visitor";

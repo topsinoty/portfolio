@@ -1,5 +1,6 @@
 import type { Driver } from "~/boot/types";
-import { link, type Link } from "@packages/core";
+import { type Link } from "~/usr/lib/runtime/core";
+import { link } from "~/usr/lib/runtime/core/port";
 import type { Host, HostMethods } from "~/usr/lib/runtime/executable";
 
 export function createHosts(driver: Driver) {

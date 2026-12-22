@@ -1,7 +1,7 @@
 import type { installation } from "~/boot/node/installation";
 import type { Volume } from "~/usr/lib/runtime/storage";
-import type { Files } from "@packages/core";
-import type { ReleaseInputs } from "@packages/release";
+export type Files = ReadonlyMap<string, Uint8Array>;
+export type { ManifestInput as ReleaseInputs } from "@packages/release/build/index.js";
 
 export interface Output {
   write(value: string): void;

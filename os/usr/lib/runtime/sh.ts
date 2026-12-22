@@ -1,4 +1,4 @@
-import { messageOf, type Call } from "@packages/core";
+import { messageOf, type Call } from "~/usr/lib/runtime/core";
 import type { Registration } from "~/usr/lib/runtime/kernel";
 import type { Program, ProgramContext } from "~/usr/lib/program";
 import { create, type Binding, type Candidate, type Effect, type Message } from "@packages/shell";

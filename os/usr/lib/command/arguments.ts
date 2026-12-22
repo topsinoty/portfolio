@@ -1,5 +1,5 @@
 import type { Options, Execute } from "~/usr/lib/command/types";
-import { decode } from "@packages/core";
+import { decode } from "~/usr/lib/runtime/core";
 import { resolvePath, UsageError, type Command } from "~/usr/lib/command/program";
 
 function fail(spec: Options): never {

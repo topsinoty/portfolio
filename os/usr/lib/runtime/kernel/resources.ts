@@ -1,6 +1,6 @@
 import type { Cancel, Client, Handle, Permission, Provider } from "~/usr/lib/runtime/kernel/types";
 import type { KernelMachine, Revoked } from "~/usr/lib/runtime/kernel/client";
-import type { Logger } from "@packages/core";
+import type { Logger } from "~/usr/lib/runtime/core";
 
 const cleanupFailure = "A provider failed to close a resource.";
 

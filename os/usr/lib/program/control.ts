@@ -1,4 +1,4 @@
-import type { Link } from "@packages/core";
+import type { Link } from "~/usr/lib/runtime/core";
 import type { Cancel, Initial, ProgramContext, SystemCalls } from "~/usr/lib/runtime/kernel";
 
 async function isRunning(channel: Link<SystemCalls>, pid: number) {

@@ -47,7 +47,7 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
 ## 8. Determinism
 
 - **R8.1** The site build MUST NOT read a clock, random numbers, network or locale. —
-  `packages/site-build/src/native/tests.rs`
+  `packages/site-build/src/tests.rs`
 - **R8.2** Files MUST be read in byte-sorted path order, and JSON MUST be written canonically (RFC 8785). —
   `packages/core/test/core.test.ts`
 - **R8.3** Node and browser builds MUST produce identical bytes. — `test/parity.ts`
@@ -78,11 +78,11 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
 - **R11.1** A profile MUST only rearrange; changing a shared fact MUST fail with `E_FACT`. —
   `packages/site-build/test/schema.test.ts`
 - **R11.2** Templates MUST read only `/srv/site/templates/`, treat undefined variables as errors and escape output by
-  context. — `packages/site-build/src/native/tests.rs`
+  context. — `packages/site-build/src/tests.rs`
 - **R11.3** Markdown MUST refuse raw HTML and non-site, non-`https:`, non-`mailto:` links. —
-  `packages/site-build/src/native/tests.rs`
+  `packages/site-build/src/tests.rs`
 - **R11.4** The build MUST enforce its input, output, include, operation and diagnostic limits. —
-  `packages/site-build/src/native/tests.rs`
+  `packages/site-build/src/tests.rs`
 - **R11.5** A failed build MUST return no files. — `packages/site-build/test/build.test.ts`
 - **R11.6** Every page MUST have a title, description, canonical link and preview image; missing pages MUST return 404. — `test/site.ts`
 
@@ -108,19 +108,19 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
 
 ## 14. Shell
 
-- **R14.1** Arguments MUST NOT be parsed twice. — `packages/shell/src/native/tests/language.rs`
+- **R14.1** Arguments MUST NOT be parsed twice. — `packages/shell/src/tests/language.rs`
 - **R14.2** Pipes and redirects MUST produce one line naming the flag to use. — _unverified_
-- **R14.3** Exit codes MUST follow 0, 1, 2, 126, 127 and 130. — `packages/shell/src/native/tests/steps.rs`
+- **R14.3** Exit codes MUST follow 0, 1, 2, 126, 127 and 130. — `packages/shell/src/tests/steps.rs`
 - **R14.4** Every error MUST say what went wrong and what to type next. — _unverified_
-- **R14.5** The prompt MUST stay under 5 KB compressed and render in under 5 ms. — `packages/shell/src/native/prompt/tests.rs`
+- **R14.5** The prompt MUST stay under 5 KB compressed and render in under 5 ms. — `packages/shell/src/prompt/tests.rs`
 - **R14.6** The same shell MUST run on the checkout through `pnpm sh`. — `test/sh.test.ts`
 - **R14.7** The shell MUST look up builtins, then `/usr/local/bin`, `/usr/bin`, `/bin` and `~/.local/bin`, and an
   installed app MUST NOT shadow a system command. — _unverified_
 
 ## 15. Terminal
 
-- **R15.1** Unknown escape codes MUST be dropped, never printed. — `packages/tty/src/native/tests.rs`
-- **R15.2** Scrollback MUST keep 5,000 lines. — `packages/tty/src/native/tests.rs`
+- **R15.1** Unknown escape codes MUST be dropped, never printed. — `packages/tty/src/tests.rs`
+- **R15.2** Scrollback MUST keep 5,000 lines. — `packages/tty/src/tests.rs`
 
 ## 16. Desktop
 
@@ -128,9 +128,9 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
   `test/site.ts`
 - **R16.2** A failed boot step MUST stay visible with Retry, and finished steps MUST be undone. — `test/system.ts`
 - **R16.3** Closing a window MUST stop its process, and ending the process MUST remove the window. —
-  `packages/wm/src/native/tests.rs`
+  `packages/wm/src/tests.rs`
 - **R16.4** A bad setting MUST keep the last good settings and name the file and line; settings MUST NOT grant
-  permissions. — `packages/desktop/src/native/tests.rs`
+  permissions. — `packages/desktop/src/tests.rs`
 - **R16.5** The desktop MUST pass an automated accessibility check and work by keyboard alone. — `test/system.ts`
   (keyboard-only _unverified_)
 - **R16.6** A reload MUST resume the saved OS session until Exit, including its windows, terminal history and working
@@ -141,7 +141,7 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
 ## 17. Editor and local systems
 
 - **R17.1** The editor MUST save through fs and show saved, pending, memory-only or failed. —
-  `packages/web-editor/src/native/tests.rs`
+  `packages/web-editor/src/tests.rs`
 - **R17.2** Builds MUST run in a worker, and an older result MUST be discarded. — _unverified_
 - **R17.3** `reboot` MUST rebuild the modified installation and boot it in a runner frame, with Return to published
   system outside it. — _unverified_

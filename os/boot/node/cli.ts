@@ -2,12 +2,30 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { json } from "node:stream/consumers";
 import paths from "node:path";
 import * as z from "zod/mini";
-import { isFilePath, type Files } from "@packages/core";
-import { logger } from "@packages/core/node";
-import { archiveOnly, commitHash, install } from "@packages/pkgm";
-import { preparePackages, releasePackage, resolvePackages } from "@packages/pkgm/node";
-import { sourceSchema } from "@packages/release/node";
-import { localOrigins, localServices, startOrigins } from "@packages/site-worker/node";
+import { create } from "@packages/pkgm/build/index.js";
+
+type Files = ReadonlyMap<string, Uint8Array>;
+function isFilePath(value: string): boolean { return value.startsWith("/") || value.startsWith("./") || value.startsWith("../"); }
+import { logger } from "./core";
+const pkgm = create({});
+const commitHash = { parse(value: string){ const [e]=pkgm.step({type:'validate',kind:'commitHash',value:JSON.stringify(value)} as never); if((e as any)?.type!=='validated'||!(e as any).valid) throw new Error('Invalid commitHash'); return value; } };
+const archiveOnly = { download(){ throw new Error('Missing file in the release archive.'); } };
+async function sha256(bytes: Uint8Array): Promise<string> { const d=await crypto.subtle.digest('SHA-256', new Uint8Array(bytes)); return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join(''); }
+async function checked(bytes: Uint8Array, expected:{size:number;sha256:string}){ const a={size:bytes.byteLength,sha256:await sha256(bytes)}; if(a.size!==expected.size||a.sha256!==expected.sha256) throw new Error('SHA_MISMATCH'); return new Uint8Array(bytes); }
+async function readChecked(response: Response, expected:{size:number;sha256:string}){ if(!response.ok) throw new Error(`PACKAGE_FETCH_FAILED: ${String(response.status)}`); return checked(new Uint8Array(await response.arrayBuffer()), expected); }
+async function sequence<T>(items: Iterable<T>, run:(item:T)=>Promise<void>){ for(const item of items) await run(item); }
+async function install(input:any, archive:Files, source:any){
+  const lock=input; const artifacts=new Map<string,Uint8Array>(); const files=new Map<string,Uint8Array>();
+  await sequence(lock.packages, async (item:any)=>{ const archived=archive.get(item.sha256) ?? artifacts.get(item.sha256); const bytes=archived?await checked(archived,item):await readChecked(await source.download(item),item); artifacts.set(item.sha256, bytes as Uint8Array); });
+  const [effect]=pkgm.step({type:'installPlan',request:JSON.stringify(lock)} as never);
+  if((effect as any)?.type==='failed') throw new Error((effect as any).error);
+  if((effect as any)?.type!=='planned') throw new Error('PKGM_NO_PLAN');
+  for(const [path,content] of JSON.parse((effect as any).result) as Array<[string,string]>) files.set(path,new TextEncoder().encode(content));
+  return {artifacts,files};
+}
+import { preparePackages, releasePackage, resolvePackages } from "./pkgm";
+import { sourceSchema } from "./release";
+import { localOrigins, localServices, startOrigins } from "./site-worker";
 import { buildSite, folder, runLine } from "~/boot/node";
 import { schemaFiles } from "~/boot/node/schemas";
 

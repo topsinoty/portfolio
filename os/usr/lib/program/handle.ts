@@ -1,4 +1,4 @@
-import { link } from "@packages/core";
+import { link } from "~/usr/lib/runtime/core/port";
 import type { Calls, Events, Handle } from "~/usr/lib/program";
 
 export function capability(port: MessagePort): Handle {

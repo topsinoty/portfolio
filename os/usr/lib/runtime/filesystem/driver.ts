@@ -1,4 +1,4 @@
-import { messageOf } from "@packages/core";
+import { messageOf } from "~/usr/lib/runtime/core";
 import { create, type Answer, type Effect, type Message } from "@packages/fs";
 import type { Base, OverlayOptions } from "~/usr/lib/runtime/filesystem/types";
 

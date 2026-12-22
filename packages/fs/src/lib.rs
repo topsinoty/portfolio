@@ -1,0 +1,173 @@
+mod files;
+mod model;
+mod transaction;
+mod tree;
+mod volume;
+
+use serde::{Deserialize, Serialize};
+use serde_bytes::ByteBuf;
+use tsify::Tsify;
+
+pub use files::Files;
+pub use model::{Change, DirectoryEntry, Edit, FileInfo, IndexedFile, Kind, Operation};
+
+#[derive(Serialize, Deserialize, Tsify)]
+#[serde(rename_all = "camelCase")]
+pub struct State {
+    pub index: Vec<IndexedFile>,
+    #[serde(default)]
+    #[tsify(optional)]
+    pub directories: Vec<String>,
+    #[serde(default)]
+    #[tsify(optional)]
+    pub changes: Vec<Change>,
+    #[serde(default)]
+    #[tsify(optional)]
+    pub revision: u32,
+    #[serde(default)]
+    #[tsify(optional)]
+    pub read_only: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[tsify(optional)]
+    pub error: Option<String>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Tsify)]
+pub struct Status {
+    pub revision: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[tsify(optional)]
+    pub error: Option<String>,
+}
+
+#[derive(Serialize, Deserialize, Tsify)]
+#[serde(rename_all = "camelCase")]
+pub enum Message {
+    Read {
+        request: u32,
+        path: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[tsify(optional)]
+        revision: Option<u32>,
+    },
+    Stat {
+        request: u32,
+        path: String,
+    },
+    List {
+        request: u32,
+        path: String,
+    },
+    Paths {
+        request: u32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[tsify(optional)]
+        revision: Option<u32>,
+    },
+    Status {
+        request: u32,
+    },
+    Changes {
+        request: u32,
+    },
+    Commit {
+        request: u32,
+        expected: u32,
+        edits: Vec<Edit>,
+    },
+    Filled {
+        path: String,
+        #[tsify(type = "Uint8Array")]
+        bytes: ByteBuf,
+    },
+    Unavailable {
+        path: String,
+        error: String,
+    },
+    Persisted {
+        request: u32,
+    },
+    Unsaved {
+        request: u32,
+        error: String,
+    },
+    BeginTransaction {
+        id: u32,
+        revision: u32,
+        entries: Vec<(String, ByteBuf)>,
+    },
+    ReadTransaction {
+        id: u32,
+        path: String,
+    },
+    WriteTransaction {
+        id: u32,
+        path: String,
+        value: ByteBuf,
+    },
+    RemoveTransaction {
+        id: u32,
+        path: String,
+    },
+    TakeTransaction {
+        id: u32,
+    },
+    DropTransaction {
+        id: u32,
+    },
+}
+
+#[derive(Debug, Serialize, Deserialize, Tsify)]
+#[serde(rename_all = "camelCase")]
+pub enum Answer {
+    Bytes(#[tsify(type = "Uint8Array")] ByteBuf),
+    Info(Option<FileInfo>),
+    Entries(Vec<DirectoryEntry>),
+    Paths(Vec<String>),
+    Revision(u32),
+    Status(Status),
+    Changes(Vec<Change>),
+}
+
+#[derive(Serialize, Deserialize, Tsify)]
+#[serde(rename_all = "camelCase")]
+pub enum Effect {
+    Reply {
+        request: u32,
+        answer: Answer,
+    },
+    Rejected {
+        request: u32,
+        error: String,
+    },
+    Fetch {
+        path: String,
+    },
+    Persist {
+        request: u32,
+        expected: u32,
+        revision: u32,
+        changes: Vec<Change>,
+    },
+    TransactionBegun {
+        id: u32,
+    },
+    TransactionValue {
+        id: u32,
+        value: Option<ByteBuf>,
+    },
+    TransactionChanged {
+        id: u32,
+    },
+    TransactionEdits {
+        id: u32,
+        revision: u32,
+        edits: Vec<Edit>,
+    },
+    TransactionDropped {
+        id: u32,
+    },
+}
+
+topsi_core::export!(Files);
+

@@ -1,5 +1,5 @@
 import type { Events, Calls, Cancel, Handle } from "~/usr/lib/runtime/kernel/types";
-import { link } from "@packages/core";
+import { link } from "~/usr/lib/runtime/core/port";
 
 export function grant(handle: Handle, signal: AbortSignal) {
   const { port1, port2 } = new MessageChannel();

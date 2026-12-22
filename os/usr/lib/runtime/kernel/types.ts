@@ -1,6 +1,6 @@
 import type * as Native from "@packages/kernel";
 import type { KernelMachine } from "~/usr/lib/runtime/kernel/client";
-import type { Pulse, WatchPolicy, Fault, Logger, Files, LogBuffer } from "@packages/core";
+import type { Pulse, WatchPolicy, Fault, Logger, Files, LogBuffer } from "~/usr/lib/runtime/core";
 
 import type { FileSystem, FsStatus } from "~/usr/lib/runtime/filesystem";
 

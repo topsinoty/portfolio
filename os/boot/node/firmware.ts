@@ -1,6 +1,6 @@
-import { canonicalBytes, fingerprint, sha256 } from "@packages/core";
+import { canonicalBytes, fingerprint, sha256 } from "~/usr/lib/runtime/core";
 import type { installation } from "~/boot/node/installation";
-import { bundle } from "@packages/pkgm/node";
+import { bundle } from "./pkgm";
 
 export async function firmware(
   os: Map<string, Uint8Array>,

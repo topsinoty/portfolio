@@ -1,7 +1,8 @@
 import "ses";
 import * as z from "zod/mini";
 import { entrySchema } from "~/boot/schema";
-import { link, type Pulse } from "@packages/core";
+import { type Pulse } from "~/usr/lib/runtime/core";
+import { link } from "~/usr/lib/runtime/core/port";
 import type { Host, Image } from "~/usr/lib/runtime/executable";
 
 const { lockdown } = globalThis;

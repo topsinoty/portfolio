@@ -1,6 +1,6 @@
 import { preferences } from "~/usr/lib/site/schema";
 import { parse } from "smol-toml";
-import { decode } from "@packages/core";
+import { decode } from "~/usr/lib/runtime/core";
 import type { FileSystem } from "~/usr/lib/runtime/filesystem";
 import { invoke, type ProgramContext } from "~/usr/lib/program";
 import { inHome } from "~/usr/lib/command";

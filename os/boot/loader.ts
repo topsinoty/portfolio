@@ -1,8 +1,8 @@
 import { executable, record } from "~/boot/schema";
 import * as z from "zod/mini";
 import type { Source } from "~/boot/types";
-import { checked, decode } from "@packages/core";
-import { create } from "@packages/pkgm";
+import { checked, decode } from "~/usr/lib/runtime/core";
+import { create } from "@packages/pkgm/build/index.js";
 import type { Archive, LoadedModule, ModuleFile, Image } from "~/usr/lib/runtime/executable";
 
 const planSchema = z.object({

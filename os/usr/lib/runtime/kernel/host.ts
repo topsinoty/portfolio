@@ -1,5 +1,6 @@
 import type { ProgramHost, Launch, ProcessMethods } from "~/usr/lib/runtime/kernel/types";
-import { link, type Link } from "@packages/core";
+import { type Link } from "~/usr/lib/runtime/core";
+import { link } from "~/usr/lib/runtime/core/port";
 import type { FsStatus } from "~/usr/lib/runtime/filesystem";
 import { systemCalls } from "~/usr/lib/runtime/kernel/channel";
 

@@ -1,8 +1,13 @@
-import { canonicalBytes } from "@packages/core";
-import { assembleRelease } from "@packages/release";
-import { preparePackages } from "@packages/pkgm/node";
-import { releaseIdOf, type SourceIdentity, type ReleaseOptions } from "@packages/release/node";
-import { localOrigins } from "@packages/site-worker/node";
+import { create } from "@packages/release/build/index.js";
+function canonicalBytes(value: unknown): Uint8Array<ArrayBuffer> { return new TextEncoder().encode(JSON.stringify(value)); }
+function assembleRelease(parts: any): Map<string, Uint8Array> {
+  const [e] = create({}).step({ assembleRelease: { parts: { releaseId: parts.releaseId, source: parts.source, pages: [...parts.pages], os: [...parts.os], installed: [...parts.installed], runtime: [...parts.runtime] } } } as never);
+  if((e as any)?.type !== 'files') throw new Error('Missing release assembly effect');
+  return new Map((e as any).files.files);
+}
+import { preparePackages } from "./pkgm";
+import { releaseIdOf, type SourceIdentity, type ReleaseOptions } from "./release";
+import { localOrigins } from "./site-worker";
 import { buildPages, isSiteCommand } from "~/boot/node/build";
 import { firmware } from "~/boot/node/firmware";
 import { installation } from "~/boot/node/installation";

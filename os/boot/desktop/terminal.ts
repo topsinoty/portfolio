@@ -1,4 +1,5 @@
-import { link, listeners } from "@packages/core";
+import { link } from "~/usr/lib/runtime/core/port";
+import { listeners } from "~/usr/lib/runtime/core";
 import { create, type Effect, type Frame, type Message } from "@packages/tty";
 import type { Controls, TtyDisplay } from "~/usr/lib/runtime/terminal";
 

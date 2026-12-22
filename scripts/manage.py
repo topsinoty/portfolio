@@ -2,7 +2,7 @@ import subprocess
 import sys
 
 import wasm
-from check import check, tests
+from check import check
 from output import generate, host, node, publish
 from source import git, identity, package_commits
 
@@ -12,8 +12,6 @@ def main(args):
     match args:
         case ["check"]:
             check()
-        case ["test"]:
-            tests()
         case ["build" | "dev" as task]:
             publish("dist", "build", data=identity())
             if task == "dev":

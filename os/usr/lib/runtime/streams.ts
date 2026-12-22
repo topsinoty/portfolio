@@ -1,5 +1,6 @@
 import type { TerminalControl, TerminalEvents, TerminalOutput } from "~/usr/lib/runtime/types";
-import { link, listeners } from "@packages/core";
+import { link } from "~/usr/lib/runtime/core/port";
+import { listeners } from "~/usr/lib/runtime/core";
 import type { Streams } from "~/usr/lib/runtime/kernel";
 
 function terminal() {

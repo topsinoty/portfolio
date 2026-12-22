@@ -1,5 +1,5 @@
 import type { PrecompiledModuleSource } from "ses";
-import type { Fingerprint, Pulse } from "@packages/core";
+import type { Fingerprint, Pulse } from "~/usr/lib/runtime/core";
 
 export type ModuleFile = Fingerprint &
   Readonly<{

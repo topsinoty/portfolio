@@ -8,7 +8,7 @@ import type {
   StopReason,
   Client,
 } from "~/usr/lib/runtime/kernel/types";
-import { normalize } from "@packages/core";
+import { normalize } from "~/usr/lib/runtime/core";
 import { bounded, cancelAll, channels, empty, noop, silent } from "~/usr/lib/runtime/kernel/io";
 
 export function createProcess(launch: ProcessStart, services: Services): Runtime {

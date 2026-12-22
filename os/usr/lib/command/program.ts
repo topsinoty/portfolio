@@ -1,4 +1,4 @@
-import { expandHome, messageOf, normalize, parentOf } from "@packages/core";
+import { expandHome, messageOf, normalize, parentOf } from "~/usr/lib/runtime/core";
 import type { Grants, Registration } from "~/usr/lib/runtime/kernel";
 import type { Program, ProgramContext } from "~/usr/lib/program";
 import type * as Shell from "@packages/shell";

@@ -1,13 +1,7 @@
 import { runtimeSchema } from "~/boot/schema";
-import {
-  checked,
-  decode,
-  link,
-  mirror,
-  type Fingerprint,
-  type Link,
-  type Observed,
-} from "@packages/core";
+import { checked, decode, type Fingerprint, type Link, type Observed } from "~/usr/lib/runtime/core";
+import { link } from "~/usr/lib/runtime/core/port";
+import { mirror } from "~/usr/lib/runtime/core/mirror";
 import type { Desk } from "@packages/wm";
 import { remoteWindows } from "~/boot/windows";
 import type { Desktop, System } from "~/boot/desktop/types";
