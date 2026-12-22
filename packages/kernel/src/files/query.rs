@@ -68,7 +68,7 @@ impl Files {
             .volume
             .changes(false)?
             .into_iter()
-            .filter(|item| !item.path().starts_with(ignored))
+            .filter(|item| !kept(item.path(), ignored))
             .collect();
         let known = |item: &Change| expected.iter().find(|change| change.path() == item.path());
         if current.len() != expected.len() || current.iter().any(|item| known(item) != Some(item)) {
@@ -86,9 +86,23 @@ impl Files {
     }
 }
 
+fn kept(path: &str, ignored: &str) -> bool {
+    path.starts_with(ignored) || ignored.starts_with(&format!("{path}/"))
+}
+
 #[cfg(test)]
 mod tests {
-    use super::label;
+    use super::{kept, label};
+
+    #[test]
+    fn reset_keeps_the_ignored_folder_and_its_parents() {
+        let state = "/home/visitor/.local/state/";
+        assert!(kept("/home/visitor/.local/state/apps/a.json", state));
+        assert!(kept("/home/visitor/.local/state", state));
+        assert!(kept("/home/visitor/.local", state));
+        assert!(!kept("/home/visitor/notes", state));
+        assert!(!kept("/home/visitor/.local/stated", state));
+    }
     use topsi_core::system::Backend;
 
     #[test]

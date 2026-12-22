@@ -3,6 +3,7 @@ import { messageOf } from "~/usr/lib/runtime/core";
 import type { Action, ActionResult } from "~/usr/lib/commands";
 
 const home = "/home/visitor";
+const kept = `${home}/.local/state/`;
 
 function done(output?: string): ActionResult {
   return output === undefined
@@ -23,7 +24,9 @@ function failed(error: string): ActionResult {
 async function resetWorkspace(parts: SessionParts) {
   type ResetChoice = "discard" | "cancel";
   const initial = await parts.changes();
-  const all = initial.changes.filter((item) => !item.path.startsWith(`${home}/.local/state/`));
+  const all = initial.changes.filter(
+    ({ path }) => !path.startsWith(kept) && !kept.startsWith(`${path}/`),
+  );
 
   if (all.length === 0) {
     return done("Nothing to reset");
@@ -50,7 +53,7 @@ async function resetWorkspace(parts: SessionParts) {
   }
 
   try {
-    await parts.reset(all, `${home}/.local/state/`);
+    await parts.reset(all, kept);
   } catch (error) {
     if (error instanceof Error && error.message === "WORKSPACE_CHANGED") {
       return failed("Changes arrived while the dialog was open. Review reset again.");
