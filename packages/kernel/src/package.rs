@@ -87,11 +87,6 @@ impl Package for Machine {
                 notes.push((K::Caps, pid, None));
                 Effect::Timers
             }
-            Message::Window { pid, id } => {
-                self.window(pid, id)?;
-                notes.push((K::Caps, pid, None));
-                Effect::Window
-            }
             Message::Measure { pid, bytes } => {
                 self.measure(pid, bytes)?;
                 notes.push((K::Caps, pid, None));

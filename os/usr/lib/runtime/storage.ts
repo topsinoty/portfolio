@@ -1,7 +1,6 @@
 import type { Base, FsStatus, StoredChange, OverlayOptions } from "~/usr/lib/runtime/filesystem";
 import type { BuildOptions } from "@packages/site-build";
 import type { ReleaseManifest } from "~/usr/lib/runtime/release";
-import type { Files } from "~/usr/lib/runtime/core";
 
 export type Volume = Readonly<{
   index: Base["index"];
@@ -17,5 +16,4 @@ export interface Storage {
   save(
     ...parameters: Parameters<NonNullable<OverlayOptions["persist"]>>
   ): Promise<number | undefined>;
-  staged(): Promise<Files>;
 }

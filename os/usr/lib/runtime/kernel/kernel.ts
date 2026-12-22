@@ -164,9 +164,6 @@ export function kernelCore(options: KernelPorts): Kernel {
     provide(provider, pid) {
       return resources.provide(provider, pid);
     },
-    setWindow(pid, id) {
-      machine.window(pid, id);
-    },
     measure(pid, bytes) {
       machine.measure(pid, bytes);
     },

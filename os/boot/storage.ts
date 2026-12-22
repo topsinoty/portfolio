@@ -45,7 +45,6 @@ export function browserVolume({ base, workspace, manifest, options }: VolumePart
 
       return freeBytes?.();
     },
-    staged: () => Promise.reject(new Error("No staged release")),
   };
 
   return {

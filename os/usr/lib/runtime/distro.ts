@@ -25,7 +25,6 @@ export const desktop: ReadonlyArray<Component> = [
 export const essential = {
   "session@1": "kernel",
   "process@1": "kernel",
-  "state@1": "kernel",
   "workspace@1": "kernel",
   "release@1": "kernel",
   "window@1": "platform",

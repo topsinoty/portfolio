@@ -85,10 +85,6 @@ pub enum Message {
         pid: u32,
         count: u32,
     },
-    Window {
-        pid: u32,
-        id: Option<String>,
-    },
     Measure {
         pid: u32,
         bytes: f64,

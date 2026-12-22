@@ -125,14 +125,6 @@ function processCalls({ run, call }: Port) {
         },
       });
     },
-    window: (pid: number, id?: string) => {
-      run({
-        window: {
-          pid,
-          id,
-        },
-      });
-    },
     measure: (pid: number, bytes: number) => {
       run({
         measure: {

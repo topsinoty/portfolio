@@ -126,7 +126,6 @@ export interface Kernel {
   subscribe(listener: (event: SystemEvent) => void): Cancel;
   register(program: Registration): Cancel;
   provide(provider: Provider, ownerPid?: number): Cancel;
-  setWindow(pid: number, id?: string): void;
   measure(pid: number, bytes: number): void;
   log(text: string): void;
   shutdown(): Promise<void>;

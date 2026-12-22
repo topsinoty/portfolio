@@ -58,13 +58,6 @@ export const commandModule = z.object({
   spec,
 });
 
-export const stateKey = z.string().check(z.minLength(1));
-
-export const stateEntry = z.object({
-  key: stateKey,
-  value: z.unknown(),
-});
-
 export const rect = z.object({
   x: z.number(),
   y: z.number(),

@@ -4,7 +4,7 @@ import { link } from "~/usr/lib/runtime/core/port";
 import { service, type Launch } from "~/usr/lib/runtime/kernel";
 import { connections } from "~/usr/lib/runtime/streams";
 import type { ShellHandle } from "~/usr/lib/runtime/sh";
-import { processList, stateEntry, stateKey } from "~/usr/lib/runtime/schema";
+import { processList } from "~/usr/lib/runtime/schema";
 
 export function createRouter(plan: Plan, ports: Ports) {
   const sessions = new Set<Link<Pick<ShellHandle, "bind">>>();
@@ -61,15 +61,6 @@ export function createRouter(plan: Plan, ports: Ports) {
     ["process@1.snapshot", () => ports.kernel().snapshot()],
     ["workspace@1.status", () => ports.files.workspace()],
     ["release@1.options", () => ports.files.options()],
-    ["state@1.read", async (input) => ports.state.read(stateKey.parse(input))],
-    [
-      "state@1.write",
-      async (input) => {
-        const { key, value } = stateEntry.parse(input);
-
-        await ports.state.write(key, value);
-      },
-    ],
   ]);
 
   const providers = plan.services.map(({ methods, ...spec }) =>

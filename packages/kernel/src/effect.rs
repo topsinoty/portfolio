@@ -74,7 +74,6 @@ pub enum Effect {
     },
     Forgotten,
     Timers,
-    Window,
     Measured,
     Cwd {
         path: String,

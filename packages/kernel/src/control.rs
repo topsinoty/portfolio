@@ -91,11 +91,6 @@ impl Machine {
         Ok(())
     }
 
-    pub fn window(&mut self, pid: u32, id: Option<String>) -> Result<()> {
-        self.processes.task(pid)?.info.window = id;
-        Ok(())
-    }
-
     pub fn measure(&mut self, pid: u32, bytes: f64) -> Result<()> {
         if !(0.0..=9_007_199_254_740_991.0).contains(&bytes) || bytes.fract() != 0.0 {
             return Err("INVALID_SIZE");

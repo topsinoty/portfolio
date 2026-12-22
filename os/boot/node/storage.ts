@@ -26,7 +26,6 @@ export function readOnly({ os, identity, options }: Pick<Inputs, "os" | "identit
     save() {
       throw new Error("READ_ONLY");
     },
-    staged: () => Promise.reject(new Error("No staged release")),
   };
 
   return {
