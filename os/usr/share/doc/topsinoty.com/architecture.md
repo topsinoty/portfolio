@@ -158,6 +158,7 @@ and performs host cleanup. Host pool, placement, memory, and deadline rules are 
 kernel from the system TOML contract. Filesystem transactions keep their revision, snapshot bytes, and edit list in
 the Rust filesystem package; its adapter fetches the snapshot and exchanges transaction messages. The kernel package
 owns event records and sequence numbers; TypeScript dispatches each event to host listeners.
+The kernel also bounds permission-prompt reason text before the browser permission adapter displays it.
 Shell command argument, flag, and subcommand validation, plus the `echo`, `pwd`, `cat`, `head`, and `wc` behavior run
 in Rust under `command@1`. Command programs keep their operation logic in their owner; TypeScript adapters read
 filesystem bytes, translate contract inputs, and write returned terminal output.

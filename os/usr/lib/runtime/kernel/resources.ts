@@ -115,12 +115,15 @@ export function createResources(
     const provider = providers.get(name);
     const consent = provider?.access === "ask" ? permission : undefined;
 
-    const id = machine.reserve(
+    const reservation = machine.reserve(
       pid,
       name,
+      reason,
       consent?.focused(pid) ?? false,
       consent?.activated(pid) ?? false,
     );
+
+    const { id } = reservation;
 
     try {
       if (!provider) {
@@ -128,7 +131,7 @@ export function createResources(
       }
 
       if (consent) {
-        const allowed = await consent.confirm(client, provider, reason.slice(0, 240));
+        const allowed = await consent.confirm(client, provider, reservation.reason);
 
         machine.confirm(id, allowed, consent.focused(pid));
       }

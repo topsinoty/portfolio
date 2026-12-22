@@ -59,6 +59,54 @@ fn startup_timeout_only_applies_while_a_process_is_starting() {
 }
 
 #[test]
+fn consent_prompt_reason_is_bounded_by_the_kernel_contract() {
+    let mut machine = Machine::new("/home/visitor".into(), "1".into(), 0.0);
+    let spawned = machine
+        .step(Message::Spawn {
+            executable: app(),
+            start: start(1),
+            now: 1.0,
+        })
+        .unwrap();
+    let [Effect::Spawned { details }] = spawned.as_slice() else {
+        panic!();
+    };
+    machine
+        .step(Message::Provide {
+            owner: 1,
+            provider: Provider {
+                name: "device@1".into(),
+                version: "1".into(),
+                provider: "browser".into(),
+                access: Access::Ask,
+                exclusive: false,
+                device: Some("example".into()),
+            },
+        })
+        .unwrap();
+    let reason = format!("{}é", "x".repeat(240));
+    let reserved = machine
+        .step(Message::Reserve {
+            pid: details.pid,
+            name: "device@1".into(),
+            reason,
+            focused: true,
+            activated: true,
+        })
+        .unwrap();
+    let [
+        Effect::Reserved {
+            reason: bounded, ..
+        },
+    ] = reserved.as_slice()
+    else {
+        panic!();
+    };
+    assert_eq!(bounded.chars().count(), 240);
+    assert_eq!(bounded, &"x".repeat(240));
+}
+
+#[test]
 fn event_sequence_is_owned_and_saved_by_the_kernel_package() {
     let mut machine = Machine::new("/home/visitor".into(), "1".into(), 0.0);
     let effects = machine

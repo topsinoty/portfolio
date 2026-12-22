@@ -174,12 +174,13 @@ export function kernelMachine(home: string, version: string, now: number) {
     release(pid: number) {
       return revoked(receive(instance, { release: { pid } }));
     },
-    reserve(pid: number, name: string, isFocused: boolean, hasActivation: boolean) {
+    reserve(pid: number, name: string, reason: string, isFocused: boolean, hasActivation: boolean) {
       return reserved(
         receive(instance, {
           reserve: {
             pid,
             name,
+            reason,
             focused: isFocused,
             activated: hasActivation,
           },

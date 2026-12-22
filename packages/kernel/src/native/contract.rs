@@ -140,6 +140,7 @@ pub enum Message {
     Reserve {
         pid: u32,
         name: String,
+        reason: String,
         focused: bool,
         activated: bool,
     },
@@ -224,6 +225,7 @@ pub enum Effect {
     },
     Reserved {
         id: u32,
+        reason: String,
     },
     Denied,
     Confirmed,

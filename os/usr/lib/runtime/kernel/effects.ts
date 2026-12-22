@@ -153,9 +153,9 @@ export function revoked(effect: Effect) {
   throw new Error("INVALID_EFFECT");
 }
 
-export function reserved(effect: Effect) {
+export function reserved(effect: Effect): Readonly<{ id: number; reason: string }> {
   if (typeof effect !== "string" && "reserved" in effect) {
-    return effect.reserved.id;
+    return effect.reserved;
   }
 
   throw new Error("INVALID_EFFECT");

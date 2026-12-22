@@ -130,12 +130,14 @@ impl Package for Machine {
             Message::Reserve {
                 pid,
                 name,
+                reason,
                 focused,
                 activated,
             } => Effect::Reserved {
                 id: self
                     .reserve(pid, name, focused, activated)
                     .map_err(str::to_string)?,
+                reason: reason.chars().take(240).collect(),
             },
             Message::Deny { id } => {
                 self.deny(id);
