@@ -1,10 +1,4 @@
-import type {
-  create,
-  CustomMount,
-  DirectoryEntry,
-  Executable,
-  Start,
-} from "@packages/kernel";
+import type { create, CustomMount, DirectoryEntry, Executable, Start } from "@packages/kernel";
 import {
   children,
   interfaces,
