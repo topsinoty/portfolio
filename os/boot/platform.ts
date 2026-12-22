@@ -1,6 +1,9 @@
 import type { Running } from "~/boot/types";
 import { actionRequest } from "~/usr/lib/commands";
 import { deliverySchema } from "~/usr/lib/site/contract";
+import * as z from "zod/mini";
+
+const download = z.object({ url: z.string() });
 
 function ready<T>(value: T | undefined): T {
   if (value === undefined) {
@@ -33,6 +36,16 @@ export async function platformCall(
       const problem = await ready(run.desktop).showPreview(generation, files);
 
       return problem ?? "";
+    }
+
+    case "packages@1.download": {
+      const { url } = download.parse(parameters);
+      const response = await fetch(`/_relay?url=${encodeURIComponent(url)}`);
+
+      return {
+        status: response.status,
+        body: new Uint8Array(await response.arrayBuffer()),
+      };
     }
 
     default: {

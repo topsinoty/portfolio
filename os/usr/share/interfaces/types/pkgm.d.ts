@@ -8,6 +8,7 @@ export interface AppSelection {
     description: string;
     storage: string;
     limits: string;
+    source?: Source;
 }
 
 export interface Archive {
@@ -19,6 +20,12 @@ export interface Archive {
 }
 
 export interface CatalogEntry extends Descriptor, Archive {}
+
+export interface Changes {
+    write: [string, string][];
+    remove: string[];
+    archives: string[];
+}
 
 export interface Config {}
 
@@ -84,11 +91,11 @@ export interface State {}
 
 export type Access = "system" | "open" | "declared" | "ask";
 
-export type Effect = { resolved: { result: string } } | { parsed: { item: Metadata } } | { packageKey: { key: string } } | { planned: { result: string } } | { linked: { result: string } } | { validated: { valid: boolean } } | { failed: { error: string } } | { modulePlan: { result: string } } | { importsAllowed: { allowed: boolean } } | { sourceAddress: { address: string | undefined } } | { packed: { bytes: Uint8Array } } | { unpacked: { files: [string, Uint8Array][] } };
+export type Effect = { resolved: { result: string } } | { parsed: { item: Metadata } } | { packageKey: { key: string } } | { planned: { result: string } } | { linked: { result: string } } | { validated: { valid: boolean } } | { failed: { error: string } } | { modulePlan: { result: string } } | { importsAllowed: { allowed: boolean } } | { sourceAddress: { address: string | undefined } } | { packed: { bytes: Uint8Array } } | { unpacked: { files: [string, Uint8Array][] } } | { changes: { changes: Changes } };
 
 export type LockKind = "browser" | "build";
 
-export type Message = { resolve: { request: string } } | { parse: { kind: string; value: string } } | { verifyLock: { expected: string; bytes: number[] } } | { packageKey: { id: string; version: string } } | { installPlan: { request: string } } | { link: { request: string } } | { validate: { kind: string; value: string } } | { modulePlan: { request: string } } | { checkImports: { declared: string[]; actual: string[] } } | { sourceAddress: { source: Source; pinned: string | undefined } } | { acceptRelease: { id: string; source: Source; record: string } } | { catalog: { release: Release; descriptor: Descriptor } } | { pack: { files: [string, Uint8Array][] } } | { unpack: { bytes: Uint8Array } };
+export type Message = { resolve: { request: string } } | { parse: { kind: string; value: string } } | { verifyLock: { expected: string; bytes: number[] } } | { packageKey: { id: string; version: string } } | { installPlan: { request: string } } | { link: { request: string } } | { validate: { kind: string; value: string } } | { modulePlan: { request: string } } | { checkImports: { declared: string[]; actual: string[] } } | { sourceAddress: { source: Source; pinned: string | undefined } } | { acceptRelease: { id: string; source: Source; record: string } } | { catalog: { release: Release; descriptor: Descriptor } } | { pack: { files: [string, Uint8Array][] } } | { unpack: { bytes: Uint8Array } } | { install: { lock: string; entry: CatalogEntry; source: Source; reserved: string[] } } | { uninstall: { lock: string; id: string } };
 
 export type Metadata = { descriptor: Descriptor } | { catalogEntry: CatalogEntry } | { release: Release } | { appSelection: AppSelection } | { distro: Distro } | { lock: Lock } | { definition: Definition };
 

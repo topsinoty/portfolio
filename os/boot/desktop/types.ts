@@ -99,7 +99,7 @@ export type DesktopOptions = Readonly<{
   fs: FileSystem;
   release: string;
   page: PageParts;
-  commands: () => ReadonlyArray<Binding>;
+  commands: () => Promise<ReadonlyArray<Binding>>;
   apps?: () => ReadonlyArray<AppEntry>;
   launch?: (name: string) => void;
   check?: (path: string) => Promise<ReadonlyArray<Problem>>;

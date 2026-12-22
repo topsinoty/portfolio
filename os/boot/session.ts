@@ -12,7 +12,6 @@ import {
   type Collected,
 } from "~/usr/lib/runtime/release";
 import type { Action, ActionResult } from "~/usr/lib/commands";
-import { packageCommand } from "~/boot/packages";
 
 const home = "/home/visitor";
 const buildSettings = `${home}/.config/build.toml`;
@@ -178,7 +177,6 @@ const handlers = new Map<string, Handler>([
   ["diff", showDiff],
   ["export", exportChanges],
   ["reset", resetWorkspace],
-  ["pkgm", async (parts, parameters) => done(await packageCommand(parts, parameters))],
   [
     "open",
     async (parts, [path = ""]) => {
@@ -225,16 +223,6 @@ const handlers = new Map<string, Handler>([
       await parts.fs.write(buildSettings, encode(stringify({ profile: name })));
 
       return done(`Build will use the ${name} profile`);
-    },
-  ],
-  [
-    "apps",
-    (parts) => {
-      const list = parts.packages.apps
-        .list()
-        .map((app) => `${app.command}\t${app.id} ${app.version}`);
-
-      return Promise.resolve(done(list.join("\n") || "No apps are installed"));
     },
   ],
 ]);

@@ -58,6 +58,7 @@ export const essential = {
 export const workstation = {
   ...essential,
   "site@1": "platform",
+  "packages@1": "platform",
 };
 
 export const runtimeRoot = "/usr/lib/runtime";

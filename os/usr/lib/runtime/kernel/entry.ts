@@ -9,17 +9,17 @@ import {
   type Kernel,
   type SystemEvent,
 } from "~/usr/lib/runtime/kernel";
-import type { Installed, Plan } from "~/usr/lib/runtime/types";
+import type { Plan } from "~/usr/lib/runtime/types";
 import type { Control, Platform } from "~/usr/lib/runtime/ports";
 import { createRouter } from "~/usr/lib/runtime/router";
 import { createStateStore } from "~/usr/lib/runtime/state";
+import { createApps } from "~/usr/lib/runtime/kernel/apps";
 
 const statePath = "~/.local/state/system.json";
 
 function boot(plan: Plan, status: FsStatus, platform: Link<Platform>) {
   const installed = new Map(plan.programs.map((item) => [item.name, item]));
   const commands = [...plan.commands];
-  const removals = new Map<string, () => void>();
   const servers = new Map<number, string>();
   const log: Array<string> = [];
   let isClosing = false;
@@ -46,6 +46,7 @@ function boot(plan: Plan, status: FsStatus, platform: Link<Platform>) {
       revision(next) {
         files.update(next);
         hosts.revision(next);
+        void apps.sync();
         kernel.log(`Workspace revision ${String(next.revision)}`);
       },
       state: createStateStore(() => files.fs, expandHome(statePath, defaultHome)),
@@ -166,8 +167,30 @@ function boot(plan: Plan, status: FsStatus, platform: Link<Platform>) {
 
   const cancel = kernel.subscribe(publish);
 
+  const apps = createApps({
+    commands,
+    fs: () => files.fs,
+    policy: plan.app,
+    register(item) {
+      installed.set(item.name, item);
+      const unregister = kernel.register(item);
+
+      return () => {
+        unregister();
+        installed.delete(item.name);
+      };
+    },
+    changed: () => {
+      router.rebind();
+    },
+    log: (text) => {
+      kernel.log(text);
+    },
+  });
+
   return {
     snapshot,
+    commands: () => commands,
     async start() {
       await sequence(
         plan.programs.filter((item) => item.server),
@@ -175,6 +198,7 @@ function boot(plan: Plan, status: FsStatus, platform: Link<Platform>) {
       );
 
       isReady = true;
+      await apps.sync();
     },
     log(lines: ReadonlyArray<string>) {
       log.splice(0, log.length, ...lines);
@@ -185,24 +209,6 @@ function boot(plan: Plan, status: FsStatus, platform: Link<Platform>) {
       router.files().send("connect", port1);
 
       return port2;
-    },
-    install(item: Installed, binding: Plan["commands"][number]) {
-      removals.get(item.name)?.();
-      installed.set(item.name, item);
-      commands.push(binding);
-      router.rebind();
-      const unregister = kernel.register(item);
-
-      removals.set(item.name, () => {
-        unregister();
-        installed.delete(item.name);
-        commands.splice(commands.indexOf(binding), 1);
-        router.rebind();
-        removals.delete(item.name);
-      });
-    },
-    remove(name: string) {
-      removals.get(name)?.();
     },
     async run(name: string, parameters: ReadonlyArray<string>) {
       const { pid } = kernel.spawn(name, parameters, {
@@ -253,12 +259,7 @@ export function start(port: MessagePort, services: MessagePort) {
     snapshot: () => active().snapshot(),
     run: (name, parameters) => active().run(name, parameters),
     files: () => active().files(),
-    install(item, binding) {
-      active().install(item, binding);
-    },
-    remove(name) {
-      active().remove(name);
-    },
+    commands: () => active().commands(),
     shutdown: () => active().shutdown(),
   });
 }

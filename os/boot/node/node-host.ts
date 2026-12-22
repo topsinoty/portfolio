@@ -37,6 +37,7 @@ export async function nodeHost(system: Installed, input: Inputs) {
 
       return Promise.resolve(record);
     },
+    file: (path) => Promise.reject(new Error(`NOT_FOUND: ${path}`)),
     report: (_file, read) => read(),
   });
 

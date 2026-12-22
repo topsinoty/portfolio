@@ -10,7 +10,7 @@ const grants = {
   uses: z.exactOptional(words),
 };
 
-const program = z.object({
+export const program = z.object({
   ...grants,
   path: word,
   name: word,

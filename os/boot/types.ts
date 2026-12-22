@@ -18,6 +18,7 @@ import type { Fingerprint } from "~/usr/lib/runtime/core";
 
 export type Source = Readonly<{
   read(file: Fingerprint): Promise<Uint8Array>;
+  file(path: string): Promise<Uint8Array>;
   report(file: ModuleFile, load: () => Promise<string>): Promise<string>;
 }>;
 
@@ -77,7 +78,6 @@ export type SessionParts = Readonly<{
   release: string;
   commit: string;
   fs: FileSystem;
-  packages: Awaited<ReturnType<typeof startMachine>>["packages"];
 }>;
 
 export type Handler = (

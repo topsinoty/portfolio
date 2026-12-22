@@ -1,3 +1,4 @@
+mod apps;
 mod archive;
 mod definition;
 mod install;
@@ -69,6 +70,16 @@ pub enum Message {
     Unpack {
         bytes: ByteBuf,
     },
+    Install {
+        lock: String,
+        entry: Box<metadata::CatalogEntry>,
+        source: source::Source,
+        reserved: Vec<String>,
+    },
+    Uninstall {
+        lock: String,
+        id: String,
+    },
 }
 
 #[derive(Clone, Serialize, Deserialize, Tsify)]
@@ -87,6 +98,7 @@ pub enum Effect {
     SourceAddress { address: Option<String> },
     Packed { bytes: ByteBuf },
     Unpacked { files: Vec<(String, ByteBuf)> },
+    Changes { changes: apps::Changes },
 }
 
 #[derive(Clone, Serialize, Deserialize, Tsify)]
@@ -183,6 +195,15 @@ impl Package for Pkgm {
                 Ok(files) => Effect::Unpacked { files },
                 Err(error) => Effect::Failed { error },
             }]),
+            Message::Install {
+                lock,
+                entry,
+                source,
+                reserved,
+            } => Ok(vec![changed(apps::install(
+                &lock, *entry, source, &reserved,
+            ))]),
+            Message::Uninstall { lock, id } => Ok(vec![changed(apps::uninstall(&lock, &id))]),
         }
     }
 
@@ -191,6 +212,13 @@ impl Package for Pkgm {
     }
     fn restore(_: Self::State) -> Result<Self, Self::Error> {
         Ok(Self)
+    }
+}
+
+fn changed(result: Result<apps::Changes, String>) -> Effect {
+    match result {
+        Ok(changes) => Effect::Changes { changes },
+        Err(error) => Effect::Failed { error },
     }
 }
 

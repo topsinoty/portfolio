@@ -102,7 +102,7 @@ export async function search(shared: Shared) {
   const sources = new Set(shared.settings.picker.sources);
   const files = sources.has("files") ? await shared.logic.walk(browseRoots) : [];
   const apps = sources.has("apps") ? (shared.options.apps?.() ?? []) : [];
-  const commands = sources.has("commands") ? shared.options.commands() : [];
+  const commands = sources.has("commands") ? await shared.options.commands() : [];
   const entries = shared.logic.searchEntries(apps, commands, files);
   const [choice = ""] = await choose(shared, "Search", entries);
   const split = choice.indexOf(":");

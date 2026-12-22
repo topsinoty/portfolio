@@ -228,7 +228,7 @@ async function attachDesktop(run: Running, settings: BootSettings) {
     ...(origins && { preview: origins.preview }),
     release: settings.release,
     page: pageParts(),
-    commands: machine.packages.apps.commands,
+    commands: machine.commands,
     async check(path) {
       const built = await builder.run({
         profiles: "all",
@@ -258,7 +258,6 @@ async function attachDesktop(run: Running, settings: BootSettings) {
     readBase: need(run.readBase, "The base files"),
     release: manifest.releaseId,
     commit: manifest.commit,
-    packages: machine.packages,
   });
 
   return {};

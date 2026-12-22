@@ -161,6 +161,9 @@ pub struct AppSelection {
     pub storage: String,
     #[serde(deserialize_with = "text")]
     pub limits: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[tsify(optional)]
+    pub source: Option<crate::source::Source>,
 }
 
 impl AppSelection {

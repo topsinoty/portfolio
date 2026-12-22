@@ -27,8 +27,6 @@ export async function firmware(
     payload.set("/boot.js", boot);
     payload.set("/build-worker.js", await bundle("os/usr/lib/site/build/worker.ts"));
 
-    payload.set("/compile-worker.js", await bundle("os/usr/lib/runtime/compile-worker.ts"));
-
     payload.set(`/_hosts/${digest}.js`, host);
     payload.set("/_runtime.json", runtime);
 

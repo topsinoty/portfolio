@@ -1,10 +1,19 @@
 import { executable } from "~/boot/schema";
 import * as z from "zod/mini";
 import type { Source } from "~/boot/types";
+import { parse as parseModule } from "es-module-lexer/js";
 import { checked, decode } from "~/usr/lib/runtime/core";
 import { linkModule } from "~/usr/lib/runtime/compile";
 import { pkgm } from "~/usr/lib/runtime/pkgm";
-import type { Archive, Executable, ModuleFile, Image } from "~/usr/lib/runtime/executable";
+import { unpack } from "~/usr/lib/runtime/packages";
+import type { Archive, ModuleFile, Image } from "~/usr/lib/runtime/executable";
+
+const appRecord = z.object({
+  archive: z.string(),
+  sha256: z.string(),
+  size: z.int(),
+  entry: z.string(),
+});
 
 const planSchema = z.object({
   executable,
@@ -17,13 +26,11 @@ function step(request: object) {
   return planSchema.parse(JSON.parse(result));
 }
 
-export function createLoader(
-  archive: Archive,
-  source: Source,
-  installed: (
-    path: string,
-  ) => Readonly<{ executable: Executable; module: ModuleFile }> | undefined = () => undefined,
-) {
+function dataUrl(text: string) {
+  return `data:text/javascript,${encodeURIComponent(text)}`;
+}
+
+export function createLoader(archive: Archive, source: Source) {
   const available = new Map(archive.modules.map((item) => [item.sha256, item]));
   const urls = new Map<string, Promise<string>>();
 
@@ -59,7 +66,7 @@ export function createLoader(
           ),
         );
 
-        return `data:text/javascript,${encodeURIComponent(linkModule(text, addresses))}`;
+        return dataUrl(linkModule(text, addresses));
       } catch (error) {
         urls.delete(key);
         throw error;
@@ -73,17 +80,50 @@ export function createLoader(
     return linked;
   }
 
-  return async (path: string): Promise<Image> => {
-    const app = installed(path);
+  async function app(path: string): Promise<Image> {
+    const text = decode(await source.file(path));
+    const record = appRecord.parse(JSON.parse(text));
+    const files = unpack(await checked(await source.file(record.archive), record));
+    const bytes = files.get(record.entry);
 
-    if (app) {
-      available.set(app.module.sha256, app.module);
+    if (!bytes) {
+      throw new Error(`MISSING_FILE: ${record.entry}`);
+    }
+
+    const module = decode(bytes);
+    const [found] = parseModule(module);
+
+    const addresses = new Map(
+      await Promise.all(
+        found.flatMap((item) => {
+          const specifier = item.specifier ?? "";
+          const hash = archive.services[specifier];
+
+          return hash === undefined
+            ? []
+            : [(async (): Promise<[string, string]> => [specifier, await url(hash, new Set())])()];
+        }),
+      ),
+    );
+
+    const entry = archive.adapters["app"] ?? "";
+
+    return {
+      size: record.size,
+      entry: await url(entry, new Set()),
+      target: dataUrl(linkModule(module, addresses)),
+    };
+  }
+
+  return async (path: string): Promise<Image> => {
+    if (archive.paths[path] === undefined) {
+      return app(path);
     }
 
     const plan = step({
       path,
-      paths: app ? { [path]: app.executable } : archive.paths,
-      modules: available.values().toArray(),
+      paths: archive.paths,
+      modules: archive.modules,
     });
 
     const size = plan.modules.reduce((total, key) => total + (available.get(key)?.size ?? 0), 0);

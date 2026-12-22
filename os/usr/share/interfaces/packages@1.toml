@@ -1,0 +1,8 @@
+name = 'packages'
+version = '1.0'
+access = 'system'
+description = 'Download a package release file for pkgm'
+exports = ['create', 'restore']
+
+[methods.download]
+params = { url = 'string' }

@@ -23,7 +23,6 @@ import type {
 } from "~/usr/lib/runtime/ports";
 import type { Storage } from "~/usr/lib/runtime/storage";
 import { createLoader } from "~/boot/loader";
-import { createApps, modules } from "~/boot/apps";
 import { powerOn } from "~/boot/machine";
 import type { BootLog } from "~/boot/types";
 
@@ -119,26 +118,17 @@ export async function startMachine(parts: MachineParts) {
     return connection.client;
   }, status);
 
-  const apps = createApps(runtime.plan, runtime.archive, () => files.fs);
-  const released = new Set(runtime.archive.modules.map((item) => item.sha256));
-
   const machine = await powerOn(runtime.plan, status, {
     driver: pageDriver(parts.storage, desktop.promise, display.resolve),
     invoke: parts.invoke,
     report: parts.report,
     failed: parts.failed,
     output: parts.report,
-    load: createLoader(
-      runtime.archive,
-      {
-        read: async ({ sha256 }) =>
-          released.has(sha256)
-            ? fetchBytes(`${root}/_modules/${sha256}`)
-            : files.fs.read(`${modules}/${sha256}`),
-        report: parts.log.artifact,
-      },
-      apps.installed,
-    ),
+    load: createLoader(runtime.archive, {
+      read: async ({ sha256 }) => fetchBytes(`${root}/_modules/${sha256}`),
+      file: async (path) => files.fs.read(path),
+      report: parts.log.artifact,
+    }),
     open(name, port, failed) {
       const worker = new Worker(`${root}/_hosts/${runtime.host}.js`, {
         type: "module",
@@ -174,7 +164,6 @@ export async function startMachine(parts: MachineParts) {
 
   connection.client = connected;
   files.update(first.storage);
-  await apps.restore(machine.kernel);
 
   const system: System = {
     snapshot: () => (frame ?? first).state,
@@ -194,11 +183,7 @@ export async function startMachine(parts: MachineParts) {
     system,
     windows,
     plan: runtime.plan,
-    packages: {
-      root,
-      apps,
-      archive: runtime.archive,
-    },
+    commands: async () => machine.kernel.call("commands"),
     fs: files.fs,
     attach: desktop.resolve,
     log: async () => machine.kernel.call("log", parts.log.lines()),

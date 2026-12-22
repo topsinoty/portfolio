@@ -93,7 +93,7 @@ impl Lock {
     }
 }
 
-fn order<'a>(
+pub(crate) fn order<'a>(
     packages: &'a [CatalogEntry],
     apps: &[AppSelection],
 ) -> Result<Vec<&'a CatalogEntry>, String> {

@@ -38,11 +38,7 @@ pub fn resolve(source: &str, name: &str) -> Result<HostPolicy, &'static str> {
     {
         return Err("INVALID_HOSTS");
     }
-    let memory = hosts
-        .memory
-        .get(name)
-        .copied()
-        .unwrap_or(hosts.memory_mb);
+    let memory = hosts.memory.get(name).copied().unwrap_or(hosts.memory_mb);
     Ok(HostPolicy {
         interval: hosts.interval_ms as f64,
         deadline: hosts.deadline_ms as f64,
