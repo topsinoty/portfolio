@@ -78,9 +78,8 @@ impl Machine {
         self.processes.wait(caller, pid as u32)
     }
 
-    pub fn complete(&mut self, pid: u32) -> Result<bool> {
-        let (_, retain) = self.processes.complete(pid)?;
-        Ok(retain)
+    pub fn complete(&mut self, pid: u32) -> Result<(Exit, bool)> {
+        self.processes.complete(pid)
     }
 
     pub fn forget(&mut self, pid: u32) {

@@ -16,15 +16,11 @@ import { createEvents } from "~/usr/lib/runtime/kernel/events";
 export function kernelCore(options: KernelPorts): Kernel {
   const { logs, host } = options;
   const { logger } = logs;
-  const { machine, register, launch } = createPrograms(options);
+  const events = createEvents(logger);
+  const { machine, register, launch } = createPrograms(options, events.publish);
   const active = new Map<number, Runtime>();
   const retained = new Map<number, Cancel>();
-  const events = createEvents(machine, logger);
-  const { notify } = events;
-
-  const resources = createResources(machine, logger, options.permission, (pid) => {
-    notify("caps", pid);
-  });
+  const resources = createResources(machine, logger, options.permission);
 
   const table = createMounts(machine, options);
   let shutdown: Promise<void> | undefined;
@@ -43,21 +39,19 @@ export function kernelCore(options: KernelPorts): Kernel {
     return task;
   }
 
-  function exited(result: ExitResult) {
-    const { pid } = result;
-
+  function exited({ pid }: ExitResult) {
     active.delete(pid);
 
-    if (machine.complete(pid)) {
-      const cancel = options.schedule(() => {
-        retained.delete(pid);
-        machine.forget(pid);
-      }, options.retainMs);
-
-      retained.set(pid, cancel);
+    if (!machine.complete(pid)) {
+      return;
     }
 
-    notify("exited", pid, result);
+    const cancel = options.schedule(() => {
+      retained.delete(pid);
+      machine.forget(pid);
+    }, options.retainMs);
+
+    retained.set(pid, cancel);
   }
 
   async function wait(pid: number, caller = 1) {
@@ -100,7 +94,6 @@ export function kernelCore(options: KernelPorts): Kernel {
           machine,
           options,
           host,
-          notify,
           exited,
           logger,
           sys: {
@@ -123,7 +116,6 @@ export function kernelCore(options: KernelPorts): Kernel {
       );
 
       active.set(pid, task);
-      notify("starting", pid);
       task.start();
 
       return {
@@ -138,8 +130,6 @@ export function kernelCore(options: KernelPorts): Kernel {
 
   async function close() {
     const result = machine.stop(1, "shutdown").outcome;
-
-    notify("stopping", 1);
 
     for (const cancel of retained.values()) {
       cancel();
@@ -166,29 +156,19 @@ export function kernelCore(options: KernelPorts): Kernel {
     subscribe: (listener) => events.subscribe(listener),
     log(text) {
       logger.info(text);
-      notify("log", 1);
+      machine.log();
     },
     mount(path, adapter) {
       table.mount(path, adapter);
-      notify("mounts", 1);
     },
     provide(provider, pid) {
-      const unregister = resources.provide(provider, pid);
-
-      notify("interfaces", pid ?? 1);
-
-      return () => {
-        unregister();
-        notify("interfaces", pid ?? 1);
-      };
+      return resources.provide(provider, pid);
     },
     setWindow(pid, id) {
       machine.window(pid, id);
-      notify("caps", pid);
     },
     measure(pid, bytes) {
       machine.measure(pid, bytes);
-      notify("caps", pid);
     },
     shutdown() {
       shutdown ??= close();

@@ -1,30 +1,44 @@
 import {
   create,
   type Effect,
-  type EventKind,
-  type Exit,
   type Executable,
   type FileInfo,
   type HostKind,
   type Message,
   type Reason,
   type Start,
+  type SystemEvent,
 } from "@packages/kernel";
 import { resourceCalls, type Port } from "~/usr/lib/runtime/kernel/calls";
-import { ask, type Tag } from "~/usr/lib/runtime/package";
+import { answer, collect, type Tag } from "~/usr/lib/runtime/package";
 
-export function kernelMachine(home: string, version: string, now: number) {
+export function kernelMachine(
+  home: string,
+  version: string,
+  now: number,
+  publish: (event: SystemEvent) => void,
+) {
   const instance = create({
     home,
     version,
     now,
   });
 
+  function step(message: Message) {
+    const effects = instance.step(message);
+
+    for (const event of collect(effects, "event")) {
+      publish(event.event);
+    }
+
+    return effects;
+  }
+
   const port = {
     run(message: Message) {
-      instance.step(message);
+      step(message);
     },
-    call: <K extends Tag<Effect>>(message: Message, tag: K) => ask(instance, message, tag),
+    call: <K extends Tag<Effect>>(message: Message, tag: K) => answer(step(message), tag),
   };
 
   return {
@@ -63,17 +77,14 @@ function processCalls({ run, call }: Port) {
         },
         "hostPolicy",
       ).policy,
-    event: (kind: EventKind, pid: number, result?: Exit) =>
-      call(
-        {
-          event: {
-            kind,
-            pid,
-            ...(result && { result }),
-          },
+    log: () => {
+      run({
+        event: {
+          kind: "log",
+          pid: 1,
         },
-        "event",
-      ).event,
+      });
+    },
     sequence: () => call("sequence", "sequence").value,
     kill: (caller: number, pid: number) => {
       run({

@@ -8,7 +8,6 @@ export function createResources(
   machine: KernelMachine,
   logger: Logger,
   permission: Permission | undefined,
-  notify: (pid: number) => void,
 ) {
   const providers = new Map<string, Provider>();
   const handles = new Map<number, Handle>();
@@ -48,7 +47,7 @@ export function createResources(
     };
   }
 
-  function lease(id: number, pid: number, raw: Handle) {
+  function lease(id: number, raw: Handle) {
     const subscriptions = new Set<Cancel>();
 
     function validate() {
@@ -96,16 +95,11 @@ export function createResources(
 
         subscriptions.clear();
 
-        try {
-          raw.close();
-        } finally {
-          notify(pid);
-        }
+        raw.close();
       },
     };
 
     handles.set(id, handle);
-    notify(pid);
 
     return handle;
   }
@@ -148,7 +142,7 @@ export function createResources(
         throw error;
       }
 
-      return lease(id, pid, raw);
+      return lease(id, raw);
     } catch (error) {
       if (error instanceof Error && error.name === "NotAllowedError") {
         machine.deny(id);

@@ -190,7 +190,6 @@ export type Services = Readonly<{
   host: ProgramHost;
   sys: Omit<Sys, "chdir">;
   scope(pid: number, signal: AbortSignal): FileSystem;
-  notify(kind: SystemEvent["kind"], pid: number): void;
   request(owner: Client, name: string, reason?: string): Promise<Handle>;
   release(pid: number): void;
   stopChildren(children: ReadonlyArray<number>): void;

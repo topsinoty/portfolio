@@ -1,6 +1,7 @@
 use crate::Machine;
 use crate::contract::{self, Config, MachineState, Message};
-use crate::effect::Effect;
+use crate::effect::{Effect, EventKind as K, SystemEvent};
+use crate::model::Exit;
 use crate::process::Processes;
 use crate::services;
 use topsi_core::Package;
@@ -24,6 +25,7 @@ impl Package for Machine {
     }
 
     fn step(&mut self, message: Message) -> Result<Vec<Effect>, Self::Error> {
+        let mut notes: Vec<(K, u32, Option<Exit>)> = Vec::new();
         let effect = match message {
             Message::Available => {
                 self.available().map_err(str::to_string)?;
@@ -35,30 +37,25 @@ impl Package for Machine {
                 now,
             } => {
                 start.started_at = now;
-                let info = self.spawn(executable, start).map_err(str::to_string)?;
+                let info = self.spawn(executable, start)?;
+                notes.push((K::Starting, info.pid, None));
                 Effect::Spawned { details: info }
             }
             Message::Ps => Effect::Processes { items: self.ps() },
-            Message::Ready { pid } => Effect::Ready {
-                changed: self.ready(pid),
-            },
+            Message::Ready { pid } => {
+                let changed = self.ready(pid);
+                if changed {
+                    notes.push((K::Running, pid, None));
+                }
+                Effect::Ready { changed }
+            }
             Message::Timeout { pid } => Effect::TimedOut {
                 timed_out: self.processes.timed_out(pid),
             },
             Message::HostPolicy { source, kind, name } => Effect::HostPolicy {
                 policy: crate::host_policy::resolve(&source, kind, &name)?,
             },
-            Message::Event { kind, pid, result } => {
-                self.sequence = self.sequence.wrapping_add(1);
-                Effect::Event {
-                    event: crate::effect::SystemEvent {
-                        sequence: self.sequence,
-                        pid,
-                        kind,
-                        result,
-                    },
-                }
-            }
+            Message::Event { kind, pid, result } => self.event(kind, pid, result),
             Message::Sequence => Effect::Sequence {
                 value: self.sequence,
             },
@@ -68,28 +65,36 @@ impl Package for Machine {
             }
             Message::Stop { pid, reason, code } => {
                 let (outcome, children) = self.stop(pid, reason, code)?;
+                if children.is_some() {
+                    notes.push((K::Stopping, pid, None));
+                }
                 Effect::Stopped { outcome, children }
             }
             Message::Wait { caller, pid } => Effect::Waited {
                 outcome: self.wait(caller, pid).map_err(str::to_string)?,
             },
-            Message::Complete { pid } => Effect::Completed {
-                retain: self.complete(pid).map_err(str::to_string)?,
-            },
+            Message::Complete { pid } => {
+                let (outcome, retain) = self.complete(pid)?;
+                notes.push((K::Exited, pid, Some(outcome)));
+                Effect::Completed { retain }
+            }
             Message::Forget { pid } => {
                 self.forget(pid);
                 Effect::Forgotten
             }
             Message::Timers { pid, count } => {
-                self.timers(pid, count).map_err(str::to_string)?;
+                self.timers(pid, count)?;
+                notes.push((K::Caps, pid, None));
                 Effect::Timers
             }
             Message::Window { pid, id } => {
-                self.window(pid, id).map_err(str::to_string)?;
+                self.window(pid, id)?;
+                notes.push((K::Caps, pid, None));
                 Effect::Window
             }
             Message::Measure { pid, bytes } => {
-                self.measure(pid, bytes).map_err(str::to_string)?;
+                self.measure(pid, bytes)?;
+                notes.push((K::Caps, pid, None));
                 Effect::Measured
             }
             Message::Cwd { pid } => Effect::Cwd {
@@ -100,6 +105,7 @@ impl Package for Machine {
             },
             Message::Chdir { pid, path, info } => {
                 self.chdir(pid, &path, info)?;
+                notes.push((K::Cwd, pid, None));
                 Effect::ChangedDirectory
             }
             Message::Register { name } => {
@@ -113,9 +119,12 @@ impl Package for Machine {
             Message::Generated => Effect::Generated {
                 paths: self.generated(),
             },
-            Message::Mount { path } => Effect::Mounted {
-                path: self.mount(&path)?,
-            },
+            Message::Mount { path } => {
+                notes.push((K::Mounts, 1, None));
+                Effect::Mounted {
+                    path: self.mount(&path)?,
+                }
+            }
             Message::Visible { pid, path } => Effect::Visible {
                 visible: self.visible(pid, &path),
             },
@@ -123,11 +132,16 @@ impl Package for Machine {
                 target: self.resolve(pid, &path, write)?,
             },
             Message::Provide { provider, owner } => {
-                self.provide(provider, owner).map_err(str::to_string)?;
+                self.provide(provider, owner)?;
+                notes.push((K::Interfaces, owner, None));
                 Effect::Provided
             }
             Message::Withdraw { name } => {
+                if let Some(owner) = self.owner(&name) {
+                    notes.push((K::Interfaces, owner, None));
+                }
                 let revoked = self.withdraw(name);
+                notes.extend(revoked.active.iter().map(|pid| (K::Caps, *pid, None)));
                 Effect::Revoked {
                     names: revoked.names,
                     handles: revoked.handles,
@@ -135,6 +149,7 @@ impl Package for Machine {
             }
             Message::Release { pid } => {
                 let revoked = self.release(pid);
+                notes.extend(revoked.active.iter().map(|pid| (K::Caps, *pid, None)));
                 Effect::Revoked {
                     names: revoked.names,
                     handles: revoked.handles,
@@ -167,14 +182,14 @@ impl Package for Machine {
                 Effect::Confirmed
             }
             Message::Activate { id } => {
-                self.activate(id).map_err(str::to_string)?;
+                notes.push((K::Caps, self.activate(id)?, None));
                 Effect::Activated
             }
             Message::Valid { id } => Effect::Valid {
                 valid: self.valid(id),
             },
             Message::Close { id } => {
-                self.close(id);
+                notes.extend(self.close(id).map(|pid| (K::Caps, pid, None)));
                 Effect::Closed
             }
             Message::Stat { path, info } => Effect::Info {
@@ -199,7 +214,10 @@ impl Package for Machine {
                 Effect::ResolvedEdits { prefix, edits }
             }
         };
-        Ok(vec![effect])
+        let events = notes
+            .into_iter()
+            .map(|(kind, pid, result)| self.event(kind, pid, result));
+        Ok(std::iter::once(effect).chain(events).collect())
     }
 
     fn save(&self) -> MachineState {
@@ -226,3 +244,17 @@ impl Package for Machine {
 }
 
 topsi_core::export!(Machine);
+
+impl Machine {
+    fn event(&mut self, kind: K, pid: u32, result: Option<Exit>) -> Effect {
+        self.sequence = self.sequence.wrapping_add(1);
+        Effect::Event {
+            event: SystemEvent {
+                sequence: self.sequence,
+                pid,
+                kind,
+                result,
+            },
+        }
+    }
+}

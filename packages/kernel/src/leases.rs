@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 pub struct Revoked {
     pub names: Vec<String>,
     pub handles: Vec<u32>,
+    pub active: Vec<u32>,
 }
 
 impl Machine {
@@ -14,14 +15,22 @@ impl Machine {
             self.services.registry.remove(name);
         }
         let mut handles = Vec::new();
+        let mut active = Vec::new();
         self.services.leases.retain(|id, lease| {
             if Some(lease.pid) == pid || names.contains(&lease.name) {
                 handles.push(*id);
+                if matches!(lease.status, Status::Active) {
+                    active.push(lease.pid);
+                }
                 return false;
             }
             true
         });
-        Revoked { names, handles }
+        Revoked {
+            names,
+            handles,
+            active,
+        }
     }
 }
 
@@ -93,14 +102,14 @@ impl Machine {
         Ok(())
     }
 
-    pub fn activate(&mut self, id: u32) -> Result<()> {
+    pub fn activate(&mut self, id: u32) -> Result<u32> {
         let lease = self.services.leases.get_mut(&id).ok_or("CANCELLED")?;
         self.processes.live(lease.pid)?;
         if !matches!(lease.status, Status::Opening) {
             return Err(DENIED);
         }
         lease.status = Status::Active;
-        Ok(())
+        Ok(lease.pid)
     }
 
     pub fn valid(&self, id: u32) -> bool {
@@ -109,7 +118,18 @@ impl Machine {
         })
     }
 
-    pub fn close(&mut self, id: u32) {
-        self.services.leases.remove(&id);
+    pub fn close(&mut self, id: u32) -> Option<u32> {
+        self.services
+            .leases
+            .remove(&id)
+            .filter(|lease| matches!(lease.status, Status::Active))
+            .map(|lease| lease.pid)
+    }
+
+    pub fn owner(&self, name: &str) -> Option<u32> {
+        self.services
+            .registry
+            .get(name)
+            .map(|service| service.owner)
     }
 }

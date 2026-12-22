@@ -1,8 +1,13 @@
-import type { KernelPorts, Registration, SpawnOptions } from "~/usr/lib/runtime/kernel/types";
+import type {
+  KernelPorts,
+  Registration,
+  SpawnOptions,
+  SystemEvent,
+} from "~/usr/lib/runtime/kernel/types";
 import { kernelMachine } from "~/usr/lib/runtime/kernel/client";
 
-export function createPrograms(options: KernelPorts) {
-  const machine = kernelMachine(options.home, options.version, options.clock());
+export function createPrograms(options: KernelPorts, publish: (event: SystemEvent) => void) {
+  const machine = kernelMachine(options.home, options.version, options.clock(), publish);
   const registry = new Map<string, Registration>();
 
   function register(program: Registration) {

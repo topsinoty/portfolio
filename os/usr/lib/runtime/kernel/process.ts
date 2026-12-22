@@ -66,7 +66,6 @@ export function createProcess(launch: ProcessStart, services: Services): Runtime
       controller.abort(new Error("CANCELLED"));
       services.release(pid);
       services.stopChildren(children);
-      services.notify("stopping", pid);
       void cleanup(outcome);
     }
 
@@ -102,12 +101,10 @@ export function createProcess(launch: ProcessStart, services: Services): Runtime
 
       stopTimer();
       machine.timers(pid, timers.size);
-      services.notify("caps", pid);
     }
 
     timers.add(cancel);
     machine.timers(pid, timers.size);
-    services.notify("caps", pid);
 
     return cancel;
   }
@@ -137,7 +134,6 @@ export function createProcess(launch: ProcessStart, services: Services): Runtime
         const target = machine.locate(pid, path);
 
         machine.chdir(pid, target, (await fs.stat(target)) ?? undefined);
-        services.notify("cwd", pid);
       },
     },
     ready() {
@@ -146,7 +142,6 @@ export function createProcess(launch: ProcessStart, services: Services): Runtime
       }
 
       cancelDeadline();
-      services.notify("running", pid);
       ready.resolve(true);
     },
     exit(code) {
