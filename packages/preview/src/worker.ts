@@ -29,8 +29,14 @@ export function createPreviewWorker(site: string, assets: PreviewAssets) {
         break;
       }
 
-      default: {
+      case "page": {
         body = bodyOf(encode(plan.body));
+        break;
+      }
+
+      case "missing": {
+        body = bodyOf(encode(plan.body));
+        break;
       }
     }
 
