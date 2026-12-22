@@ -5,6 +5,7 @@ use crate::model::{Executable, Exit, Grants, ProgramKind, Reason, Start};
 use crate::process::Processes;
 use crate::services::{Access, Provider, Service, Services};
 use topsi_core::Package;
+use topsi_core::system::{DirectoryEntry, Kind};
 
 fn app() -> Executable {
     Executable {
@@ -104,6 +105,49 @@ fn consent_prompt_reason_is_bounded_by_the_kernel_contract() {
     };
     assert_eq!(bounded.chars().count(), 240);
     assert_eq!(bounded, &"x".repeat(240));
+}
+
+#[test]
+fn child_mounts_merge_as_directories_and_use_core_name_order() {
+    let entries = vec![
+        DirectoryEntry {
+            name: "mount".into(),
+            kind: Kind::File,
+            size: 12,
+        },
+        DirectoryEntry {
+            name: "zeta".into(),
+            kind: Kind::File,
+            size: 8,
+        },
+    ];
+    let mounts = vec![
+        "/home".into(),
+        "/home/mount".into(),
+        "/home/a/child".into(),
+        "/home2/not-a-child".into(),
+    ];
+    let children = crate::paths::child_mounts("/home", entries, &mounts);
+    assert_eq!(
+        children,
+        vec![
+            DirectoryEntry {
+                name: "a".into(),
+                kind: Kind::Directory,
+                size: 0,
+            },
+            DirectoryEntry {
+                name: "mount".into(),
+                kind: Kind::Directory,
+                size: 0,
+            },
+            DirectoryEntry {
+                name: "zeta".into(),
+                kind: Kind::File,
+                size: 8,
+            },
+        ]
+    );
 }
 
 #[test]

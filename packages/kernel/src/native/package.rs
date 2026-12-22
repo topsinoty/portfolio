@@ -165,6 +165,13 @@ impl Package for Machine {
             Message::Interfaces => Effect::Interfaces {
                 records: self.interfaces(),
             },
+            Message::ChildMounts {
+                path,
+                entries,
+                mounts,
+            } => Effect::ChildMounts {
+                entries: crate::paths::child_mounts(&path, entries, &mounts),
+            },
         };
         Ok(vec![effect])
     }

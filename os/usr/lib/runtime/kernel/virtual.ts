@@ -1,5 +1,5 @@
 import type { KernelPorts, Mount, SystemState } from "~/usr/lib/runtime/kernel/types";
-import { compareNames, type DirectoryEntry, type FileSystem } from "~/usr/lib/runtime/filesystem";
+import type { FileSystem } from "~/usr/lib/runtime/filesystem";
 import { canonicalBytes, encode } from "@packages/core";
 
 export function liveFiles(
@@ -42,26 +42,6 @@ export function liveFiles(
   }
 
   return virtual(files, ["/sys/interfaces", "/proc"]);
-}
-
-export function childMounts(path: string, entries: Array<DirectoryEntry>, mounts: Array<Mount>) {
-  const names = new Map(entries.map((entry) => [entry.name, entry]));
-
-  const prefix = path === "/" ? "/" : `${path}/`;
-
-  const children = mounts
-    .filter((mount) => mount.path !== path && mount.path.startsWith(prefix))
-    .map((mount) => mount.path.slice(prefix.length).split("/", 1)[0] ?? "");
-
-  for (const name of children) {
-    names.set(name, {
-      name,
-      type: "directory",
-      size: 0,
-    });
-  }
-
-  return names.values().toArray().toSorted(compareNames);
 }
 
 export function mountList(

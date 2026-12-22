@@ -1,6 +1,51 @@
 use crate::{DENIED, Machine, Result};
+use std::cmp::Ordering;
+use std::collections::BTreeMap;
+use topsi_core::system::{DirectoryEntry, Kind};
 
 const GENERATED: [&str; 4] = ["/proc", "/sys", "/dev", "/var/log"];
+
+pub fn child_mounts(
+    path: &str,
+    entries: Vec<DirectoryEntry>,
+    mounts: &[String],
+) -> Vec<DirectoryEntry> {
+    let mut names: BTreeMap<String, DirectoryEntry> = entries
+        .into_iter()
+        .map(|entry| (entry.name.clone(), entry))
+        .collect();
+    let prefix = if path == "/" {
+        "/".to_string()
+    } else {
+        format!("{path}/")
+    };
+    for mount in mounts
+        .iter()
+        .filter(|mount| **mount != path && mount.starts_with(&prefix))
+    {
+        let name = mount
+            .strip_prefix(&prefix)
+            .and_then(|tail| tail.split('/').next())
+            .unwrap_or_default();
+        names.insert(
+            name.into(),
+            DirectoryEntry {
+                name: name.into(),
+                kind: Kind::Directory,
+                size: 0,
+            },
+        );
+    }
+    let mut children: Vec<DirectoryEntry> = names.into_values().collect();
+    children.sort_by(|left, right| {
+        match topsi_core::paths::compare_names(&left.name, &right.name) {
+            order if order < 0 => Ordering::Less,
+            order if order > 0 => Ordering::Greater,
+            _ => Ordering::Equal,
+        }
+    });
+    children
+}
 
 fn within(path: &str, root: &str) -> bool {
     root == "/"

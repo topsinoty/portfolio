@@ -4,6 +4,7 @@ use crate::process::Processes;
 use crate::services::{InterfaceState, Provider, Services};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
+use topsi_core::system::DirectoryEntry;
 use tsify::Tsify;
 
 #[derive(Serialize, Deserialize, Tsify)]
@@ -162,6 +163,11 @@ pub enum Message {
         id: u32,
     },
     Interfaces,
+    ChildMounts {
+        path: String,
+        entries: Vec<DirectoryEntry>,
+        mounts: Vec<String>,
+    },
 }
 
 #[derive(Debug, Serialize, Deserialize, Tsify)]
@@ -236,6 +242,9 @@ pub enum Effect {
     Closed,
     Interfaces {
         records: Vec<InterfaceState>,
+    },
+    ChildMounts {
+        entries: Vec<DirectoryEntry>,
     },
 }
 

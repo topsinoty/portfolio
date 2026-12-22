@@ -3,6 +3,7 @@ import type {
   Effect,
   EventKind,
   Exit,
+  DirectoryEntry,
   HostKind,
   HostPolicy,
   Message,
@@ -188,6 +189,14 @@ export function isTimedOut(effect: Effect) {
 export function interfaces(effect: Effect) {
   if (typeof effect !== "string" && "interfaces" in effect) {
     return effect.interfaces.records;
+  }
+
+  throw new Error("INVALID_EFFECT");
+}
+
+export function children(effect: Effect): Array<DirectoryEntry> {
+  if (typeof effect !== "string" && "childMounts" in effect) {
+    return effect.childMounts.entries;
   }
 
   throw new Error("INVALID_EFFECT");

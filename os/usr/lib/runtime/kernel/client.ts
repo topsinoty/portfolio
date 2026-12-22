@@ -2,6 +2,7 @@ import {
   create,
   type Exit,
   type Details,
+  type DirectoryEntry,
   type Executable,
   type InterfaceState,
   type Process as PackageProcess,
@@ -10,6 +11,7 @@ import {
 } from "@packages/kernel";
 import {
   cwd,
+  children,
   generated,
   interfaces,
   isReady,
@@ -210,6 +212,17 @@ export function kernelMachine(home: string, version: string, now: number) {
     },
     interfaces(): Array<InterfaceState> {
       return interfaces(receive(instance, "interfaces"));
+    },
+    childMounts(path: string, entries: Array<DirectoryEntry>, mounts: Array<string>) {
+      return children(
+        receive(instance, {
+          childMounts: {
+            path,
+            entries,
+            mounts,
+          },
+        }),
+      );
     },
   };
 }

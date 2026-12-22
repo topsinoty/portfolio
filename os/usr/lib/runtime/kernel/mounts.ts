@@ -2,7 +2,7 @@ import type { MountPorts, SystemState } from "~/usr/lib/runtime/kernel/types";
 import type { KernelMachine } from "~/usr/lib/runtime/kernel/client";
 import { missing, type Edit, type FileSystem } from "~/usr/lib/runtime/filesystem";
 import { normalize } from "@packages/core";
-import { childMounts, liveFiles, mountList } from "~/usr/lib/runtime/kernel/virtual";
+import { liveFiles, mountList } from "~/usr/lib/runtime/kernel/virtual";
 
 function absolute(path: string) {
   if (!path.startsWith("/")) {
@@ -136,7 +136,11 @@ export function createMounts(
 
         live();
 
-        return childMounts(absolute(path), entries, mounts());
+        return machine.childMounts(
+          absolute(path),
+          entries,
+          mounts().map((entry) => entry.path),
+        );
       },
       write: (path, value) =>
         single({
