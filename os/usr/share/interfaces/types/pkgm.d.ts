@@ -60,6 +60,7 @@ export interface Descriptor {
     uses: string[];
     commands: string[];
     memory: string;
+    graphical?: boolean;
 }
 
 export interface Distro {

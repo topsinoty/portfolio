@@ -157,12 +157,9 @@ mod tests {
     fn installs_updates_and_removes() -> Result<(), String> {
         let first = install(&base(), app("0.1.0", "echoes"), source(), &[])?;
         let lock = &first.write[0].1;
-        assert!(
-            first
-                .write
-                .iter()
-                .any(|(path, _)| path == "/usr/share/applications/echoes.json")
-        );
+        assert!(first.write.iter().any(|(path, text)| {
+            path == "/usr/share/applications/echoes.json" && text.contains(r#""graphical":false"#)
+        }));
         assert_eq!(first.archives.len(), 1);
         assert!(first.remove.is_empty());
         let second = install(lock, app("0.1.1", "echoes"), source(), &[])?;

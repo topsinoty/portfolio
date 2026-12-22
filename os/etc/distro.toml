@@ -7,7 +7,7 @@ core = [
   'picker',
   'web-editor@0.3.3',
   'core@0.8.0',
-  'pkgm@0.9.0',
+  'pkgm@0.10.0',
   'preview@0.3.1',
   'site-build@0.4.1',
   'release@0.3.3'
@@ -19,7 +19,7 @@ build = [
   'core@0.8.0',
   'site-build@0.4.1',
   'release@0.3.3',
-  'pkgm@0.9.0'
+  'pkgm@0.10.0'
 ]
 apps = []
 

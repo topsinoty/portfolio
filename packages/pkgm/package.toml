@@ -1,5 +1,5 @@
 id = 'pkgm'
-version = '0.9.0'
+version = '0.10.0'
 stub = false
 license = 'MIT'
 format = 'js-module'

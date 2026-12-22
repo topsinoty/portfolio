@@ -1,7 +1,7 @@
 name = 'app'
 version = '1.0'
 access = 'system'
-description = 'An installed app: init, stdin, call results and stop in; write, call and exit out'
+description = 'An installed app: init, stdin, call results and stop in; write, call and exit out. graphical = true in its package.toml opens it in a window; otherwise it runs in a terminal'
 exports = ['create', 'restore']
 
 [methods.ready]

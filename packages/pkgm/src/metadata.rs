@@ -31,6 +31,9 @@ pub struct Descriptor {
     pub uses: Vec<String>,
     pub commands: Vec<String>,
     pub memory: String,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[tsify(optional)]
+    pub graphical: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, Tsify)]

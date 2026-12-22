@@ -27,6 +27,7 @@ pub fn plan(request: &str) -> Result<String, String> {
         record["sha256"] = json!(item.archive.sha256);
         record["size"] = json!(item.archive.size);
         record["entry"] = json!(descriptor.entry);
+        record["graphical"] = json!(descriptor.graphical);
         record["archive"] = json!(archive_path(&item.archive.sha256));
         let path = format!("/usr/local/bin/{}", app.command);
         let record_path = record_path(&descriptor.id);
@@ -44,6 +45,7 @@ pub fn plan(request: &str) -> Result<String, String> {
             "path": path,
             "usage": app.command,
             "description": app.description,
+            "graphical": descriptor.graphical,
         });
         files.push((record_path, record.to_string()));
     }
