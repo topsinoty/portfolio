@@ -13,9 +13,7 @@ import {
 } from "@packages/kernel";
 import {
   cwd,
-  children,
   generated,
-  interfaces,
   isReady,
   isTimedOut,
   isRetained,
@@ -28,51 +26,19 @@ import {
   reserved,
   resolved,
   revoked,
-  spawned,
   stopped,
   sequence,
   waited,
-  virtualFiles,
-  mountRecords,
 } from "~/usr/lib/runtime/kernel/effects";
+import {
+  collectChildren,
+  collectInterfaces,
+  collectMounts,
+  collectVirtualFiles,
+  spawnProcess,
+} from "~/usr/lib/runtime/kernel/contracts";
 
 export type { Revoked } from "~/usr/lib/runtime/kernel/effects";
-
-function collectVirtualFiles(
-  instance: ReturnType<typeof create>,
-  logs: ReadonlyArray<string>,
-  boot: ReadonlyArray<string>,
-) {
-  return virtualFiles(
-    receive(instance, {
-      virtualFiles: {
-        logs: [...logs],
-        boot: [...boot],
-      },
-    }),
-  );
-}
-
-function collectMounts(
-  instance: ReturnType<typeof create>,
-  homePath: string,
-  rootBackend: string,
-  isRootReadOnly: boolean,
-  customMounts: ReadonlyArray<CustomMount>,
-  generatedPaths: ReadonlyArray<string>,
-) {
-  return mountRecords(
-    receive(instance, {
-      mountList: {
-        home: homePath,
-        rootBackend,
-        rootReadOnly: isRootReadOnly,
-        custom: [...customMounts],
-        generated: [...generatedPaths],
-      },
-    }),
-  );
-}
 
 export function kernelMachine(home: string, version: string, now: number) {
   const instance = create({
@@ -86,15 +52,7 @@ export function kernelMachine(home: string, version: string, now: number) {
       receive(instance, "available");
     },
     spawn(executable: Executable, start: Start, time: number) {
-      return spawned(
-        receive(instance, {
-          spawn: {
-            executable,
-            start,
-            now: time,
-          },
-        }),
-      );
+      return spawnProcess(instance, executable, start, time);
     },
     ps(): Array<Details & Pick<PackageProcess, "handles">> {
       return processes(receive(instance, "ps")).map(({ info, handles }) => ({
@@ -251,18 +209,10 @@ export function kernelMachine(home: string, version: string, now: number) {
       receive(instance, { close: { id } });
     },
     interfaces(): Array<InterfaceState> {
-      return interfaces(receive(instance, "interfaces"));
+      return collectInterfaces(instance);
     },
     childMounts(path: string, entries: Array<DirectoryEntry>, mounts: Array<string>) {
-      return children(
-        receive(instance, {
-          childMounts: {
-            path,
-            entries,
-            mounts,
-          },
-        }),
-      );
+      return collectChildren(instance, path, entries, mounts);
     },
     virtualFiles(logs: ReadonlyArray<string>, boot: ReadonlyArray<string>) {
       return collectVirtualFiles(instance, logs, boot);
