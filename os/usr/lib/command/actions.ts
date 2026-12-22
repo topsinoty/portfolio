@@ -5,7 +5,7 @@ import type { Invocation } from "~/usr/lib/command/types";
 function actionArguments(input: Invocation) {
   const { name, parameters, flags, path } = input;
 
-  if (name === "open" || (name === "check" && parameters.length > 0)) {
+  if (name === "check" && parameters.length > 0) {
     return [path()];
   }
 

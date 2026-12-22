@@ -1,5 +1,0 @@
-name = 'picker'
-version = '1.0'
-access = 'system'
-description = 'The file picker a key opens: it walks the paths in picker.toml, filters them as you type, and opens or prints the choice'
-exports = ['create', 'restore']

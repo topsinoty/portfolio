@@ -114,18 +114,16 @@ export function mountBar(host: HTMLElement, sources: BarSources, actions: BarAct
   panel.append(summary, details);
 
   const terminal = button("Terminal", "Open a terminal", actions.terminal);
-  const search = button("Search", "Search apps, commands and files", actions.search);
   const exit = button("Exit system", "Exit system", actions.exit);
 
   terminal.setAttribute("aria-keyshortcuts", "Alt+Enter");
-  search.setAttribute("aria-keyshortcuts", "Alt+Space");
   exit.className = "bar-button exit-system";
 
-  for (const item of [terminal, search, full]) {
+  for (const item of [terminal, full]) {
     item.className = "bar-button";
   }
 
-  host.append(spaces, tabs, search, terminal, storage, release, panel, full, exit);
+  host.append(spaces, tabs, terminal, storage, release, panel, full, exit);
 
   const parts = {
     spaces,

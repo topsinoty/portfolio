@@ -1,3 +1,0 @@
-paths = ['~', '/srv/site', '/etc']
-lines = 12
-position = 'top'

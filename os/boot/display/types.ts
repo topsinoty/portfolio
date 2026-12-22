@@ -4,12 +4,8 @@ import type { TerminalDisplay, Transcript } from "~/boot/display/terminal";
 
 import type { FileSystem, FsStatus } from "~/usr/lib/runtime/filesystem";
 import type { Binding } from "~/usr/lib/command";
-import type { EditorHandle } from "~/boot/display/editing";
 
 import type { Desk, Message, Rect } from "@packages/wm";
-
-import type { PickRequest } from "~/usr/lib/runtime/ports";
-import type { Match } from "@packages/picker";
 
 export type Windows = Readonly<{
   desk(): Desk;
@@ -43,7 +39,6 @@ export type Drag = Readonly<{
 
 export type BarActions = Readonly<{
   terminal: () => void;
-  search: () => void;
   exit: () => void;
   fullscreen: () => void;
 }>;
@@ -95,7 +90,6 @@ export type DisplayOptions = Readonly<{
 export type Opened = Readonly<{
   cleanup: () => void;
   opener: Element | undefined;
-  editor?: EditorHandle;
 }>;
 
 export type Shared = Readonly<{
@@ -108,20 +102,12 @@ export type Shared = Readonly<{
   terminals: Map<number, PromiseWithResolvers<TerminalDisplay>>;
 }>;
 
-export type Exit = "download" | "discard" | "cancel";
-
 export interface Display {
   openTerminal(line?: string): Promise<number | undefined>;
-  openEditor(path: string, line?: number): Promise<void>;
-  pick(
-    request: PickRequest,
-    filter: (query: string, limit: number) => Promise<ReadonlyArray<Match>>,
-  ): Promise<ReadonlyArray<string>>;
+  open(command: string, parameters: ReadonlyArray<string>): Promise<void>;
   announce(text: string): void;
   choose: typeof choose;
   download: typeof download;
-  unsaved(): ReadonlyArray<Readonly<{ path: string; text: string }>>;
   showTerminal(pid: number, port: MessagePort, transcript: Transcript): Promise<void>;
-  showEditor(pid: number, parameters: ReadonlyArray<string>): Promise<void>;
   dispose(): void;
 }

@@ -1,59 +1,15 @@
-import type { Exit, Choice, Shared } from "~/boot/display/types";
-import { choose, download } from "~/boot/display/dialog";
-import { unsaved } from "~/boot/display/windows";
+import type { Shared } from "~/boot/display/types";
 import { attempt } from "~/boot/display/shared";
 
 const idleLimit = 5 * 60 * 1000;
 const activity = ["pointerdown", "pointermove", "keydown", "wheel", "touchstart"];
 
-const choices: ReadonlyArray<Choice<Exit>> = [
-  {
-    value: "download",
-    label: "Download and exit",
-  },
-  {
-    value: "discard",
-    label: "Exit without saving",
-  },
-  {
-    value: "cancel",
-    label: "Keep working",
-  },
-];
-
 export async function requestExit(shared: Shared) {
-  const pending = unsaved(shared);
-  const noun = pending.length === 1 ? "file has" : "files have";
-
-  const choice =
-    pending.length > 0
-      ? await choose(
-          `${String(pending.length)} open ${noun} unsaved changes.`,
-          pending.map((item) => item.path),
-          choices,
-          "cancel",
-        )
-      : "discard";
-
-  if (choice === "cancel") {
-    return;
-  }
-
-  if (choice === "download") {
-    for (const item of pending) {
-      download(item.path.split("/").at(-1) ?? "file.txt", item.text, "text/plain");
-    }
-  }
-
   await shared.options.exit();
 }
 
 export function exitWhenIdle(shared: Shared): () => void {
-  const idle = attempt(shared, async () => {
-    if (unsaved(shared).length === 0) {
-      await shared.options.exit();
-    }
-  });
+  const idle = attempt(shared, async () => requestExit(shared));
 
   let timer = setTimeout(idle, idleLimit);
 

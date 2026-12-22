@@ -216,34 +216,6 @@
   background: var(--highlight);
 }
 
-.editor-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  padding: 4px 12px;
-  border-block-end: 1px solid var(--rule);
-}
-
-.editor-bar code {
-  flex: 1;
-  min-inline-size: 0;
-  overflow: hidden;
-  font: 500 0.85rem var(--mono);
-  text-overflow: ellipsis;
-}
-
-.editor-status {
-  background: var(--panel);
-  font: 500 0.8rem var(--mono);
-  color: var(--muted);
-}
-
-.editor-status:is([data-state='pending'], [data-state='failed']) {
-  color: var(--ink);
-}
-
-.editor-bar button,
 .system-details summary,
 .workspaces button,
 .window-tabs button,
@@ -254,18 +226,6 @@
   border-radius: 7px;
   font-size: 0.88rem;
   font-weight: 650;
-}
-
-.editor-text {
-  flex: 1;
-  min-block-size: 0;
-  padding: 12px;
-  border: 0;
-  resize: none;
-  color: var(--ink);
-  background: var(--paper);
-  font: 500 0.9rem/1.5 var(--mono);
-  tab-size: 2;
 }
 
 #tasks {
@@ -368,9 +328,9 @@
   background: var(--paper);
 }
 
-.picker,
 .exit-dialog {
-  padding: 0;
+  max-inline-size: min(32rem, 92vw);
+  padding: 20px;
   color: var(--ink);
   background: var(--panel);
   border: 2px solid var(--edge);
@@ -378,80 +338,8 @@
   box-shadow: var(--shadow);
 }
 
-.picker {
-  inline-size: min(720px, 92vw);
-  margin-block-start: 8vh;
-}
-
-.picker-centre {
-  margin-block-start: auto;
-}
-
-.picker::backdrop,
 .exit-dialog::backdrop {
   background: rgb(20 18 36 / 35%);
-}
-
-.picker label {
-  display: grid;
-  gap: 4px;
-  padding: 10px 14px 0;
-  font-size: 0.85rem;
-  font-weight: 650;
-}
-
-.picker input {
-  min-block-size: var(--target);
-  padding: 8px 0;
-  border: 0;
-  border-block-end: 2px solid var(--edge);
-  outline-offset: 2px;
-  background: none;
-  font: 500 1rem var(--mono);
-}
-
-.picker ul {
-  max-block-size: 60vh;
-  margin: 0;
-  padding: 6px;
-  overflow: auto;
-  list-style: none;
-}
-
-.picker li {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  min-block-size: var(--target);
-  align-items: center;
-  padding-inline: 10px;
-  border-radius: 6px;
-  cursor: pointer;
-  font: 500 0.9rem var(--mono);
-}
-
-.picker li[aria-selected='true'] {
-  background: var(--highlight);
-}
-
-.picker li[data-chosen='true'] {
-  outline: 2px solid var(--action);
-}
-
-.picker mark {
-  color: var(--link);
-  background: none;
-  font-weight: 700;
-}
-
-.pick-kind {
-  color: var(--muted);
-  font: 400 0.8rem var(--text);
-}
-
-.exit-dialog {
-  max-inline-size: min(32rem, 92vw);
-  padding: 20px;
 }
 
 .exit-dialog form {

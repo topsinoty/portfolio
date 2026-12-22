@@ -4,16 +4,9 @@ import { mountBar } from "~/boot/display/bar";
 import { choose, download } from "~/boot/display/dialog";
 import { exitWhenIdle, requestExit } from "~/boot/display/exit";
 import { shortcuts } from "~/boot/display/keys";
-import { pick } from "~/boot/display/pick";
 import { navigateSite } from "~/boot/display/site";
 import { attempt, forget, keepFocus } from "~/boot/display/shared";
-import {
-  openEditor,
-  openTerminal,
-  showEditor,
-  showTerminal,
-  unsaved,
-} from "~/boot/display/windows";
+import { openProgram, openTerminal, showTerminal } from "~/boot/display/windows";
 
 function division(className: string) {
   const created = document.createElement("div");
@@ -23,7 +16,7 @@ function division(className: string) {
   return created;
 }
 
-function sourceSpace() {
+function windowSpace() {
   const section = document.createElement("main");
   const heading = document.createElement("h1");
   const text = document.createElement("p");
@@ -32,10 +25,10 @@ function sourceSpace() {
   section.tabIndex = -1;
   section.setAttribute("aria-labelledby", "workspace-2-title");
   heading.id = "workspace-2-title";
-  heading.textContent = "Source";
+  heading.textContent = "Windows";
 
   text.textContent =
-    "The editor opens here. Type open and a path in a terminal, or press Alt+Space to find a file.";
+    "Press Alt+Enter for a terminal. Type open and a command to run it in a window.";
 
   section.append(heading, text);
 
@@ -50,7 +43,7 @@ function narrowNotice(notice: HTMLElement, width: number, isWide: boolean) {
 export function createDisplay(options: DisplayOptions): Display {
   const { system, fs, page } = options;
   const layer = division("display-layer");
-  const space = sourceSpace();
+  const space = windowSpace();
   const live = division("visually-hidden");
   const narrow = division("narrow-window");
 
@@ -98,7 +91,6 @@ export function createDisplay(options: DisplayOptions): Display {
     },
     {
       terminal: attempt(shared, openTerminal),
-      search: attempt(shared, async () => wm.exec("picker", [])),
       exit: attempt(shared, requestExit),
       fullscreen: () => void document.documentElement.requestFullscreen().catch(() => undefined),
     },
@@ -158,16 +150,9 @@ export function createDisplay(options: DisplayOptions): Display {
     choose,
     download,
     openTerminal: async (line) => openTerminal(shared, line),
-    openEditor: async (path, line) => openEditor(shared, path, line),
-    pick: async (request, filter) =>
-      pick(document.body, {
-        ...request,
-        picker: { filter },
-      }),
+    open: async (command, parameters) => openProgram(shared, command, parameters),
     announce: shared.announce,
-    unsaved: () => unsaved(shared),
     showTerminal: async (pid, port, transcript) => showTerminal(shared, pid, port, transcript),
-    showEditor: async (pid, parameters) => showEditor(shared, pid, parameters),
     dispose() {
       document.removeEventListener("keydown", keys, { capture: true });
       size.removeEventListener("change", fit);

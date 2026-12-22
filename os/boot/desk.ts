@@ -6,10 +6,7 @@ import { collect } from "~/usr/lib/runtime/package";
 import type { Control } from "~/usr/lib/runtime/ports";
 import type { System } from "~/boot/display/types";
 
-const titles = new Map([
-  ["sh", "Terminal"],
-  ["edit", "Editor"],
-]);
+const titles = new Map([["sh", "Terminal"]]);
 
 export type Manager = Readonly<{
   state(): Desk;
@@ -75,7 +72,11 @@ export function createDesk(kernel: Link<Control>, system: System, wm: Manager) {
     const effects = wm.step({
       create: {
         pid,
-        title: saved?.title ?? titles.get(launch.program) ?? launch.program,
+        title:
+          saved?.title ??
+          titles.get(launch.program) ??
+          launch.program.split("/").at(-1) ??
+          launch.program,
         workspace: saved?.workspace ?? (launch.program === "sh" ? wm.state().workspace : 2),
         ...(saved && { rect: saved.rect }),
       },

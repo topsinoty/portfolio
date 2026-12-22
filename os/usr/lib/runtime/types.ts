@@ -1,5 +1,5 @@
 import type { createStateStore } from "~/usr/lib/runtime/state";
-import type { Kernel, Registration } from "~/usr/lib/runtime/kernel";
+import type { Kernel } from "~/usr/lib/runtime/kernel";
 import type { Link } from "~/usr/lib/runtime/core";
 import type { Platform } from "~/usr/lib/runtime/ports";
 import type { mountFiles } from "~/usr/lib/runtime/kernel/files";
@@ -14,18 +14,9 @@ export type Plan = Readonly<z.infer<typeof plan>>;
 
 export type Installed = Plan["programs"][number];
 
-export type Component = Pick<Registration, "name" | "kind" | "package"> &
-  Partial<Pick<Registration, "read" | "write" | "uses">> &
-  Readonly<{
-    driver?: string;
-    canSpawn?: boolean;
-    canManage?: boolean;
-  }>;
-
 export type Distro = Readonly<{
   system: string;
   packages: ReadonlyArray<CatalogEntry>;
-  components: ReadonlyArray<Component>;
   commands: ReadonlyArray<Binding>;
   services: Readonly<Record<string, string>>;
   terminals: boolean;

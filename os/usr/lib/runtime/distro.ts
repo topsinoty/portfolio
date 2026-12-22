@@ -1,26 +1,8 @@
-import type { Component, Distro } from "~/usr/lib/runtime/types";
+import type { Distro } from "~/usr/lib/runtime/types";
 import { shellDefinition } from "~/usr/lib/runtime/sh";
 import { commandDefinition } from "~/usr/lib/command";
 import { hostPolicy } from "~/usr/lib/runtime/policy";
 import { plan } from "~/usr/lib/runtime/plan";
-
-export const desktop: ReadonlyArray<Component> = [
-  {
-    name: "picker",
-    package: "picker",
-    kind: "session",
-    driver: "picker",
-    read: ["/"],
-    write: ["~/.local/state/picker"],
-    uses: ["window@1"],
-  },
-  {
-    name: "edit",
-    package: "web-editor",
-    kind: "window",
-    driver: "editor",
-  },
-];
 
 export const essential = {
   "session@1": "kernel",
@@ -46,18 +28,6 @@ export function makePlan(input: Distro) {
 
     return item;
   }
-
-  const components = input.components.map((component) => {
-    const { version, memory } = descriptor(component.package);
-
-    return {
-      ...component,
-      version,
-      ...(memory !== undefined && { memory }),
-      path: `${runtimeRoot}/${component.name}.ts`,
-      policy: policyFor(component.name),
-    };
-  });
 
   const shell = descriptor("shell");
 
@@ -87,7 +57,6 @@ export function makePlan(input: Distro) {
     },
     commands: input.commands,
     programs: [
-      ...components,
       ...commands,
       {
         ...shellDefinition(shell.version),

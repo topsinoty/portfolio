@@ -1,4 +1,3 @@
-import type { Match, Position } from "@packages/picker";
 import type { SystemEvent, SystemState, ExitResult, SpawnOptions } from "~/usr/lib/runtime/kernel";
 import type { FileMethods, FsStatus, StoredChange } from "~/usr/lib/runtime/filesystem";
 import type { HostMethods } from "~/usr/lib/runtime/executable";
@@ -41,7 +40,6 @@ export interface Endpoint {
 }
 
 export interface Session {
-  driver(): Promise<MessagePort>;
   commands(): Plan["commands"];
 }
 
@@ -50,17 +48,3 @@ export type FileClient = FileMethods &
     changes(): Readonly<{ revision: number; changes: ReadonlyArray<StoredChange> }>;
     reset(expected: ReadonlyArray<StoredChange>, ignored: string): Promise<number>;
   }>;
-
-export type PickRequest = Readonly<{ title: string; lines: number; position: Position }>;
-
-export interface PickerView {
-  open(request: PickRequest): Promise<ReadonlyArray<string>>;
-}
-
-export interface PickerDriver {
-  filter(query: string, limit: number): ReadonlyArray<Match>;
-}
-
-export interface WindowDriver {
-  open(pid: number, parameters: ReadonlyArray<string>): Promise<void>;
-}

@@ -6,14 +6,7 @@ import { createTranscripts } from "~/boot/transcripts";
 import type { Display, System } from "~/boot/display/types";
 import { remoteFiles, type FsStatus, type StoredChange } from "~/usr/lib/runtime/filesystem";
 import type { SystemEvent } from "~/usr/lib/runtime/kernel";
-import type {
-  FileClient,
-  Frame,
-  PickerDriver,
-  PickerView,
-  Platform,
-  WindowDriver,
-} from "~/usr/lib/runtime/ports";
+import type { FileClient, Frame, Platform } from "~/usr/lib/runtime/ports";
 import type { Storage } from "~/usr/lib/runtime/storage";
 import { createLoader } from "~/boot/loader";
 import { powerOn } from "~/boot/machine";
@@ -28,43 +21,15 @@ export type MachineParts = Pick<Platform, "invoke" | "report" | "failed"> &
     fetchBytes: (url: string) => Promise<Uint8Array>;
   }>;
 
-function pageDriver(storage: Storage, display: Promise<Display>) {
-  function picker(port: MessagePort) {
-    const channel = link<PickerDriver>(port);
-
-    channel.expose<PickerView>({
-      async open(request) {
-        const screen = await display;
-
-        return screen.pick(request, async (query, limit) => channel.call("filter", query, limit));
-      },
-    });
-  }
-
-  function editor(port: MessagePort) {
-    link(port).expose<WindowDriver>({
-      async open(pid, parameters) {
-        const screen = await display;
-
-        await screen.showEditor(pid, parameters);
-      },
-    });
-  }
-
-  const drivers = new Map<string, (port: MessagePort) => void>([
-    ["picker", picker],
-    [
-      "storage",
-      (port) => {
-        link(port).expose(storage);
-      },
-    ],
-  ]);
-
+function pageDriver(storage: Storage) {
   return (name: string) => {
+    if (name !== "storage") {
+      throw new Error(`UNKNOWN_DRIVER: ${name}`);
+    }
+
     const { port1, port2 } = new MessageChannel();
 
-    (drivers.get(name) ?? editor)(port1);
+    link(port1).expose(storage);
 
     return port2;
   };
@@ -97,7 +62,7 @@ export async function startMachine(parts: MachineParts) {
   const transcripts = Promise.withResolvers<Awaited<ReturnType<typeof createTranscripts>>>();
 
   const machine = await powerOn(runtime.plan, {
-    driver: pageDriver(parts.storage, display.promise),
+    driver: pageDriver(parts.storage),
     terminal(pid, window, port) {
       void (async () => {
         const [screen, transcript] = await Promise.all([display.promise, transcripts.promise]);

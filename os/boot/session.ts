@@ -66,8 +66,8 @@ const handlers = new Map<string, Handler>([
   ["reset", resetWorkspace],
   [
     "open",
-    async (parts, [path = ""]) => {
-      await parts.display.openEditor(path);
+    async (parts, [command = "", ...parameters]) => {
+      await parts.display.open(command, parameters);
 
       return done();
     },

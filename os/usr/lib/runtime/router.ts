@@ -24,16 +24,7 @@ export function createRouter(plan: Plan, ports: Ports) {
 
     const channel = link(port1);
 
-    const { driver } = item;
-    const { pid, signal } = process;
-
-    if (driver) {
-      channel.expose({
-        driver() {
-          return platform.call("driver", driver, pid);
-        },
-      });
-    }
+    const { signal } = process;
 
     if (item.kind === "session") {
       channel.expose({
