@@ -16,7 +16,7 @@ pub fn plan(request: &str) -> Result<String, String> {
         record["stub"] = json!(descriptor.stub);
         record["uses"] = json!(descriptor.uses);
         record["version"] = json!(descriptor.version);
-        record["sha256"] = json!(item.sha256);
+        record["sha256"] = json!(item.archive.sha256);
         files.push((
             format!("/usr/share/applications/{}.json", descriptor.id),
             record.to_string(),

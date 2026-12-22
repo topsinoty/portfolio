@@ -14,6 +14,10 @@ fn text<'de, D: Deserializer<'de>>(input: D) -> Result<String, D::Error> {
     Ok(value.to_string())
 }
 
+fn optional_text<'de, D: Deserializer<'de>>(input: D) -> Result<Option<String>, D::Error> {
+    text(input).map(Some)
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
 #[serde(deny_unknown_fields)]
 pub struct Descriptor {
@@ -77,21 +81,69 @@ impl Descriptor {
 pub struct CatalogEntry {
     #[serde(flatten)]
     pub descriptor: Descriptor,
-    #[serde(deserialize_with = "text")]
-    pub repo: String,
-    pub commit: String,
+    #[serde(flatten)]
+    pub archive: Archive,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+#[serde(deny_unknown_fields)]
+pub struct Archive {
     pub url: String,
     pub size: u32,
     pub sha256: String,
+    #[serde(
+        default,
+        deserialize_with = "optional_text",
+        skip_serializing_if = "Option::is_none"
+    )]
+    #[tsify(optional)]
+    pub repo: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[tsify(optional)]
+    pub commit: Option<String>,
+}
+
+impl Archive {
+    pub fn valid(&self) -> bool {
+        self.commit.as_deref().is_none_or(|commit| hex(commit, 40))
+            && secure_address(&self.url)
+            && (1..=32_000_000).contains(&self.size)
+            && hex(&self.sha256, 64)
+    }
 }
 
 impl CatalogEntry {
     pub fn valid(&self) -> bool {
-        self.descriptor.valid()
-            && hex(&self.commit, 40)
-            && secure_address(&self.url)
-            && (1..=32_000_000).contains(&self.size)
-            && hex(&self.sha256, 64)
+        self.descriptor.valid() && self.archive.valid()
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+#[serde(deny_unknown_fields)]
+pub struct Release {
+    pub id: String,
+    pub version: String,
+    #[serde(flatten)]
+    pub archive: Archive,
+}
+
+impl Release {
+    pub fn valid(&self) -> bool {
+        identifier(&self.id) && version(&self.version) && self.archive.valid()
+    }
+
+    pub fn catalog(self, descriptor: Descriptor) -> Result<CatalogEntry, String> {
+        if descriptor.id != self.id || descriptor.version != self.version {
+            return Err(format!(
+                "WRONG_PACKAGE: {} is not {}",
+                descriptor.key(),
+                key(&self.id, &self.version)
+            ));
+        }
+        Ok(CatalogEntry {
+            descriptor,
+            archive: self.archive,
+        })
     }
 }
 
@@ -186,6 +238,7 @@ pub struct Lock {
 pub enum Metadata {
     Descriptor(Descriptor),
     CatalogEntry(CatalogEntry),
+    Release(Release),
     AppSelection(AppSelection),
     Distro(Distro),
     Lock(Lock),
@@ -203,6 +256,10 @@ impl Metadata {
                 .ok()
                 .filter(CatalogEntry::valid)
                 .map(Self::CatalogEntry),
+            "release" => serde_json::from_str::<Release>(data)
+                .ok()
+                .filter(Release::valid)
+                .map(Self::Release),
             "appSelection" => serde_json::from_str::<AppSelection>(data)
                 .ok()
                 .filter(AppSelection::valid)

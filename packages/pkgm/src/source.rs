@@ -1,4 +1,4 @@
-use crate::metadata::CatalogEntry;
+use crate::metadata::Release;
 use crate::validator::{identifier, secure_address, version};
 use serde::{Deserialize, Serialize};
 use tsify::Tsify;
@@ -65,21 +65,18 @@ pub fn address(spec: &SourceSpec, pinned: Option<&str>) -> Option<String> {
     })
 }
 
-pub fn accept(id: &str, spec: &SourceSpec, record: &str) -> Result<CatalogEntry, String> {
-    let entry: CatalogEntry = serde_json::from_str(record).map_err(|_| "INVALID_RELEASE")?;
-    if !entry.valid() {
+pub fn accept(id: &str, spec: &SourceSpec, record: &str) -> Result<Release, String> {
+    let release: Release = serde_json::from_str(record).map_err(|_| "INVALID_RELEASE")?;
+    if !release.valid() {
         return Err("INVALID_RELEASE".into());
     }
-    if entry.descriptor.id != id {
-        return Err(format!(
-            "WRONG_PACKAGE: {} is not {id}",
-            entry.descriptor.id
-        ));
+    if release.id != id {
+        return Err(format!("WRONG_PACKAGE: {} is not {id}", release.id));
     }
-    if spec.version != LATEST && entry.descriptor.version != spec.version {
-        return Err(format!("WRONG_VERSION: {id}@{}", entry.descriptor.version));
+    if spec.version != LATEST && release.version != spec.version {
+        return Err(format!("WRONG_VERSION: {id}@{}", release.version));
     }
-    Ok(entry)
+    Ok(release)
 }
 
 #[cfg(test)]
@@ -119,5 +116,43 @@ mod tests {
         assert!(!Source::Url("http://x.example".into()).valid("picker"));
         assert!(!Source::Spec(spec("https://x.example", "^1")).valid("picker"));
         assert!(serde_json::from_str::<Source>(r#"{"url":"https://x","tag":"1"}"#).is_err());
+    }
+
+    #[test]
+    fn accepts() {
+        let hash = "a".repeat(64);
+        let record = format!(
+            r#"{{"id":"picker","version":"1.0.0","url":"https://x.example/p.zip","sha256":"{hash}","size":3}}"#
+        );
+        let release = accept("picker", &spec("https://x.example", "latest"), &record).unwrap();
+        assert!(release.archive.repo.is_none() && release.archive.commit.is_none());
+        assert!(accept("other", &spec("https://x.example", "latest"), &record).is_err());
+        assert!(accept("picker", &spec("https://x.example", "2.0.0"), &record).is_err());
+        let extra = record.replace(r#""size":3"#, r#""size":3,"entry":"x""#);
+        assert!(accept("picker", &spec("https://x.example", "latest"), &extra).is_err());
+        let insecure = record.replace("https://x.example", "http://x.example");
+        assert!(accept("picker", &spec("https://x.example", "latest"), &insecure).is_err());
+        let descriptor: crate::metadata::Descriptor = serde_json::from_str(
+            r#"{"id":"picker","version":"1.0.0","stub":false,"license":"MIT","format":"js-module",
+            "entry":"index.js","provides":["picker@1"],"requires":[],"uses":[],"commands":[],"memory":"4MB"}"#,
+        )
+        .unwrap();
+        let entry = release.clone().catalog(descriptor.clone()).unwrap();
+        assert!(entry.valid());
+        let other = crate::metadata::Descriptor {
+            version: "1.0.1".into(),
+            ..descriptor
+        };
+        assert!(release.catalog(other).is_err());
+    }
+
+    #[test]
+    fn catalogs_parse() {
+        let text = std::fs::read_to_string("../../os/etc/catalog.json").unwrap();
+        let value: serde_json::Value = serde_json::from_str(&text).unwrap();
+        for item in value["packages"].as_array().unwrap() {
+            let entry = crate::metadata::Metadata::parse("catalogEntry", &item.to_string());
+            assert!(entry.is_some());
+        }
     }
 }

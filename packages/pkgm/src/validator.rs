@@ -6,7 +6,13 @@ use url::Url;
 pub fn valid(kind: &str, text: &str) -> bool {
     if matches!(
         kind,
-        "descriptor" | "catalogEntry" | "appSelection" | "distro" | "lock" | "definition"
+        "descriptor"
+            | "catalogEntry"
+            | "release"
+            | "appSelection"
+            | "distro"
+            | "lock"
+            | "definition"
     ) {
         return Metadata::parse(kind, text).is_some();
     }

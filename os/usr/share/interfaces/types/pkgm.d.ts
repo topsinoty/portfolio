@@ -10,13 +10,15 @@ export interface AppSelection {
     limits: string;
 }
 
-export interface CatalogEntry extends Descriptor {
-    repo: string;
-    commit: string;
+export interface Archive {
     url: string;
     size: number;
     sha256: string;
+    repo?: string;
+    commit?: string;
 }
+
+export interface CatalogEntry extends Descriptor, Archive {}
 
 export interface Config {}
 
@@ -68,6 +70,11 @@ export interface Lock {
     apps: AppSelection[];
 }
 
+export interface Release extends Archive {
+    id: string;
+    version: string;
+}
+
 export interface SourceSpec {
     url: string;
     version?: string;
@@ -77,13 +84,13 @@ export interface State {}
 
 export type Access = "system" | "open" | "declared" | "ask";
 
-export type Effect = { resolved: { result: string } } | { parsed: { item: Metadata } } | { packageKey: { key: string } } | { planned: { result: string } } | { linked: { result: string } } | { validated: { valid: boolean } } | { failed: { error: string } } | { modulePlan: { result: string } } | { importsAllowed: { allowed: boolean } } | { sourceAddress: { address: string | undefined } };
+export type Effect = { resolved: { result: string } } | { parsed: { item: Metadata } } | { packageKey: { key: string } } | { planned: { result: string } } | { linked: { result: string } } | { validated: { valid: boolean } } | { failed: { error: string } } | { modulePlan: { result: string } } | { importsAllowed: { allowed: boolean } } | { sourceAddress: { address: string | undefined } } | { packed: { bytes: Uint8Array } } | { unpacked: { files: [string, Uint8Array][] } };
 
 export type LockKind = "browser" | "build";
 
-export type Message = { resolve: { request: string } } | { parse: { kind: string; value: string } } | { verifyLock: { expected: string; bytes: number[] } } | { packageKey: { id: string; version: string } } | { installPlan: { request: string } } | { link: { request: string } } | { validate: { kind: string; value: string } } | { modulePlan: { request: string } } | { checkImports: { declared: string[]; actual: string[] } } | { sourceAddress: { source: Source; pinned: string | undefined } } | { acceptRelease: { id: string; source: Source; record: string } };
+export type Message = { resolve: { request: string } } | { parse: { kind: string; value: string } } | { verifyLock: { expected: string; bytes: number[] } } | { packageKey: { id: string; version: string } } | { installPlan: { request: string } } | { link: { request: string } } | { validate: { kind: string; value: string } } | { modulePlan: { request: string } } | { checkImports: { declared: string[]; actual: string[] } } | { sourceAddress: { source: Source; pinned: string | undefined } } | { acceptRelease: { id: string; source: Source; record: string } } | { catalog: { release: Release; descriptor: Descriptor } } | { pack: { files: [string, Uint8Array][] } } | { unpack: { bytes: Uint8Array } };
 
-export type Metadata = { descriptor: Descriptor } | { catalogEntry: CatalogEntry } | { appSelection: AppSelection } | { distro: Distro } | { lock: Lock } | { definition: Definition };
+export type Metadata = { descriptor: Descriptor } | { catalogEntry: CatalogEntry } | { release: Release } | { appSelection: AppSelection } | { distro: Distro } | { lock: Lock } | { definition: Definition };
 
 export type PackageFormat = "js-module" | "js" | "html" | "wasm";
 

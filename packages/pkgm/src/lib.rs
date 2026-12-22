@@ -1,3 +1,4 @@
+mod archive;
 mod definition;
 mod install;
 mod linker;
@@ -7,6 +8,7 @@ mod source;
 mod validator;
 
 use serde::{Deserialize, Serialize};
+use serde_bytes::ByteBuf;
 use topsi_core::Package;
 use tsify::Tsify;
 
@@ -57,6 +59,16 @@ pub enum Message {
         source: source::Source,
         record: String,
     },
+    Catalog {
+        release: Box<metadata::Release>,
+        descriptor: Box<metadata::Descriptor>,
+    },
+    Pack {
+        files: Vec<(String, ByteBuf)>,
+    },
+    Unpack {
+        bytes: ByteBuf,
+    },
 }
 
 #[derive(Clone, Serialize, Deserialize, Tsify)]
@@ -73,6 +85,8 @@ pub enum Effect {
     ModulePlan { result: String },
     ImportsAllowed { allowed: bool },
     SourceAddress { address: Option<String> },
+    Packed { bytes: ByteBuf },
+    Unpacked { files: Vec<(String, ByteBuf)> },
 }
 
 #[derive(Clone, Serialize, Deserialize, Tsify)]
@@ -141,12 +155,34 @@ impl Package for Pkgm {
             }]),
             Message::AcceptRelease { id, source, record } => {
                 Ok(vec![match source::accept(&id, &source.spec(), &record) {
-                    Ok(entry) => Effect::Parsed {
-                        item: Box::new(metadata::Metadata::CatalogEntry(entry)),
+                    Ok(release) => Effect::Parsed {
+                        item: Box::new(metadata::Metadata::Release(release)),
                     },
                     Err(error) => Effect::Failed { error },
                 }])
             }
+            Message::Catalog {
+                release,
+                descriptor,
+            } => Ok(vec![match release.catalog(*descriptor).and_then(|entry| {
+                entry
+                    .valid()
+                    .then_some(entry)
+                    .ok_or("INVALID_RELEASE".into())
+            }) {
+                Ok(entry) => Effect::Parsed {
+                    item: Box::new(metadata::Metadata::CatalogEntry(entry)),
+                },
+                Err(error) => Effect::Failed { error },
+            }]),
+            Message::Pack { files } => Ok(vec![match archive::pack(files) {
+                Ok(bytes) => Effect::Packed { bytes },
+                Err(error) => Effect::Failed { error },
+            }]),
+            Message::Unpack { bytes } => Ok(vec![match archive::unpack(&bytes) {
+                Ok(files) => Effect::Unpacked { files },
+                Err(error) => Effect::Failed { error },
+            }]),
         }
     }
 
