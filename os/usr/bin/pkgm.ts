@@ -1,10 +1,8 @@
 import * as z from "zod/mini";
-import { createCommand, UsageError } from "~/usr/lib/command";
+import { bindings, createCommand, UsageError, type Invocation } from "~/usr/lib/command";
 import type { Edit } from "~/usr/lib/runtime/filesystem";
-import { bindings } from "~/usr/lib/command/schema";
-import type { Invocation } from "~/usr/lib/command/types";
 import { invoke } from "~/usr/lib/program";
-import { decode, encode } from "~/usr/lib/runtime/core";
+import { decode, encode, messageOf } from "~/usr/lib/runtime/core";
 import { parseMetadata, sourceAddress, type Source } from "~/usr/lib/runtime/pkgm";
 import {
   fetchPackage,
@@ -31,9 +29,7 @@ async function readLock({ context }: Invocation) {
   };
 }
 
-async function apply({ context }: Invocation, changes: Changes, archive?: Uint8Array) {
-  const revision = context.fs.status().revision;
-
+function edits(changes: Changes, archive?: Uint8Array): Array<Edit> {
   const written = changes.write.map(([path, text]): Edit => ({
     path,
     type: "write",
@@ -57,7 +53,35 @@ async function apply({ context }: Invocation, changes: Changes, archive?: Uint8A
     path,
   }));
 
-  await context.fs.commit(revision, [...written, ...archives, ...removed]);
+  return [...written, ...archives, ...removed];
+}
+
+async function apply(
+  input: Pick<Invocation, "context">,
+  plan: (lock: string) => Changes,
+  archive?: Uint8Array,
+  attempts = 3,
+): Promise<void> {
+  const { context } = input;
+  const revision = context.fs.status().revision;
+  const snapshot = await context.fs.snapshot(revision, (path) => path === lockPath);
+  const lock = snapshot.read(lockPath);
+
+  if (!lock) {
+    throw new Error(`${lockPath} is missing`);
+  }
+
+  try {
+    const changes = plan(decode(lock));
+
+    await context.fs.commit(revision, edits(changes, archive));
+  } catch (error) {
+    if (attempts <= 1 || messageOf(error) !== "REVISION_CONFLICT") {
+      throw error;
+    }
+
+    await apply(input, plan, archive, attempts - 1);
+  }
 }
 
 async function install(input: Invocation, id: string, source: Source) {
@@ -81,14 +105,13 @@ async function install(input: Invocation, id: string, source: Source) {
   }
 
   const { entry, archive } = await fetchPackage(id, source, address, io);
-  const { text } = await readLock(input);
 
   const reserved = bindings
     .parse(await invoke(context, "session@1", "inspect"))
     .filter((binding) => binding.package !== id)
     .map((binding) => binding.name);
 
-  await apply(input, installChanges(text, entry, source, reserved), archive);
+  await apply(input, (lock) => installChanges(lock, entry, source, reserved), archive);
   input.print(`Installed ${id} ${entry.version}. Type ${entry.commands[0] ?? id} to run it.`);
 }
 
@@ -104,9 +127,7 @@ async function update(input: Invocation, id: string) {
 }
 
 async function remove(input: Invocation, id: string) {
-  const { text } = await readLock(input);
-
-  await apply(input, uninstallChanges(text, id));
+  await apply(input, (lock) => uninstallChanges(lock, id));
   input.print(`Removed ${id}`);
 }
 
