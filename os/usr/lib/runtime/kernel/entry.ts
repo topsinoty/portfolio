@@ -14,6 +14,7 @@ import type { Control, Platform } from "~/usr/lib/runtime/ports";
 import { createRouter } from "~/usr/lib/runtime/router";
 import { createStateStore } from "~/usr/lib/runtime/state";
 import { createApps } from "~/usr/lib/runtime/kernel/apps";
+import { createServers } from "~/usr/lib/runtime/kernel/servers";
 
 const statePath = "~/.local/state/system.json";
 
@@ -47,6 +48,7 @@ function boot(plan: Plan, status: FsStatus, platform: Link<Platform>) {
         files.update(next);
         hosts.revision(next);
         void apps.sync();
+        void launcher.sync();
         kernel.log(`Workspace revision ${String(next.revision)}`);
       },
       state: createStateStore(() => files.fs, expandHome(statePath, defaultHome)),
@@ -116,23 +118,9 @@ function boot(plan: Plan, status: FsStatus, platform: Link<Platform>) {
     };
   }
 
-  async function launch(name: string) {
-    const { pid, ready } = kernel.spawn(name, [], { stderr: output });
-
-    if (!(await ready)) {
-      const { reason } = await kernel.wait(pid);
-
-      throw new Error(`Could not start ${name} (${reason})`);
-    }
-
-    servers.set(pid, name);
-
-    platform.send("report", `Started ${name}`);
-  }
-
   async function restart(name: string) {
     try {
-      await launch(name);
+      await launcher.launch(name);
       kernel.log(`Restarted ${name}`);
     } catch (error) {
       kernel.log(`Could not restart ${name}: ${messageOf(error)}`);
@@ -193,17 +181,28 @@ function boot(plan: Plan, status: FsStatus, platform: Link<Platform>) {
     },
   });
 
+  const launcher = createServers({
+    kernel,
+    servers,
+    output,
+    fs: () => files.fs,
+    programs: plan.programs,
+    started: (name) => {
+      platform.send("report", `Started ${name}`);
+    },
+  });
+
   return {
     snapshot,
     commands: () => commands,
     async start() {
       await sequence(
         plan.programs.filter((item) => item.server),
-        async ({ name }) => launch(name),
+        async ({ name }) => launcher.launch(name),
       );
 
       isReady = true;
-      await apps.sync();
+      await Promise.all([apps.sync(), launcher.sync()]);
     },
     log(lines: ReadonlyArray<string>) {
       log.splice(0, log.length, ...lines);
