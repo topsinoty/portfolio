@@ -9,6 +9,10 @@ export const natural = z.int().check(z.minimum(0));
 
 export const optional = z.exactOptional(z.boolean());
 
+export function providerModule<Create>() {
+  return z.object({ create: z.custom<Create>((value) => typeof value === "function") });
+}
+
 export const map = z.exactOptional(z.record(z.string(), z.string()));
 
 export const policy = z.object({

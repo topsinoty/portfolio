@@ -4,7 +4,8 @@ import { link } from "~/usr/lib/runtime/core/port";
 import { missing } from "~/usr/lib/runtime/filesystem/missing";
 import { collect } from "~/usr/lib/runtime/package";
 import { invoke, serveProgram, type ProgramContext } from "~/usr/lib/program";
-import { create, type Item, type Message } from "@packages/picker";
+import { providerModule } from "~/usr/lib/runtime/schema";
+import type { create, Item, Message } from "@packages/picker";
 
 type Picker = ReturnType<typeof create>;
 
@@ -94,15 +95,16 @@ function recentPath(context: ProgramContext) {
   return `${context.env["HOME"] ?? "/"}/.local/state/picker/recent`;
 }
 
-export function start(port: MessagePort, services: MessagePort) {
+export function start(port: MessagePort, services: MessagePort, target: unknown) {
   const system = link<Session>(services);
+  const provider = providerModule<typeof create>().parse(target).create;
 
   serveProgram(port, {
     async start(context) {
       const view = link<PickerView>(await system.call("driver"));
       const home = context.env["HOME"] ?? "/";
 
-      const picker = create({
+      const picker = provider({
         home,
         recent: (await text(context, recentPath(context))) ?? "",
       });

@@ -7,15 +7,16 @@ import { link } from "~/usr/lib/runtime/core/port";
 import { missing } from "~/usr/lib/runtime/filesystem/missing";
 import { collect } from "~/usr/lib/runtime/package";
 import { serveProgram, type ProgramContext } from "~/usr/lib/program";
-import { create, type Desk, type Effect, type Message } from "@packages/wm";
+import { providerModule } from "~/usr/lib/runtime/schema";
+import type { create, Desk, Effect, Message } from "@packages/wm";
 
 const opening = z.object({
   program: z.string(),
   args: z.array(z.string()),
 });
 
-function manage(context: ProgramContext) {
-  const manager = create({ home: context.env["HOME"] ?? "/" });
+function manage(context: ProgramContext, provider: typeof create) {
+  const manager = provider({ home: context.env["HOME"] ?? "/" });
   const changed = listeners<[]>();
   const [initial] = collect(manager.step({ settings: { sources: [] } }), "render");
 
@@ -70,14 +71,15 @@ async function load(context: ProgramContext, windows: Windows) {
   return result?.problems[0];
 }
 
-export function start(port: MessagePort, services: MessagePort) {
+export function start(port: MessagePort, services: MessagePort, target: unknown) {
   const system = link<Session>(services);
+  const provider = providerModule<typeof create>().parse(target).create;
 
   serveProgram(port, {
     async start(context) {
       const display = link<Changes<Desk>>(await system.call("driver"));
       const measured = Promise.withResolvers<undefined>();
-      const windows = manage(context);
+      const windows = manage(context, provider);
       const desk = createDesk(context, windows);
 
       async function exec(program: string, parameters: ReadonlyArray<string>) {

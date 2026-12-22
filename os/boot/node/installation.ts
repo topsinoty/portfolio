@@ -21,6 +21,7 @@ export async function installation(
   const { files, artifacts } = await install(lock, archive, archiveOnly);
   const builder = compiler();
   const isBuild = lock.kind === "build";
+  const components = isBuild ? base : desktop;
   const commands = distroCommands().keys().filter(isWanted).toArray();
 
   function source(path: string) {
@@ -35,9 +36,9 @@ export async function installation(
 
   const plan = makePlan({
     commands,
+    components,
     system: source("/etc/os.toml"),
     packages: lock.packages,
-    components: isBuild ? base : desktop,
     services: isBuild
       ? {
           ...essential,
@@ -55,6 +56,12 @@ export async function installation(
 
   await Promise.all(
     plan.programs.map(async (item) => {
+      if (components.some((part) => part.provides !== undefined && part.name === item.name)) {
+        await builder.serve(item.path, item.package);
+
+        return;
+      }
+
       await builder.program(item.path, item.kind === "command" ? command : undefined);
     }),
   );

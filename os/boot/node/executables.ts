@@ -87,6 +87,18 @@ export function compiler() {
           : { entry: hash },
       );
     },
+    async serve(path: string, id: string) {
+      const target = imports.get(`@packages/${id}`);
+
+      if (target === undefined) {
+        throw new Error(`MISSING_PACKAGE: ${id}`);
+      }
+
+      targets.set(path, {
+        entry: await entry(path),
+        target,
+      });
+    },
     archive(adapters: Archive["adapters"]): Archive {
       return {
         adapters,

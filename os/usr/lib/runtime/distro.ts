@@ -26,7 +26,7 @@ export const desktop: ReadonlyArray<Component> = [
   },
   {
     name: "wm",
-    package: "wm",
+    provides: "window@1",
     kind: "session",
     server: true,
     driver: "display",
@@ -36,7 +36,7 @@ export const desktop: ReadonlyArray<Component> = [
   },
   {
     name: "picker",
-    package: "picker",
+    provides: "picker@1",
     kind: "session",
     driver: "picker",
     read: ["/"],
@@ -88,11 +88,25 @@ export function makePlan(input: Distro) {
     return item;
   }
 
+  function packageOf(component: Component) {
+    const id =
+      component.package ??
+      input.packages.find((item) => item.provides.some((name) => name === component.provides))?.id;
+
+    if (id === undefined) {
+      throw new Error(`NO_PROVIDER: ${component.provides ?? component.name}`);
+    }
+
+    return id;
+  }
+
   const components = input.components.map((component) => {
-    const { version, memory } = descriptor(component.package);
+    const id = packageOf(component);
+    const { version, memory } = descriptor(id);
 
     return {
       ...component,
+      package: id,
       version,
       memory,
       path: `${runtimeRoot}/${component.name}.ts`,
