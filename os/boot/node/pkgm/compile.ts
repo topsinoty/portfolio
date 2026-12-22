@@ -3,7 +3,16 @@ import { build, type BuildOptions } from "esbuild";
 import { parse as parseModule } from "es-module-lexer/js";
 import { parse } from "smol-toml";
 import { comparePaths, decode, encode } from "~/usr/lib/runtime/core";
-import { parseDefinition, parseMetadata, pkgm, type Descriptor } from "~/usr/lib/runtime/pkgm";
+import { parseMetadata, pkgm, type Descriptor } from "~/usr/lib/runtime/pkgm";
+import { checkPackage, type PackageIO } from "~/usr/lib/runtime/packages";
+import { download } from "~/boot/node/pkgm/network";
+
+export const nodeIO: PackageIO = {
+  download,
+  async definition(name) {
+    return readFile(`os/usr/share/interfaces/${name}.toml`, "utf8");
+  },
+};
 
 export function linkModule(source: string, addresses: ReadonlyMap<string, string>): string {
   const [found] = parseModule(source);
@@ -40,30 +49,6 @@ export async function descriptors(): Promise<Array<Descriptor>> {
       }
 
       return descriptor;
-    }),
-  );
-}
-
-async function checkExports(item: Descriptor, source: string): Promise<void> {
-  const [, exported] = parseModule(source);
-  const names = new Set(exported.map((record) => ("name" in record ? record.name : "")));
-  const contracts = [...item.provides, ...item.requires, ...item.uses];
-
-  await Promise.all(
-    contracts.map(async (contract) => {
-      const path = `os/usr/share/interfaces/${contract}.toml`;
-      const data = await readFile(path, "utf8");
-      const spec = parseDefinition(contract, data);
-
-      if (!item.provides.includes(contract)) {
-        return;
-      }
-
-      for (const name of spec.exports) {
-        if (!names.has(name)) {
-          throw new Error(`${item.id}: ${contract} requires export ${name}`);
-        }
-      }
     }),
   );
 }
@@ -125,9 +110,9 @@ export async function compilePackage(
 
   const artifact = await bundle(entry, { external: ["@packages/*"] });
   const source = decode(artifact);
-  const linked = linkModule(source, imports(item, all));
+  const linked = encode(linkModule(source, imports(item, all)));
 
-  await checkExports(item, linked);
+  await checkPackage(item, new Map([[item.entry, linked]]), nodeIO);
 
-  return encode(linked);
+  return linked;
 }

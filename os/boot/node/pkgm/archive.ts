@@ -1,35 +1,31 @@
-import { stringify } from "smol-toml";
-import { encode } from "~/usr/lib/runtime/core";
+import { canonicalBytes } from "~/usr/lib/runtime/core";
 import { packageKey } from "~/usr/lib/runtime/pkgm";
-import { descriptors } from "~/boot/node/pkgm/compile";
-import { preparePackages, publishedEntry } from "~/boot/node/pkgm/pins";
+import { preparePackages } from "~/boot/node/pkgm/pins";
 
-export async function releasePackage(tag: string, commit: string) {
-  const local = await descriptors();
-  const item = local.find((entry) => `package-${packageKey(entry)}` === tag);
+export async function releasePackage(tag: string) {
+  const { archive, packages } = await preparePackages();
+  const item = packages.find((entry) => `package-${packageKey(entry)}` === tag);
+  const bytes = item && archive.get(item.sha256);
 
-  if (!item) {
+  if (!item || !bytes) {
     throw new Error("Expected package-<id>@<exact version>");
   }
 
-  const { archive, packages } = await preparePackages();
-  const pinned = packages.find((entry) => entry.id === item.id);
-  const bytes = pinned && archive.get(pinned.sha256);
-
-  if (!bytes) {
-    throw new Error(`Missing artifact: ${tag}`);
-  }
-
-  const descriptor = {
-    ...item,
-    entry: "package.bin",
-  };
-
-  const entry = await publishedEntry(descriptor, bytes, commit);
+  const { id, version, url, sha256, size, repo, commit } = item;
 
   return new Map([
-    ["/package.bin", bytes],
-    ["/release.toml", encode(stringify(entry))],
-    ["/package.toml", encode(stringify(descriptor))],
+    ["/package.zip", bytes],
+    [
+      "/release.json",
+      canonicalBytes({
+        id,
+        version,
+        url,
+        sha256,
+        size,
+        repo,
+        commit,
+      }),
+    ],
   ]);
 }

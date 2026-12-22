@@ -6,6 +6,7 @@ import {
   type Lock,
   type Message,
   type Metadata,
+  type Release,
   type Source,
 } from "@packages/pkgm";
 import { parse as parseToml } from "smol-toml";
@@ -13,7 +14,15 @@ import * as z from "zod/mini";
 import { checked, encode, readChecked, sequence, type Files } from "~/usr/lib/runtime/core";
 import { answer, ask, type Tag } from "~/usr/lib/runtime/package";
 
-export type { CatalogEntry, Definition, Descriptor, Distro, Lock, Source } from "@packages/pkgm";
+export type {
+  CatalogEntry,
+  Definition,
+  Descriptor,
+  Distro,
+  Lock,
+  Release,
+  Source,
+} from "@packages/pkgm";
 
 export type Installation = Readonly<{
   artifacts: Files;
@@ -55,7 +64,7 @@ export function sourceAddress(source: Source, pinned?: string): string | undefin
   ).address;
 }
 
-export function acceptRelease(id: string, source: Source, record: string): CatalogEntry {
+export function acceptRelease(id: string, source: Source, record: string): Release {
   return answer(
     [
       pkgm(
@@ -69,7 +78,7 @@ export function acceptRelease(id: string, source: Source, record: string): Catal
         "parsed",
       ).item,
     ],
-    "catalogEntry",
+    "release",
   );
 }
 

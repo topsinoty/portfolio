@@ -10,7 +10,7 @@ import { sourceSchema } from "~/boot/node/release";
 import { localOrigins, localServices, startOrigins } from "~/boot/node/site-worker";
 import { buildSite, folder, runLine } from "~/boot/node";
 
-const [action = "", first = "", second = ""] = process.argv.slice(2);
+const [action = "", first = ""] = process.argv.slice(2);
 
 async function emit(files: Files) {
   const directory = process.env["OUTPUT"];
@@ -57,7 +57,7 @@ switch (action) {
   }
 
   case "package": {
-    await emit(await releasePackage(first, commitHash.parse(second)));
+    await emit(await releasePackage(first));
     break;
   }
 

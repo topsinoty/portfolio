@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { checked, sequence } from "~/usr/lib/runtime/core";
 import { install, type ArtifactSource, type CatalogEntry, type Lock } from "~/usr/lib/runtime/pkgm";
+import { entryOf } from "~/usr/lib/runtime/packages";
 
 const installed = "node_modules/@packages";
 
@@ -17,7 +18,9 @@ export async function download(address: string): Promise<Response> {
 const network: ArtifactSource = {
   async download(item) {
     try {
-      return new Response(await checked(await readFile(`${installed}/${item.id}/index.js`), item));
+      return new Response(
+        await checked(await readFile(`${installed}/${item.id}/package.zip`), item),
+      );
     } catch {
       return download(item.url);
     }
@@ -45,6 +48,7 @@ export async function installPackages(
     }
 
     await mkdir(`${installed}/${item.id}`, { recursive: true });
-    await writeFile(`${installed}/${item.id}/index.js`, bytes);
+    await writeFile(`${installed}/${item.id}/package.zip`, bytes);
+    await writeFile(`${installed}/${item.id}/index.js`, entryOf(item, bytes));
   });
 }

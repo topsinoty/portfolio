@@ -1,11 +1,10 @@
 import { readFile } from "node:fs/promises";
-import { parse } from "smol-toml";
-import { canonicalBytes, comparePaths, fingerprint } from "~/usr/lib/runtime/core";
+import { parse, stringify } from "smol-toml";
+import { canonicalBytes, comparePaths, encode, fingerprint } from "~/usr/lib/runtime/core";
 import {
   packageKey,
   parseCatalog,
   parseMetadata,
-  acceptRelease,
   resolveLock,
   sourceAddress,
   verifyLock,
@@ -14,8 +13,9 @@ import {
   type Distro,
   type Source,
 } from "~/usr/lib/runtime/pkgm";
-import { compilePackage, descriptors } from "~/boot/node/pkgm/compile";
-import { download, installPackages } from "~/boot/node/pkgm/network";
+import { fetchPackage, pack } from "~/usr/lib/runtime/packages";
+import { compilePackage, descriptors, nodeIO } from "~/boot/node/pkgm/compile";
+import { installPackages } from "~/boot/node/pkgm/network";
 
 const catalogPath = "os/etc/catalog.json";
 const repository = "topsinoty/portfolio";
@@ -32,7 +32,7 @@ export async function publishedEntry(
   return {
     ...item,
     commit,
-    url: `https://github.com/${repository}/releases/download/${tag}/package.bin`,
+    url: `https://github.com/${repository}/releases/download/${tag}/package.zip`,
     repo: repository,
     ...(await fingerprint(bytes)),
   };
@@ -50,16 +50,14 @@ async function release(
   const address = sourceAddress(source, pinned?.version);
 
   if (address === undefined && pinned) {
-    return pinned;
+    return { entry: pinned };
   }
 
   if (address === undefined || resolution === "pinned") {
     throw new Error(`The source of ${id} changed. Run pnpm lock.`);
   }
 
-  const record = await download(address);
-
-  return acceptRelease(id, source, await record.text());
+  return fetchPackage(id, source, address, nodeIO);
 }
 
 async function sources(distro: Distro, resolution: Resolution, commits?: Commits) {
@@ -73,12 +71,16 @@ async function sources(distro: Distro, resolution: Resolution, commits?: Commits
     throw new Error(`Package is both local and sourced: ${both[0]}`);
   }
 
-  const external = await Promise.all(
+  const fetched = await Promise.all(
     sourced.map(async ([id, source]) => release(id, source, catalog, resolution)),
   );
 
+  const external = fetched.map(({ entry }) => entry);
   const all = [...local, ...external];
-  const archive = new Map<string, Uint8Array>();
+
+  const archive = new Map(
+    fetched.flatMap((item) => ("archive" in item ? [[item.entry.sha256, item.archive]] : [])),
+  );
 
   const compiled = await Promise.all(
     local.map(async (item) => {
@@ -89,7 +91,10 @@ async function sources(distro: Distro, resolution: Resolution, commits?: Commits
         throw new Error(`Unlisted package: ${item.id}. Commit the package and run pnpm lock.`);
       }
 
-      const bytes = await compilePackage(item, all);
+      const manifest = encode(stringify(item));
+      const files = new Map([[item.entry, await compilePackage(item, all)]]);
+      const bytes = pack(files.set("package.toml", manifest));
+
       const entry = await publishedEntry(item, bytes, commit);
 
       archive.set(entry.sha256, bytes);

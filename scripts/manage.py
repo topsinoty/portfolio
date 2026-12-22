@@ -5,7 +5,7 @@ import wasm
 from contracts import write as write_contracts
 from check import check
 from output import generate, host, node, publish
-from source import git, identity, package_commits
+from source import identity, package_commits
 
 
 def main(args):
@@ -22,7 +22,7 @@ def main(args):
         case ["sh", line]:
             host("sh", line)
         case ["package", tag]:
-            publish("build/package", "package", tag, git("rev-parse", "HEAD"))
+            publish("build/package", "package", tag)
         case ["contracts"]:
             write_contracts()
         case ["lock", *mode] if mode in ([], ["update"]):

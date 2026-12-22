@@ -10,6 +10,7 @@ import {
 } from "~/usr/lib/runtime/core";
 import type { Lock } from "~/usr/lib/runtime/pkgm";
 import type { Archive, ModuleFile, Executable } from "~/usr/lib/runtime/executable";
+import { entryOf } from "~/usr/lib/runtime/packages";
 import { bundle, linkModule } from "~/boot/node/pkgm";
 
 export function compiler() {
@@ -58,7 +59,7 @@ export function compiler() {
         throw new Error(`MISSING_PACKAGE: ${item.id}`);
       }
 
-      const hash = await compile(item.id, bytes, services);
+      const hash = await compile(item.id, entryOf(item, bytes), services);
 
       imports.set(`@packages/${item.id}`, hash);
 
