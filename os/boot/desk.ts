@@ -142,7 +142,11 @@ export function createDesk(kernel: Link<Control>, system: System, wm: Manager) {
         const windows = saved.data.windows.toSorted((a, b) => a.z - b.z);
 
         await sequence(windows, async (item) => {
-          await open(item.program, item.args, item);
+          try {
+            await open(item.program, item.args, item);
+          } catch {
+            await Promise.resolve();
+          }
         });
 
         wm.step({ switchWorkspace: { workspace: saved.data.workspace } });
