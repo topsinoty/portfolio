@@ -15,11 +15,11 @@ Both read the same tree. The static pages are what the build program wrote when 
 
 ## Layers
 
-| Layer     | Runs on               | Holds                                                                                     | Never                                        |
-| --------- | --------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------- |
-| Firmware  | The tab's main thread | Drivers (DOM compositor, input, devices), the loader, the watchdog, the recovery controls | Runs program code or kernel logic            |
-| Kernel    | Its own Worker        | Process table, message router, capabilities, permission checks, the state store           | Touches the DOM or holds a program's objects |
-| Processes | One host Worker each  | A server or program with its own globals, ports and state                                 | Share a Worker with another process          |
+| Layer     | Runs on               | Holds                                                                                       | Never                                        |
+| --------- | --------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| Firmware  | The tab's main thread | The compositor and terminal views, drivers, the loader, the watchdog, the recovery controls | Runs command or app code, or kernel logic    |
+| Kernel    | Its own Worker        | Process table, message router, capabilities, permission checks, the state store             | Touches the DOM or holds a program's objects |
+| Processes | One host Worker each  | A server or program with its own globals, ports and state                                   | Share a Worker with another process          |
 
 The client is fully trusted. The site Worker only serves bytes; no system logic runs on a server.
 
@@ -40,7 +40,7 @@ The client is fully trusted. The site Worker only serves bytes; no system logic 
 
 - **Liveness.** The watchdog pings the kernel; the kernel pings every host. A host that misses its deadline is
   terminated, and its processes exit through the kernel's single cleanup path with the reason `hung`.
-- **Restart.** A terminated server restarts from its verified artifact. If the kernel stops answering, firmware stops
+- **Restart.** A terminated server (fs) restarts from its verified artifact. If the kernel stops answering, firmware stops
   it and offers Retry and recovery.
 - **Memory.** Budgets from `/etc/os.toml` are checked per host, keyed by program name, and a host over budget is
   stopped.
@@ -58,21 +58,21 @@ The client is fully trusted. The site Worker only serves bytes; no system logic 
 
 ## Where each part lives
 
-| Part                            | Layer                                       | Source                                                            |
-| ------------------------------- | ------------------------------------------- | ----------------------------------------------------------------- |
-| Boot, drivers, loader, watchdog | Firmware                                    | `os/boot`; the display draws only, in `os/boot/display`           |
-| Kernel                          | Kernel                                      | `packages/kernel`                                                 |
-| Filesystem, overlay, storage    | Server                                      | `packages/fs`, stores in `os/boot/workspace`                      |
-| Windows, workspaces, keys       | Server, drawing through the display driver  | `packages/wm`, configured by `wm.toml`                            |
-| Terminal                        | Server, drawing through the display driver  | `packages/tty`                                                    |
-| Shell and prompt                | Program                                     | `packages/shell`                                                  |
-| Commands                        | Program, one file each                      | `os/bin`, `os/usr/bin`; `build` and `check` in `os/usr/local/bin` |
-| Editor and picker               | Program, drawing through the display driver | `packages/web-editor`, picker from `topsinoty/topsi-dmenu`        |
-| Site build                      | Program, in the build system only           | `packages/site-build`, `os/usr/lib/site/build`                    |
-| Release assembly and manifests  | Build tooling and the site Worker           | `packages/release`                                                |
-| Package checks and linker       | Build tooling and loader                    | `packages/pkgm`                                                   |
-| Site hosting                    | Hosting Worker                              | `os/boot/node/site-worker`                                        |
-| Shared helpers                  | Linked into every artifact                  | `packages/core`                                                   |
+| Part                            | Layer                                       | Source                                                                    |
+| ------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------- |
+| Boot, drivers, loader, watchdog | Firmware                                    | `os/boot`; the display draws only, in `os/boot/display`                   |
+| Kernel                          | Kernel                                      | `packages/kernel`                                                         |
+| Filesystem, overlay, storage    | Server                                      | `packages/fs`, stores in `os/boot/workspace`                              |
+| Windows, workspaces, keys       | Compositor, in firmware                     | `packages/wm` run by `os/boot/compositor.ts`, configured by `wm.toml`     |
+| Terminal                        | Terminal view, in firmware                  | `packages/tty` in `os/boot/display/terminal.ts`, `os/boot/transcripts.ts` |
+| Shell and prompt                | Program                                     | `packages/shell`                                                          |
+| Commands                        | Program, one file each                      | `os/bin`, `os/usr/bin`; `build` and `check` in `os/usr/local/bin`         |
+| Editor and picker               | Program, drawing through the display driver | `packages/web-editor`, picker from `topsinoty/topsi-dmenu`                |
+| Site build                      | Program, in the build system only           | `packages/site-build`, `os/usr/lib/site/build`                            |
+| Release assembly and manifests  | Build tooling and the site Worker           | `packages/release`                                                        |
+| Package checks and linker       | Build tooling and loader                    | `packages/pkgm`                                                           |
+| Site hosting                    | Hosting Worker                              | `os/boot/node/site-worker`                                                |
+| Shared helpers                  | Linked into every artifact                  | `packages/core`                                                           |
 
 Each package's `provides` and `requires` in `package.toml` form the dependency graph. Interface definitions live in
 `os/usr/share/interfaces/{name}@{major}.toml`. Imports never point upward: the kernel knows nothing above it, and the
@@ -84,8 +84,9 @@ Host code compiles against the contract's types, so a package can live in its ow
 A package is an installable artifact, not a one-function or one-crate rule. Keep code with the owner and lifecycle
 that already coordinate it. Split an artifact when a consumer needs an independently versioned contract, dependency
 set or resource boundary. One artifact can provide several interfaces; code used by one process does not need its
-own interface or process. The TTY Rust package owns both terminal and transcript state; the OS TTY runtime routes
-messages and persists the package state.
+own interface or process. The TTY Rust package owns both terminal and transcript state; the firmware terminal view
+drives it and saves the transcripts through the kernel. wm and tty ship inside the firmware bundle, built from the
+packages the lock pins.
 
 Site build and release stay separate artifacts: the site worker uses release verification without loading the site
 renderer. Both are in the build lock only; the browser system neither builds nor verifies.
@@ -119,13 +120,13 @@ TypeScript implementation of a Rust package's rules.
 
 Published, live and personal information stay apart; a save never means published.
 
-| Fact                                 | Owner       |
-| ------------------------------------ | ----------- |
-| Release content and build output     | The release |
-| Processes, ports, mounts, interfaces | The kernel  |
-| Windows, focus, workspaces           | wm          |
-| Saved revision, storage and its name | fs          |
-| Unsaved text                         | The editor  |
+| Fact                                 | Owner          |
+| ------------------------------------ | -------------- |
+| Release content and build output     | The release    |
+| Processes, ports, mounts, interfaces | The kernel     |
+| Windows, focus, workspaces           | The compositor |
+| Saved revision, storage and its name | fs             |
+| Unsaved text                         | The editor     |
 
 ## Origins
 
@@ -160,13 +161,14 @@ restored.
 
 The browser desktop supports terminal commands, editing and `reset`, which discards the visitor's changes. Internal page links navigate within the CV workspace while the desktop stays running. The browser test covers this flow and session reload in Chromium and WebKit.
 
-The display only draws: it holds no settings, bindings or lists. wm provides `window@1`, reads `/etc/wm.toml` and
-`~/.config/wm.toml` (`wm reload` applies them), and owns workspaces and the keys the display claims for it; a `[bind]`
-entry maps a key to `focus`, `workspace`, `close`, `exec` (start a program with no window) or `open` (start it in a
-window). The picker is an ordinary session program that Alt+Space execs: `picker.toml` names the paths it lists,
-and choosing a file opens it in `edit`. wm and picker run as an adapter whose implementation is the package that
-provides `window@1` or `picker@1` in the release's lock. When wm stops, the kernel restarts it, and the display keeps
-each window's contents by process, so programs keep running through the restart.
+The compositor runs on the main thread: it calls the pure wm package directly, reads `/etc/wm.toml` and
+`~/.config/wm.toml` (`wm reload` applies them), and owns windows, focus, workspaces and keys; a `[bind]` entry maps a
+key to `focus`, `workspace`, `close`, `exec` (start a program with no window) or `open` (start it in a window). It
+starts programs and saves the desk through the kernel. `window@1` (open and reload) is answered by the platform for
+the picker and `wm reload`. The kernel hands each terminal program's streams to the page, where the terminal view
+draws them with the tty package. The picker is an ordinary session program that Alt+Space execs: `picker.toml` names
+the paths it lists, and choosing a file opens it in `edit`. It runs as an adapter whose implementation is the package
+that provides `picker@1` in the release's lock.
 
 Picker lives in its own repo, `topsinoty/topsi-dmenu`, and installs from its `[sources]` entry. Its repo carries its own
 build and release script; only this repo's check compares the types of packages still in `packages/` with their

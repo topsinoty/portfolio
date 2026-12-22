@@ -16,21 +16,21 @@ To present a CV that stands on its own, and to let anyone run and change the sys
 - **Stateful version:** The system running in a visitor's tab after Enter system. Its session (windows, terminal
   scrollback, working folders, open files) is one saved state that the page only draws.
 - **Session state:** The one store the kernel keeps under `~/.local/state`: everything needed to put the session back
-  exactly as it was. Each server owns its part of it.
+  exactly as it was. Each owner (kernel, compositor, terminal view) keeps its part in it.
 - **Release:** One published version of the site, identified by the hash of everything that went into it and kept
   forever.
 - **Distro:** The file tree in `os/`: boot code, configuration, commands, package selection and locks.
 - **Installation:** A visitor's chosen release together with their local changes.
-- **Firmware:** The code on the tab's main thread: drivers, the loader, the watchdog and the recovery controls. It
-  runs no program code.
-- **Display:** The firmware driver that draws windows, the bar and dialogs from what wm and programs send. It keeps
-  no state of its own.
+- **Firmware:** The code on the tab's main thread: the compositor, drivers, the loader, the watchdog and the recovery
+  controls. It runs no command or app code.
+- **Compositor:** The firmware part that owns the DOM, windows, focus, keys and workspaces through the pure wm package,
+  and draws terminals, the bar and dialogs. It saves its state through the kernel.
 - **Driver:** Firmware code that alone touches a browser facility (the DOM, input, storage, devices) and offers it as
   an interface.
 - **Kernel:** The process that owns processes, the message router, capabilities and the system state.
 - **Host:** The Worker that runs one process.
 - **Process:** A running program, with a process ID, isolated in its own host Worker and reachable only by messages.
-- **Server:** A process that provides an interface to other processes, such as fs, wm or tty.
+- **Server:** A process that provides an interface to other processes, such as fs.
 - **Port:** A message channel the kernel hands to a process. Holding a port is the right to use what it reaches.
 - **Interface:** A named, versioned set of methods and events, `name@major`, offered through ports.
 - **Loader:** The firmware part that finds a program's artifact by path and hash, verifies it and starts it in a host.
@@ -52,8 +52,9 @@ To present a CV that stands on its own, and to let anyone run and change the sys
   until someone chooses Enter system. Loading the system may take visible time; the static version is the fast path.
 - It is a real system. The stateful version executes only code it loaded from its own tree or installation, by hash,
   and its parts meet only through interfaces.
-- The system catches itself. No program can freeze or crash the tab; a part that stops answering is stopped,
-  cleaned up and restarted or reported, and recovery always stays usable.
+- The system catches itself. Commands and apps run in their own Workers, so none can freeze or crash the tab; one
+  that stops answering is stopped, cleaned up and reported. System services are pure packages that turn every input
+  into a next state or a failure, so they have nothing to restart. Recovery always stays usable.
 - Client-based. All system logic runs in the visitor's browser. Hosting only serves bytes and guards trust
   boundaries.
 - Show real state. Everything shown is what runs or was measured; an unknown value is labelled unknown, and a feature
