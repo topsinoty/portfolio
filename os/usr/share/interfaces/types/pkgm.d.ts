@@ -57,6 +57,7 @@ export interface Distro {
     core: string[];
     build: string[];
     apps: AppSelection[];
+    sources?: Map<string, string>;
 }
 
 export interface Lock {

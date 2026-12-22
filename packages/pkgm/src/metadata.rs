@@ -2,7 +2,7 @@ use crate::validator::{
     app_route, entry, hex, identifier, major, memory, pair, secure_address, version,
 };
 use serde::{Deserialize, Deserializer, Serialize};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use tsify::Tsify;
 
 fn text<'de, D: Deserializer<'de>>(input: D) -> Result<String, D::Error> {
@@ -141,6 +141,9 @@ pub struct Distro {
     pub core: Vec<String>,
     pub build: Vec<String>,
     pub apps: Vec<AppSelection>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[tsify(optional)]
+    pub sources: BTreeMap<String, String>,
 }
 
 impl Distro {
@@ -150,6 +153,10 @@ impl Distro {
             .chain(&self.build)
             .all(|item| pair(item, version))
             && valid_apps(&self.apps)
+            && self
+                .sources
+                .iter()
+                .all(|(id, address)| identifier(id) && secure_address(address))
     }
 }
 
