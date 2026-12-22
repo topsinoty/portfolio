@@ -5,7 +5,7 @@ import { missing } from "~/usr/lib/runtime/filesystem/missing";
 import { collect } from "~/usr/lib/runtime/package";
 import { invoke, serveProgram, type ProgramContext } from "~/usr/lib/program";
 import { providerModule } from "~/usr/lib/runtime/schema";
-import type { create, Item, Message } from "@packages/picker";
+import type { create, Effect, Item } from "@packages/picker";
 
 type Picker = ReturnType<typeof create>;
 
@@ -28,8 +28,12 @@ async function listing(context: ProgramContext, path: string): Promise<Array<Ite
   }
 }
 
-async function walk(context: ProgramContext, picker: Picker, message: Message): Promise<void> {
-  const [next] = collect(picker.step(message), "list");
+async function walk(
+  context: ProgramContext,
+  picker: Picker,
+  effects: ReadonlyArray<Effect>,
+): Promise<void> {
+  const [next] = collect(effects, "list");
 
   if (!next) {
     return;
@@ -37,7 +41,31 @@ async function walk(context: ProgramContext, picker: Picker, message: Message): 
 
   const listings = await Promise.all(next.paths.map(async (path) => listing(context, path)));
 
-  await walk(context, picker, { listed: { listings } });
+  await walk(context, picker, picker.step({ listed: { listings } }));
+}
+
+async function apps(context: ProgramContext, picker: Picker, effects: ReadonlyArray<Effect>) {
+  const [found] = collect(effects, "apps");
+
+  if (!found) {
+    return;
+  }
+
+  const listed = await listing(context, found.path);
+  const records = listed.filter((item) => !item.directory);
+
+  const sources = await Promise.all(
+    records.map(async ({ name }) => {
+      const path = `${found.path}/${name}`;
+
+      return {
+        path,
+        text: (await text(context, path)) ?? "",
+      };
+    }),
+  );
+
+  picker.step({ apps: { sources } });
 }
 
 async function configure(context: ProgramContext, picker: Picker) {
@@ -129,7 +157,9 @@ export function start(port: MessagePort, services: MessagePort, target: unknown)
       try {
         const settings = await configure(context, picker);
 
-        await walk(context, picker, { walk: { roots: [...context.args] } });
+        const started = picker.step({ walk: { roots: [...context.args] } });
+
+        await Promise.all([walk(context, picker, started), apps(context, picker, started)]);
 
         const [value] = await view.call("open", {
           title: isPrint ? "Choose a file" : "Search",

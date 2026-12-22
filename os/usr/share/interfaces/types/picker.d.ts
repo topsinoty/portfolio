@@ -1,3 +1,11 @@
+export interface App {
+    command: string;
+    name?: string;
+    description?: string;
+    graphical?: boolean;
+    hidden?: boolean;
+}
+
 export interface Config {
     home: string;
     recent: string;
@@ -37,6 +45,7 @@ export interface State {
     recent: Used[];
     settings: Settings;
     walk: Walk;
+    apps?: App[];
 }
 
 export interface Used {
@@ -49,9 +58,9 @@ export interface Walk {
     found: string[];
 }
 
-export type Effect = { read: { paths: string[] } } | { settings: { settings: Settings; problems: string[] } } | { list: { paths: string[] } } | { found: { count: number } } | { matches: { matches: Match[] } } | { recent: { text: string } } | { print: { text: string } } | { launch: { program: string; args: string[] } };
+export type Effect = { read: { paths: string[] } } | { settings: { settings: Settings; problems: string[] } } | { list: { paths: string[] } } | { apps: { path: string } } | { found: { count: number } } | { matches: { matches: Match[] } } | { recent: { text: string } } | { print: { text: string } } | { launch: { program: string; args: string[] } };
 
-export type Message = "load" | { configure: { sources: Source[] } } | { walk: { roots: string[] } } | { listed: { listings: Item[][] } } | { filter: { query: string; limit: number } } | { choose: { value: string; at: number; print: boolean } };
+export type Message = "load" | { configure: { sources: Source[] } } | { walk: { roots: string[] } } | { listed: { listings: Item[][] } } | { apps: { sources: Source[] } } | { filter: { query: string; limit: number } } | { choose: { value: string; at: number; print: boolean } };
 
 export type Position = "top" | "centre";
 
