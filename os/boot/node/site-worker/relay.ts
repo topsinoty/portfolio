@@ -6,7 +6,7 @@ async function download(address: string) {
   try {
     return {
       status: 200,
-      body: await readLimited(await fetch(address, { credentials: "omit" }), limit),
+      body: await readLimited(await fetch(address), limit),
     };
   } catch (error) {
     return {
