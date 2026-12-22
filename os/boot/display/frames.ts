@@ -1,95 +1,29 @@
-import type { Rect, WindowInfo } from "@packages/wm";
+import type { Message, WindowInfo } from "@packages/wm";
 import type { Drag, Frame, Windows, WindowsView } from "~/boot/display/types";
+import { button, dragged, keyMove, paint } from "~/boot/display/paint";
 
-const step = 16;
-const ariaLabel = "aria-label";
-
-function button(label: string, text: string, action: () => void) {
-  const element = document.createElement("button");
-
-  element.type = "button";
-  element.textContent = text;
-  element.setAttribute(ariaLabel, label);
-  element.addEventListener("click", action);
-
-  return element;
-}
-
-function keyMove(event: KeyboardEvent, rect: Rect): Partial<Rect> | undefined {
-  const moves = new Map([
-    ["ArrowLeft", [-step, 0]],
-    ["ArrowRight", [step, 0]],
-    ["ArrowUp", [0, -step]],
-    ["ArrowDown", [0, step]],
-  ]);
-
-  const [dx = 0, dy = 0] = moves.get(event.key) ?? [];
-
-  if (dx === 0 && dy === 0) {
-    return undefined;
-  }
-
-  return event.shiftKey
-    ? {
-        w: rect.w + dx,
-        h: rect.h + dy,
-      }
-    : {
-        x: rect.x + dx,
-        y: rect.y + dy,
-      };
-}
-
-function dragged(drag: Drag, event: PointerEvent): Partial<Rect> {
-  const dx = event.clientX - drag.startX;
-  const dy = event.clientY - drag.startY;
-
-  return drag.mode === "move"
-    ? {
-        x: drag.rect.x + dx,
-        y: drag.rect.y + dy,
-      }
-    : {
-        w: drag.rect.w + dx,
-        h: drag.rect.h + dy,
-      };
-}
-
-function paint(
-  frame: Frame,
-  window: WindowInfo,
-  state: { active: number; focused: number | undefined },
-) {
-  const { root, heading, maximize } = frame;
-  const { rect } = window;
-  const isMaximized = window.state === "maximized";
-
-  root.hidden = window.workspace !== state.active || window.state === "minimized";
-  root.classList.toggle("focused", window.id === state.focused);
-  root.classList.toggle("maximized", isMaximized);
-  root.style.zIndex = String(window.z + 10);
-  root.style.inset = isMaximized ? "0" : "";
-  root.style.left = isMaximized ? "" : `${String(rect.x)}px`;
-  root.style.top = isMaximized ? "" : `${String(rect.y)}px`;
-  root.style.width = isMaximized ? "" : `${String(rect.w)}px`;
-  root.style.height = isMaximized ? "" : `${String(rect.h)}px`;
-  root.setAttribute(ariaLabel, window.title);
-  heading.textContent = window.title;
-
-  maximize.setAttribute(
-    "aria-label",
-    isMaximized ? `Restore ${window.title}` : `Maximize ${window.title}`,
-  );
-
-  maximize.textContent = isMaximized ? "❐" : "□";
-}
-
-export function mountWindows(layer: HTMLElement, wm: Windows): WindowsView {
+export function mountWindows(
+  layer: HTMLElement,
+  wm: Windows,
+  isAlive: (pid: number) => boolean,
+): WindowsView {
   const frames = new Map<number, Frame>();
   const pointer: { drag?: Drag } = {};
 
-  function begin(id: number, mode: Drag["mode"], event: PointerEvent) {
-    const window = wm.desk().windows.find((item) => item.id === id);
+  function windowOf(pid: number) {
+    return wm.desk().windows.find((item) => item.pid === pid);
+  }
+
+  function act(pid: number, message: (id: number) => Message) {
+    const window = windowOf(pid);
+
+    if (window) {
+      wm.send(message(window.id));
+    }
+  }
+
+  function begin(pid: number, mode: Drag["mode"], event: PointerEvent) {
+    const window = windowOf(pid);
     const target = event.currentTarget;
 
     if (!window || !(target instanceof HTMLElement) || event.button !== 0) {
@@ -100,8 +34,8 @@ export function mountWindows(layer: HTMLElement, wm: Windows): WindowsView {
     target.setPointerCapture(event.pointerId);
 
     pointer.drag = {
-      id,
       mode,
+      id: window.id,
       startX: event.clientX,
       startY: event.clientY,
       rect: window.rect,
@@ -129,20 +63,17 @@ export function mountWindows(layer: HTMLElement, wm: Windows): WindowsView {
     element.addEventListener("pointercancel", finish);
   }
 
-  function toggle(id: number) {
-    wm.send({
+  function toggle(pid: number) {
+    act(pid, (id) => ({
       setState: {
         id,
-        state:
-          wm.desk().windows.find((item) => item.id === id)?.state === "maximized"
-            ? "normal"
-            : "maximized",
+        state: windowOf(pid)?.state === "maximized" ? "normal" : "maximized",
       },
-    });
+    }));
   }
 
   function create(window: WindowInfo): Frame {
-    const { id } = window;
+    const { pid } = window;
     const root = document.createElement("section");
     const bar = document.createElement("header");
     const heading = document.createElement("h2");
@@ -151,7 +82,7 @@ export function mountWindows(layer: HTMLElement, wm: Windows): WindowsView {
     const controls = document.createElement("div");
 
     const maximize = button("Maximize", "□", () => {
-      toggle(id);
+      toggle(pid);
     });
 
     root.className = "window";
@@ -165,16 +96,16 @@ export function mountWindows(layer: HTMLElement, wm: Windows): WindowsView {
 
     controls.append(
       button(`Minimize ${window.title}`, "–", () => {
-        wm.send({
+        act(pid, (id) => ({
           setState: {
             id,
             state: "minimized",
           },
-        });
+        }));
       }),
       maximize,
       button(`Close ${window.title}`, "×", () => {
-        wm.send({ close: { id } });
+        act(pid, (id) => ({ close: { id } }));
       }),
     );
 
@@ -184,27 +115,29 @@ export function mountWindows(layer: HTMLElement, wm: Windows): WindowsView {
     root.addEventListener(
       "pointerdown",
       (event) => {
-        if (wm.desk().focused !== id) {
-          wm.send({ focus: { id } });
+        const current = windowOf(pid);
+
+        if (current && wm.desk().focused !== current.id) {
+          wm.send({ focus: { id: current.id } });
         }
 
         if (event.altKey) {
-          begin(id, "move", event);
+          begin(pid, "move", event);
         }
       },
       { capture: true },
     );
 
     heading.addEventListener("pointerdown", (event) => {
-      begin(id, "move", event);
+      begin(pid, "move", event);
     });
 
     heading.addEventListener("dblclick", () => {
-      toggle(id);
+      toggle(pid);
     });
 
     heading.addEventListener("keydown", (event) => {
-      const current = wm.desk().windows.find((item) => item.id === id);
+      const current = windowOf(pid);
       const change = current && keyMove(event, current.rect);
 
       if (!change) {
@@ -215,14 +148,14 @@ export function mountWindows(layer: HTMLElement, wm: Windows): WindowsView {
 
       wm.send({
         move: {
-          id,
+          id: current.id,
           rect: change,
         },
       });
     });
 
     corner.addEventListener("pointerdown", (event) => {
-      begin(id, "resize", event);
+      begin(pid, "resize", event);
     });
 
     for (const element of [root, heading, corner]) {
@@ -241,16 +174,22 @@ export function mountWindows(layer: HTMLElement, wm: Windows): WindowsView {
 
   function render() {
     const windows = wm.desk().windows;
-    const ids = new Set(windows.map((item) => item.id));
+    const shown = new Set(windows.map((item) => item.pid));
 
-    const gone = frames
-      .keys()
-      .filter((id) => !ids.has(id))
+    const away = frames
+      .entries()
+      .filter(([pid]) => !shown.has(pid))
       .toArray();
 
-    for (const id of gone) {
-      frames.get(id)?.root.remove();
-      frames.delete(id);
+    for (const [, frame] of away) {
+      frame.root.hidden = true;
+    }
+
+    const ended = away.filter(([pid]) => !isAlive(pid));
+
+    for (const [pid, frame] of ended) {
+      frame.root.remove();
+      frames.delete(pid);
     }
 
     const state = {
@@ -259,9 +198,9 @@ export function mountWindows(layer: HTMLElement, wm: Windows): WindowsView {
     };
 
     for (const window of windows) {
-      const frame = frames.get(window.id) ?? create(window);
+      const frame = frames.get(window.pid) ?? create(window);
 
-      frames.set(window.id, frame);
+      frames.set(window.pid, frame);
       paint(frame, window, state);
     }
   }
@@ -271,7 +210,8 @@ export function mountWindows(layer: HTMLElement, wm: Windows): WindowsView {
   render();
 
   return {
-    content: (id) => frames.get(id)?.body,
+    content: (pid) => frames.get(pid)?.body,
+    refresh: render,
     dispose() {
       stop();
 

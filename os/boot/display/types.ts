@@ -22,7 +22,8 @@ export type Windows = Readonly<{
 }>;
 
 export interface WindowsView {
-  content(id: number): HTMLElement | undefined;
+  content(pid: number): HTMLElement | undefined;
+  refresh(): void;
   dispose(): void;
 }
 
@@ -79,7 +80,7 @@ export interface PreviewState {
   readonly session: string;
   generation: number;
   view?: HTMLIFrameElement;
-  window?: number;
+  pid?: number;
   delivered?: (generation: number, files: ReadonlyMap<string, Uint8Array>) => Promise<string>;
 }
 
@@ -120,6 +121,7 @@ export type Shared = Readonly<{
   wm: Windows;
   windows: WindowsView;
   opened: Map<number, Opened>;
+  isAlive: (pid: number) => boolean;
   announce: (text: string) => void;
   preview: PreviewState;
   terminals: Map<number, PromiseWithResolvers<TerminalDisplay>>;

@@ -75,10 +75,13 @@ export function createDisplay(options: DisplayOptions): Display {
 
   area.observe(layer);
 
+  const isAlive = (pid: number) => system.snapshot().processes.some((item) => item.pid === pid);
+
   const shared: Shared = {
     options,
     wm,
-    windows: mountWindows(layer, wm),
+    isAlive,
+    windows: mountWindows(layer, wm, isAlive),
     opened: new Map(),
     announce(text) {
       live.textContent = text;
@@ -137,6 +140,8 @@ export function createDisplay(options: DisplayOptions): Display {
   });
 
   const stopKernel = system.subscribe(() => {
+    shared.windows.refresh();
+    forget(shared);
     bar.render();
   });
 

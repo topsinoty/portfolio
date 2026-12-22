@@ -43,9 +43,9 @@ export async function startPreview(shared: Shared, pid: number) {
   const origin = options.preview ?? "";
   const opener = activeElement();
 
-  const id = await windowOf(shared, pid);
+  await windowOf(shared, pid);
 
-  const body = windows.content(id);
+  const body = windows.content(pid);
 
   if (!body || origin === "") {
     throw new Error("Preview is not available here. Type export --zip to keep your changes.");
@@ -57,14 +57,14 @@ export async function startPreview(shared: Shared, pid: number) {
     const client = await connectPreview(body, origin, preview.session);
 
     preview.view = view;
-    preview.window = id;
+    preview.pid = pid;
     preview.delivered = client.deliver;
 
-    opened.set(id, {
+    opened.set(pid, {
       opener,
       cleanup() {
         delete preview.view;
-        delete preview.window;
+        delete preview.pid;
         delete preview.delivered;
         void client.dispose();
       },
@@ -73,7 +73,7 @@ export async function startPreview(shared: Shared, pid: number) {
     banner.textContent =
       "Preview could not start in this browser. Type export --zip to keep your changes.";
 
-    opened.set(id, {
+    opened.set(pid, {
       opener,
       cleanup: () => undefined,
     });
@@ -97,8 +97,10 @@ export async function showPreview(
 
   view.src = await delivered(generation, files);
 
-  if (shared.preview.window !== undefined) {
-    shared.wm.send({ focus: { id: shared.preview.window } });
+  const window = shared.wm.desk().windows.find((item) => item.pid === shared.preview.pid);
+
+  if (window) {
+    shared.wm.send({ focus: { id: window.id } });
   }
 
   return undefined;

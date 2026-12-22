@@ -8,7 +8,8 @@ export function activeElement(): Element | undefined {
 }
 
 export function focusWindow(shared: Shared, id: number | undefined) {
-  const content = id === undefined ? undefined : shared.windows.content(id);
+  const pid = shared.wm.desk().windows.find((item) => item.id === id)?.pid;
+  const content = pid === undefined ? undefined : shared.windows.content(pid);
 
   const target = ["textarea", ".tty", "input", "button"]
     .map((selector) => content?.querySelector<HTMLElement>(selector))
@@ -18,13 +19,15 @@ export function focusWindow(shared: Shared, id: number | undefined) {
 }
 
 export function forget(shared: Shared) {
-  const { wm, opened, options, announce } = shared;
+  const { wm, opened, options, announce, isAlive } = shared;
 
-  const gone = opened.entries().filter(([id]) => wm.desk().windows.every((item) => item.id !== id));
+  const gone = opened
+    .entries()
+    .filter(([pid]) => wm.desk().windows.every((item) => item.pid !== pid) && !isAlive(pid));
 
-  for (const [id, entry] of gone) {
+  for (const [pid, entry] of gone) {
     entry.cleanup();
-    opened.delete(id);
+    opened.delete(pid);
     announce("Window closed");
 
     const next = wm.desk().focused;

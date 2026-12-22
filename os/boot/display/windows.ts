@@ -18,12 +18,13 @@ export async function showTerminal(shared: Shared, pid: number, port: MessagePor
   const { windows, opened, announce } = shared;
   const display = connectTerminal(port);
   const opener = activeElement();
-  const id = await windowOf(shared, pid);
 
-  const body = windows.content(id);
+  await windowOf(shared, pid);
+
+  const body = windows.content(pid);
   const view = body ? mountTerminal(body, display, `Terminal ${String(pid)}`) : undefined;
 
-  opened.set(id, {
+  opened.set(pid, {
     opener,
     cleanup() {
       view?.dispose();
@@ -81,9 +82,9 @@ export async function showEditor(shared: Shared, pid: number, parameters: Readon
 
   await editor.open(path, Number(line) || 1);
 
-  const id = await windowOf(shared, pid);
+  await windowOf(shared, pid);
 
-  const body = windows.content(id);
+  const body = windows.content(pid);
   const view = body ? mountEditor(body, editor) : undefined;
   let last = editor.state().status;
 
@@ -97,7 +98,7 @@ export async function showEditor(shared: Shared, pid: number, parameters: Readon
     last = state;
   });
 
-  opened.set(id, {
+  opened.set(pid, {
     opener,
     editor,
     cleanup() {
@@ -113,11 +114,12 @@ export async function showEditor(shared: Shared, pid: number, parameters: Readon
 export async function openEditor(shared: Shared, path: string, line = 1) {
   const existing = shared.opened.entries().find(([, item]) => item.editor?.state().path === path);
 
-  if (existing) {
-    const [id] = existing;
+  const [pid] = existing ?? [];
+  const window = shared.wm.desk().windows.find((item) => item.pid === pid);
 
-    shared.wm.send({ focus: { id } });
-    focusWindow(shared, id);
+  if (window) {
+    shared.wm.send({ focus: { id: window.id } });
+    focusWindow(shared, window.id);
 
     return;
   }

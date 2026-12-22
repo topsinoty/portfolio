@@ -20,6 +20,7 @@ async function running(context: ProgramContext) {
 export function createDesk(context: ProgramContext, wm: Windows) {
   const launches = new Map<number, Launch>();
   let pending: Promise<void> = Promise.resolve();
+  let isRestored = false;
 
   async function persist() {
     const processes = await running(context);
@@ -53,6 +54,10 @@ export function createDesk(context: ProgramContext, wm: Windows) {
   }
 
   function save() {
+    if (!isRestored) {
+      return pending;
+    }
+
     const previous = pending;
 
     async function next() {
@@ -123,6 +128,14 @@ export function createDesk(context: ProgramContext, wm: Windows) {
   }
 
   async function restore() {
+    try {
+      await adopt();
+    } finally {
+      isRestored = true;
+    }
+  }
+
+  async function adopt() {
     const saved = savedDesk.safeParse(await invoke(context, "state@1", "read", "wm"));
 
     if (!saved.success) {
