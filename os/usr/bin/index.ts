@@ -10,8 +10,3 @@ export * as pick from "~/usr/bin/pick";
 export * as apps from "~/usr/bin/apps";
 export * as pkgm from "~/usr/bin/pkgm";
 export * as wm from "~/usr/bin/wm";
-export * as qr from "~/usr/bin/qr";
-export * as bpm from "~/usr/bin/bpm";
-export * as mic from "~/usr/bin/mic";
-export * as cam from "~/usr/bin/cam";
-export * as whoami from "~/usr/bin/whoami";

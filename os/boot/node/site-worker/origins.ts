@@ -9,25 +9,17 @@ import { bundle } from "~/boot/node/pkgm";
 export const localOrigins: OriginMap = {
   site: "http://127.0.0.1:4390",
   preview: "http://127.0.0.1:4391",
-  runner: "http://127.0.0.1:4392",
-  auth: "http://127.0.0.1:4393",
-  github: "http://127.0.0.1:4394",
 };
 
 export const testOrigins: OriginMap = {
   site: "http://127.0.0.1:4490",
   preview: "http://127.0.0.1:4491",
-  runner: "http://127.0.0.1:4492",
-  auth: "http://127.0.0.1:4493",
-  github: "http://127.0.0.1:4494",
 };
 
 export function originEnvironment(origins: OriginMap): Record<string, string> {
   return {
     SITE_ORIGIN: origins.site,
     PREVIEW_ORIGIN: origins.preview,
-    RUNNER_ORIGIN: origins.runner,
-    AUTH_ORIGIN: origins.auth,
   };
 }
 
@@ -82,7 +74,7 @@ export async function startOrigins(
   handlers: Partial<Record<keyof OriginMap, Handler>>,
   origins: OriginMap = localOrigins,
 ): Promise<Running> {
-  const names: Array<keyof OriginMap> = ["site", "preview", "runner", "auth", "github"];
+  const names: Array<keyof OriginMap> = ["site", "preview"];
 
   const active = names.flatMap((name) => {
     const handler = handlers[name];

@@ -66,8 +66,6 @@ export const indexSchema = z.array(
 export const originsSchema = z.object({
   site: z.url(),
   preview: z.url(),
-  runner: z.url(),
-  auth: z.url(),
 });
 
 export const name = z.string();

@@ -5,5 +5,3 @@ export * as profile from "~/usr/local/bin/profile";
 export * as diff from "~/usr/local/bin/diff";
 export * as exportFiles from "~/usr/local/bin/export";
 export * as reset from "~/usr/local/bin/reset";
-export * as reboot from "~/usr/local/bin/reboot";
-export * as pr from "~/usr/local/bin/pr";

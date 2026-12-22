@@ -30,8 +30,6 @@ export async function buildSite(
   const origins = {
     site: options.origin,
     preview: environment["PREVIEW_ORIGIN"] ?? localOrigins.preview,
-    runner: environment["RUNNER_ORIGIN"] ?? localOrigins.runner,
-    auth: environment["AUTH_ORIGIN"] ?? localOrigins.auth,
   };
 
   const releaseId = await releaseIdOf(source, {

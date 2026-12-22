@@ -9,8 +9,6 @@ export type ReleaseStore = Readonly<{
 }>;
 export type Origins = Readonly<{
   preview: string;
-  runner: string;
-  auth: string;
 }>;
 export type SiteWorker = Readonly<{
   fetch: (request: Request) => Promise<Response>;
@@ -53,8 +51,8 @@ export function securityHeaders(origins: Origins): Record<string, string> {
       "script-src 'self' 'wasm-unsafe-eval'",
       "style-src 'self'",
       "img-src 'self' data:",
-      `connect-src 'self' ${origins.auth}`,
-      `frame-src ${origins.preview} ${origins.runner}`,
+      "connect-src 'self'",
+      `frame-src ${origins.preview}`,
       "worker-src 'self'",
       "object-src 'none'",
       "base-uri 'none'",
@@ -63,7 +61,7 @@ export function securityHeaders(origins: Origins): Record<string, string> {
     ].join("; "),
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",
-    "Permissions-Policy": "camera=(self), microphone=(self), geolocation=(), payment=(), usb=()",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
     "Cross-Origin-Opener-Policy": "same-origin",
     "Cross-Origin-Resource-Policy": "same-origin",
   };
