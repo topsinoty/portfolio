@@ -2,7 +2,7 @@ import type { Desktop, DesktopOptions, Shared } from "~/boot/desktop/types";
 import { mountWindows } from "~/boot/desktop/frames";
 import { mountBar } from "~/boot/desktop/bar";
 import { choose, download } from "~/boot/desktop/dialog";
-import { requestExit } from "~/boot/desktop/exit";
+import { exitWhenIdle, requestExit } from "~/boot/desktop/exit";
 import { shortcuts } from "~/boot/desktop/keys";
 import { createPreviewState, nextPreview, showPreview, startPreview } from "~/boot/desktop/preview";
 import { pickApps, pickFiles, search } from "~/boot/desktop/search";
@@ -140,6 +140,8 @@ export async function createDesktop(options: DesktopOptions): Promise<Desktop> {
   }
 
   document.addEventListener("keydown", keys, { capture: true });
+  const stopIdle = exitWhenIdle(shared);
+
   size.addEventListener("change", fit);
   fit();
   showSpace();
@@ -176,6 +178,7 @@ export async function createDesktop(options: DesktopOptions): Promise<Desktop> {
     dispose() {
       document.removeEventListener("keydown", keys, { capture: true });
       size.removeEventListener("change", fit);
+      stopIdle();
       stopWm();
       stopKernel();
       stopSite();

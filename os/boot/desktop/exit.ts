@@ -1,6 +1,10 @@
 import type { Exit, Choice, Shared } from "~/boot/desktop/types";
 import { choose, download } from "~/boot/desktop/dialog";
 import { unsaved } from "~/boot/desktop/windows";
+import { attempt } from "~/boot/desktop/shared";
+
+const idleLimit = 5 * 60 * 1000;
+const activity = ["pointerdown", "pointermove", "keydown", "wheel", "touchstart"];
 
 const choices: ReadonlyArray<Choice<Exit>> = [
   {
@@ -42,4 +46,34 @@ export async function requestExit(shared: Shared) {
   }
 
   await shared.options.exit();
+}
+
+export function exitWhenIdle(shared: Shared): () => void {
+  const idle = attempt(shared, async () => {
+    if (unsaved(shared).length === 0) {
+      await shared.options.exit();
+    }
+  });
+
+  let timer = setTimeout(idle, idleLimit);
+
+  const restart = () => {
+    clearTimeout(timer);
+    timer = setTimeout(idle, idleLimit);
+  };
+
+  for (const name of activity) {
+    document.addEventListener(name, restart, {
+capture: true,
+passive: true,
+});
+  }
+
+  return () => {
+    clearTimeout(timer);
+
+    for (const name of activity) {
+      document.removeEventListener(name, restart, { capture: true });
+    }
+  };
 }
