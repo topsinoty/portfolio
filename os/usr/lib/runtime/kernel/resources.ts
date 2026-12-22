@@ -113,17 +113,17 @@ export function createResources(
   async function request(client: Client, name: string, reason = ""): Promise<Handle> {
     const { pid } = client;
     const provider = providers.get(name);
-    const consent = provider?.access === "ask" ? permission : undefined;
 
     const reservation = machine.reserve(
       pid,
       name,
       reason,
-      consent?.focused(pid) ?? false,
-      consent?.activated(pid) ?? false,
+      permission?.focused(pid) ?? false,
+      permission?.activated(pid) ?? false,
     );
 
     const { id } = reservation;
+    const consent = reservation.ask ? permission : undefined;
 
     try {
       if (!provider) {

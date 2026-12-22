@@ -1,10 +1,12 @@
 use crate::host_policy::HostPolicy;
 use crate::model::{Details, Exit, Process};
 use crate::mount_list::MountRecord;
+use crate::paths::Target;
 use crate::services::InterfaceState;
 use crate::virtual_files::VirtualFile;
 use serde::{Deserialize, Serialize};
-use topsi_core::system::DirectoryEntry;
+use topsi_core::edit::Edit;
+use topsi_core::system::{DirectoryEntry, FileInfo};
 use tsify::Tsify;
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, Tsify)]
@@ -60,6 +62,7 @@ pub enum Effect {
     },
     Killed,
     Stopped {
+        outcome: Exit,
         children: Option<Vec<u32>>,
     },
     Waited {
@@ -75,16 +78,23 @@ pub enum Effect {
     Cwd {
         path: String,
     },
+    Located {
+        path: String,
+    },
     ChangedDirectory,
+    Registered,
+    Unregistered,
     Generated {
         paths: Vec<String>,
     },
-    Mounted,
+    Mounted {
+        path: String,
+    },
     Visible {
         visible: bool,
     },
     Resolved {
-        prefix: String,
+        target: Target,
     },
     Provided,
     Revoked {
@@ -94,6 +104,7 @@ pub enum Effect {
     Reserved {
         id: u32,
         reason: String,
+        ask: bool,
     },
     Denied,
     Confirmed,
@@ -102,20 +113,36 @@ pub enum Effect {
         valid: bool,
     },
     Closed,
-    Interfaces {
-        records: Vec<InterfaceState>,
+    Info {
+        info: Option<FileInfo>,
     },
-    ChildMounts {
+    Entries {
         entries: Vec<DirectoryEntry>,
     },
     VirtualFiles {
         files: Vec<VirtualFile>,
         directories: Vec<String>,
     },
-    MountList {
-        mounts: Vec<MountRecord>,
+    Snapshot {
+        state: SystemState,
     },
     ResolvedEdits {
         prefix: String,
+        edits: Vec<Edit>,
     },
+}
+
+#[derive(Debug, Serialize, Deserialize, Tsify)]
+pub struct Device {
+    pub name: String,
+    pub pids: Vec<u32>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Tsify)]
+pub struct SystemState {
+    pub sequence: u32,
+    pub processes: Vec<Process>,
+    pub interfaces: Vec<InterfaceState>,
+    pub devices: Vec<Device>,
+    pub mounts: Vec<MountRecord>,
 }

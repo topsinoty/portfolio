@@ -135,6 +135,21 @@ export function createOverlay(base: Base, options: OverlayOptions = {}): FsAdapt
           })) ?? missing,
       ),
     changes: () => query("changes", (request) => ({ changes: { request } })),
+    indexed: (path) =>
+      query("indexed", (request) => ({
+        indexed: {
+          request,
+          path,
+        },
+      })),
+    reset: (expected, ignored) =>
+      ask("revision", (request) => ({
+        reset: {
+          request,
+          ignored,
+          expected: [...expected],
+        },
+      })),
     async begin(at = revision()) {
       const frozen = await snapshot(at);
       const id = queryTransaction(frozen.revision, frozen.entries());
@@ -163,15 +178,10 @@ export function createOverlay(base: Base, options: OverlayOptions = {}): FsAdapt
       };
     },
     status() {
-      const { revision: current, error } = query("status", (request) => ({ status: { request } }));
       const freeBytes = options.freeBytes?.();
 
       return {
-        revision: current,
-        backend: options.backend ?? "memory",
-        readOnly: options.readOnly ?? false,
-        ...(options.reason && { reason: options.reason }),
-        ...(error && { error }),
+        ...query("status", (request) => ({ status: { request } })),
         ...(freeBytes !== undefined && { freeBytes }),
       };
     },

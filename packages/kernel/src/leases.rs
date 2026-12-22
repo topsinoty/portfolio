@@ -1,4 +1,4 @@
-use crate::services::{InterfaceState, Provider, Service, Status};
+use crate::services::{Provider, Service, Status};
 use crate::{DENIED, Machine, Result};
 use serde::{Deserialize, Serialize};
 
@@ -61,7 +61,7 @@ impl Machine {
         name: String,
         focused: bool,
         activated: bool,
-    ) -> Result<u32> {
+    ) -> Result<(u32, bool)> {
         let task = self.processes.live(pid)?;
         self.services.reserve(task, name, focused, activated)
     }
@@ -111,9 +111,5 @@ impl Machine {
 
     pub fn close(&mut self, id: u32) {
         self.services.leases.remove(&id);
-    }
-
-    pub fn interfaces(&self) -> Vec<InterfaceState> {
-        self.services.snapshot().collect()
     }
 }

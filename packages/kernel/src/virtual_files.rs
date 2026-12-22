@@ -47,7 +47,7 @@ pub fn collect(
             bytes: serde_jcs::to_vec(&caps).map_err(|_| "INVALID_JSON")?,
         });
     }
-    let interfaces = machine.interfaces();
+    let interfaces = machine.services.snapshot().collect::<Vec<_>>();
     for interface in &interfaces {
         files.push(VirtualFile {
             path: format!("/sys/interfaces/{}", interface.name),

@@ -5,7 +5,6 @@ import type {
   KernelPorts,
   Runtime,
   SpawnOptions,
-  SystemState,
   Ticket,
 } from "~/usr/lib/runtime/kernel/types";
 import { createPrograms } from "~/usr/lib/runtime/kernel/programs";
@@ -29,31 +28,6 @@ export function kernelCore(options: KernelPorts): Kernel {
 
   const table = createMounts(machine, options);
   let shutdown: Promise<void> | undefined;
-
-  function snapshot(): SystemState {
-    const records = machine.interfaces();
-
-    return {
-      sequence: events.sequence(),
-      processes: machine.ps(),
-      mounts: table.mounts(),
-      interfaces: records.map(({ name, version, provider, access, pids }) => ({
-        name,
-        version,
-        provider,
-        access,
-        pids,
-      })),
-      devices: records.flatMap(({ device, pids }) =>
-        device
-          ? {
-              name: device,
-              pids,
-            }
-          : [],
-      ),
-    };
-  }
 
   for (const provider of options.providers) {
     resources.provide(provider);
@@ -87,10 +61,6 @@ export function kernelCore(options: KernelPorts): Kernel {
   }
 
   async function wait(pid: number, caller = 1) {
-    if (!Number.isSafeInteger(pid) || pid <= 0 || pid > 4_294_967_295) {
-      throw new Error("NOT_FOUND");
-    }
-
     const result = machine.wait(caller, pid);
 
     if (result) {
@@ -106,7 +76,7 @@ export function kernelCore(options: KernelPorts): Kernel {
   async function kill(pid: number, caller = 1) {
     machine.kill(caller, pid);
 
-    return get(pid).stop("killed", 130);
+    return get(pid).stop("killed");
   }
 
   function spawn(
@@ -146,7 +116,7 @@ export function kernelCore(options: KernelPorts): Kernel {
           },
           stopChildren(children) {
             for (const child of children) {
-              void active.get(child)?.stop("killed", 130);
+              void active.get(child)?.stop("killed");
             }
           },
         },
@@ -161,26 +131,14 @@ export function kernelCore(options: KernelPorts): Kernel {
         ready: task.ready,
       };
     } catch (error) {
-      const result = {
-        pid,
-        code: 1,
-        reason: "crash",
-      } satisfies ExitResult;
-
-      machine.stop(result);
-      exited(result);
+      exited(machine.stop(pid, "crash").outcome);
       throw error;
     }
   }
 
   async function close() {
-    const result = {
-      pid: 1,
-      code: 0,
-      reason: "shutdown",
-    } satisfies ExitResult;
+    const result = machine.stop(1, "shutdown").outcome;
 
-    machine.stop(result);
     notify("stopping", 1);
 
     for (const cancel of retained.values()) {
@@ -190,7 +148,7 @@ export function kernelCore(options: KernelPorts): Kernel {
     retained.clear();
 
     try {
-      await Promise.all(active.values().map((task) => task.stop("shutdown", 0)));
+      await Promise.all(active.values().map((task) => task.stop("shutdown")));
       await options.flush?.();
     } finally {
       resources.release(1);
@@ -202,8 +160,8 @@ export function kernelCore(options: KernelPorts): Kernel {
     spawn,
     kill,
     wait,
-    snapshot,
     register,
+    snapshot: table.snapshot,
     ps: () => machine.ps(),
     subscribe: (listener) => events.subscribe(listener),
     log(text) {

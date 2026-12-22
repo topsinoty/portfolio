@@ -15,7 +15,9 @@ pub struct CoreConfig {
 pub enum CoreMessage {
     Normalize {
         input: String,
-        cwd: String,
+        #[serde(default)]
+        #[tsify(optional)]
+        cwd: Option<String>,
     },
     IsFilePath {
         path: String,

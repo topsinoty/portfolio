@@ -25,9 +25,10 @@ pub struct DirectoryEntry {
     pub size: usize,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize, Tsify)]
 #[serde(rename_all = "lowercase")]
 pub enum Backend {
+    #[default]
     Memory,
     Http,
     Opfs,

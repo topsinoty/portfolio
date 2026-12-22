@@ -1,11 +1,13 @@
 mod files;
 mod model;
+mod query;
 mod transaction;
 mod tree;
 mod volume;
 
 use serde::{Deserialize, Serialize};
 use serde_bytes::ByteBuf;
+use topsi_core::system::{Backend, FsStatus};
 use tsify::Tsify;
 
 pub use files::Files;
@@ -30,14 +32,12 @@ pub struct State {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[tsify(optional)]
     pub error: Option<String>,
-}
-
-#[derive(Debug, Serialize, Deserialize, Tsify)]
-pub struct Status {
-    pub revision: u32,
+    #[serde(default)]
+    #[tsify(optional)]
+    pub backend: Backend,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[tsify(optional)]
-    pub error: Option<String>,
+    pub reason: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Tsify)]
@@ -69,6 +69,15 @@ pub enum Message {
     },
     Changes {
         request: u32,
+    },
+    Indexed {
+        request: u32,
+        path: String,
+    },
+    Reset {
+        request: u32,
+        expected: Vec<Change>,
+        ignored: String,
     },
     Commit {
         request: u32,
@@ -125,7 +134,8 @@ pub enum Answer {
     Entries(Vec<DirectoryEntry>),
     Paths(Vec<String>),
     Revision(u32),
-    Status(Status),
+    Status(FsStatus),
+    Indexed(bool),
     Changes(Vec<Change>),
 }
 

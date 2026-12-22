@@ -1,14 +1,6 @@
 import { normalize, compareNames as compareNamesInRust } from "~/usr/lib/runtime/core";
 import type { DirectoryEntry, FsSnapshot } from "~/usr/lib/runtime/filesystem/types";
 
-export function absolute(input: string): string {
-  if (!input.startsWith("/")) {
-    throw new Error("INVALID_PATH");
-  }
-
-  return normalize(input);
-}
-
 export function compareNames(a: DirectoryEntry, b: DirectoryEntry): number {
   return compareNamesInRust(a.name, b.name);
 }
@@ -22,7 +14,7 @@ export function immutableSnapshot(
   const snapshot: FsSnapshot = {
     revision,
     read(path) {
-      const value = files.get(absolute(path));
+      const value = files.get(normalize(path));
 
       return value ? new Uint8Array(value) : undefined;
     },

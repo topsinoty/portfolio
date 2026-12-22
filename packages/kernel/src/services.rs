@@ -130,7 +130,7 @@ impl Services {
         name: String,
         focused: bool,
         activated: bool,
-    ) -> Result<u32> {
+    ) -> Result<(u32, bool)> {
         let provider = self.lookup(&name)?;
         if !provider.permits(&task.grants) {
             return Err(DENIED);
@@ -138,7 +138,8 @@ impl Services {
         if provider.exclusive && self.leases.values().any(|lease| lease.name == name) {
             return Err("BUSY");
         }
-        let status = if provider.access == Access::Ask {
+        let ask = provider.access == Access::Ask;
+        let status = if ask {
             if !focused
                 || !activated
                 || self
@@ -160,6 +161,6 @@ impl Services {
                 status,
             },
         );
-        Ok(self.last_id)
+        Ok((self.last_id, ask))
     }
 }

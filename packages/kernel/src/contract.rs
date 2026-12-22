@@ -1,12 +1,13 @@
 use crate::effect::EventKind;
 use crate::host_policy::HostKind;
-use crate::model::{Executable, Exit, Start};
+use crate::model::{Executable, Exit, Reason, Start};
 use crate::mount_list::CustomMount;
 use crate::process::Processes;
 use crate::services::{Provider, Services};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
-use topsi_core::system::DirectoryEntry;
+use topsi_core::edit::Edit;
+use topsi_core::system::{DirectoryEntry, FileInfo};
 use tsify::Tsify;
 
 #[derive(Serialize, Deserialize, Tsify)]
@@ -25,6 +26,8 @@ pub struct MachineState {
     pub services: Services,
     #[serde(default)]
     pub sequence: u32,
+    #[serde(default)]
+    pub programs: Vec<String>,
 }
 
 #[derive(Serialize, Deserialize, Tsify)]
@@ -61,11 +64,15 @@ pub enum Message {
         pid: u32,
     },
     Stop {
-        outcome: Exit,
+        pid: u32,
+        reason: Reason,
+        #[serde(default)]
+        #[tsify(optional)]
+        code: Option<f64>,
     },
     Wait {
         caller: u32,
-        pid: u32,
+        pid: f64,
     },
     Complete {
         pid: u32,
@@ -88,9 +95,20 @@ pub enum Message {
     Cwd {
         pid: u32,
     },
+    Locate {
+        pid: u32,
+        path: String,
+    },
     Chdir {
         pid: u32,
         path: String,
+        info: Option<FileInfo>,
+    },
+    Register {
+        name: String,
+    },
+    Unregister {
+        name: String,
     },
     Generated,
     Mount {
@@ -139,28 +157,28 @@ pub enum Message {
     Close {
         id: u32,
     },
-    Interfaces,
-    ChildMounts {
+    Stat {
+        path: String,
+        info: Option<FileInfo>,
+    },
+    List {
         path: String,
         entries: Vec<DirectoryEntry>,
-        mounts: Vec<String>,
     },
     VirtualFiles {
         logs: Vec<String>,
         boot: Vec<String>,
     },
-    MountList {
-        home: String,
+    Snapshot {
         #[serde(rename = "rootBackend")]
         root_backend: String,
         #[serde(rename = "rootReadOnly")]
         root_read_only: bool,
         custom: Vec<CustomMount>,
-        generated: Vec<String>,
     },
     ResolveEdits {
         pid: u32,
-        paths: Vec<String>,
+        edits: Vec<Edit>,
     },
 }
 

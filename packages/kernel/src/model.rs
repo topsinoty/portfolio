@@ -36,6 +36,25 @@ pub struct Exit {
     pub code: i32,
 }
 
+impl Reason {
+    pub fn exit(self, pid: u32, code: Option<f64>) -> Exit {
+        let range = f64::from(i32::MIN)..=f64::from(i32::MAX);
+        let code = match self {
+            Self::Exit => code
+                .filter(|code| code.fract() == 0.0 && range.contains(code))
+                .map_or(1, |code| code as i32),
+            Self::Killed => 130,
+            Self::Shutdown => 0,
+            _ => 1,
+        };
+        Exit {
+            pid,
+            reason: self,
+            code,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Default, Serialize, Deserialize, Tsify)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Grants {
@@ -88,7 +107,9 @@ pub struct Start {
     pub grants: Grants,
     pub caller: u32,
     pub started_at: f64,
-    pub cwd: String,
+    #[serde(default)]
+    #[tsify(optional)]
+    pub cwd: Option<String>,
     pub args: Vec<String>,
     #[serde(default)]
     pub window: Option<String>,
@@ -97,6 +118,7 @@ pub struct Start {
 #[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
 #[tsify(hashmap_as_object)]
 pub struct Process {
+    #[serde(flatten)]
     pub info: Details,
     pub handles: Vec<String>,
 }
@@ -130,7 +152,7 @@ impl Task {
             },
             args: start.args,
             started_at: start.started_at,
-            cwd: start.cwd,
+            cwd: start.cwd.unwrap_or_default(),
             window: start.window,
             measured_bytes: None,
             timers: 0,

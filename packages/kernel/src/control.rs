@@ -1,12 +1,31 @@
-use crate::model::{Details, Executable, Exit, Process, Start};
+use crate::model::{Details, Executable, Exit, Process, Reason, Start};
 use crate::{Machine, Result};
+use topsi_core::paths::{absolute, normalize};
+use topsi_core::system::{FileInfo, Kind};
 
 impl Machine {
     pub fn available(&self) -> Result<()> {
         self.processes.available()
     }
 
-    pub fn spawn(&mut self, executable: Executable, start: Start) -> Result<Details> {
+    pub fn register(&mut self, name: String) -> Result<()> {
+        self.available()?;
+        if !self.programs.insert(name) {
+            return Err("CONFLICT");
+        }
+        Ok(())
+    }
+
+    pub fn unregister(&mut self, name: &str) {
+        self.programs.remove(name);
+    }
+
+    pub fn spawn(&mut self, executable: Executable, mut start: Start) -> Result<Details> {
+        self.available()?;
+        if !self.programs.contains(&executable.name) {
+            return Err("NOT_FOUND");
+        }
+        start.cwd = Some(normalize(start.cwd.as_deref().unwrap_or(&self.home))?);
         let pid = self.processes.spawn(executable, start)?;
         Ok(self.processes.task(pid)?.info.clone())
     }
@@ -42,12 +61,21 @@ impl Machine {
         self.processes.can_kill(caller, pid)
     }
 
-    pub fn stop(&mut self, outcome: Exit) -> Result<Option<Vec<u32>>> {
-        self.processes.stop(outcome)
+    pub fn stop(
+        &mut self,
+        pid: u32,
+        reason: Reason,
+        code: Option<f64>,
+    ) -> Result<(Exit, Option<Vec<u32>>)> {
+        let outcome = reason.exit(pid, code);
+        Ok((outcome, self.processes.stop(outcome)?))
     }
 
-    pub fn wait(&mut self, caller: u32, pid: u32) -> Result<Option<Exit>> {
-        self.processes.wait(caller, pid)
+    pub fn wait(&mut self, caller: u32, pid: f64) -> Result<Option<Exit>> {
+        if pid.fract() != 0.0 || !(1.0..=f64::from(u32::MAX)).contains(&pid) {
+            return Err("NOT_FOUND");
+        }
+        self.processes.wait(caller, pid as u32)
     }
 
     pub fn complete(&mut self, pid: u32) -> Result<bool> {
@@ -81,12 +109,19 @@ impl Machine {
         Ok(self.processes.live(pid)?.info.cwd.clone())
     }
 
-    pub fn chdir(&mut self, pid: u32, path: String) -> Result<()> {
+    pub fn locate(&self, pid: u32, path: &str) -> Result<String> {
+        absolute(path, &self.cwd(pid)?)
+    }
+
+    pub fn chdir(&mut self, pid: u32, path: &str, info: Option<FileInfo>) -> Result<()> {
         let task = self.processes.live(pid)?;
         if !(task.grants.system && task.grants.can_chdir) {
             return Err(crate::DENIED);
         }
-        self.processes.task(pid)?.info.cwd = path;
+        if info.is_none_or(|info| info.kind != Kind::Directory) {
+            return Err("NOT_DIRECTORY");
+        }
+        self.processes.task(pid)?.info.cwd = normalize(path)?;
         Ok(())
     }
 }

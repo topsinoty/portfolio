@@ -1,5 +1,4 @@
 import type { KernelPorts, Registration, SpawnOptions } from "~/usr/lib/runtime/kernel/types";
-import { normalize } from "~/usr/lib/runtime/core";
 import { kernelMachine } from "~/usr/lib/runtime/kernel/client";
 
 export function createPrograms(options: KernelPorts) {
@@ -7,18 +6,16 @@ export function createPrograms(options: KernelPorts) {
   const registry = new Map<string, Registration>();
 
   function register(program: Registration) {
-    machine.available();
-
-    if (registry.has(program.name)) {
-      throw new Error("CONFLICT");
-    }
-
+    machine.register(program.name);
     registry.set(program.name, program);
 
     return () => {
-      if (registry.get(program.name) === program) {
-        registry.delete(program.name);
+      if (registry.get(program.name) !== program) {
+        return;
       }
+
+      registry.delete(program.name);
+      machine.unregister(program.name);
     };
   }
 
@@ -32,7 +29,6 @@ export function createPrograms(options: KernelPorts) {
     parameters: ReadonlyArray<string>,
     input: SpawnOptions,
   ) {
-    machine.available();
     const registration = registry.get(name);
 
     if (!registration) {
@@ -45,7 +41,7 @@ export function createPrograms(options: KernelPorts) {
         caller,
         grants: registration,
         startedAt: 0,
-        cwd: normalize(input.cwd ?? options.home),
+        ...(input.cwd !== undefined && { cwd: input.cwd }),
         args: [...(registration.publicArgs?.(parameters) ?? [])],
         window: input.window,
       },

@@ -3,14 +3,14 @@ import {
   type Effect,
   type EventKind,
   type Exit,
-  type DirectoryEntry,
   type Executable,
+  type FileInfo,
   type HostKind,
-  type CustomMount,
   type Message,
-  type Provider,
+  type Reason,
   type Start,
 } from "@packages/kernel";
+import { resourceCalls, type Port } from "~/usr/lib/runtime/kernel/calls";
 import { ask, type Tag } from "~/usr/lib/runtime/package";
 
 export function kernelMachine(home: string, version: string, now: number) {
@@ -33,11 +33,6 @@ export function kernelMachine(home: string, version: string, now: number) {
   };
 }
 
-type Port = Readonly<{
-  run(message: Message): void;
-  call<K extends Tag<Effect>>(message: Message, tag: K): ReturnType<typeof ask<Message, Effect, K>>;
-}>;
-
 function processCalls({ run, call }: Port) {
   return {
     available: () => {
@@ -54,11 +49,7 @@ function processCalls({ run, call }: Port) {
         },
         "spawned",
       ).details,
-    ps: () =>
-      call("ps", "processes").items.map(({ info, handles }) => ({
-        ...info,
-        handles,
-      })),
+    ps: () => call("ps", "processes").items,
     ready: (pid: number) => call({ ready: { pid } }, "ready").changed,
     timedOut: (pid: number) => call({ timeout: { pid } }, "timedOut").timedOut,
     hostPolicy: (source: string, kind: HostKind, name: string) =>
@@ -92,7 +83,17 @@ function processCalls({ run, call }: Port) {
         },
       });
     },
-    stop: (outcome: Exit) => call({ stop: { outcome } }, "stopped").children,
+    stop: (pid: number, reason: Reason, code?: number) =>
+      call(
+        {
+          stop: {
+            pid,
+            reason,
+            ...(code !== undefined && { code }),
+          },
+        },
+        "stopped",
+      ),
     wait: (caller: number, pid: number) =>
       call(
         {
@@ -132,143 +133,31 @@ function processCalls({ run, call }: Port) {
       });
     },
     cwd: (pid: number) => call({ cwd: { pid } }, "cwd").path,
-    chdir: (pid: number, path: string) => {
+    locate: (pid: number, path: string) =>
+      call(
+        {
+          locate: {
+            pid,
+            path,
+          },
+        },
+        "located",
+      ).path,
+    chdir: (pid: number, path: string, info: FileInfo | undefined) => {
       run({
         chdir: {
           pid,
           path,
+          info,
         },
       });
     },
-  };
-}
-
-function resourceCalls({ run, call }: Port) {
-  return {
-    generated: () => call("generated", "generated").paths,
-    mount: (path: string) => {
-      run({ mount: { path } });
+    register: (name: string) => {
+      run({ register: { name } });
     },
-    visible: (pid: number, path: string) =>
-      call(
-        {
-          visible: {
-            pid,
-            path,
-          },
-        },
-        "visible",
-      ).visible,
-    resolve: (pid: number, path: string, isWrite: boolean) =>
-      call(
-        {
-          resolve: {
-            pid,
-            path,
-            write: isWrite,
-          },
-        },
-        "resolved",
-      ).prefix,
-    provide: (provider: Provider, owner: number) => {
-      run({
-        provide: {
-          provider,
-          owner,
-        },
-      });
+    unregister: (name: string) => {
+      run({ unregister: { name } });
     },
-    withdraw: (name: string) => call({ withdraw: { name } }, "revoked"),
-    release: (pid: number) => call({ release: { pid } }, "revoked"),
-    reserve: (
-      pid: number,
-      name: string,
-      reason: string,
-      isFocused: boolean,
-      hasActivation: boolean,
-    ) =>
-      call(
-        {
-          reserve: {
-            pid,
-            name,
-            reason,
-            focused: isFocused,
-            activated: hasActivation,
-          },
-        },
-        "reserved",
-      ),
-    deny: (id: number) => {
-      run({ deny: { id } });
-    },
-    confirm: (id: number, isAllowed: boolean, isFocused: boolean) => {
-      run({
-        confirm: {
-          id,
-          allowed: isAllowed,
-          focused: isFocused,
-        },
-      });
-    },
-    activate: (id: number) => {
-      run({ activate: { id } });
-    },
-    valid: (id: number) => call({ valid: { id } }, "valid").valid,
-    close: (id: number) => {
-      run({ close: { id } });
-    },
-    interfaces: () => call("interfaces", "interfaces").records,
-    childMounts: (path: string, entries: Array<DirectoryEntry>, mounts: Array<string>) =>
-      call(
-        {
-          childMounts: {
-            path,
-            entries,
-            mounts,
-          },
-        },
-        "childMounts",
-      ).entries,
-    virtualFiles: (logs: ReadonlyArray<string>, boot: ReadonlyArray<string>) =>
-      call(
-        {
-          virtualFiles: {
-            logs: [...logs],
-            boot: [...boot],
-          },
-        },
-        "virtualFiles",
-      ),
-    mountList: (
-      homePath: string,
-      rootBackend: string,
-      isRootReadOnly: boolean,
-      custom: ReadonlyArray<CustomMount>,
-      generated: ReadonlyArray<string>,
-    ) =>
-      call(
-        {
-          mountList: {
-            rootBackend,
-            home: homePath,
-            rootReadOnly: isRootReadOnly,
-            custom: [...custom],
-            generated: [...generated],
-          },
-        },
-        "mountList",
-      ).mounts,
-    resolveEdits: (pid: number, paths: ReadonlyArray<string>) =>
-      call(
-        {
-          resolveEdits: {
-            pid,
-            paths: [...paths],
-          },
-        },
-        "resolvedEdits",
-      ).prefix,
   };
 }
 

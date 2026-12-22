@@ -16,8 +16,10 @@ export function connect(base: Base, options: OverlayOptions) {
     index: [...base.index],
     directories: [...(base.directories ?? [])],
     changes: [...(options.changes ?? [])],
-    revision: options.revision ?? 0,
-    readOnly: options.readOnly ?? false,
+    ...(options.revision !== undefined && { revision: options.revision }),
+    ...(options.readOnly !== undefined && { readOnly: options.readOnly }),
+    ...(options.backend && { backend: options.backend }),
+    ...(options.reason !== undefined && { reason: options.reason }),
   });
 
   const waiting = new Map<number, PromiseWithResolvers<Answer>>();

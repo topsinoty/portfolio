@@ -1,10 +1,11 @@
 use crate::transaction::Transaction;
 use crate::tree::{Node, Result, Tree, normalize};
 use crate::volume::Volume;
-use crate::{Answer, Edit, Effect, IndexedFile, Message, State, Status};
+use crate::{Answer, Edit, Effect, IndexedFile, Message, State};
 use serde_bytes::ByteBuf;
 use std::collections::BTreeMap;
 use topsi_core::Package;
+use topsi_core::system::Backend;
 
 enum Waiter {
     Read { request: u32, size: usize },
@@ -18,16 +19,21 @@ struct Commit {
 }
 
 pub struct Files {
-    index: Vec<IndexedFile>,
+    pub(crate) index: Vec<IndexedFile>,
     directories: Vec<String>,
-    volume: Volume,
-    error: Option<String>,
+    pub(crate) volume: Volume,
+    pub(crate) error: Option<String>,
+    pub(crate) backend: Backend,
+    pub(crate) reason: Option<String>,
     waiting: BTreeMap<String, Vec<Waiter>>,
     commit: Option<Commit>,
     pub(super) transactions: BTreeMap<u32, Transaction>,
 }
 
-fn reply(request: u32, answer: std::result::Result<Answer, impl Into<String>>) -> Effect {
+pub(crate) fn reply(
+    request: u32,
+    answer: std::result::Result<Answer, impl Into<String>>,
+) -> Effect {
     match answer {
         Ok(answer) => Effect::Reply { request, answer },
         Err(error) => Effect::Rejected {
@@ -67,7 +73,12 @@ impl Files {
         Ok(effects)
     }
 
-    fn commit(&mut self, request: u32, expected: u32, edits: Vec<Edit>) -> Result<Vec<Effect>> {
+    pub(crate) fn commit(
+        &mut self,
+        request: u32,
+        expected: u32,
+        edits: Vec<Edit>,
+    ) -> Result<Vec<Effect>> {
         if edits.is_empty() {
             self.volume.stage(expected, edits)?;
             return Ok(vec![Effect::Reply {
@@ -168,35 +179,6 @@ impl Files {
         }
         Ok(effects)
     }
-
-    fn answer(&self, message: &Message) -> Result<Answer> {
-        let volume = &self.volume;
-        Ok(match message {
-            Message::Stat { path, .. } => Answer::Info(
-                volume
-                    .at(volume.revision)?
-                    .0
-                    .get(&normalize(path)?)
-                    .map(Node::info),
-            ),
-            Message::List { path, .. } => Answer::Entries(volume.list(&normalize(path)?)?),
-            Message::Paths { revision, .. } => Answer::Paths(
-                volume
-                    .at(revision.unwrap_or(volume.revision))?
-                    .0
-                    .iter()
-                    .filter(|(_, node)| **node != Node::Directory)
-                    .map(|(path, _)| path.clone())
-                    .collect(),
-            ),
-            Message::Status { .. } => Answer::Status(Status {
-                revision: volume.revision,
-                error: self.error.clone(),
-            }),
-            Message::Changes { .. } => Answer::Changes(volume.changes(false)?),
-            _ => return Err("NOT_A_QUERY"),
-        })
-    }
 }
 
 impl Package for Files {
@@ -213,6 +195,8 @@ impl Package for Files {
             index: state.index,
             directories: state.directories,
             error: state.error,
+            backend: state.backend,
+            reason: state.reason,
             waiting: BTreeMap::new(),
             commit: None,
             transactions: BTreeMap::new(),
@@ -257,11 +241,19 @@ impl Package for Files {
             | Message::RemoveTransaction { .. }
             | Message::TakeTransaction { .. }
             | Message::DropTransaction { .. }) => self.transaction(message),
+            Message::Reset {
+                request,
+                expected,
+                ignored,
+            } => Ok(self
+                .reset(request, expected, &ignored)
+                .unwrap_or_else(|error| vec![reply(request, Err(error))])),
             Message::Stat { request, .. }
             | Message::List { request, .. }
             | Message::Paths { request, .. }
             | Message::Status { request }
-            | Message::Changes { request } => Ok(vec![reply(request, self.answer(&message))]),
+            | Message::Changes { request }
+            | Message::Indexed { request, .. } => Ok(vec![reply(request, self.answer(&message))]),
         }
     }
 
@@ -273,6 +265,8 @@ impl Package for Files {
             revision: self.volume.revision,
             read_only: self.volume.read_only,
             error: self.error.clone(),
+            backend: self.backend,
+            reason: self.reason.clone(),
         }
     }
 

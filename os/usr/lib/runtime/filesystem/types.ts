@@ -3,7 +3,7 @@ import type { fileMethods } from "~/usr/lib/runtime/filesystem/port";
 
 import type { missing } from "~/usr/lib/runtime/filesystem/missing";
 
-export type Backend = "memory" | "http" | "opfs" | "indexeddb";
+export type Backend = Native.Backend;
 
 export type FileInfo = Readonly<Native.FileInfo>;
 export type DirectoryEntry = Readonly<Native.DirectoryEntry>;
@@ -29,14 +29,7 @@ export type OverlayOptions = Readonly<{
   ) => Promise<void>;
   freeBytes?: () => number | undefined;
 }>;
-export type FsStatus = Readonly<{
-  backend: Backend;
-  revision: number;
-  readOnly: boolean;
-  reason?: string;
-  error?: string;
-  freeBytes?: number;
-}>;
+export type FsStatus = Readonly<Native.FsStatus>;
 export type FsSnapshot = Readonly<{
   revision: number;
   read(path: string): Uint8Array | undefined;
@@ -67,6 +60,8 @@ export interface FileSystem {
 export interface FsAdapter extends FileSystem {
   begin(baseRevision?: number): Promise<FsTransaction>;
   changes(): ReadonlyArray<StoredChange>;
+  indexed(path: string): boolean;
+  reset(expected: ReadonlyArray<StoredChange>, ignored: string): Promise<number>;
 }
 
 export type FileMethods = ReturnType<typeof fileMethods>;

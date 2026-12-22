@@ -24,12 +24,12 @@ export function compareNames(left: string, right: string): number {
   ).value;
 }
 
-export function normalize(input: string, cwd = "/"): string {
+export function normalize(input: string, cwd?: string): string {
   return core(
     {
       normalize: {
         input,
-        cwd,
+        ...(cwd !== undefined && { cwd }),
       },
     },
     "path",

@@ -25,7 +25,7 @@ impl Processes {
         let start = Start {
             grants: Grants::default(),
             caller: 0,
-            cwd: "/".into(),
+            cwd: Some("/".into()),
             window: None,
             args: vec![],
             started_at: now,

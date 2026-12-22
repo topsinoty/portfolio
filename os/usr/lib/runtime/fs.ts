@@ -23,21 +23,6 @@ async function original(base: Base) {
   return new Map(entries);
 }
 
-function isSameChange(left: StoredChange, right: StoredChange) {
-  if (left.path !== right.path || left.type !== right.type) {
-    return false;
-  }
-
-  if (left.type !== "write" || right.type !== "write") {
-    return true;
-  }
-
-  return (
-    left.value.length === right.value.length &&
-    left.value.every((byte, index) => byte === right.value[index])
-  );
-}
-
 function releaseMethods(
   volume: Volume,
   fs: FsAdapter,
@@ -45,7 +30,6 @@ function releaseMethods(
   storage: Link<Storage>,
 ): Endpoint {
   const { manifest, options } = volume;
-  const paths = new Set(base.index.map((item) => item.path));
 
   return {
     invoke(name, method, parameters) {
@@ -77,7 +61,7 @@ function releaseMethods(
         case "release@1.read": {
           const path = z.string().parse(parameters);
 
-          return paths.has(path) ? base.read(path) : undefined;
+          return fs.indexed(path) ? base.read(path) : undefined;
         }
 
         case "release@1.changes": {
@@ -157,28 +141,9 @@ async function mount(system: Link<FilesystemSession>, storage: Link<Storage>, ho
     remove: mutation(api.remove),
   };
 
-  const reset = mutation(async (expected: ReadonlyArray<StoredChange>, ignored: string) => {
-    const current = fs.changes().filter((item) => !item.path.startsWith(ignored));
-
-    if (
-      current.length !== expected.length ||
-      current.some((item) => {
-        const known = expected.find((change) => change.path === item.path);
-
-        return known === undefined || !isSameChange(known, item);
-      })
-    ) {
-      throw new Error("WORKSPACE_CHANGED");
-    }
-
-    return fs.commit(
-      fs.status().revision,
-      current.map((item) => ({
-        type: "restore",
-        path: item.path,
-      })),
-    );
-  });
+  const reset = mutation(async (expected: ReadonlyArray<StoredChange>, ignored: string) =>
+    fs.reset(expected, ignored),
+  );
 
   system.expose({
     ...files,

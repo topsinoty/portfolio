@@ -18,17 +18,8 @@ export type Ticket = Readonly<{
 export type Process = Readonly<ReturnType<KernelMachine["ps"]>[number]>;
 export type Mount = Native.MountRecord;
 export type InterfaceState = Readonly<Omit<Native.InterfaceState, "device">>;
-export type Device = Readonly<{
-  name: string;
-  pids: ReadonlyArray<number>;
-}>;
-export type SystemState = Readonly<{
-  sequence: number;
-  processes: ReadonlyArray<Process>;
-  interfaces: ReadonlyArray<InterfaceState>;
-  devices: ReadonlyArray<Device>;
-  mounts: ReadonlyArray<Mount>;
-}>;
+export type Device = Readonly<Native.Device>;
+export type SystemState = Readonly<Native.SystemState>;
 export type SystemEvent = Readonly<Native.SystemEvent>;
 export interface Handle {
   call(method: string, parameters?: unknown): Promise<unknown>;
@@ -189,7 +180,7 @@ export type Runtime = Readonly<{
   ready: Promise<boolean>;
   result: Promise<ExitResult>;
   start(): void;
-  stop(reason: StopReason, code: number): Promise<ExitResult>;
+  stop(reason: StopReason, code?: number): Promise<ExitResult>;
 }>;
 
 export type Services = Readonly<{

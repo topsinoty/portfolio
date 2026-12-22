@@ -1,3 +1,5 @@
+use crate::Machine;
+use crate::effect::{Device, SystemState};
 use serde::{Deserialize, Serialize};
 use tsify::Tsify;
 
@@ -53,4 +55,37 @@ pub fn collect(
         exportable: false,
     }));
     mounts
+}
+
+impl Machine {
+    pub fn snapshot(
+        &self,
+        root_backend: String,
+        root_read_only: bool,
+        custom: Vec<CustomMount>,
+    ) -> SystemState {
+        let mut interfaces: Vec<_> = self.services.snapshot().collect();
+        let devices = interfaces
+            .iter_mut()
+            .filter_map(|item| {
+                item.device.take().map(|name| Device {
+                    name,
+                    pids: item.pids.clone(),
+                })
+            })
+            .collect();
+        SystemState {
+            sequence: self.sequence,
+            processes: self.ps(),
+            devices,
+            interfaces,
+            mounts: collect(
+                self.home.clone(),
+                root_backend,
+                root_read_only,
+                custom,
+                self.generated(),
+            ),
+        }
+    }
 }

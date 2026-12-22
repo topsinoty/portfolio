@@ -19,6 +19,7 @@ impl Package for Machine {
             mounts: Default::default(),
             services: services::Services::default(),
             sequence: 0,
+            programs: Default::default(),
         })
     }
 
@@ -65,9 +66,10 @@ impl Package for Machine {
                 self.kill(caller, pid).map_err(str::to_string)?;
                 Effect::Killed
             }
-            Message::Stop { outcome } => Effect::Stopped {
-                children: self.stop(outcome).map_err(str::to_string)?,
-            },
+            Message::Stop { pid, reason, code } => {
+                let (outcome, children) = self.stop(pid, reason, code)?;
+                Effect::Stopped { outcome, children }
+            }
             Message::Wait { caller, pid } => Effect::Waited {
                 outcome: self.wait(caller, pid).map_err(str::to_string)?,
             },
@@ -93,22 +95,32 @@ impl Package for Machine {
             Message::Cwd { pid } => Effect::Cwd {
                 path: self.cwd(pid).map_err(str::to_string)?,
             },
-            Message::Chdir { pid, path } => {
-                self.chdir(pid, path).map_err(str::to_string)?;
+            Message::Locate { pid, path } => Effect::Located {
+                path: self.locate(pid, &path)?,
+            },
+            Message::Chdir { pid, path, info } => {
+                self.chdir(pid, &path, info)?;
                 Effect::ChangedDirectory
+            }
+            Message::Register { name } => {
+                self.register(name)?;
+                Effect::Registered
+            }
+            Message::Unregister { name } => {
+                self.unregister(&name);
+                Effect::Unregistered
             }
             Message::Generated => Effect::Generated {
                 paths: self.generated(),
             },
-            Message::Mount { path } => {
-                self.mount(path).map_err(str::to_string)?;
-                Effect::Mounted
-            }
+            Message::Mount { path } => Effect::Mounted {
+                path: self.mount(&path)?,
+            },
             Message::Visible { pid, path } => Effect::Visible {
                 visible: self.visible(pid, &path),
             },
             Message::Resolve { pid, path, write } => Effect::Resolved {
-                prefix: self.resolve(pid, &path, write).map_err(str::to_string)?,
+                target: self.resolve(pid, &path, write)?,
             },
             Message::Provide { provider, owner } => {
                 self.provide(provider, owner).map_err(str::to_string)?;
@@ -134,12 +146,14 @@ impl Package for Machine {
                 reason,
                 focused,
                 activated,
-            } => Effect::Reserved {
-                id: self
-                    .reserve(pid, name, focused, activated)
-                    .map_err(str::to_string)?,
-                reason: reason.chars().take(240).collect(),
-            },
+            } => {
+                let (id, ask) = self.reserve(pid, name, focused, activated)?;
+                Effect::Reserved {
+                    id,
+                    ask,
+                    reason: reason.chars().take(240).collect(),
+                }
+            }
             Message::Deny { id } => {
                 self.deny(id);
                 Effect::Denied
@@ -163,38 +177,27 @@ impl Package for Machine {
                 self.close(id);
                 Effect::Closed
             }
-            Message::Interfaces => Effect::Interfaces {
-                records: self.interfaces(),
+            Message::Stat { path, info } => Effect::Info {
+                info: self.stat(&path, info)?,
             },
-            Message::ChildMounts {
-                path,
-                entries,
-                mounts,
-            } => Effect::ChildMounts {
-                entries: crate::paths::child_mounts(&path, entries, &mounts),
+            Message::List { path, entries } => Effect::Entries {
+                entries: self.list(&path, entries)?,
             },
             Message::VirtualFiles { logs, boot } => {
                 let (files, directories) = crate::virtual_files::collect(self, &logs, &boot)?;
                 Effect::VirtualFiles { files, directories }
             }
-            Message::MountList {
-                home,
+            Message::Snapshot {
                 root_backend,
                 root_read_only,
                 custom,
-                generated,
-            } => Effect::MountList {
-                mounts: crate::mount_list::collect(
-                    home,
-                    root_backend,
-                    root_read_only,
-                    custom,
-                    generated,
-                ),
+            } => Effect::Snapshot {
+                state: self.snapshot(root_backend, root_read_only, custom),
             },
-            Message::ResolveEdits { pid, paths } => Effect::ResolvedEdits {
-                prefix: self.resolve_edits(pid, &paths).map_err(str::to_string)?,
-            },
+            Message::ResolveEdits { pid, edits } => {
+                let (prefix, edits) = self.resolve_edits(pid, edits)?;
+                Effect::ResolvedEdits { prefix, edits }
+            }
         };
         Ok(vec![effect])
     }
@@ -206,6 +209,7 @@ impl Package for Machine {
             mounts: contract::save_mounts(&self.mounts),
             services: self.services.clone(),
             sequence: self.sequence,
+            programs: self.programs.iter().cloned().collect(),
         }
     }
 
@@ -216,6 +220,7 @@ impl Package for Machine {
             mounts: contract::restored_mounts(state.mounts),
             services: state.services,
             sequence: state.sequence,
+            programs: state.programs.into_iter().collect(),
         })
     }
 }

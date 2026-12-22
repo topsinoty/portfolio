@@ -8,7 +8,6 @@ import type {
   StopReason,
   Client,
 } from "~/usr/lib/runtime/kernel/types";
-import { normalize } from "~/usr/lib/runtime/core";
 import { bounded, cancelAll, channels, empty, noop, silent } from "~/usr/lib/runtime/kernel/io";
 
 export function createProcess(launch: ProcessStart, services: Services): Runtime {
@@ -19,7 +18,7 @@ export function createProcess(launch: ProcessStart, services: Services): Runtime
   const { signal } = controller;
 
   const program = services.host.create(registration, (reason) => {
-    void stop(reason, 1);
+    void stop(reason);
   });
 
   const owner: Client = {
@@ -38,8 +37,8 @@ export function createProcess(launch: ProcessStart, services: Services): Runtime
   let cancelDeadline: Cancel = noop;
   const { home } = services.options;
 
-  async function cleanup(reason: StopReason, code: number) {
-    await bounded(() => program.stop(reason), stopMs, schedule);
+  async function cleanup(outcome: ExitResult) {
+    await bounded(() => program.stop(outcome.reason), stopMs, schedule);
 
     try {
       program.terminate?.();
@@ -50,23 +49,13 @@ export function createProcess(launch: ProcessStart, services: Services): Runtime
     cancelAll(timers, services.logger);
     cancelAll(subscriptions, services.logger);
 
-    const outcome = Object.freeze({
-      pid,
-      reason,
-      code,
-    });
-
     services.exited(outcome);
     result.resolve(outcome);
   }
 
-  function stop(reason: StopReason, code: number) {
+  function stop(reason: StopReason, code?: number) {
     if (!signal.aborted) {
-      const children = machine.stop({
-        pid,
-        reason,
-        code,
-      });
+      const { outcome, children } = machine.stop(pid, reason, code);
 
       if (!children) {
         return result.promise;
@@ -78,7 +67,7 @@ export function createProcess(launch: ProcessStart, services: Services): Runtime
       services.release(pid);
       services.stopChildren(children);
       services.notify("stopping", pid);
-      void cleanup(reason, code);
+      void cleanup(outcome);
     }
 
     return result.promise;
@@ -92,7 +81,7 @@ export function createProcess(launch: ProcessStart, services: Services): Runtime
     const message = error instanceof Error ? error.message : "Program failed";
 
     options.stderr?.write(`${name}: ${message}\n`);
-    void stop("crash", 1);
+    void stop("crash");
   }
 
   function setTimer(callback: Cancel, ms: number) {
@@ -145,14 +134,9 @@ export function createProcess(launch: ProcessStart, services: Services): Runtime
     sys: {
       ...services.sys,
       async chdir(path) {
-        const target = normalize(path, machine.cwd(pid));
-        const item = await fs.stat(target);
+        const target = machine.locate(pid, path);
 
-        if (item?.type !== "directory") {
-          throw new Error("NOT_DIRECTORY");
-        }
-
-        machine.chdir(pid, target);
+        machine.chdir(pid, target, (await fs.stat(target)) ?? undefined);
         services.notify("cwd", pid);
       },
     },
@@ -166,16 +150,13 @@ export function createProcess(launch: ProcessStart, services: Services): Runtime
       ready.resolve(true);
     },
     exit(code) {
-      void stop(
-        "exit",
-        Number.isSafeInteger(code) && code >= -2_147_483_648 && code <= 2_147_483_647 ? code : 1,
-      );
+      void stop("exit", code);
     },
     request: (key, reason) => services.request(owner, key, reason),
   };
 
   function cancelStart() {
-    void stop("killed", 130);
+    void stop("killed");
   }
 
   function start() {
@@ -192,7 +173,7 @@ export function createProcess(launch: ProcessStart, services: Services): Runtime
 
     cancelDeadline = schedule(() => {
       if (machine.timedOut(pid)) {
-        void stop("timeout", 1);
+        void stop("timeout");
       }
     }, readyMs);
 

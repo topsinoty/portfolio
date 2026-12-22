@@ -30,7 +30,11 @@ impl Package for Core {
         use CoreEffect as E;
         use CoreMessage as M;
         let effect = match message {
-            M::Normalize { input, cwd } => paths::absolute(&input, &cwd).map_or_else(
+            M::Normalize { input, cwd } => match cwd {
+                Some(cwd) => paths::absolute(&input, &cwd),
+                None => paths::normalize(&input),
+            }
+            .map_or_else(
                 |error| E::Failed {
                     error: error.into(),
                 },
