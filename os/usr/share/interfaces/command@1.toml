@@ -2,19 +2,11 @@ name = 'command'
 version = '1.0'
 access = 'system'
 description = 'Command arguments and exit status'
-exports = ['parseCommand', 'runCommand']
+exports = ['parseCommand']
 
 [methods.parse]
 result = 'command-parse@1'
 
 [methods.parse.params]
 specification = 'command-spec@1'
-arguments = 'command-arguments@1'
-
-[methods.run]
-result = 'command-result@1'
-
-[methods.run.params]
-name = 'command-name'
-arguments = 'command-arguments@1'
-cwd = 'absolute-path'
+arguments = 'string-list'
