@@ -193,9 +193,10 @@ other runs as
 `sh <command>` in a terminal that closes when it exits. wm and picker run as an adapter whose implementation is the
 package that provides `window@1` or `picker@1` in the visitor's `/etc/packages.lock`. `pkgm install` of a package
 that is not an app swaps that provider in the visitor's lock and keeps the release's under `replaced`; `pkgm remove`
-puts it back. Only the interfaces of components declared with `provides` can be swapped, so the base (kernel, fs,
-core and pkgm) cannot. The loader reads the lock each time such a component starts, so a swapped picker runs from
-the next Alt+Space; a swapped wm runs from the next boot. Every other package in `os/etc/distro.toml` is a choice.
+puts it back. Only the interfaces of components declared with `provides` that are not servers can be swapped, so
+the base (kernel, fs, core and pkgm) cannot, and wm cannot yet: a wm that fails at boot would leave no desktop to
+undo it from. The loader reads the lock each time such a component starts, so a swapped picker runs from the next
+Alt+Space. Every other package in `os/etc/distro.toml` is a choice.
 The kernel restarts a server that stops, but a restarted wm does not keep window contents: its new window ids and its
 first empty desk make the display drop the running programs' views, and its restore opens fresh shells.
 
