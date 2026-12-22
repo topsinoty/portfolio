@@ -3,11 +3,6 @@ import type { ReleaseInputs } from "~/lib/runtime/release";
 import type { BuildOptions } from "@packages/site-build";
 import { nodeHost } from "~/boot/node/node-host";
 import type { Installed } from "~/boot/node/types";
-import type { Binding } from "~/lib/command";
-
-export function isSiteCommand({ name }: Binding) {
-  return ["build", "check", "verify"].includes(name);
-}
 
 export async function buildPages(
   system: Installed,

@@ -2,7 +2,7 @@ import { assembleRelease } from "~/lib/runtime/release";
 import { preparePackages } from "~/boot/node/pkgm";
 import { releaseIdOf, type SourceIdentity, type ReleaseOptions } from "~/boot/node/release";
 import { localOrigins } from "~/boot/node/site-worker";
-import { buildPages, isSiteCommand } from "~/boot/node/build";
+import { buildPages } from "~/boot/node/build";
 import { firmware } from "~/boot/node/firmware";
 import { installation } from "~/boot/node/installation";
 import { folder } from "~/boot/node/snapshot";
@@ -28,12 +28,10 @@ export async function buildSite(
 
   const releaseId = await releaseIdOf(source, options);
 
-  const release = hasSystem
-    ? await installation(browser, archive, os, (command) => !isSiteCommand(command))
-    : undefined;
+  const release = hasSystem ? await installation(browser, archive, os) : undefined;
 
   const runtime = await firmware(os, release);
-  const builder = await installation(build, archive, os, isSiteCommand);
+  const builder = await installation(build, archive, os);
   const { commit, sourceDateEpoch } = source;
 
   const pages = await buildPages(

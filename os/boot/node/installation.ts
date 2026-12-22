@@ -1,21 +1,15 @@
 import { decode, type Files } from "~/lib/runtime/core";
 import { install, archiveOnly, parseDefinition, type Lock } from "~/lib/runtime/pkgm";
 import { distroCommands } from "~/lib/commands";
-import type { Binding } from "~/lib/command";
 import { essential, makePlan, runtimeRoot } from "~/lib/runtime/distro";
 import { appHost } from "~/lib/runtime/apps";
 import { compiler } from "~/boot/node/executables";
 
-export async function installation(
-  lock: Lock,
-  archive: Files,
-  os: Files,
-  isWanted: (command: Binding) => boolean = () => true,
-) {
+export async function installation(lock: Lock, archive: Files, os: Files) {
   const { artifacts } = await install(lock, archive, archiveOnly);
   const builder = compiler();
   const isBuild = lock.kind === "build";
-  const commands = distroCommands().keys().filter(isWanted).toArray();
+  const commands = distroCommands().keys().toArray();
 
   function source(path: string) {
     const bytes = os.get(path);

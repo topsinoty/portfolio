@@ -65,7 +65,7 @@ async function useApp(page: Page, fixture: string) {
 }
 
 async function useReset(page: Page) {
-  await page.keyboard.press("Alt+1");
+  await page.locator(".window-tabs").getByRole("button", { name: "sh, workspace 1" }).click();
   await page.locator(focusedTty).click();
   await type(page, "reset");
   await page.locator("dialog").getByRole("button", { name: "Discard changes" }).click();
@@ -77,12 +77,12 @@ async function useReset(page: Page) {
 }
 
 function shown(expected: string) {
-  const windows = Array.from(document.querySelectorAll<HTMLElement>(".window"), (item) => [
-    item.getAttribute("aria-label"),
-    item.hidden,
-  ]);
+  const windows = Array.from(
+    document.querySelectorAll<HTMLElement>(".window"),
+    (item) => `${item.getAttribute("aria-label") ?? ""} ${String(item.hidden)}`,
+  );
 
-  const now = JSON.stringify(windows);
+  const now = JSON.stringify(windows.toSorted((a, b) => a.localeCompare(b)));
 
   return (expected === "" || now === expected) && now;
 }

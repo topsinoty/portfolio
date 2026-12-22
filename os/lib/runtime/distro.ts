@@ -30,8 +30,13 @@ export function makePlan(input: Distro) {
   }
 
   const shell = descriptor("shell");
+  const offered = new Set(Object.keys(input.services));
 
-  const commands = input.commands.map((item) => ({
+  const usable = input.commands.filter(({ grants }) =>
+    (grants?.uses ?? []).every((name) => offered.has(name)),
+  );
+
+  const commands = usable.map((item) => ({
     ...commandDefinition(item, shell.version),
     path: item.path,
     policy: policyFor(item.name),
@@ -55,7 +60,7 @@ export function makePlan(input: Distro) {
       path: `${runtimeRoot}/kernel/entry.ts`,
       policy: policyFor("kernel"),
     },
-    commands: input.commands,
+    commands: usable,
     programs: [
       ...commands,
       {
