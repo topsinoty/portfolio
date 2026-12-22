@@ -23,6 +23,8 @@ To present a CV that stands on its own, and to let anyone run, change and verify
 - **Installation:** A visitor's chosen release together with their local changes and package choices.
 - **Firmware:** The code on the tab's main thread: drivers, the loader, the watchdog and the recovery controls. It
   runs no program code.
+- **Display:** The firmware driver that draws windows, the bar and dialogs from what wm and programs send. It keeps
+  no state of its own.
 - **Driver:** Firmware code that alone touches a browser facility (the DOM, input, storage, devices) and offers it as
   an interface.
 - **Kernel:** The process that owns processes, the message router, capabilities and the system state.

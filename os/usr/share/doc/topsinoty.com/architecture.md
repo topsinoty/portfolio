@@ -71,21 +71,21 @@ installation in a runner frame.
 
 ## Where each part lives
 
-| Part                            | Layer                                       | Source                                                                        |
-| ------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------- |
-| Boot, drivers, loader, watchdog | Firmware                                    | `os/boot`, display parts of `packages/wm`, `packages/tty`, `packages/desktop` |
-| Kernel                          | Kernel                                      | `packages/kernel`                                                             |
-| Filesystem, overlay, storage    | Server                                      | `packages/fs`, stores in `os/boot/workspace`                                  |
-| Windows, workspaces, bar        | Server, drawing through the display driver  | `packages/wm`, `packages/desktop`                                             |
-| Terminal                        | Server, drawing through the display driver  | `packages/tty`                                                                |
-| Shell and prompt                | Program                                     | `packages/shell`                                                              |
-| Commands                        | Program, one file each                      | `os/bin`, `os/usr/bin`, `os/usr/local/bin`                                    |
-| Editor and picker               | Program, drawing through the display driver | `packages/web-editor`, picker from `topsinoty/topsi-dmenu`                    |
-| Site build                      | Program                                     | `packages/site-build`, `os/usr/lib/site/build`                                |
-| Releases, verify, changes       | Program                                     | `packages/release`                                                            |
-| Package manager and linker      | Program and loader                          | `packages/pkgm`                                                               |
-| Site and preview hosting        | Hosting Worker                              | `os/boot/node/site-worker`, `packages/preview`                                |
-| Shared helpers                  | Linked into every artifact                  | `packages/core`                                                               |
+| Part                            | Layer                                       | Source                                                     |
+| ------------------------------- | ------------------------------------------- | ---------------------------------------------------------- |
+| Boot, drivers, loader, watchdog | Firmware                                    | `os/boot`; the display draws only, in `os/boot/display`    |
+| Kernel                          | Kernel                                      | `packages/kernel`                                          |
+| Filesystem, overlay, storage    | Server                                      | `packages/fs`, stores in `os/boot/workspace`               |
+| Windows, workspaces, keys       | Server, drawing through the display driver  | `packages/wm`, configured by `wm.toml`                     |
+| Terminal                        | Server, drawing through the display driver  | `packages/tty`                                             |
+| Shell and prompt                | Program                                     | `packages/shell`                                           |
+| Commands                        | Program, one file each                      | `os/bin`, `os/usr/bin`, `os/usr/local/bin`                 |
+| Editor and picker               | Program, drawing through the display driver | `packages/web-editor`, picker from `topsinoty/topsi-dmenu` |
+| Site build                      | Program                                     | `packages/site-build`, `os/usr/lib/site/build`             |
+| Releases, verify, changes       | Program                                     | `packages/release`                                         |
+| Package manager and linker      | Program and loader                          | `packages/pkgm`                                            |
+| Site and preview hosting        | Hosting Worker                              | `os/boot/node/site-worker`, `packages/preview`             |
+| Shared helpers                  | Linked into every artifact                  | `packages/core`                                            |
 
 Each package's `provides` and `requires` in `package.toml` form the dependency graph. Interface definitions live in
 `os/usr/share/interfaces/{name}@{major}.toml`. Imports never point upward: the kernel knows nothing above it, and the
@@ -138,7 +138,7 @@ Published, live and personal information stay apart; a save, build or preview ne
 | Release content and build output     | The release |
 | Processes, ports, mounts, interfaces | The kernel  |
 | Windows, focus, workspaces           | wm          |
-| Saved revision and storage health    | fs          |
+| Saved revision, storage and its name | fs          |
 | Unsaved text                         | The editor  |
 
 ## Origins
@@ -182,6 +182,14 @@ causes, and the adapter only dispatches them. TypeScript still holds the host ti
 restored.
 
 The browser desktop supports terminal commands, editing, a private preview, change export and reset. Internal page links navigate within the CV workspace while the desktop stays running. The browser test covers this flow and session reload in Chromium and WebKit. Current gaps include modified-system reboot, window apps (`app@1` open, close and event) and the separate runner and auth services.
+
+The display only draws: it holds no settings, bindings or lists. wm provides `window@1`, reads `/etc/wm.toml` and
+`~/.config/wm.toml` (`wm reload` applies them), and owns workspaces and the keys the display claims for it; a `[bind]`
+entry maps a key to `focus`, `workspace`, `close`, `exec` (start a program with no window) or `open` (start it in a
+window). The picker is an ordinary session program that Alt+Space execs: `picker.toml` names the paths it lists,
+choosing a file opens it in `edit`, and `pick` runs it to print the chosen path. The base is kernel, fs, core and pkgm;
+every other package in `os/etc/distro.toml` is a choice.
+
 Picker lives in its own repo, `topsinoty/topsi-dmenu`, and installs from its `[sources]` entry. Its repo carries its own
 build and release script; only this repo's check compares the types of packages still in `packages/` with their
 contract.
