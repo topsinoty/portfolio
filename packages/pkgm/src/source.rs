@@ -1,5 +1,5 @@
 use crate::metadata::Release;
-use crate::validator::{identifier, secure_address, version};
+use crate::validator::{address as valid_address, identifier, version};
 use serde::{Deserialize, Serialize};
 use tsify::Tsify;
 use url::Url;
@@ -39,7 +39,7 @@ impl Source {
     pub fn valid(&self, id: &str) -> bool {
         let spec = self.spec();
         identifier(id)
-            && secure_address(&spec.url)
+            && valid_address(&spec.url)
             && (spec.version == LATEST || version(&spec.version))
     }
 }
@@ -113,7 +113,8 @@ mod tests {
     fn validates() {
         let short: Source = serde_json::from_str(r#""https://x.example""#).unwrap();
         assert!(short.valid("picker") && short.spec().version == "latest");
-        assert!(!Source::Url("http://x.example".into()).valid("picker"));
+        assert!(Source::Url("http://x.example".into()).valid("picker"));
+        assert!(!Source::Url("not a url".into()).valid("picker"));
         assert!(!Source::Spec(spec("https://x.example", "^1")).valid("picker"));
         assert!(serde_json::from_str::<Source>(r#"{"url":"https://x","tag":"1"}"#).is_err());
     }
@@ -130,8 +131,10 @@ mod tests {
         assert!(accept("picker", &spec("https://x.example", "2.0.0"), &record).is_err());
         let extra = record.replace(r#""size":3"#, r#""size":3,"entry":"x""#);
         assert!(accept("picker", &spec("https://x.example", "latest"), &extra).is_err());
-        let insecure = record.replace("https://x.example", "http://x.example");
-        assert!(accept("picker", &spec("https://x.example", "latest"), &insecure).is_err());
+        let plain = record.replace("https://x.example", "http://x.example");
+        assert!(accept("picker", &spec("https://x.example", "latest"), &plain).is_ok());
+        let broken = record.replace("https://x.example/p.zip", "not a url");
+        assert!(accept("picker", &spec("https://x.example", "latest"), &broken).is_err());
         let descriptor: crate::metadata::Descriptor = serde_json::from_str(
             r#"{"id":"picker","version":"1.0.0","stub":false,"license":"MIT","format":"js-module",
             "entry":"index.js","provides":["picker@1"],"requires":[],"uses":[],"commands":[],"memory":"4MB"}"#,

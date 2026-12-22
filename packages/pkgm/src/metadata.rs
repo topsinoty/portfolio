@@ -1,6 +1,4 @@
-use crate::validator::{
-    app_route, entry, hex, identifier, major, memory, pair, secure_address, version,
-};
+use crate::validator::{address, app_route, entry, hex, identifier, major, memory, pair, version};
 use serde::{Deserialize, Deserializer, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use tsify::Tsify;
@@ -106,7 +104,7 @@ pub struct Archive {
 impl Archive {
     pub fn valid(&self) -> bool {
         self.commit.as_deref().is_none_or(|commit| hex(commit, 40))
-            && secure_address(&self.url)
+            && address(&self.url)
             && (1..=32_000_000).contains(&self.size)
             && hex(&self.sha256, 64)
     }

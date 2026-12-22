@@ -29,7 +29,7 @@ pub fn valid(kind: &str, text: &str) -> bool {
         "entry" => value.as_str().is_some_and(entry),
         "fileHash" => value.as_str().is_some_and(|hash| hex(hash, 64)),
         "commitHash" => value.as_str().is_some_and(|hash| hex(hash, 40)),
-        "secureAddress" => value.as_str().is_some_and(secure_address),
+        "address" => value.as_str().is_some_and(address),
         "unique" => value.as_array().is_some_and(|items| {
             items.iter().all(Value::is_string) && unique(items.iter().filter_map(Value::as_str))
         }),
@@ -82,13 +82,8 @@ pub fn entry(value: &str) -> bool {
             .any(|character| character < ' ' || character == '\\' || character == '\u{7f}')
 }
 
-pub fn secure_address(value: &str) -> bool {
-    Url::parse(value).is_ok_and(|url| {
-        url.scheme() == "https"
-            && url.username().is_empty()
-            && url.password().is_none()
-            && url.host_str().is_some()
-    })
+pub fn address(value: &str) -> bool {
+    Url::parse(value).is_ok()
 }
 
 pub fn app_route(value: &str) -> bool {

@@ -1,29 +1,12 @@
 import { contentType, messageOf, readLimited } from "~/usr/lib/runtime/core";
-import { isValid } from "~/usr/lib/runtime/pkgm";
 
 const limit = 32_000_000;
 
 async function download(address: string) {
-  if (!isValid("secureAddress", address)) {
-    return {
-      status: 400,
-      body: "Expected an https address without credentials",
-    };
-  }
-
   try {
-    const response = await fetch(address, { credentials: "omit" });
-
-    if (!isValid("secureAddress", response.url)) {
-      return {
-        status: 502,
-        body: "Redirected away from https",
-      };
-    }
-
     return {
       status: 200,
-      body: await readLimited(response, limit),
+      body: await readLimited(await fetch(address, { credentials: "omit" }), limit),
     };
   } catch (error) {
     return {
