@@ -975,17 +975,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "topsi-desktop"
-version = "0.0.0"
-dependencies = [
- "serde",
- "toml",
- "topsi-core",
- "tsify",
- "wasm-bindgen",
-]
-
-[[package]]
 name = "topsi-editor"
 version = "0.0.0"
 dependencies = [

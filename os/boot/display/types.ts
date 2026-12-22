@@ -11,7 +11,6 @@ import type { Desk, Message, Rect } from "@packages/wm";
 
 import type { PickRequest } from "~/usr/lib/runtime/ports";
 import type { Match } from "@packages/picker";
-import type { connectLogic } from "~/boot/display/logic";
 
 export type Windows = Readonly<{
   desk(): Desk;
@@ -69,7 +68,6 @@ export type BarSources = Readonly<{
   system: Pick<System, "snapshot">;
   release: string;
   status: () => FsStatus;
-  storageText: (status: FsStatus) => string;
 }>;
 
 export type Choice<T extends string> = Readonly<{
@@ -120,7 +118,6 @@ export type Opened = Readonly<{
 export type Shared = Readonly<{
   options: DisplayOptions;
   wm: Windows;
-  logic: ReturnType<typeof connectLogic>;
   windows: WindowsView;
   opened: Map<number, Opened>;
   announce: (text: string) => void;

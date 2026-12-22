@@ -6,9 +6,8 @@ import { exitWhenIdle, requestExit } from "~/boot/display/exit";
 import { shortcuts } from "~/boot/display/keys";
 import { createPreviewState, nextPreview, showPreview, startPreview } from "~/boot/display/preview";
 import { pick } from "~/boot/display/pick";
-import { connectLogic } from "~/boot/display/logic";
 import { navigateSite } from "~/boot/display/site";
-import { attempt, forget, home } from "~/boot/display/shared";
+import { attempt, forget } from "~/boot/display/shared";
 import {
   openEditor,
   openTerminal,
@@ -51,7 +50,6 @@ function narrowNotice(notice: HTMLElement, width: number, isWide: boolean) {
 
 export function createDisplay(options: DisplayOptions): Display {
   const { system, fs, page } = options;
-  const logic = connectLogic(fs, home);
   const layer = division("display-layer");
   const space = sourceSpace();
   const live = division("visually-hidden");
@@ -80,7 +78,6 @@ export function createDisplay(options: DisplayOptions): Display {
   const shared: Shared = {
     options,
     wm,
-    logic,
     windows: mountWindows(layer, wm),
     opened: new Map(),
     announce(text) {
@@ -97,7 +94,6 @@ export function createDisplay(options: DisplayOptions): Display {
       system,
       release: options.release,
       status: () => fs.status(),
-      storageText: (status) => logic.storageText(status.backend, status.readOnly),
     },
     {
       terminal: attempt(shared, openTerminal),

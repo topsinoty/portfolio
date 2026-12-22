@@ -33,18 +33,6 @@ async function spawn(context: ProgramContext, request: Spawn): Promise<Reply> {
   };
 }
 
-async function logout(context: ProgramContext): Promise<Reply> {
-  const handle = await context.request("desktop@1");
-
-  try {
-    await handle.call("logout");
-  } finally {
-    handle.close();
-  }
-
-  return "done";
-}
-
 async function named(context: ProgramContext, call: Extract<Call, string>): Promise<Reply> {
   switch (call) {
     case "clock": {
@@ -60,10 +48,6 @@ async function named(context: ProgramContext, call: Extract<Call, string>): Prom
 
     case "workspace": {
       return { workspace: workspace.parse(await invoke(context, "workspace@1", "status")) };
-    }
-
-    case "logout": {
-      return logout(context);
     }
 
     case "status": {

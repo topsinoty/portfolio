@@ -50,6 +50,9 @@ pub struct FsStatus {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[tsify(optional)]
     pub free_bytes: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[tsify(optional)]
+    pub label: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Tsify)]
@@ -89,7 +92,6 @@ pub enum Call {
     Chdir {
         path: String,
     },
-    Logout,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Tsify)]

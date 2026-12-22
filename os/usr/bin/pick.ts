@@ -14,6 +14,7 @@ export const { spec, run } = createCommand(
       "picker",
       parameters.length > 0 ? parameters : [context.cwd],
     );
+
     const exit = await context.sys.wait(ticket.pid);
 
     return exit.code;

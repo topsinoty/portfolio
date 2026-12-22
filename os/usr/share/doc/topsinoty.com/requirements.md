@@ -130,7 +130,7 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
 - **R16.3** Closing a window MUST stop its process, and ending the process MUST remove the window. —
   `packages/wm/src/tests.rs`
 - **R16.4** A bad setting MUST keep the last good settings and name the file and line; settings MUST NOT grant
-  permissions. — `packages/desktop/src/tests.rs`
+  permissions. — `packages/wm/src/tests.rs`
 - **R16.5** The desktop MUST pass an automated accessibility check and work by keyboard alone. — `test/system.ts`
   (keyboard-only _unverified_)
 - **R16.6** A reload of the tab MUST resume the saved OS session until Exit, including its windows, terminal history

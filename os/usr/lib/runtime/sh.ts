@@ -193,7 +193,7 @@ export function shellDefinition(version: string): Registration {
     canChdir: true,
     read: ["/"],
     write: ["~/.history"],
-    uses: ["desktop@1", "workspace@1"],
+    uses: ["workspace@1"],
   };
 }
 

@@ -2,7 +2,23 @@ use crate::files::Files;
 use crate::model::{Change, Edit, Operation};
 use crate::tree::{Node, Result, normalize};
 use crate::{Answer, Effect, Message};
-use topsi_core::system::FsStatus;
+use topsi_core::system::{Backend, FsStatus};
+
+pub(crate) fn label(backend: Backend, read_only: bool) -> String {
+    let name = match backend {
+        Backend::Memory => "memory",
+        Backend::Http => "http",
+        Backend::Opfs => "opfs",
+        Backend::Indexeddb => "indexeddb",
+    };
+    if read_only {
+        format!("Storage {name}, read only")
+    } else if backend == Backend::Memory {
+        "Memory only".into()
+    } else {
+        format!("Storage {name}")
+    }
+}
 
 impl Files {
     pub(crate) fn answer(&self, message: &Message) -> Result<Answer> {
@@ -32,6 +48,7 @@ impl Files {
                 reason: self.reason.clone(),
                 error: self.error.clone(),
                 free_bytes: None,
+                label: Some(label(self.backend, volume.read_only)),
             }),
             Message::Indexed { path, .. } => {
                 Answer::Indexed(self.index.iter().any(|item| item.path == *path))
@@ -66,5 +83,21 @@ impl Files {
             })
             .collect();
         self.commit(request, self.volume.revision, edits)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::label;
+    use topsi_core::system::Backend;
+
+    #[test]
+    fn names_the_storage() {
+        assert_eq!(label(Backend::Opfs, false), "Storage opfs");
+        assert_eq!(label(Backend::Memory, false), "Memory only");
+        assert_eq!(
+            label(Backend::Indexeddb, true),
+            "Storage indexeddb, read only"
+        );
     }
 }

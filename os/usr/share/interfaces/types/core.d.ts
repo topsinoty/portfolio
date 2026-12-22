@@ -36,6 +36,7 @@ export interface FsStatus {
     reason?: string;
     error?: string;
     freeBytes?: number;
+    label?: string;
 }
 
 export interface Journal {
@@ -80,7 +81,7 @@ export interface Workspace {
 
 export type Backend = "memory" | "http" | "opfs" | "indexeddb";
 
-export type Call = "status" | { stat: { path: string } } | { read: { path: string } } | { list: { path: string } } | { write: { path: string; bytes: Uint8Array } } | "workspace" | "clock" | { spawn: { path: string; args: string[]; cwd: string; env: Record<string, string>; graphical: boolean } } | { wait: { pid: number } } | { kill: { pid: number } } | { chdir: { path: string } } | "logout";
+export type Call = "status" | { stat: { path: string } } | { read: { path: string } } | { list: { path: string } } | { write: { path: string; bytes: Uint8Array } } | "workspace" | "clock" | { spawn: { path: string; args: string[]; cwd: string; env: Record<string, string>; graphical: boolean } } | { wait: { pid: number } } | { kill: { pid: number } } | { chdir: { path: string } };
 
 export type Change = { type: "write"; path: string; value: Uint8Array } | { type: "mkdir"; path: string } | { type: "remove"; path: string };
 

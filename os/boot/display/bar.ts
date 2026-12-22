@@ -83,7 +83,7 @@ function renderDetails(parts: BarParts, sources: BarSources) {
   const devices = state.devices.filter((item) => item.pids.length > 0).map((item) => item.name);
 
   row(list, "Release", release);
-  row(list, "Storage", sources.storageText(fs));
+  row(list, "Storage", fs.label ?? "");
   row(list, "Saved revision", String(fs.revision));
   row(list, "Processes", running.join(", ") || "None");
   row(list, "Devices in use", devices.join(", ") || "None");
@@ -138,7 +138,7 @@ export function mountBar(host: HTMLElement, sources: BarSources, actions: BarAct
   function render() {
     renderSpaces(parts, sources);
     renderTabs(parts, sources);
-    storage.textContent = sources.storageText(sources.status());
+    storage.textContent = sources.status().label ?? "";
     full.hidden = document.fullscreenElement !== null || !document.fullscreenEnabled;
 
     if (panel.open) {
