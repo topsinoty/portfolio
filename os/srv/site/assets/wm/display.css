@@ -268,22 +268,6 @@
   tab-size: 2;
 }
 
-.editor-problems {
-  max-block-size: 30%;
-  margin: 0;
-  padding: 4px 8px;
-  overflow: auto;
-  list-style: none;
-  border-block-start: 1px solid var(--rule);
-}
-
-.editor-problems button {
-  min-block-size: var(--target);
-  color: var(--ink);
-  background: var(--panel);
-  text-align: start;
-}
-
 #tasks {
   display: flex;
   align-items: center;

@@ -14,7 +14,7 @@ const identity = {
 export async function runLine(root: string, line: string, output: Output): Promise<number> {
   const os = await folder(root);
   const { archive, build } = await preparePackages();
-  const system = await installation(build, archive, os, (command) => !command.graphical);
+  const system = await installation(build, archive, os);
 
   const machine = await nodeHost(system, {
     os,

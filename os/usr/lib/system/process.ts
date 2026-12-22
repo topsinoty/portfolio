@@ -26,10 +26,7 @@ async function spawn(context: ProgramContext, request: Spawn): Promise<Reply> {
   });
 
   return {
-    spawned: {
-      pid: ticket.pid,
-      ...(request.graphical && { ready: await ticket.ready }),
-    },
+    spawned: { pid: ticket.pid },
   };
 }
 

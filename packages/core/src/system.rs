@@ -81,7 +81,6 @@ pub enum Call {
         args: Vec<String>,
         cwd: String,
         env: BTreeMap<String, String>,
-        graphical: bool,
     },
     Wait {
         pid: u32,
@@ -103,19 +102,9 @@ pub enum Reply {
     Entries(Vec<DirectoryEntry>),
     Revision(u32),
     Workspace(Workspace),
-    Clock {
-        now: f64,
-        time: String,
-    },
-    Spawned {
-        pid: u32,
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        #[tsify(optional)]
-        ready: Option<bool>,
-    },
-    Exited {
-        code: i32,
-    },
+    Clock { now: f64, time: String },
+    Spawned { pid: u32 },
+    Exited { code: i32 },
     Cwd(String),
     Done,
 }

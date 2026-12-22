@@ -7,7 +7,6 @@ export interface Binding {
     usage: string;
     package: string;
     path: string;
-    graphical?: boolean;
     flags?: Record<string, string>;
     subcommands?: Record<string, string>;
     sources?: string[];
@@ -101,13 +100,13 @@ export interface Word {
     pieces: Piece[];
 }
 
-export type Effect = { call: { request: number; call: Call } } | { stdout: { text: string } } | { stderr: { text: string } } | "ready" | { exit: { code: number } } | { executed: { status: number } } | { completed: { candidates: Candidate[] } } | { suggested: { line: string } } | { located: { binding?: Binding; manual: string } };
+export type Effect = { call: { request: number; call: Call } } | { stdout: { text: string } } | { stderr: { text: string } } | "ready" | { exit: { code: number } } | { executed: { status: number } } | { completed: { candidates: Candidate[] } } | { suggested: { line: string } };
 
 export type Job = "idle" | "load" | "prompt" | { complete: { line: string; cursor: number; origin: Origin } } | { run: Run };
 
 export type Key = { data: string } | "cancel";
 
-export type Message = "start" | { data: { data: string } } | "interrupt" | { resize: { columns: number; rows: number } } | { execute: { line: string } } | { complete: { line: string; cursor: number } } | { suggest: { prefix: string } } | { locate: { name: string } } | { bind: { bindings: Binding[] } } | { replied: { request: number; reply: Reply } } | { failed: { request: number; error: string } };
+export type Message = "start" | { data: { data: string } } | "interrupt" | { resize: { columns: number; rows: number } } | { execute: { line: string } } | { complete: { line: string; cursor: number } } | { suggest: { prefix: string } } | { bind: { bindings: Binding[] } } | { replied: { request: number; reply: Reply } } | { failed: { request: number; error: string } };
 
 export type Operator = ";" | "&&" | "||";
 

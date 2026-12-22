@@ -17,13 +17,6 @@ pub enum Status {
     ReadOnly,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Tsify)]
-pub struct Problem {
-    pub line: u32,
-    pub column: u32,
-    pub message: String,
-}
-
 #[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
 pub struct State {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -35,7 +28,6 @@ pub struct State {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[tsify(optional)]
     pub error: Option<String>,
-    pub problems: Vec<Problem>,
 }
 
 #[derive(Serialize, Deserialize, Tsify)]
@@ -54,9 +46,6 @@ pub enum Message {
         value: String,
     },
     Save,
-    Problems {
-        problems: Vec<Problem>,
-    },
     Replied {
         request: u32,
         reply: Reply,

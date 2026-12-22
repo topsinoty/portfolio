@@ -81,7 +81,7 @@ export interface Workspace {
 
 export type Backend = "memory" | "http" | "opfs" | "indexeddb";
 
-export type Call = "status" | { stat: { path: string } } | { read: { path: string } } | { list: { path: string } } | { write: { path: string; bytes: Uint8Array } } | "workspace" | "clock" | { spawn: { path: string; args: string[]; cwd: string; env: Record<string, string>; graphical: boolean } } | { wait: { pid: number } } | { kill: { pid: number } } | { chdir: { path: string } };
+export type Call = "status" | { stat: { path: string } } | { read: { path: string } } | { list: { path: string } } | { write: { path: string; bytes: Uint8Array } } | "workspace" | "clock" | { spawn: { path: string; args: string[]; cwd: string; env: Record<string, string> } } | { wait: { pid: number } } | { kill: { pid: number } } | { chdir: { path: string } };
 
 export type Change = { type: "write"; path: string; value: Uint8Array } | { type: "mkdir"; path: string } | { type: "remove"; path: string };
 
@@ -99,7 +99,7 @@ export type Operation = { type: "rename"; path: string; to: string } | { type: "
 
 export type Outcome = { replied: Reply } | { failed: string };
 
-export type Reply = { status: FsStatus } | { info: FileInfo | undefined } | { bytes: Uint8Array } | { entries: DirectoryEntry[] } | { revision: number } | { workspace: Workspace } | { clock: { now: number; time: string } } | { spawned: { pid: number; ready?: boolean } } | { exited: { code: number } } | { cwd: string } | "done";
+export type Reply = { status: FsStatus } | { info: FileInfo | undefined } | { bytes: Uint8Array } | { entries: DirectoryEntry[] } | { revision: number } | { workspace: Workspace } | { clock: { now: number; time: string } } | { spawned: { pid: number } } | { exited: { code: number } } | { cwd: string } | "done";
 
 export type WatchCommand = { start: { id: number; policy: WatchPolicy } } | { timer: { id: number; token: number } } | { pong: { id: number; token: number; pulse: Pulse } } | { crash: { id: number; token: number } } | { stop: { id: number } };
 

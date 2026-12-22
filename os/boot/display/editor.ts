@@ -1,4 +1,4 @@
-import type { Problem, Status } from "@packages/web-editor";
+import type { Status } from "@packages/web-editor";
 import type { EditorHandle } from "~/boot/display/editing";
 
 type EditorView = Readonly<{
@@ -31,41 +31,12 @@ function lineOffset(text: string, line: number) {
   return offset;
 }
 
-function renderProblems(
-  list: HTMLElement,
-  problems: ReadonlyArray<Problem>,
-  area: HTMLTextAreaElement,
-) {
-  const items = problems.map((problem) => {
-    const item = document.createElement("li");
-    const jump = document.createElement("button");
-
-    jump.type = "button";
-    jump.textContent = `Line ${String(problem.line)}: ${problem.message}`;
-
-    jump.addEventListener("click", () => {
-      const offset = lineOffset(area.value, problem.line) + Math.max(problem.column - 1, 0);
-
-      area.focus();
-      area.setSelectionRange(offset, offset);
-    });
-
-    item.append(jump);
-
-    return item;
-  });
-
-  list.replaceChildren(...items);
-  list.hidden = items.length === 0;
-}
-
 export function mountEditor(host: HTMLElement, editor: EditorHandle): EditorView {
   const header = document.createElement("header");
   const name = document.createElement("code");
   const status = document.createElement("span");
   const save = document.createElement("button");
   const area = document.createElement("textarea");
-  const problems = document.createElement("ul");
 
   header.className = "editor-bar";
   status.setAttribute("role", "status");
@@ -76,13 +47,11 @@ export function mountEditor(host: HTMLElement, editor: EditorHandle): EditorView
   area.spellcheck = false;
   area.autocapitalize = "off";
   area.wrap = "off";
-  problems.className = "editor-problems";
-  problems.setAttribute("aria-label", "Problems");
   header.append(name, status, save);
-  host.append(header, area, problems);
+  host.append(header, area);
 
   function render() {
-    const { path = "", status: state, error, value, problems: listed } = editor.state();
+    const { path = "", status: state, error, value } = editor.state();
 
     name.textContent = path;
 
@@ -98,8 +67,6 @@ export function mountEditor(host: HTMLElement, editor: EditorHandle): EditorView
     if (area.value !== value) {
       area.value = value;
     }
-
-    renderProblems(problems, listed, area);
   }
 
   async function store() {

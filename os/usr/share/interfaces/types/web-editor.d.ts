@@ -3,24 +3,17 @@ export type { Call, Reply };
 
 export interface Config {}
 
-export interface Problem {
-    line: number;
-    column: number;
-    message: string;
-}
-
 export interface State {
     path?: string;
     line: number;
     value: string;
     status: Status;
     error?: string;
-    problems: Problem[];
 }
 
 export type Effect = { call: { request: number; call: Call } } | { render: State } | { opened: { path: string } } | { refused: { path: string; error: string } } | { saved: { status: Status } };
 
-export type Message = { open: { path: string; line?: number } } | { edit: { value: string } } | "save" | { problems: { problems: Problem[] } } | { replied: { request: number; reply: Reply } } | { failed: { request: number; error: string } };
+export type Message = { open: { path: string; line?: number } } | { edit: { value: string } } | "save" | { replied: { request: number; reply: Reply } } | { failed: { request: number; error: string } };
 
 export type Status = "empty" | "saved" | "pending" | "memory" | "failed" | "read-only";
 

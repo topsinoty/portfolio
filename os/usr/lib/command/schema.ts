@@ -14,7 +14,6 @@ export const mountInfo = z.object({
   path: z.string(),
   source: z.string(),
   writable: z.boolean(),
-  exportable: z.boolean(),
 });
 
 export const state = z.object({

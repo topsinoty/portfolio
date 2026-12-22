@@ -92,7 +92,6 @@ export interface MountRecord {
     path: string;
     source: string;
     writable: boolean;
-    exportable: boolean;
 }
 
 export interface Process extends Details {

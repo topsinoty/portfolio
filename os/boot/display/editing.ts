@@ -1,6 +1,6 @@
 import { messageOf } from "~/usr/lib/runtime/core";
 import type { FileSystem } from "~/usr/lib/runtime/filesystem";
-import { create, type Effect, type Message, type Problem, type State } from "@packages/web-editor";
+import { create, type Effect, type Message, type State } from "@packages/web-editor";
 import { perform } from "~/usr/lib/system/call";
 
 export function connectEditor(fs: FileSystem) {
@@ -83,9 +83,6 @@ export function connectEditor(fs: FileSystem) {
       step("save");
 
       return pending.promise;
-    },
-    problems(problems: ReadonlyArray<Problem>) {
-      step({ problems: { problems: [...problems] } });
     },
     subscribe(listener: () => void) {
       listeners.add(listener);

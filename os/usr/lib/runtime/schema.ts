@@ -32,7 +32,6 @@ export const command = z.object({
   flags: map,
   subcommands: map,
   sources: z.exactOptional(sources),
-  graphical: optional,
 });
 
 export const service = z.object({

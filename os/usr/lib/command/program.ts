@@ -6,12 +6,12 @@ import type * as Shell from "@packages/shell";
 export class UsageError extends Error {}
 
 export type CommandSpec = Readonly<
-  Omit<Shell.Binding, "package" | "path" | "graphical"> & {
+  Omit<Shell.Binding, "package" | "path"> & {
     grants?: Grants;
   }
 >;
 
-export type Binding = CommandSpec & Readonly<Pick<Shell.Binding, "package" | "path" | "graphical">>;
+export type Binding = CommandSpec & Readonly<Pick<Shell.Binding, "package" | "path">>;
 
 export type Command = Readonly<{
   spec: CommandSpec;

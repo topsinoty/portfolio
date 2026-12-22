@@ -6,17 +6,10 @@ export async function status({ context, name, print }: Invocation) {
   const data = state.parse(await invoke(context, "process@1", "snapshot"));
 
   if (name === "mount") {
-    print("PATH\tSOURCE\tACCESS\tELIGIBLE FOR PR");
+    print("PATH\tSOURCE\tACCESS");
 
     for (const mount of data.mounts) {
-      print(
-        [
-          mount.path,
-          mount.source,
-          mount.writable ? "read/write" : "read-only",
-          mount.exportable ? "selected source" : "no",
-        ].join("\t"),
-      );
+      print([mount.path, mount.source, mount.writable ? "read/write" : "read-only"].join("\t"));
     }
 
     return;

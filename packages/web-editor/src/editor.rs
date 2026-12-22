@@ -47,7 +47,6 @@ impl Editor {
             value,
             status: target.status,
             error: None,
-            problems: vec![],
         };
         vec![self.render(), Effect::Opened { path }]
     }
@@ -141,7 +140,6 @@ impl Package for Editor {
             value: String::new(),
             status: Status::Empty,
             error: None,
-            problems: vec![],
         })
     }
 
@@ -164,10 +162,6 @@ impl Package for Editor {
                 vec![self.render()]
             }
             Message::Save => self.store(),
-            Message::Problems { problems } => {
-                self.state.problems = problems;
-                vec![self.render()]
-            }
             Message::Replied { request, reply } => match self.pending.remove(&request) {
                 Some(pending) => self.reply(pending, reply),
                 None => vec![],
