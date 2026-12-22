@@ -1,5 +1,6 @@
 use crate::Machine;
-use crate::contract::{self, Config, Effect, MachineState, Message};
+use crate::contract::{self, Config, MachineState, Message};
+use crate::effect::Effect;
 use crate::process::Processes;
 use crate::services;
 use topsi_core::Package;
@@ -49,7 +50,7 @@ impl Package for Machine {
             Message::Event { kind, pid, result } => {
                 self.sequence = self.sequence.wrapping_add(1);
                 Effect::Event {
-                    event: crate::contract::SystemEvent {
+                    event: crate::effect::SystemEvent {
                         sequence: self.sequence,
                         pid,
                         kind,

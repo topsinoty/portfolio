@@ -1,45 +1,17 @@
 import {
   create,
+  type Effect,
+  type EventKind,
   type Exit,
-  type Details,
   type DirectoryEntry,
   type Executable,
-  type InterfaceState,
+  type HostKind,
   type CustomMount,
-  type MountRecord,
-  type Process as PackageProcess,
+  type Message,
   type Provider,
   type Start,
 } from "@packages/kernel";
-import {
-  cwd,
-  generated,
-  isReady,
-  isTimedOut,
-  isRetained,
-  isValid,
-  isVisible,
-  hostPolicy,
-  event,
-  processes,
-  receive,
-  reserved,
-  resolved,
-  revoked,
-  stopped,
-  sequence,
-  waited,
-} from "~/usr/lib/runtime/kernel/effects";
-import {
-  collectChildren,
-  collectInterfaces,
-  collectMounts,
-  collectVirtualFiles,
-  collectResolvedEdits,
-  spawnProcess,
-} from "~/usr/lib/runtime/kernel/contracts";
-
-export type { Revoked } from "~/usr/lib/runtime/kernel/effects";
+import { ask, type Tag } from "~/usr/lib/runtime/package";
 
 export function kernelMachine(home: string, version: string, now: number) {
   const instance = create({
@@ -48,136 +20,175 @@ export function kernelMachine(home: string, version: string, now: number) {
     now,
   });
 
+  const port = {
+    run(message: Message) {
+      instance.step(message);
+    },
+    call: <K extends Tag<Effect>>(message: Message, tag: K) => ask(instance, message, tag),
+  };
+
   return {
-    available() {
-      receive(instance, "available");
+    ...processCalls(port),
+    ...resourceCalls(port),
+  };
+}
+
+type Port = Readonly<{
+  run(message: Message): void;
+  call<K extends Tag<Effect>>(message: Message, tag: K): ReturnType<typeof ask<Message, Effect, K>>;
+}>;
+
+function processCalls({ run, call }: Port) {
+  return {
+    available: () => {
+      run("available");
     },
-    spawn(executable: Executable, start: Start, time: number) {
-      return spawnProcess(instance, executable, start, time);
-    },
-    ps(): Array<Details & Pick<PackageProcess, "handles">> {
-      return processes(receive(instance, "ps")).map(({ info, handles }) => ({
+    spawn: (executable: Executable, start: Start, time: number) =>
+      call(
+        {
+          spawn: {
+            executable,
+            start,
+            now: time,
+          },
+        },
+        "spawned",
+      ).details,
+    ps: () =>
+      call("ps", "processes").items.map(({ info, handles }) => ({
         ...info,
         handles,
-      }));
-    },
-    ready(pid: number) {
-      return isReady(receive(instance, { ready: { pid } }));
-    },
-    timedOut(pid: number) {
-      return isTimedOut(receive(instance, { timeout: { pid } }));
-    },
-    hostPolicy: (source: string, kind: Parameters<typeof hostPolicy>[2], name: string) =>
-      hostPolicy(instance, source, kind, name),
-    event: (kind: Parameters<typeof event>[1], pid: number, result?: Exit) =>
-      event(instance, kind, pid, result),
-    sequence: () => sequence(instance),
-    kill(caller: number, pid: number) {
-      receive(instance, {
+      })),
+    ready: (pid: number) => call({ ready: { pid } }, "ready").changed,
+    timedOut: (pid: number) => call({ timeout: { pid } }, "timedOut").timedOut,
+    hostPolicy: (source: string, kind: HostKind, name: string) =>
+      call(
+        {
+          hostPolicy: {
+            source,
+            kind,
+            name,
+          },
+        },
+        "hostPolicy",
+      ).policy,
+    event: (kind: EventKind, pid: number, result?: Exit) =>
+      call(
+        {
+          event: {
+            kind,
+            pid,
+            ...(result && { result }),
+          },
+        },
+        "event",
+      ).event,
+    sequence: () => call("sequence", "sequence").value,
+    kill: (caller: number, pid: number) => {
+      run({
         kill: {
           caller,
           pid,
         },
       });
     },
-    stop(outcome: Exit) {
-      return stopped(receive(instance, { stop: { outcome } }));
-    },
-    wait(caller: number, pid: number) {
-      return waited(
-        receive(instance, {
+    stop: (outcome: Exit) => call({ stop: { outcome } }, "stopped").children,
+    wait: (caller: number, pid: number) =>
+      call(
+        {
           wait: {
             caller,
             pid,
           },
-        }),
-      );
+        },
+        "waited",
+      ).outcome,
+    complete: (pid: number) => call({ complete: { pid } }, "completed").retain,
+    forget: (pid: number) => {
+      run({ forget: { pid } });
     },
-    complete(pid: number) {
-      return isRetained(receive(instance, { complete: { pid } }));
-    },
-    forget(pid: number) {
-      receive(instance, { forget: { pid } });
-    },
-    timers(pid: number, count: number) {
-      receive(instance, {
+    timers: (pid: number, count: number) => {
+      run({
         timers: {
           pid,
           count,
         },
       });
     },
-    window(pid: number, id?: string) {
-      receive(instance, {
+    window: (pid: number, id?: string) => {
+      run({
         window: {
           pid,
           id,
         },
       });
     },
-    measure(pid: number, bytes: number) {
-      receive(instance, {
+    measure: (pid: number, bytes: number) => {
+      run({
         measure: {
           pid,
           bytes,
         },
       });
     },
-    cwd(pid: number) {
-      return cwd(receive(instance, { cwd: { pid } }));
-    },
-    chdir(pid: number, path: string) {
-      receive(instance, {
+    cwd: (pid: number) => call({ cwd: { pid } }, "cwd").path,
+    chdir: (pid: number, path: string) => {
+      run({
         chdir: {
           pid,
           path,
         },
       });
     },
-    generated() {
-      return generated(receive(instance, "generated"));
+  };
+}
+
+function resourceCalls({ run, call }: Port) {
+  return {
+    generated: () => call("generated", "generated").paths,
+    mount: (path: string) => {
+      run({ mount: { path } });
     },
-    mount(path: string) {
-      receive(instance, { mount: { path } });
-    },
-    visible(pid: number, path: string) {
-      return isVisible(
-        receive(instance, {
+    visible: (pid: number, path: string) =>
+      call(
+        {
           visible: {
             pid,
             path,
           },
-        }),
-      );
-    },
-    resolve(pid: number, path: string, isWrite: boolean) {
-      return resolved(
-        receive(instance, {
+        },
+        "visible",
+      ).visible,
+    resolve: (pid: number, path: string, isWrite: boolean) =>
+      call(
+        {
           resolve: {
             pid,
             path,
             write: isWrite,
           },
-        }),
-      );
-    },
-    provide(provider: Provider, owner: number) {
-      receive(instance, {
+        },
+        "resolved",
+      ).prefix,
+    provide: (provider: Provider, owner: number) => {
+      run({
         provide: {
           provider,
           owner,
         },
       });
     },
-    withdraw(name: string) {
-      return revoked(receive(instance, { withdraw: { name } }));
-    },
-    release(pid: number) {
-      return revoked(receive(instance, { release: { pid } }));
-    },
-    reserve(pid: number, name: string, reason: string, isFocused: boolean, hasActivation: boolean) {
-      return reserved(
-        receive(instance, {
+    withdraw: (name: string) => call({ withdraw: { name } }, "revoked"),
+    release: (pid: number) => call({ release: { pid } }, "revoked"),
+    reserve: (
+      pid: number,
+      name: string,
+      reason: string,
+      isFocused: boolean,
+      hasActivation: boolean,
+    ) =>
+      call(
+        {
           reserve: {
             pid,
             name,
@@ -185,14 +196,14 @@ export function kernelMachine(home: string, version: string, now: number) {
             focused: isFocused,
             activated: hasActivation,
           },
-        }),
-      );
+        },
+        "reserved",
+      ),
+    deny: (id: number) => {
+      run({ deny: { id } });
     },
-    deny(id: number) {
-      receive(instance, { deny: { id } });
-    },
-    confirm(id: number, isAllowed: boolean, isFocused: boolean) {
-      receive(instance, {
+    confirm: (id: number, isAllowed: boolean, isFocused: boolean) => {
+      run({
         confirm: {
           id,
           allowed: isAllowed,
@@ -200,44 +211,66 @@ export function kernelMachine(home: string, version: string, now: number) {
         },
       });
     },
-    activate(id: number) {
-      receive(instance, { activate: { id } });
+    activate: (id: number) => {
+      run({ activate: { id } });
     },
-    valid(id: number) {
-      return isValid(receive(instance, { valid: { id } }));
+    valid: (id: number) => call({ valid: { id } }, "valid").valid,
+    close: (id: number) => {
+      run({ close: { id } });
     },
-    close(id: number) {
-      receive(instance, { close: { id } });
-    },
-    interfaces(): Array<InterfaceState> {
-      return collectInterfaces(instance);
-    },
-    childMounts(path: string, entries: Array<DirectoryEntry>, mounts: Array<string>) {
-      return collectChildren(instance, path, entries, mounts);
-    },
-    virtualFiles(logs: ReadonlyArray<string>, boot: ReadonlyArray<string>) {
-      return collectVirtualFiles(instance, logs, boot);
-    },
-    mountList(
+    interfaces: () => call("interfaces", "interfaces").records,
+    childMounts: (path: string, entries: Array<DirectoryEntry>, mounts: Array<string>) =>
+      call(
+        {
+          childMounts: {
+            path,
+            entries,
+            mounts,
+          },
+        },
+        "childMounts",
+      ).entries,
+    virtualFiles: (logs: ReadonlyArray<string>, boot: ReadonlyArray<string>) =>
+      call(
+        {
+          virtualFiles: {
+            logs: [...logs],
+            boot: [...boot],
+          },
+        },
+        "virtualFiles",
+      ),
+    mountList: (
       homePath: string,
       rootBackend: string,
       isRootReadOnly: boolean,
-      customMounts: ReadonlyArray<CustomMount>,
-      generatedPaths: ReadonlyArray<string>,
-    ): Array<MountRecord> {
-      return collectMounts(
-        instance,
-        homePath,
-        rootBackend,
-        isRootReadOnly,
-        customMounts,
-        generatedPaths,
-      );
-    },
-    resolveEdits(pid: number, paths: ReadonlyArray<string>) {
-      return collectResolvedEdits(instance, pid, paths);
-    },
+      custom: ReadonlyArray<CustomMount>,
+      generated: ReadonlyArray<string>,
+    ) =>
+      call(
+        {
+          mountList: {
+            rootBackend,
+            home: homePath,
+            rootReadOnly: isRootReadOnly,
+            custom: [...custom],
+            generated: [...generated],
+          },
+        },
+        "mountList",
+      ).mounts,
+    resolveEdits: (pid: number, paths: ReadonlyArray<string>) =>
+      call(
+        {
+          resolveEdits: {
+            pid,
+            paths: [...paths],
+          },
+        },
+        "resolvedEdits",
+      ).prefix,
   };
 }
 
 export type KernelMachine = ReturnType<typeof kernelMachine>;
+export type Revoked = ReturnType<KernelMachine["withdraw"]>;

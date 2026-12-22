@@ -1,7 +1,8 @@
 mod contract;
 mod control;
+mod effect;
 mod host_policy;
-pub use contract::{EventKind, SystemEvent};
+pub use effect::{EventKind, SystemEvent};
 pub use host_policy::{HostKind, HostPolicy};
 mod leases;
 mod model;

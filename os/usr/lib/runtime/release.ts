@@ -1,6 +1,6 @@
 import {
   create,
-  type Change,
+  type ReleaseChange,
   type ChangeSet,
   type Collected,
   type Effect,
@@ -16,7 +16,7 @@ import type { Files } from "~/usr/lib/runtime/core";
 import { ask, type Tag } from "~/usr/lib/runtime/package";
 
 export type {
-  Change,
+  ReleaseChange,
   Collected,
   ManifestInput as ReleaseInputs,
   ReleaseOptions,
@@ -96,7 +96,7 @@ export function collectChanges(changes: ReadonlyArray<WorkspaceChange>): Collect
   return release({ collectChanges: { changes: [...changes] } }, "collected").value;
 }
 
-export function groupByRepository(changes: ReadonlyArray<Change>) {
+export function groupByRepository(changes: ReadonlyArray<ReleaseChange>) {
   return new Map(release({ groupByRepository: { changes: [...changes] } }, "groups").values);
 }
 
@@ -109,7 +109,7 @@ export function zipChanges(changes: ChangeSet): Uint8Array {
 }
 
 export async function renderPatch(
-  changes: ReadonlyArray<Change>,
+  changes: ReadonlyArray<ReleaseChange>,
   readBase: (path: string) => Promise<string | undefined>,
 ): Promise<string> {
   const base = new Map(
