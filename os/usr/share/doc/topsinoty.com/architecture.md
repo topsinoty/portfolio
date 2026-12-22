@@ -162,7 +162,12 @@ The kernel also bounds permission-prompt reason text before the browser permissi
 The kernel merges mount children into filesystem listings and sorts them with the shared core comparator; the
 filesystem adapter supplies the underlying directory entries. It also builds the `/proc`, `/sys`, `/dev`, and log
 file records and decides mount-list labels and access flags from filesystem backend facts; browser code converts
-those records into the read-only virtual filesystem adapter. For edits, the kernel resolves every write path and
-requires one mount prefix before the filesystem adapter maps paths into backend-relative names.
+those records into the read-only virtual filesystem adapter. The kernel validates every
+path, resolves it to a mount and a mount-relative path, rewrites edits for one mount, and reports a missing parent of
+a mount as a directory. It also picks exit codes for each stop reason, checks `cd` targets, `wait` pids and program
+names, decides when a provider needs consent, and assembles the system snapshot. The filesystem package owns status
+defaults, release index membership and the workspace reset check. TypeScript still chooses which event kind follows
+each kernel operation, and the host timing and home defaults in `os/usr/lib/runtime/kernel/composition.ts`; the
+kernel's process state is created fresh on each boot rather than restored.
 
 The browser desktop supports terminal commands, editing, a private preview, change export and reset. Internal page links navigate within the CV workspace while the desktop stays running. The browser test covers this flow and session reload in Chromium and WebKit. Current gaps include modified-system reboot, app installation and the separate runner and auth services.
