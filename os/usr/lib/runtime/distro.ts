@@ -6,6 +6,15 @@ import { plan } from "~/usr/lib/runtime/plan";
 
 export const desktop: ReadonlyArray<Component> = [
   {
+    name: "picker",
+    package: "picker",
+    kind: "session",
+    driver: "picker",
+    read: ["/"],
+    write: ["~/.local/state/picker"],
+    uses: ["window@1"],
+  },
+  {
     name: "edit",
     package: "web-editor",
     kind: "window",

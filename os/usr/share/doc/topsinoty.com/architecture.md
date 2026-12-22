@@ -64,11 +64,10 @@ The client is fully trusted. The site Worker only serves bytes; no system logic 
 | Kernel                          | Kernel                                      | `packages/kernel`                                                                                      |
 | Filesystem, overlay, storage    | Kernel                                      | `packages/kernel/src/files` run by `os/usr/lib/runtime/kernel/files.ts`, stores in `os/boot/workspace` |
 | Windows, workspaces, keys       | Compositor, in firmware                     | `packages/wm` run by `os/boot/compositor.ts`, configured by `wm.toml`                                  |
-| Picker                          | Compositor, in firmware                     | picker from `topsinoty/topsi-dmenu` run by `os/boot/picker.ts`                                         |
 | Terminal                        | Terminal view, in firmware                  | `packages/tty` in `os/boot/display/terminal.ts`, `os/boot/transcripts.ts`                              |
 | Shell and prompt                | Program                                     | `packages/shell`                                                                                       |
 | Commands                        | Program, one file each                      | `os/bin`, `os/usr/bin`; `build` and `check` in `os/usr/local/bin`                                      |
-| Editor                          | Program, drawing through the display driver | `packages/web-editor`                                                                                  |
+| Editor and picker               | Program, drawing through the display driver | `packages/web-editor`, picker from `topsinoty/topsi-dmenu`                                             |
 | Site build                      | Program, in the build system only           | `packages/site-build`, `os/usr/lib/site/build`                                                         |
 | Release assembly and manifests  | Build tooling and the site Worker           | `packages/release`                                                                                     |
 | Package checks and linker       | Build tooling and loader                    | `packages/pkgm`                                                                                        |
@@ -166,9 +165,10 @@ The compositor runs on the main thread: it calls the pure wm package directly, r
 `~/.config/wm.toml` (`wm reload` applies them), and owns windows, focus, workspaces and keys; a `[bind]` entry maps a
 key to `focus`, `workspace`, `close`, `exec` (start a program with no window) or `open` (start it in a window). It
 starts programs and saves the desk through the kernel. `window@1` (open and reload) is answered by the platform for
-`wm reload`. The kernel hands each terminal program's streams to the page, where the terminal view
-draws them with the tty package. The compositor also runs the picker package when Alt+Space or Search execs `picker`:
-`picker.toml` names the paths it lists, and choosing a file opens it in `edit`.
+the picker and `wm reload`. The kernel hands each terminal program's streams to the page, where the terminal view
+draws them with the tty package. The picker is an app like the editor: Alt+Space or Search execs it as a program that runs
+the picker package in its own Worker, draws through the display driver, reads the paths `picker.toml` names, and opens
+the chosen file in `edit`.
 
 Picker lives in its own repo, `topsinoty/topsi-dmenu`, and installs from its `[sources]` entry. Its repo carries its own
 build and release script; only this repo's check compares the types of packages still in `packages/` with their

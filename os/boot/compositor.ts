@@ -3,19 +3,12 @@ import { listeners, type Link } from "~/usr/lib/runtime/core";
 import type { FileSystem } from "~/usr/lib/runtime/filesystem";
 import { collect } from "~/usr/lib/runtime/package";
 import type { Control } from "~/usr/lib/runtime/ports";
-import type { Display, System, Windows } from "~/boot/display/types";
+import type { System, Windows } from "~/boot/display/types";
 import { createDesk } from "~/boot/desk";
-import { createPicker } from "~/boot/picker";
-import { readSources } from "~/boot/sources";
+import { readSources } from "~/usr/lib/runtime/filesystem/sources";
 
-export async function createCompositor(
-  kernel: Link<Control>,
-  system: System,
-  fs: FileSystem,
-  display: Promise<Display>,
-) {
-  const home = await kernel.call("home");
-  const manager = create({ home });
+export async function createCompositor(kernel: Link<Control>, system: System, fs: FileSystem) {
+  const manager = create({ home: await kernel.call("home") });
   const changed = listeners<[]>();
   const measured = Promise.withResolvers<undefined>();
   const [initial] = collect(manager.step({ settings: { sources: [] } }), "render");
@@ -56,20 +49,7 @@ export async function createCompositor(
     return { problem: result?.problems[0] };
   }
 
-  const search = createPicker({
-    fs,
-    home,
-    display,
-    open: desk.open,
-  });
-
   async function exec(program: string, parameters: ReadonlyArray<string>) {
-    if (program === "picker") {
-      void search(parameters);
-
-      return;
-    }
-
     await kernel.call("ready", await kernel.call("spawn", program, parameters, {}));
   }
 
