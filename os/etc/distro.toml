@@ -1,7 +1,7 @@
 core = [
   'fs@0.6.1',
   'kernel@0.11.1',
-  'shell@0.6.2',
+  'shell@0.7.0',
   'tty@0.6.2',
   'wm@0.4.2',
   'picker',
@@ -16,7 +16,7 @@ core = [
 build = [
   'fs@0.6.1',
   'kernel@0.11.1',
-  'shell@0.6.2',
+  'shell@0.7.0',
   'core@0.7.1',
   'site-build@0.4.1',
   'release@0.3.2',

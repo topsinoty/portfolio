@@ -107,7 +107,7 @@ export type Job = "idle" | "load" | "prompt" | { complete: { line: string; curso
 
 export type Key = { data: string } | "cancel";
 
-export type Message = "start" | { data: { data: string } } | "interrupt" | { resize: { columns: number; rows: number } } | { execute: { line: string } } | { complete: { line: string; cursor: number } } | { suggest: { prefix: string } } | { locate: { name: string } } | { replied: { request: number; reply: Reply } } | { failed: { request: number; error: string } };
+export type Message = "start" | { data: { data: string } } | "interrupt" | { resize: { columns: number; rows: number } } | { execute: { line: string } } | { complete: { line: string; cursor: number } } | { suggest: { prefix: string } } | { locate: { name: string } } | { bind: { bindings: Binding[] } } | { replied: { request: number; reply: Reply } } | { failed: { request: number; error: string } };
 
 export type Operator = ";" | "&&" | "||";
 
