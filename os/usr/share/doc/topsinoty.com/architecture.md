@@ -18,21 +18,19 @@ Both read the same tree. The static pages are what the build program wrote when 
 | --------- | --------------------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------- |
 | Firmware  | The tab's main thread             | Drivers (DOM compositor, input, devices), the loader, the watchdog, the recovery controls | Runs program code or kernel logic            |
 | Kernel    | Its own Worker                    | Process table, message router, capabilities, permission checks, the state store           | Touches the DOM or holds a program's objects |
-| Processes | Shared or dedicated host Workers  | Server and program compartments with separate ports and state                             | Treat every process as a separate Worker     |
+| Processes | One host Worker each              | A server or program with its own globals, ports and state                                 | Share a Worker with another process          |
 | Modified  | A runner frame on a separate site | A visitor's modified system with its own kernel                                           | Reach the site origin                        |
 
-The client is fully trusted: apps a visitor installs run as ordinary processes in the SES hosts. Hosting Workers
+The client is fully trusted: apps a visitor installs run as ordinary processes, each in its own host Worker. Hosting Workers
 (site, preview, runner, auth) only serve bytes and guard trust boundaries. No system logic runs on a server.
 
 ## Processes
 
 - **One shape.** To its program, every process is Worker-shaped: `postMessage`, `onmessage`, `terminate`. The same
   program runs unchanged wherever it is placed.
-- **Hosts.** A host is a real Worker. It runs one or more processes, each in its own SES Compartment that sees only
-  the endowments and ports the kernel granted. A process keeps the same Worker-shaped message contract in a shared
-  host or a dedicated host.
-- **Placement is policy,** set per program in `/etc/os.toml`: ordinary programs share a host, selected workloads can
-  get a dedicated host, and a visitor's modified programs can run in a runner frame.
+- **Hosts.** A host is a real Worker that runs exactly one process. The Worker is the isolation boundary: the platform
+  gives it its own globals, so no process can change another's built-ins. Modules are plain ES modules; the host imports
+  them by `import()` from `data:` URLs that the loader links. A visitor's modified programs can run in a runner frame.
 - **Messages only.** Data crosses processes by structured clone or transfer, never by reference. A process reaches
   anything beyond itself only through a port the kernel handed it. Holding a port is the capability.
 - **Kernel state** is a store: only the kernel changes it, and it publishes a snapshot plus numbered events. `ps`,
@@ -45,26 +43,28 @@ The client is fully trusted: apps a visitor installs run as ordinary processes i
   terminated, and its processes exit through the kernel's single cleanup path with the reason `hung`.
 - **Restart.** A terminated server restarts from its verified artifact. If the kernel stops answering, firmware stops
   it and offers Retry, recovery and export.
-- **Memory.** Budgets from `/etc/os.toml` are checked per host, and a host over budget is stopped.
-- **Containment,** smallest to largest: process (compartment), host (Worker), runner frame (its own renderer process,
-  because it is a separate site), tab. The main thread runs only firmware, so it always answers.
-- **Shared host failure** stops the processes in that host together. Dedicated hosts are reserved for workloads that
-  need their own memory budget or failure boundary.
+- **Memory.** Budgets from `/etc/os.toml` are checked per host, keyed by program name, and a host over budget is
+  stopped.
+- **Containment,** smallest to largest: process (its Worker), runner frame (its own renderer process, because it is a
+  separate site), tab. The main thread runs only firmware, so it always answers.
 
 ## Loading
 
 1. Firmware reads the manifest and index from the pinned release and checks their hashes.
 2. For each program the kernel spawns, the loader finds its artifact by path, in the release lock or the visitor's
    installation, fetches it by hash and verifies it.
-3. The loader links the artifact's imports to verified URLs (`linkModule` in `packages/pkgm`) and gives it to a host.
+3. The loader links the artifact's imports to `data:` URLs of its verified dependencies (`linkModule` in
+   `packages/pkgm`) and gives the entry URL to a host.
 4. Boot reports each step and artifact with its size and time.
 
-`pkgm install <id> <url> [version]` adds an app live. Firmware fetches the release record and archive through the
-site's `/_relay`, a plain download pipe, and checks the hash and the `app@1` contract. It compiles the entry in the
-lazy `compile-worker.js` with the same compiler the build uses, writes `/var/lib/pkg/modules/<sha256>` and
-`/usr/share/applications/<id>.json`, and registers the command with the kernel, which pushes the new command list to
-running shells. The app runs through the `app.ts` adapter. Boot registers every application record again, so a reload
-brings installed apps back.
+Installed apps are state. `pkgm install <id> <url> [version]` runs as an ordinary command: it downloads the release
+record and archive through `packages@1` (firmware fetches through the site's `/_relay`, a plain download pipe), checks
+the hash and the `app@1` contract, and commits one change: the visitor's `/etc/packages.lock`, the records pkgm plans
+from it (`/usr/share/applications/<id>.json`, with the kernel registration and shell binding) and the publisher's
+archive, unchanged, at `/var/lib/pkg/<sha256>.zip`. Nothing is compiled: the archive's entry is the publisher's built
+ES module. The kernel reads the records on boot and on every workspace revision and registers or drops commands to
+match, so install, reload and remove take one path. To run an app the loader reads its record and archive, checks the
+hash, links its `topsi:` imports and starts it through the `app.ts` adapter.
 
 Edits to code, `/boot` or the locks take effect through a local rebuild and `reboot`, which starts the modified
 installation in a runner frame.
@@ -154,7 +154,7 @@ Local origins are defined in `os/boot/node/site-worker/origins.ts`.
 
 ## Today
 
-The release boots a Rust/WASM kernel and filesystem as processes. The package lock pins their compiled artifacts. Browser firmware loads and checks the runtime plan and program records; ordinary processes share a host and keep separate compartments, while the kernel and selected workloads have dedicated hosts. TTY and its transcript state are one Rust package. Node builds the CV by starting the same distro and running its check and build commands. Python runs development and release tooling.
+The release boots a Rust/WASM kernel and filesystem as processes. The package lock pins their compiled artifacts. Browser firmware loads and checks the runtime plan and program records; every process, the kernel included, runs in its own host Worker. TTY and its transcript state are one Rust package. Node builds the CV by starting the same distro and running its check and build commands. Python runs development and release tooling.
 
 Release verification and package selection, metadata validation, dependency resolution, installation planning,
 module linking, executable graph selection, and declared import checks run in Rust packages. TypeScript keeps
@@ -164,7 +164,7 @@ adapter applies Cache Storage effects, parses HTML with parse5, and handles Serv
 Schema files in `os/srv/site/schema` are the content contract that `site-build` validates against. Shared path and directory-name ordering, canonical JSON, terminal, MIME, log-buffer, and watchdog rules run in the Rust core
 package; its adapter in `os/usr/lib/runtime/core` translates browser-safe values to and from that contract and supplies
 timer and ping effects. Kernel process state also decides whether a startup deadline still applies; TypeScript supplies the timer
-and performs host cleanup. Host pool, placement, memory, and deadline rules are parsed and selected by the Rust
+and performs host cleanup. Host memory and deadline rules are parsed and selected by the Rust
 kernel from the system TOML contract. Filesystem transactions keep their revision, snapshot bytes, and edit list in
 the Rust filesystem package; its adapter fetches the snapshot and exchanges transaction messages. The kernel package
 owns event records and sequence numbers; TypeScript dispatches each event to host listeners.

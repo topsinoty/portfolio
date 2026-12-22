@@ -14,11 +14,11 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
 - **R4.1** The stateful version MUST execute only code it loaded from its release or the visitor's installation and
   verified by hash. — _unverified_
 - **R4.2** No program code MUST run on the tab's main thread; it runs only firmware. — _unverified_
-- **R4.3** Every process MUST run in its own compartment inside a host Worker, or in a runner frame, and see only the
-  globals and ports the kernel granted. — _unverified_
+- **R4.3** Every process MUST run in its own host Worker, or in a runner frame, and reach beyond itself only through
+  the ports the kernel granted. — _unverified_
 - **R4.4** No process MUST hold the kernel or another process's objects; data MUST cross processes only by
   structured clone or transfer. — _unverified_
-- **R4.5** A program MUST run unchanged in every placement: shared host, own host or runner frame. — _unverified_
+- **R4.5** A program MUST run unchanged in a host Worker or a runner frame. — _unverified_
 - **R4.6** A host that misses its liveness deadline MUST be terminated within 5 s, its processes MUST exit through
   the single cleanup path with the reason `hung`, and the tab MUST stay responsive. — _unverified_
 - **R4.7** A terminated server MUST restart from its verified artifact; a kernel that stops answering MUST be stopped

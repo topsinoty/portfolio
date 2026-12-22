@@ -26,8 +26,8 @@ To present a CV that stands on its own, and to let anyone run, change and verify
 - **Driver:** Firmware code that alone touches a browser facility (the DOM, input, storage, devices) and offers it as
   an interface.
 - **Kernel:** The process that owns processes, the message router, capabilities and the system state.
-- **Host:** A Worker that runs one or more processes.
-- **Process:** A running program, with a process ID, isolated in its own compartment and reachable only by messages.
+- **Host:** The Worker that runs one process.
+- **Process:** A running program, with a process ID, isolated in its own host Worker and reachable only by messages.
 - **Server:** A process that provides an interface to other processes, such as fs, wm or tty.
 - **Port:** A message channel the kernel hands to a process. Holding a port is the right to use what it reaches.
 - **Interface:** A named, versioned set of methods and events, `name@major`, offered through ports.
