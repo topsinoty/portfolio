@@ -1012,6 +1012,8 @@ name = "topsi-kernel"
 version = "0.0.0"
 dependencies = [
  "serde",
+ "serde_jcs",
+ "serde_json",
  "toml",
  "topsi-core",
  "tsify",
