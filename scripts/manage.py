@@ -31,7 +31,7 @@ def main(args):
             host("validate")
         case ["system"]:
             node("test/system.ts", data=identity())
-        case ["storage" | "site" | "parity" as suite]:
+        case ["storage" | "site" as suite]:
             node(f"test/{suite}.ts")
         case _:
             raise ValueError('Expected a project command, e.g. pnpm sh "ls /"')

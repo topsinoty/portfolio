@@ -8,21 +8,20 @@ How the system is built and where a change goes. Why it exists is in `foundation
 - **Static:** `pnpm build` runs the site build over `os/` and writes an immutable release (pages, `_os/index.json`,
   the tracked tree, package artifacts, `manifest.json`) plus the `/_build.json` pointer. The site Worker serves it.
 - **Stateful:** Enter system loads firmware from that release. Firmware boots the kernel, servers and programs from
-  the release's verified artifacts and the visitor's installation. The CV becomes workspace 1 of the running desktop.
+  the release's verified artifacts and mounts the visitor's saved files. The CV becomes workspace 1 of the running
+  desktop.
 
 Both read the same tree. The static pages are what the build program wrote when the system built itself in CI.
 
 ## Layers
 
-| Layer     | Runs on                           | Holds                                                                                     | Never                                        |
-| --------- | --------------------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------- |
-| Firmware  | The tab's main thread             | Drivers (DOM compositor, input, devices), the loader, the watchdog, the recovery controls | Runs program code or kernel logic            |
-| Kernel    | Its own Worker                    | Process table, message router, capabilities, permission checks, the state store           | Touches the DOM or holds a program's objects |
-| Processes | One host Worker each              | A server or program with its own globals, ports and state                                 | Share a Worker with another process          |
-| Modified  | A runner frame on a separate site | A visitor's modified system with its own kernel                                           | Reach the site origin                        |
+| Layer     | Runs on               | Holds                                                                                     | Never                                        |
+| --------- | --------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------- |
+| Firmware  | The tab's main thread | Drivers (DOM compositor, input, devices), the loader, the watchdog, the recovery controls | Runs program code or kernel logic            |
+| Kernel    | Its own Worker        | Process table, message router, capabilities, permission checks, the state store           | Touches the DOM or holds a program's objects |
+| Processes | One host Worker each  | A server or program with its own globals, ports and state                                 | Share a Worker with another process          |
 
-The client is fully trusted: apps a visitor installs run as ordinary processes, each in its own host Worker. Hosting Workers
-(site, preview, runner, auth) only serve bytes and guard trust boundaries. No system logic runs on a server.
+The client is fully trusted. The site Worker only serves bytes; no system logic runs on a server.
 
 ## Processes
 
@@ -30,7 +29,7 @@ The client is fully trusted: apps a visitor installs run as ordinary processes, 
   program runs unchanged wherever it is placed.
 - **Hosts.** A host is a real Worker that runs exactly one process. The Worker is the isolation boundary: the platform
   gives it its own globals, so no process can change another's built-ins. Modules are plain ES modules; the host imports
-  them by `import()` from `data:` URLs that the loader links. A visitor's modified programs can run in a runner frame.
+  them by `import()` from `data:` URLs that the loader links.
 - **Messages only.** Data crosses processes by structured clone or transfer, never by reference. A process reaches
   anything beyond itself only through a port the kernel handed it. Holding a port is the capability.
 - **Kernel state** is a store: only the kernel changes it, and it publishes a snapshot plus numbered events. `ps`,
@@ -42,57 +41,45 @@ The client is fully trusted: apps a visitor installs run as ordinary processes, 
 - **Liveness.** The watchdog pings the kernel; the kernel pings every host. A host that misses its deadline is
   terminated, and its processes exit through the kernel's single cleanup path with the reason `hung`.
 - **Restart.** A terminated server restarts from its verified artifact. If the kernel stops answering, firmware stops
-  it and offers Retry, recovery and export.
+  it and offers Retry and recovery.
 - **Memory.** Budgets from `/etc/os.toml` are checked per host, keyed by program name, and a host over budget is
   stopped.
-- **Containment,** smallest to largest: process (its Worker), runner frame (its own renderer process, because it is a
-  separate site), tab. The main thread runs only firmware, so it always answers.
+- **Containment,** smallest to largest: process (its Worker), tab. The main thread runs only firmware, so it always
+  answers.
 
 ## Loading
 
 1. Firmware reads the manifest and index from the pinned release and checks their hashes.
-2. For each program the kernel spawns, the loader finds its artifact by path, in the release lock or the visitor's
-   installation, fetches it by hash and verifies it.
+2. For each program the kernel spawns, the loader finds its artifact by path in the release lock, fetches it by hash
+   and verifies it.
 3. The loader links the artifact's imports to `data:` URLs of its verified dependencies (`linkModule` in
    `packages/pkgm`) and gives the entry URL to a host.
 4. Boot reports each step and artifact with its size and time.
 
-Installed apps are state. `pkgm install <id> <url> [version]` runs as an ordinary command: it downloads the release
-record and archive through `packages@1` (firmware fetches through the site's `/_relay`, a plain download pipe), checks
-the hash and the `app@1` contract, and commits one change: the visitor's `/etc/packages.lock`, the records pkgm plans
-from it (`/usr/share/applications/<id>.json`, with the kernel registration and shell binding) and the publisher's
-archive, unchanged, at `/var/lib/pkg/<sha256>.zip`. Nothing is compiled: the archive's entry is the publisher's built
-ES module. The kernel reads the records on boot and on every workspace revision and registers or drops commands to
-match, so install, reload and remove take one path. To run an app the loader reads its record and archive, checks the
-hash, links its `topsi:` imports and starts it through the `app.ts` adapter.
-
-Edits to code, `/boot` or the locks take effect through a local rebuild and `reboot`, which starts the modified
-installation in a runner frame.
-
 ## Where each part lives
 
-| Part                            | Layer                                       | Source                                                     |
-| ------------------------------- | ------------------------------------------- | ---------------------------------------------------------- |
-| Boot, drivers, loader, watchdog | Firmware                                    | `os/boot`; the display draws only, in `os/boot/display`    |
-| Kernel                          | Kernel                                      | `packages/kernel`                                          |
-| Filesystem, overlay, storage    | Server                                      | `packages/fs`, stores in `os/boot/workspace`               |
-| Windows, workspaces, keys       | Server, drawing through the display driver  | `packages/wm`, configured by `wm.toml`                     |
-| Terminal                        | Server, drawing through the display driver  | `packages/tty`                                             |
-| Shell and prompt                | Program                                     | `packages/shell`                                           |
-| Commands                        | Program, one file each                      | `os/bin`, `os/usr/bin`, `os/usr/local/bin`                 |
-| Editor and picker               | Program, drawing through the display driver | `packages/web-editor`, picker from `topsinoty/topsi-dmenu` |
-| Site build                      | Program                                     | `packages/site-build`, `os/usr/lib/site/build`             |
-| Releases, verify, changes       | Program                                     | `packages/release`                                         |
-| Package manager and linker      | Program and loader                          | `packages/pkgm`                                            |
-| Site and preview hosting        | Hosting Worker                              | `os/boot/node/site-worker`, `packages/preview`             |
-| Shared helpers                  | Linked into every artifact                  | `packages/core`                                            |
+| Part                            | Layer                                       | Source                                                            |
+| ------------------------------- | ------------------------------------------- | ----------------------------------------------------------------- |
+| Boot, drivers, loader, watchdog | Firmware                                    | `os/boot`; the display draws only, in `os/boot/display`           |
+| Kernel                          | Kernel                                      | `packages/kernel`                                                 |
+| Filesystem, overlay, storage    | Server                                      | `packages/fs`, stores in `os/boot/workspace`                      |
+| Windows, workspaces, keys       | Server, drawing through the display driver  | `packages/wm`, configured by `wm.toml`                            |
+| Terminal                        | Server, drawing through the display driver  | `packages/tty`                                                    |
+| Shell and prompt                | Program                                     | `packages/shell`                                                  |
+| Commands                        | Program, one file each                      | `os/bin`, `os/usr/bin`; `build` and `check` in `os/usr/local/bin` |
+| Editor and picker               | Program, drawing through the display driver | `packages/web-editor`, picker from `topsinoty/topsi-dmenu`        |
+| Site build                      | Program, in the build system only           | `packages/site-build`, `os/usr/lib/site/build`                    |
+| Release assembly and manifests  | Build tooling and the site Worker           | `packages/release`                                                |
+| Package checks and linker       | Build tooling and loader                    | `packages/pkgm`                                                   |
+| Site hosting                    | Hosting Worker                              | `os/boot/node/site-worker`                                        |
+| Shared helpers                  | Linked into every artifact                  | `packages/core`                                                   |
 
 Each package's `provides` and `requires` in `package.toml` form the dependency graph. Interface definitions live in
 `os/usr/share/interfaces/{name}@{major}.toml`. Imports never point upward: the kernel knows nothing above it, and the
 site build knows only snapshots. Cargo dependencies enforce this, and `config/boundaries.ts` keeps host code on `@packages/<name>`.
 Host code compiles against the contract's types, so a package can live in its own repo. `[sources]` in
 `os/etc/distro.toml` names where it comes from and which version to follow; `pnpm lock` pins one release and
-`pnpm lock update` moves `latest` pins forward. pkgm installs every package, so pkgm and core stay in this repo.
+`pnpm lock update` moves `latest` pins forward. pkgm checks and links every package, so pkgm and core stay in this repo.
 
 A package is an installable artifact, not a one-function or one-crate rule. Keep code with the owner and lifecycle
 that already coordinate it. Split an artifact when a consumer needs an independently versioned contract, dependency
@@ -101,8 +88,7 @@ own interface or process. The TTY Rust package owns both terminal and transcript
 messages and persists the package state.
 
 Site build and release stay separate artifacts: the site worker uses release verification without loading the site
-renderer. The release artifact is about 40 KB; the site-build artifact is about 2 MB. They remain one publication
-pipeline at the command layer, where the builder creates pages and the release step fingerprints and verifies them.
+renderer. Both are in the build lock only; the browser system neither builds nor verifies.
 
 ## Where a change goes
 
@@ -131,7 +117,7 @@ TypeScript implementation of a Rust package's rules.
 
 ## Information and ownership
 
-Published, live and personal information stay apart; a save, build or preview never means published.
+Published, live and personal information stay apart; a save never means published.
 
 | Fact                                 | Owner       |
 | ------------------------------------ | ----------- |
@@ -143,24 +129,15 @@ Published, live and personal information stay apart; a save, build or preview ne
 
 ## Origins
 
-| Origin  | Serves                                          | Trusts                                               |
-| ------- | ----------------------------------------------- | ---------------------------------------------------- |
-| site    | Releases, the CV, the firmware and `/_relay`    | Only code from the pinned release; edits are data    |
-| preview | Private renders of edited pages                 | Nothing: pages run without scripts                   |
-| runner  | Frames for modified systems, on a separate site | Nothing: each frame gets one checked channel         |
-| auth    | GitHub sign-in and pull requests                | Nothing a client claims: it revalidates every change |
-
-Local origins are defined in `os/boot/node/site-worker/origins.ts`.
+One origin, `site`, serves releases, the CV and the firmware, and trusts only code from the pinned release; edits
+are data. It is defined in `os/boot/node/site-worker/origins.ts`.
 
 ## Today
 
 The release boots a Rust/WASM kernel and filesystem as processes. The package lock pins their compiled artifacts. Browser firmware loads and checks the runtime plan and program records; every process, the kernel included, runs in its own host Worker. TTY and its transcript state are one Rust package. Node builds the CV by starting the same distro and running its check and build commands. Python runs development and release tooling.
 
-Release verification and package selection, metadata validation, dependency resolution, installation planning,
-module linking, executable graph selection, and declared import checks run in Rust packages. TypeScript keeps
-structural type descriptions and adapters for TOML decoding, module parsing, Fetch, and browser storage. Preview
-session, generation, path, expiry, host route, response header, and link attribute rules run in Rust; its TypeScript
-adapter applies Cache Storage effects, parses HTML with parse5, and handles Service Worker events and responses. The JSON
+Release verification and package selection, metadata validation, dependency resolution, module linking, executable graph selection, and declared import checks run in Rust packages. TypeScript keeps
+structural type descriptions and adapters for TOML decoding, module parsing, Fetch, and browser storage. The JSON
 Schema files in `os/srv/site/schema` are the content contract that `site-build` validates against. Shared path and directory-name ordering, canonical JSON, terminal, MIME, log-buffer, and watchdog rules run in the Rust core
 package; its adapter in `os/usr/lib/runtime/core` translates browser-safe values to and from that contract and supplies
 timer and ping effects. Kernel process state also decides whether a startup deadline still applies; TypeScript supplies the timer
@@ -181,24 +158,15 @@ causes, and the adapter only dispatches them. TypeScript still holds the host ti
 `os/usr/lib/runtime/kernel/composition.ts`; the kernel's process state is created fresh on each boot rather than
 restored.
 
-The browser desktop supports terminal commands, editing, a private preview, change export and reset. Internal page links navigate within the CV workspace while the desktop stays running. The browser test covers this flow and session reload in Chromium and WebKit. Current gaps include modified-system reboot, window apps (`app@1` open, close and event) and the separate runner and auth services.
+The browser desktop supports terminal commands, editing and `reset`, which discards the visitor's changes. Internal page links navigate within the CV workspace while the desktop stays running. The browser test covers this flow and session reload in Chromium and WebKit.
 
 The display only draws: it holds no settings, bindings or lists. wm provides `window@1`, reads `/etc/wm.toml` and
 `~/.config/wm.toml` (`wm reload` applies them), and owns workspaces and the keys the display claims for it; a `[bind]`
 entry maps a key to `focus`, `workspace`, `close`, `exec` (start a program with no window) or `open` (start it in a
 window). The picker is an ordinary session program that Alt+Space execs: `picker.toml` names the paths it lists,
-choosing a file opens it in `edit`, and `pick` runs it to print the chosen path. It also lists the app records in
-`/usr/share/applications`; an app whose `package.toml` sets `graphical` is meant to open in its own window (window apps are a gap above), any
-other runs as
-`sh <command>` in a terminal that closes when it exits. wm and picker run as an adapter whose implementation is the
-package that provides `window@1` or `picker@1` in the visitor's `/etc/packages.lock`. `pkgm install` of a package
-that is not an app swaps that provider in the visitor's lock and keeps the release's under `replaced`; `pkgm remove`
-puts it back. Only the interfaces of components declared with `provides` can be swapped, so the base (kernel, fs,
-core and pkgm) cannot. The loader reads the lock each time such a component starts, so a swapped picker runs from the
-next Alt+Space. When the lock names a new wm, the kernel stops the running one and restarts it from the new provider;
-the display keeps each window's contents by process, so programs keep running through the swap. A swapped server
-that cannot start is removed with `pkgm remove` and the release's runs instead; one that starts and then crashes is
-restarted again. Every other package in `os/etc/distro.toml` is a choice.
+and choosing a file opens it in `edit`. wm and picker run as an adapter whose implementation is the package that
+provides `window@1` or `picker@1` in the release's lock. When wm stops, the kernel restarts it, and the display keeps
+each window's contents by process, so programs keep running through the restart.
 
 Picker lives in its own repo, `topsinoty/topsi-dmenu`, and installs from its `[sources]` entry. Its repo carries its own
 build and release script; only this repo's check compares the types of packages still in `packages/` with their

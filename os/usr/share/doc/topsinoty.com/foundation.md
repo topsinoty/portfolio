@@ -7,7 +7,7 @@ produced the CV.
 
 ## Purpose
 
-To present a CV that stands on its own, and to let anyone run, change and verify the system that produced it.
+To present a CV that stands on its own, and to let anyone run and change the system that produced it.
 
 ## Glossary
 
@@ -20,7 +20,7 @@ To present a CV that stands on its own, and to let anyone run, change and verify
 - **Release:** One published version of the site, identified by the hash of everything that went into it and kept
   forever.
 - **Distro:** The file tree in `os/`: boot code, configuration, commands, package selection and locks.
-- **Installation:** A visitor's chosen release together with their local changes and package choices.
+- **Installation:** A visitor's chosen release together with their local changes.
 - **Firmware:** The code on the tab's main thread: drivers, the loader, the watchdog and the recovery controls. It
   runs no program code.
 - **Display:** The firmware driver that draws windows, the bar and dialogs from what wm and programs send. It keeps
@@ -61,7 +61,7 @@ To present a CV that stands on its own, and to let anyone run, change and verify
 - Same input, same output. The same snapshot, pinned tools and options produce identical bytes in CI and in a browser.
 - Only what is needed. A module, setting or interface exists only because something uses it.
 - Unix where it helps. One file tree, plain-text settings, small commands; no claim to be POSIX.
-- Plain words. Files, folders, windows and pull requests, with no invented vocabulary.
+- Plain words. Files, folders and windows, with no invented vocabulary.
 - No secrets in public. Tokens, secrets and unapproved personal data stay out of repositories, logs and published
   files.
 - Each fact has one owner, and nothing infers one fact from another.
@@ -70,10 +70,7 @@ To present a CV that stands on its own, and to let anyone run, change and verify
 
 - The client is free. A visitor may change, replace or break anything in their own copy. The system never protects
   itself from its own client.
-- Publishing is protected only on the server side. The auth service revalidates every proposed change, and review
-  and CI decide what ships. No client-side check grants authority.
-- Code the visitor did not choose to trust (apps, foreign packages, a modified system) runs on a separate site, so
-  the browser keeps it away from the visitor's workspace.
+- Publishing happens only through review and CI on the repository. Nothing in the client can publish.
 - Boundaries inside the tab exist for authority and recovery, not secrecy: the site origin holds only the visitor's
   own copy.
 
@@ -83,7 +80,8 @@ To present a CV that stands on its own, and to let anyone run, change and verify
 
 - Render the CV from content, profiles and templates with one pure build.
 - Serve each release immutably and switch between releases with a single pointer.
-- Describe every release in a manifest so it can be verified.
+- Describe every release in a manifest, and serve a release only when its files match it.
+- Credit contributors from their merged pull requests.
 
 ### Run
 
@@ -95,16 +93,5 @@ To present a CV that stands on its own, and to let anyone run, change and verify
 ### Change
 
 - Let the visitor edit any file in their own copy and keep it in browser storage.
-- Rebuild the CV from those edits into a private preview.
-- Rebuild and reboot a modified installation separately, with recovery that always returns to the published system.
-
-### Share
-
-- Show, export and discard the visitor's changes without an account.
-- Turn an approved change into a pull request after the auth service validates it.
-- Credit contributors from their merged pull requests.
-
-### Verify
-
-- Rebuild a release and report missing, extra and changed files against its manifest.
+- Discard those edits with `reset`, which always returns to the published release.
 - Check every fetched byte against its recorded hash before use.

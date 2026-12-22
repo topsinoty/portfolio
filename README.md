@@ -1,7 +1,7 @@
 # topsinoty.com
 
 A CV published as plain HTML that boots, on click, into a small operating system running in the browser. Visitors
-can edit their own copy, rebuild the CV and propose changes back.
+can edit their own copy of the files that produce it.
 
 ## Install
 

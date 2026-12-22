@@ -8,10 +8,10 @@
 
 **Steps.**
 
-1. `mise exec node@26.15.1 pnpm@12.28.0 -- pnpm dev`. This builds into `dist/` and serves the local origins defined in
+1. `mise exec node@26.15.1 pnpm@12.28.0 -- pnpm dev`. This builds into `dist/` and serves the local origin defined in
    `os/boot/node/site-worker/origins.ts`.
 2. Open the site origin and choose Enter system on a window at least 760 px wide.
 
-**Verify.** The CV loads, Enter system boots the desktop, and `verify` in a terminal reports that every file matches.
+**Verify.** The CV loads, Enter system boots the desktop, and `ls /` in a terminal lists the tree.
 
 **Roll back.** Stop the server. `dist/` and `build/` are generated and safe to delete.
