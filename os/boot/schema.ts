@@ -112,6 +112,8 @@ export const executable = z.object({
 export const archive = z.object({
   modules: z.array(moduleFile),
   paths: z.record(z.string(), executable),
+  adapters: z.record(z.string(), hash),
+  services: z.record(z.string(), hash),
 });
 
 export const runtimeSchema = z.object({

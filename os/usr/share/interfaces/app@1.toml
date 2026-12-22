@@ -1,8 +1,8 @@
 name = 'app'
 version = '1.0'
 access = 'system'
-description = 'App initialization and framed messages'
-exports = []
+description = 'An installed app: init, stdin, call results and stop in; write, call and exit out'
+exports = ['create', 'restore']
 
 [methods.ready]
 

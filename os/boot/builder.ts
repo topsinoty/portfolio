@@ -3,7 +3,11 @@ import type { Built, Builder, BuilderOptions } from "~/boot/types";
 import type { BuildResponse } from "@packages/site-build";
 import { siteInputs } from "~/usr/lib/site/inputs";
 
-async function runWorker(url: string, message: unknown): Promise<unknown> {
+export async function runWorker(
+  url: string,
+  message: unknown,
+  stopped = "The build worker stopped. Your files are safe. Type build to try again.",
+): Promise<unknown> {
   const worker = new Worker(url, { type: "module" });
   const { promise, resolve, reject } = Promise.withResolvers<unknown>();
 
@@ -12,7 +16,7 @@ async function runWorker(url: string, message: unknown): Promise<unknown> {
   });
 
   worker.addEventListener("error", () => {
-    reject(new Error("The build worker stopped. Your files are safe. Type build to try again."));
+    reject(new Error(stopped));
   });
 
   worker.postMessage(message);

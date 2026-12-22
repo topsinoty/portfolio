@@ -105,7 +105,10 @@ function workerKind(stored: string) {
     return "host";
   }
 
-  return segments[3] === "build-worker.js" && segments.length === 4 ? "builder" : undefined;
+  return ["build-worker.js", "compile-worker.js"].includes(segments[3] ?? "") &&
+    segments.length === 4
+    ? "builder"
+    : undefined;
 }
 
 function isSafe(path: string) {

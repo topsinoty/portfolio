@@ -1,17 +1,9 @@
-import { evadeCensorSync } from "@endo/evasive-transform";
-import { ModuleSource } from "@endo/module-source";
-import {
-  canonicalBytes,
-  comparePaths,
-  decode,
-  fingerprint,
-  sequence,
-  type Files,
-} from "~/usr/lib/runtime/core";
+import { comparePaths, sequence, type Files } from "~/usr/lib/runtime/core";
+import { compileModule } from "~/usr/lib/runtime/compile";
 import type { Lock } from "~/usr/lib/runtime/pkgm";
 import type { Archive, ModuleFile, Executable } from "~/usr/lib/runtime/executable";
 import { entryOf } from "~/usr/lib/runtime/packages";
-import { bundle, linkModule } from "~/boot/node/pkgm";
+import { bundle } from "~/boot/node/pkgm";
 
 export function compiler() {
   const modules = new Map<string, ModuleFile>();
@@ -26,11 +18,7 @@ export function compiler() {
     bytes: Uint8Array,
     dependencies: ReadonlyMap<string, string>,
   ) {
-    const linked = linkModule(decode(bytes), dependencies);
-    const { code } = evadeCensorSync(linked, { sourceType: "module" });
-    const record = new ModuleSource(code);
-    const encoded = canonicalBytes(record);
-    const info = await fingerprint(encoded);
+    const { encoded, imports: found, ...info } = await compileModule(bytes, dependencies);
 
     records.set(info.sha256, encoded);
 
@@ -40,7 +28,7 @@ export function compiler() {
       modules.set(info.sha256, {
         ...info,
         label,
-        imports: record.imports,
+        imports: found,
       });
     }
 
@@ -103,8 +91,10 @@ export function compiler() {
             },
       );
     },
-    archive(): Archive {
+    archive(adapters: Archive["adapters"]): Archive {
       return {
+        adapters,
+        services: Object.fromEntries(services),
         modules: modules
           .values()
           .toArray()

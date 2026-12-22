@@ -1,9 +1,9 @@
 import { readFile, readdir } from "node:fs/promises";
 import { build, type BuildOptions } from "esbuild";
-import { parse as parseModule } from "es-module-lexer/js";
 import { parse } from "smol-toml";
 import { comparePaths, decode, encode } from "~/usr/lib/runtime/core";
-import { parseMetadata, pkgm, type Descriptor } from "~/usr/lib/runtime/pkgm";
+import { parseMetadata, type Descriptor } from "~/usr/lib/runtime/pkgm";
+import { linkModule } from "~/usr/lib/runtime/compile";
 import { checkPackage, type PackageIO } from "~/usr/lib/runtime/packages";
 import { download } from "~/boot/node/pkgm/network";
 
@@ -13,23 +13,6 @@ export const nodeIO: PackageIO = {
     return readFile(`os/usr/share/interfaces/${name}.toml`, "utf8");
   },
 };
-
-export function linkModule(source: string, addresses: ReadonlyMap<string, string>): string {
-  const [found] = parseModule(source);
-
-  const request = JSON.stringify({
-    source,
-    addresses: Object.fromEntries(addresses),
-    imports: found.map((item) => ({
-      kind: item.type,
-      specifier: item.type === "import-meta" ? "" : item.specifier,
-      start: item.start,
-      end: item.end,
-    })),
-  });
-
-  return pkgm({ link: { request } }, "linked").result;
-}
 
 export async function descriptors(): Promise<Array<Descriptor>> {
   const entries = await readdir("packages", { withFileTypes: true });

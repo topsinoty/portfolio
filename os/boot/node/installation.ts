@@ -49,6 +49,7 @@ export async function installation(
 
   await builder.library(lock, artifacts);
   const command = await builder.entry(`${runtimeRoot}/command.ts`);
+  const app = await builder.entry(`${runtimeRoot}/app.ts`);
 
   await builder.program(plan.kernel.path);
 
@@ -62,7 +63,7 @@ export async function installation(
     plan,
     files,
     artifacts,
-    archive: builder.archive(),
+    archive: builder.archive({ app }),
     records: builder.records,
   };
 }

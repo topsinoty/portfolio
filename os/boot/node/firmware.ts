@@ -26,6 +26,14 @@ export async function firmware(
     integrity = `sha256-${Uint8Array.fromHex(await sha256(boot)).toBase64()}`;
     payload.set("/boot.js", boot);
     payload.set("/build-worker.js", await bundle("os/usr/lib/site/build/worker.ts"));
+
+    payload.set(
+      "/compile-worker.js",
+      await bundle("os/usr/lib/runtime/compile-worker.ts", {
+        define: { "process.env.BABEL_TYPES_8_BREAKING": "false" },
+      }),
+    );
+
     payload.set(`/_hosts/${digest}.js`, host);
     payload.set("/_runtime.json", runtime);
 

@@ -16,6 +16,8 @@ export type Executable = Readonly<{
 export type Archive = Readonly<{
   modules: ReadonlyArray<ModuleFile>;
   paths: Readonly<Record<string, Executable>>;
+  adapters: Readonly<Record<string, string>>;
+  services: Readonly<Record<string, string>>;
 }>;
 
 export type LoadedModule = Readonly<{
