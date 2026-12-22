@@ -1,17 +1,17 @@
 core = [
   'kernel@0.13.0',
-  'shell@0.9.1',
+  'shell@0.9.2',
   'tty@0.6.4',
   'wm@0.6.3',
   'picker',
-  'web-editor@0.3.3',
-  'core@0.8.1',
+  'web-editor@0.3.4',
+  'core@0.8.2',
   'pkgm@0.13.0'
 ]
 build = [
   'kernel@0.13.0',
-  'shell@0.9.1',
-  'core@0.8.1',
+  'shell@0.9.2',
+  'core@0.8.2',
   'site-build@0.5.2',
   'release@0.4.1',
   'pkgm@0.13.0'
