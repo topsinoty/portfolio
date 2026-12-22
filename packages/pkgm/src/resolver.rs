@@ -56,6 +56,7 @@ pub fn resolve(text: &str) -> Result<String, String> {
         selection: hash,
         packages: sorted.into_iter().cloned().collect(),
         apps,
+        replaced: Vec::new(),
     };
     serde_json::to_string(&lock).map_err(|_| "INVALID_LOCK".into())
 }
@@ -67,7 +68,11 @@ impl Lock {
             || !hex(&lock.selection, 64)
             || (lock.kind == LockKind::Build && !lock.apps.is_empty())
             || !valid_apps(&lock.apps)
-            || !lock.packages.iter().all(CatalogEntry::valid)
+            || !lock
+                .packages
+                .iter()
+                .chain(&lock.replaced)
+                .all(CatalogEntry::valid)
         {
             return Err("INVALID_LOCK".into());
         }

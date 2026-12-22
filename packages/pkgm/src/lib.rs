@@ -4,9 +4,12 @@ mod definition;
 mod install;
 mod linker;
 mod metadata;
+mod provide;
 mod resolver;
 mod source;
 mod validator;
+
+use provide::Provider;
 
 use serde::{Deserialize, Serialize};
 use serde_bytes::ByteBuf;
@@ -75,10 +78,15 @@ pub enum Message {
         entry: Box<metadata::CatalogEntry>,
         source: source::Source,
         reserved: Vec<String>,
+        swappable: Vec<String>,
     },
     Uninstall {
         lock: String,
         id: String,
+    },
+    Provider {
+        lock: String,
+        interface: String,
     },
 }
 
@@ -99,6 +107,7 @@ pub enum Effect {
     Packed { bytes: ByteBuf },
     Unpacked { files: Vec<(String, ByteBuf)> },
     Changes { changes: apps::Changes },
+    Provider { provider: Option<Box<Provider>> },
 }
 
 #[derive(Clone, Serialize, Deserialize, Tsify)]
@@ -200,10 +209,19 @@ impl Package for Pkgm {
                 entry,
                 source,
                 reserved,
+                swappable,
             } => Ok(vec![changed(apps::install(
-                &lock, *entry, source, &reserved,
+                &lock, *entry, source, &reserved, &swappable,
             ))]),
             Message::Uninstall { lock, id } => Ok(vec![changed(apps::uninstall(&lock, &id))]),
+            Message::Provider { lock, interface } => {
+                Ok(vec![match provide::provider(&lock, &interface) {
+                    Ok(provider) => Effect::Provider {
+                        provider: provider.map(Box::new),
+                    },
+                    Err(error) => Effect::Failed { error },
+                }])
+            }
         }
     }
 

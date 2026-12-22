@@ -25,7 +25,11 @@ pub fn install(
     entry: CatalogEntry,
     source: Source,
     reserved: &[String],
+    swappable: &[String],
 ) -> Result<Changes, String> {
+    if !entry.descriptor.app() {
+        return crate::provide::provide(text, entry, swappable);
+    }
     let previous = Lock::parse(text)?;
     let descriptor = &entry.descriptor;
     let id = descriptor.id.clone();
@@ -71,7 +75,7 @@ pub fn install(
 pub fn uninstall(text: &str, id: &str) -> Result<Changes, String> {
     let previous = Lock::parse(text)?;
     if !installed(&previous, id) {
-        return Err(format!("NOT_INSTALLED: {id}"));
+        return crate::provide::restore(text, id);
     }
     let next = without(previous.clone(), id);
     changes(&previous, next)
@@ -86,7 +90,7 @@ fn without(mut lock: Lock, id: &str) -> Lock {
     lock
 }
 
-fn changes(previous: &Lock, next: Lock) -> Result<Changes, String> {
+pub(crate) fn changes(previous: &Lock, next: Lock) -> Result<Changes, String> {
     let text = serde_json::to_value(&next)
         .map_err(|_| "INVALID_LOCK")?
         .to_string();
@@ -102,6 +106,7 @@ fn changes(previous: &Lock, next: Lock) -> Result<Changes, String> {
     let hashes = |lock: &Lock| -> BTreeSet<String> {
         lock.packages
             .iter()
+            .filter(|item| owned(lock, item))
             .map(|item| item.archive.sha256.clone())
             .collect()
     };
@@ -122,6 +127,11 @@ fn changes(previous: &Lock, next: Lock) -> Result<Changes, String> {
         remove,
         archives,
     })
+}
+
+fn owned(lock: &Lock, item: &CatalogEntry) -> bool {
+    let key = item.descriptor.key();
+    lock.apps.iter().any(|app| app.package == key) || crate::provide::swapped(lock, item)
 }
 
 fn record_of(lock: &Lock, app: &AppSelection) -> Option<String> {
@@ -155,14 +165,14 @@ mod tests {
 
     #[test]
     fn installs_updates_and_removes() -> Result<(), String> {
-        let first = install(&base(), app("0.1.0", "echoes"), source(), &[])?;
+        let first = install(&base(), app("0.1.0", "echoes"), source(), &[], &[])?;
         let lock = &first.write[0].1;
         assert!(first.write.iter().any(|(path, text)| {
             path == "/usr/share/applications/echoes.json" && text.contains(r#""graphical":false"#)
         }));
         assert_eq!(first.archives.len(), 1);
         assert!(first.remove.is_empty());
-        let second = install(lock, app("0.1.1", "echoes"), source(), &[])?;
+        let second = install(lock, app("0.1.1", "echoes"), source(), &[], &[])?;
         assert!(
             second
                 .write
@@ -184,7 +194,7 @@ mod tests {
 
     #[test]
     fn refuses() {
-        assert!(install(&base(), app("0.1.0", "ls"), source(), &["ls".into()]).is_err());
+        assert!(install(&base(), app("0.1.0", "ls"), source(), &["ls".into()], &[]).is_err());
         assert!(uninstall(&base(), "echoes").is_err());
         assert!(uninstall(&base(), "kernel").is_err());
     }

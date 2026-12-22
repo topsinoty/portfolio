@@ -235,6 +235,9 @@ pub struct Lock {
     pub selection: String,
     pub packages: Vec<CatalogEntry>,
     pub apps: Vec<AppSelection>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[tsify(optional)]
+    pub replaced: Vec<CatalogEntry>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
