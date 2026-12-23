@@ -1024,6 +1024,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
 
 [[package]]
+name = "topsi-checker"
+version = "0.0.0"
+dependencies = [
+ "semver",
+ "toml",
+ "wit-bindgen",
+ "wit-component",
+ "wit-parser",
+]
+
+[[package]]
 name = "topsi-core"
 version = "0.0.0"
 dependencies = [
@@ -1068,12 +1079,10 @@ dependencies = [
  "serde",
  "serde_bytes",
  "serde_json",
- "toml",
  "topsi-core",
  "tsify",
  "url",
  "wasm-bindgen",
- "wit-parser",
  "zip",
 ]
 
@@ -1317,6 +1326,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "wast"
+version = "264.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "398d8ec24feb170a7225c6111ed41b3a25ed592c1fdd12671669036570352ef5"
+dependencies = [
+ "bumpalo",
+ "leb128fmt",
+ "memchr",
+ "unicode-width",
+ "wasm-encoder",
+]
+
+[[package]]
+name = "wat"
+version = "1.264.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "503b6b35edf5f4dd672a2a3104a377744f340d65d10d4214546fe6892f956f93"
+dependencies = [
+ "wast",
+]
+
+[[package]]
 name = "windows-link"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1412,6 +1443,7 @@ dependencies = [
  "wasm-encoder",
  "wasm-metadata",
  "wasmparser",
+ "wat",
  "wit-parser",
 ]
 

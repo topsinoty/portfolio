@@ -2,7 +2,8 @@
 mod interfaces {
     use std::fs;
     use std::path::{Path, PathBuf};
-    use wit_parser::{Resolve, UnresolvedPackageGroup};
+    use topsi_checker::component::interfaces;
+    use wit_parser::UnresolvedPackageGroup;
 
     const INTERFACES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../os/share/interfaces");
 
@@ -23,16 +24,17 @@ mod interfaces {
 
     #[test]
     fn every_interface_resolves() {
-        for main in files("wit") {
-            let deps = files("wit")
-                .iter()
-                .filter(|dep| **dep != main)
-                .map(|dep| parse(dep))
-                .collect();
-            let mut resolve = Resolve::default();
-            if let Err(error) = resolve.push_groups(parse(&main), deps) {
-                panic!("{}: {}", main.display(), error.render(&resolve.source_map));
-            }
+        let sources: Vec<(String, String)> = files("wit")
+            .iter()
+            .map(|path| {
+                (
+                    path.display().to_string(),
+                    fs::read_to_string(path).unwrap(),
+                )
+            })
+            .collect();
+        if let Err(error) = interfaces(&sources) {
+            panic!("{error}");
         }
     }
 

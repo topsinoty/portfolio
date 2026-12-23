@@ -23,13 +23,17 @@ def generator():
     ], check=True)
 
 
+def component(folder):
+    return tomllib.loads((folder / "package.toml").read_text())["format"] == "component"
+
+
 def bindings(folder):
     manifest = tomllib.loads((folder / "Cargo.toml").read_text())
     if "cdylib" not in manifest.get("lib", {}).get("crate-type", []):
         return
     binary = Path(os.environ.get("CARGO_TARGET_DIR", "target")) / TARGET / "release" / f"{manifest['package']['name'].replace('-', '_')}.wasm"
     output = folder / "build"
-    if tomllib.loads((folder / "package.toml").read_text())["format"] == "component":
+    if component(folder):
         return host("component", binary, env={**os.environ, "OUTPUT": str(output)})
     subprocess.run([
         BINDGEN, binary, "--target", "web", "--omit-default-module-path",
@@ -45,14 +49,18 @@ def build():
     generator()
     registry = Path(os.environ.get("CARGO_HOME", Path.home() / ".cargo"))
     flags = [f"--remap-path-prefix={registry}=/cargo", f"--remap-path-prefix={Path.cwd()}=/src"]
-    subprocess.run(
-        ["cargo", "build", "--locked", "--target", TARGET, "--release"],
-        env={**os.environ, "CARGO_ENCODED_RUSTFLAGS": "\x1f".join(flags)},
-        check=True,
-    )
-    workspace = tomllib.loads(Path("Cargo.toml").read_text())["workspace"]
-    for member in workspace["members"]:
-        bindings(Path(member))
+    folders = [Path(member) for member in tomllib.loads(Path("Cargo.toml").read_text())["workspace"]["members"]]
+    names = {folder: tomllib.loads((folder / "Cargo.toml").read_text())["package"]["name"] for folder in folders}
+    separate = [["-p", names[folder]] for folder in folders if component(folder)]
+    shared = ["--workspace", *(arg for pair in separate for arg in ("--exclude", pair[1]))]
+    for selection in [shared, *separate]:
+        subprocess.run(
+            ["cargo", "build", "--locked", "--target", TARGET, "--release", *selection],
+            env={**os.environ, "CARGO_ENCODED_RUSTFLAGS": "\x1f".join(flags)},
+            check=True,
+        )
+    for folder in folders:
+        bindings(folder)
 
 
 if __name__ == "__main__":

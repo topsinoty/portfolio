@@ -1,0 +1,26 @@
+[package]
+name = "topsi-checker"
+edition = "2024"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+crate-type = ["cdylib", "rlib"]
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+indexing_slicing = "deny"
+todo = "deny"
+unimplemented = "deny"
+unreachable = "deny"
+
+[dependencies]
+semver.workspace = true
+wit-bindgen = "0.64"
+wit-parser = "0.264"
+
+[dev-dependencies]
+toml = "0.9"
+wit-component = { version = "0.264", features = ["dummy-module"] }

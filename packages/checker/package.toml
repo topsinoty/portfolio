@@ -1,0 +1,8 @@
+id = 'checker'
+version = '0.1.0'
+format = 'component'
+entry = 'build/package.wasm'
+provides = ['check@1']
+requires = []
+uses = []
+commands = []
