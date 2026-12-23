@@ -44,8 +44,8 @@
       "commands": [
         "pkgm"
       ],
-      "entry": "build/index.js",
-      "format": "js-module",
+      "entry": "build/package.wasm",
+      "format": "component",
       "id": "pkgm",
       "provides": [
         "pkgm@1"
@@ -53,10 +53,10 @@
       "requires": [
         "core@1"
       ],
-      "sha256": "239c5fc539ab46ebc93d060e041e281d6001b0218c8da57f4c43c0f383a38b66",
-      "size": 431884,
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-pkgm@0.17.1/package.zip",
-      "version": "0.17.1"
+      "sha256": "ed3f7e590c317c4d9df189dd343d76a90a7306abe353f815993ab16c026313ec",
+      "size": 353329,
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-pkgm@0.18.0/package.zip",
+      "version": "0.18.0"
     },
     {
       "entry": "build/package.wasm",
