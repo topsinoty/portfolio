@@ -1,25 +1,20 @@
 use crate::Cell;
-use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use topsi_core::terminal::{ESCAPE, RUBOUT};
-use tsify::Tsify;
 
 const SCROLLBACK: usize = 5000;
 const TRIM: usize = 100;
 
-#[derive(Clone, Serialize, Deserialize, Tsify)]
-#[serde(rename_all = "camelCase")]
+#[derive(Clone)]
 pub struct Grid {
     pub lines: Vec<Vec<Cell>>,
     pub columns: usize,
     pub rows: usize,
     pub row: usize,
     pub column: usize,
-    #[tsify(type = "string[]")]
     pub style: BTreeSet<String>,
     pub style_key: String,
     pub dropped: usize,
-    #[tsify(type = "number[]")]
     pub changed: BTreeSet<usize>,
     pub pending: String,
 }

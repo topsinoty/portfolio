@@ -1,4 +1,4 @@
-import type { Run } from "@packages/tty";
+import type { tty } from "@packages/tty";
 import type { TerminalDisplay } from "~/boot/display/terminal";
 
 type TerminalView = Readonly<{
@@ -9,7 +9,7 @@ type TerminalView = Readonly<{
 
 const announceMs = 700;
 
-function spans(runs: ReadonlyArray<Run>) {
+function spans(runs: ReadonlyArray<tty.Run>) {
   return runs.map(({ text, style }) => {
     const span = document.createElement("span");
 

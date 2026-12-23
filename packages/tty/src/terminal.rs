@@ -1,10 +1,16 @@
 use crate::screen::Grid;
-use crate::{Cell, Effect, Frame, Line, Message, Run, TerminalState};
+use crate::{
+    Cell, Effect, Frame, Key, Line, Message, Run, SavedGrid, Size, TerminalState, count, size,
+};
 use topsi_core::terminal::{
     DOWN, END, ESCAPE, FORWARD_DELETE, HOME, LEFT, RIGHT, RUBOUT, UP, control_key,
 };
 
-pub struct Screen(TerminalState);
+pub struct Screen {
+    grid: Grid,
+    drawn: usize,
+    cursor_row: Option<usize>,
+}
 
 pub fn runs(cells: &[Cell]) -> Vec<Run> {
     let mut result: Vec<Run> = Vec::new();
@@ -62,29 +68,29 @@ pub fn key(key: &str, ctrl: bool, alt: bool, meta: bool, selection: bool) -> Opt
         return match letter {
             Some('c') if selection => None,
             Some('c') => Some(Effect::Interrupt),
-            Some(letter) if letter.is_ascii_lowercase() && letter != 'v' => Some(Effect::Input {
-                data: control_key(letter).into(),
-            }),
+            Some(letter) if letter.is_ascii_lowercase() && letter != 'v' => {
+                Some(Effect::Input(control_key(letter).into()))
+            }
             _ => None,
         };
     }
     let data = named(key).or_else(|| single.map(String::from))?;
-    Some(Effect::Input { data })
+    Some(Effect::Input(data))
 }
 
 impl Screen {
     fn line(&self, index: usize, cursor: Option<usize>) -> Line {
-        let cells = self.0.grid.lines.get(index).map_or(&[][..], Vec::as_slice);
+        let cells = self.grid.lines.get(index).map_or(&[][..], Vec::as_slice);
         let Some(column) = cursor else {
             return Line {
-                index,
+                index: count(index),
                 before: runs(cells),
                 cursor: None,
                 after: vec![],
             };
         };
         Line {
-            index,
+            index: count(index),
             before: runs(cells.get(..column).unwrap_or(cells)),
             cursor: Some(
                 cells
@@ -96,13 +102,13 @@ impl Screen {
     }
 
     fn draw(&mut self) -> Frame {
-        let grid = &mut self.0.grid;
+        let grid = &mut self.grid;
         let dropped = std::mem::take(&mut grid.dropped);
         let mut changed = std::mem::take(&mut grid.changed);
         let total = grid.lines.len();
-        changed.extend(self.0.drawn.saturating_sub(dropped)..total);
+        changed.extend(self.drawn.saturating_sub(dropped)..total);
         changed.insert(grid.row);
-        if let Some(previous) = self.0.cursor_row.and_then(|row| row.checked_sub(dropped)) {
+        if let Some(previous) = self.cursor_row.and_then(|row| row.checked_sub(dropped)) {
             changed.insert(previous);
         }
         let (row, column) = (grid.row, grid.column);
@@ -111,55 +117,85 @@ impl Screen {
             .filter(|&index| index < total)
             .map(|index| self.line(index, (index == row).then_some(column)))
             .collect();
-        self.0.cursor_row = Some(row);
-        self.0.drawn = total;
+        self.cursor_row = Some(row);
+        self.drawn = total;
         Frame {
-            dropped,
-            total,
+            dropped: count(dropped),
+            total: count(total),
             lines,
         }
     }
 
     pub fn new(columns: usize, rows: usize) -> Self {
-        Self(TerminalState {
+        Self {
             grid: Grid::new(columns.max(1), rows.max(1)),
             drawn: 0,
             cursor_row: None,
-        })
+        }
     }
 
     pub fn step(&mut self, message: Message) -> Result<Vec<Effect>, &'static str> {
         Ok(match message {
-            Message::Write { text } => {
-                self.0.grid.write(&text);
-                vec![Effect::Changed {
-                    visible: visible(&text),
-                }]
+            Message::Write(text) => {
+                self.grid.write(&text);
+                vec![Effect::Changed(visible(&text))]
             }
-            Message::Resize { columns, rows } => {
-                self.0.grid.resize(columns, rows);
+            Message::Resize(Size { columns, rows }) => {
+                self.grid.resize(size(columns), size(rows));
                 vec![]
             }
             Message::Draw => vec![Effect::Frame(self.draw())],
-            Message::Key {
+            Message::Key(Key {
                 key: name,
                 ctrl,
                 alt,
                 meta,
                 selection,
-            } => key(&name, ctrl, alt, meta, selection).into_iter().collect(),
-            Message::Paste { text } => vec![Effect::Input {
-                data: text.replace("\r\n", "\r").replace('\n', "\r"),
-            }],
-            Message::Record { .. } | Message::Replay { .. } => return Err("MESSAGE_MODE"),
+            }) => key(&name, ctrl, alt, meta, selection).into_iter().collect(),
+            Message::Paste(text) => vec![Effect::Input(
+                text.replace("\r\n", "\r").replace('\n', "\r"),
+            )],
+            Message::Record(_) | Message::Replay(_) => return Err("MESSAGE_MODE"),
         })
     }
 
     pub fn save(&self) -> TerminalState {
-        self.0.clone()
+        let grid = &self.grid;
+        TerminalState {
+            grid: SavedGrid {
+                lines: grid.lines.clone(),
+                columns: count(grid.columns),
+                rows: count(grid.rows),
+                row: count(grid.row),
+                column: count(grid.column),
+                style: grid.style.iter().cloned().collect(),
+                style_key: grid.style_key.clone(),
+                dropped: count(grid.dropped),
+                changed: grid.changed.iter().copied().map(count).collect(),
+                pending: grid.pending.clone(),
+            },
+            drawn: count(self.drawn),
+            cursor_row: self.cursor_row.map(count),
+        }
     }
 
     pub fn restore(state: TerminalState) -> Self {
-        Self(state)
+        let saved = state.grid;
+        Self {
+            grid: Grid {
+                lines: saved.lines,
+                columns: size(saved.columns),
+                rows: size(saved.rows),
+                row: size(saved.row),
+                column: size(saved.column),
+                style: saved.style.into_iter().collect(),
+                style_key: saved.style_key,
+                dropped: size(saved.dropped),
+                changed: saved.changed.into_iter().map(size).collect(),
+                pending: saved.pending,
+            },
+            drawn: size(state.drawn),
+            cursor_row: state.cursor_row.map(size),
+        }
     }
 }

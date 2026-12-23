@@ -1,6 +1,6 @@
 import { link } from "~/lib/runtime/core/port";
 import { listeners } from "~/lib/runtime/core";
-import { create, type Effect, type Frame, type Message } from "@packages/tty";
+import { tty } from "@packages/tty";
 import type { TerminalEvents, TerminalOutput } from "~/lib/runtime/types";
 
 export type Transcript = Readonly<{
@@ -18,49 +18,78 @@ export type KeyPress = Readonly<{
 export function connectTerminal(port: MessagePort, transcript: Transcript) {
   const process = link<TerminalEvents>(port);
 
-  const instance = create({
+  const instance = tty.Instance.create({
     kind: "terminal",
     columns: 80,
     rows: 24,
   });
 
   const changes = listeners<[string]>();
-  const drawn: { frame?: Frame } = {};
+  const drawn: { frame?: tty.Frame } = {};
 
-  function step(message: Message) {
-    const effects: Array<Effect> = instance.step(message);
-
-    for (const effect of effects) {
-      if (effect === "interrupt") {
+  function apply(effect: tty.Effect) {
+    switch (effect.tag) {
+      case "interrupt": {
         process.send("interrupt");
-      } else if ("changed" in effect) {
-        changes.emit(effect.changed.visible);
-      } else if ("input" in effect) {
-        process.send("data", effect.input.data);
-      } else if ("frame" in effect) {
-        drawn.frame = effect.frame;
-      } else {
+
+        return;
+      }
+
+      case "changed": {
+        changes.emit(effect.val);
+
+        return;
+      }
+
+      case "input": {
+        process.send("data", effect.val);
+
+        return;
+      }
+
+      case "frame": {
+        drawn.frame = effect.val;
+
+        return;
+      }
+
+      case "replayed": {
         throw new Error("Unexpected transcript effect in terminal mode");
       }
+    }
+  }
+
+  function step(message: tty.Message) {
+    const effects = instance.step(message);
+
+    for (const effect of effects) {
+      apply(effect);
     }
 
     return effects;
   }
 
-  step({ write: { text: transcript.replay } });
+  step({
+    tag: "write",
+    val: transcript.replay,
+  });
 
   process.expose<TerminalOutput>({
     write(text) {
-      step({ write: { text } });
+      step({
+        tag: "write",
+        val: text,
+      });
+
       transcript.record(text);
     },
   });
 
   return {
     onChange: changes.add,
-    draw(): Frame | undefined {
+    draw(): tty.Frame | undefined {
       delete drawn.frame;
-      step("draw");
+      step({ tag: "draw" });
 
       return drawn.frame;
     },
@@ -69,7 +98,8 @@ export function connectTerminal(port: MessagePort, transcript: Transcript) {
 
       return (
         step({
-          key: {
+          tag: "key",
+          val: {
             key,
             ctrl,
             alt,
@@ -80,14 +110,18 @@ export function connectTerminal(port: MessagePort, transcript: Transcript) {
       );
     },
     paste(text: string) {
-      step({ paste: { text } });
+      step({
+        tag: "paste",
+        val: text,
+      });
     },
     input(data: string) {
       process.send("data", data);
     },
     resize(columns: number, rows: number) {
       step({
-        resize: {
+        tag: "resize",
+        val: {
           columns,
           rows,
         },

@@ -1,6 +1,5 @@
-import { create } from "@packages/tty";
+import { tty } from "@packages/tty";
 import type { Link } from "~/lib/runtime/core";
-import { collect } from "~/lib/runtime/package";
 import type { Control } from "~/lib/runtime/ports";
 import { transcripts } from "~/lib/runtime/schema";
 import type { Transcript } from "~/boot/display/terminal";
@@ -11,14 +10,15 @@ const none: Transcript = {
 };
 
 export async function createTranscripts(kernel: Link<Control>) {
-  const store = create({ kind: "transcript" });
+  const store = tty.Instance.create({ kind: "transcript" });
   const saved = transcripts.safeParse(await kernel.call("readState", "tty"));
   const entries = Object.entries(saved.success ? saved.data : {});
   let isSaving = false;
 
   for (const [key, text] of entries) {
     store.step({
-      record: {
+      tag: "record",
+      val: {
         key,
         text,
       },
@@ -41,10 +41,17 @@ export async function createTranscripts(kernel: Link<Control>) {
     }
 
     return {
-      replay: collect(store.step({ replay: { key } }), "replayed")[0]?.text ?? "",
+      replay:
+        store
+          .step({
+            tag: "replay",
+            val: key,
+          })
+          .find((effect) => effect.tag === "replayed")?.val ?? "",
       record(text) {
         store.step({
-          record: {
+          tag: "record",
+          val: {
             key,
             text,
           },

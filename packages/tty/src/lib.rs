@@ -2,122 +2,28 @@ mod screen;
 mod terminal;
 mod transcript;
 
-use serde::{Deserialize, Serialize};
 use topsi_core::Package;
-use tsify::Tsify;
 
-pub use screen::Grid;
+wit_bindgen::generate!({
+    path: "../../os/share/interfaces/tty@1.wit",
+    world: "terminal",
+    additional_derives: [PartialEq],
+    generate_all,
+});
+
+pub use exports::topsi::tty::tty::{
+    Cell, Config, Effect, Entry, Frame, Grid as SavedGrid, Key, Line, Message, Run, Size, State,
+    TerminalState, TranscriptState, TtyMode,
+};
 use terminal::Screen;
 use transcript::Transcript;
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Tsify)]
-pub struct Cell {
-    pub char: String,
-    pub style: String,
+pub fn count(value: usize) -> u32 {
+    u32::try_from(value).unwrap_or(u32::MAX)
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Tsify)]
-pub struct Run {
-    pub text: String,
-    pub style: String,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
-pub struct Line {
-    pub index: usize,
-    pub before: Vec<Run>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[tsify(optional)]
-    pub cursor: Option<String>,
-    pub after: Vec<Run>,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
-pub struct Frame {
-    pub dropped: usize,
-    pub total: usize,
-    pub lines: Vec<Line>,
-}
-
-#[derive(Clone, Copy, Serialize, Deserialize, Tsify)]
-#[serde(rename_all = "camelCase")]
-pub enum TtyMode {
-    Terminal,
-    Transcript,
-}
-
-#[derive(Serialize, Deserialize, Tsify)]
-pub struct Config {
-    pub kind: TtyMode,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[tsify(optional)]
-    pub columns: Option<usize>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[tsify(optional)]
-    pub rows: Option<usize>,
-}
-
-#[derive(Clone, Serialize, Deserialize, Tsify)]
-#[serde(rename_all = "camelCase")]
-pub struct TerminalState {
-    pub grid: Grid,
-    pub drawn: usize,
-    pub cursor_row: Option<usize>,
-}
-
-#[derive(Serialize, Deserialize, Tsify)]
-pub struct State {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[tsify(optional)]
-    pub terminal: Option<TerminalState>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[tsify(optional)]
-    pub transcript: Option<TranscriptState>,
-}
-
-#[derive(Serialize, Deserialize, Tsify)]
-pub struct TranscriptState {
-    pub entries: Vec<(String, String)>,
-}
-
-#[derive(Serialize, Deserialize, Tsify)]
-#[serde(rename_all = "camelCase")]
-pub enum Message {
-    Write {
-        text: String,
-    },
-    Resize {
-        columns: usize,
-        rows: usize,
-    },
-    Draw,
-    Key {
-        key: String,
-        ctrl: bool,
-        alt: bool,
-        meta: bool,
-        selection: bool,
-    },
-    Paste {
-        text: String,
-    },
-    Record {
-        key: String,
-        text: String,
-    },
-    Replay {
-        key: String,
-    },
-}
-
-#[derive(Debug, Serialize, Deserialize, Tsify)]
-#[serde(rename_all = "camelCase")]
-pub enum Effect {
-    Changed { visible: String },
-    Frame(Frame),
-    Input { data: String },
-    Interrupt,
-    Replayed { text: String },
+pub fn size(value: u32) -> usize {
+    usize::try_from(value).unwrap_or(usize::MAX)
 }
 
 enum Runtime {
@@ -137,8 +43,8 @@ impl Package for Terminal {
     fn new(config: Config) -> Result<Self, Self::Error> {
         match config.kind {
             TtyMode::Terminal => Ok(Self(Runtime::Terminal(Screen::new(
-                config.columns.ok_or("MISSING_COLUMNS")?,
-                config.rows.ok_or("MISSING_ROWS")?,
+                size(config.columns.ok_or("MISSING_COLUMNS")?),
+                size(config.rows.ok_or("MISSING_ROWS")?),
             )))),
             TtyMode::Transcript => Ok(Self(Runtime::Transcript(Transcript::new()))),
         }
@@ -147,14 +53,12 @@ impl Package for Terminal {
     fn step(&mut self, message: Message) -> Result<Vec<Effect>, Self::Error> {
         match (&mut self.0, message) {
             (Runtime::Terminal(terminal), message) => terminal.step(message),
-            (Runtime::Transcript(transcript), Message::Record { key, text }) => {
+            (Runtime::Transcript(transcript), Message::Record(Entry { key, text })) => {
                 transcript.record(key, text);
                 Ok(vec![])
             }
-            (Runtime::Transcript(transcript), Message::Replay { key }) => {
-                Ok(vec![Effect::Replayed {
-                    text: transcript.replay(&key),
-                }])
+            (Runtime::Transcript(transcript), Message::Replay(key)) => {
+                Ok(vec![Effect::Replayed(transcript.replay(&key))])
             }
             (Runtime::Transcript(_), _) => Err("MESSAGE_MODE"),
         }
@@ -186,4 +90,4 @@ impl Package for Terminal {
     }
 }
 
-topsi_core::export!(Terminal);
+topsi_core::component!(Terminal, exports::topsi::tty::tty);
