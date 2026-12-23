@@ -1,6 +1,6 @@
 import * as z from "zod/mini";
 import { createCommand } from "~/lib/command";
-import { invoke } from "~/lib/program";
+import { call } from "~/lib/program";
 
 const reloaded = z.object({ problem: z.optional(z.string()) });
 
@@ -12,7 +12,7 @@ export const { spec, run } = createCommand(
     subcommands: { reload: { description: "Reload wm.toml" } },
   },
   async ({ context }) => {
-    const { problem } = reloaded.parse(await invoke(context, "window@1", "reload"));
+    const { problem } = reloaded.parse(await call(context, "window@1", "reload"));
 
     if (problem !== undefined) {
       context.stderr.write(`${problem}\n`);

@@ -1,6 +1,6 @@
 import * as z from "zod/mini";
 import { createCommand, UsageError, type Invocation } from "~/lib/command";
-import { invoke } from "~/lib/program";
+import { call } from "~/lib/program";
 import { decode, encode, expandHome } from "~/lib/runtime/core";
 import { missing } from "~/lib/runtime/filesystem/missing";
 import { sourceAddress } from "~/lib/runtime/pkgm";
@@ -13,9 +13,7 @@ const downloaded = z.object({
 });
 
 async function download({ context }: Invocation, url: string) {
-  const { status, body } = downloaded.parse(
-    await invoke(context, "packages@1", "download", { url }),
-  );
+  const { status, body } = downloaded.parse(await call(context, "packages@1", "download", { url }));
 
   return new Response(body, { status });
 }

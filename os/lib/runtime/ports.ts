@@ -9,7 +9,7 @@ export interface Platform extends HostMethods {
   driver(name: string, pid: number): MessagePort;
   terminal(pid: number, window: string | undefined, port: MessagePort): void;
   output(text: string): void;
-  invoke: Endpoint["invoke"];
+  call(service: string, method: string, parameters: unknown, pid: number): unknown;
   changed(event: SystemEvent, frame: Frame): void;
   failed(message: string): void;
   report(message: string): void;
@@ -33,10 +33,6 @@ export interface Control {
   files(): MessagePort;
   commands(): Plan["commands"];
   shutdown(): Promise<void>;
-}
-
-export interface Endpoint {
-  invoke(service: string, method: string, parameters: unknown, pid: number): unknown;
 }
 
 export interface Session {

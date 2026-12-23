@@ -73,7 +73,7 @@ export function createRouter(plan: Plan, ports: Ports) {
         throw new Error("UNAVAILABLE");
       }
 
-      return platform.call("invoke", name, method, input, client.pid);
+      return platform.call("call", name, method, input, client.pid);
     }),
   );
 

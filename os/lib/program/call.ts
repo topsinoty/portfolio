@@ -1,6 +1,6 @@
 import type { ProgramContext } from "~/lib/program";
 
-export async function invoke(
+export async function call(
   context: Pick<ProgramContext, "request">,
   name: string,
   method: string,

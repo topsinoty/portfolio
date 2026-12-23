@@ -92,7 +92,7 @@ async function startSystem(root: string, run: Running, log: BootLog) {
     storage,
     fetchBytes,
     status: status(),
-    invoke: async (service, method, parameters) => platformCall(run, service, method, parameters),
+    call: async (service, method, parameters) => platformCall(run, service, method, parameters),
     report(text) {
       run.display?.announce(text);
     },

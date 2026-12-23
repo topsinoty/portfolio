@@ -1,5 +1,5 @@
 import { createCommand } from "~/lib/command";
-import { invoke } from "~/lib/program";
+import { call } from "~/lib/program";
 
 export const { spec, run } = createCommand(
   {
@@ -13,7 +13,7 @@ export const { spec, run } = createCommand(
   async ({ context, parameters }) => {
     const [program = "", ...rest] = parameters;
 
-    await invoke(context, "window@1", "open", {
+    await call(context, "window@1", "open", {
       program,
       args: rest,
     });

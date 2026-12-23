@@ -1,14 +1,14 @@
 import * as z from "zod/mini";
 import { encode, messageOf } from "~/lib/runtime/core";
 import { missing } from "~/lib/runtime/filesystem/missing";
-import { invoke, serveProgram, type Program, type ProgramContext } from "~/lib/program";
+import { call, serveProgram, type Program, type ProgramContext } from "~/lib/program";
 
 const callable = z.custom<(value: unknown) => unknown>((value) => typeof value === "function");
 
 const appModule = z.object({ create: callable });
 const appInstance = z.object({ step: callable });
 
-const call = z.strictObject({
+const serviceCall = z.strictObject({
   id: z.int(),
   interface: z.string(),
   method: z.string(),
@@ -31,7 +31,7 @@ const appEffects = z.array(
   z.union([
     z.strictObject({ write }),
     z.strictObject({ exit }),
-    z.strictObject({ call }),
+    z.strictObject({ call: serviceCall }),
     z.strictObject({ fs: file }),
   ]),
 );
@@ -109,7 +109,7 @@ function connect(context: ProgramContext, create: (config: unknown) => unknown) 
     const request = effect.call;
 
     void answer(request.id, async () =>
-      invoke(context, request.interface, request.method, request.args),
+      call(context, request.interface, request.method, request.args),
     );
   }
 

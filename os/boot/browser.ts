@@ -12,7 +12,7 @@ import { createLoader } from "~/boot/loader";
 import { powerOn } from "~/boot/machine";
 import type { BootLog } from "~/boot/types";
 
-export type MachineParts = Pick<Platform, "invoke" | "report" | "failed"> &
+export type MachineParts = Pick<Platform, "call" | "report" | "failed"> &
   Readonly<{
     root: string;
     status: FsStatus;
@@ -70,7 +70,7 @@ export async function startMachine(parts: MachineParts) {
         await screen.showTerminal(pid, port, transcript(window));
       })();
     },
-    invoke: parts.invoke,
+    call: parts.call,
     report: parts.report,
     failed: parts.failed,
     output: parts.report,

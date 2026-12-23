@@ -69,7 +69,7 @@ export async function nodeHost(system: Installed, input: Inputs) {
 
       return port2;
     },
-    invoke(): unknown {
+    call(): unknown {
       throw new Error("UNAVAILABLE");
     },
   });

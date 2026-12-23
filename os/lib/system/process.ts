@@ -1,6 +1,6 @@
 import * as z from "zod/mini";
 import type { Call, Reply } from "~/lib/runtime/core";
-import { invoke, type ProgramContext } from "~/lib/program";
+import { call, type ProgramContext } from "~/lib/program";
 import { perform } from "~/lib/system/call";
 
 type Spawn = Extract<Call, { spawn: unknown }>["spawn"];
@@ -30,8 +30,8 @@ async function spawn(context: ProgramContext, request: Spawn): Promise<Reply> {
   };
 }
 
-async function named(context: ProgramContext, call: Extract<Call, string>): Promise<Reply> {
-  switch (call) {
+async function named(context: ProgramContext, message: Extract<Call, string>): Promise<Reply> {
+  switch (message) {
     case "clock": {
       const time = new Date().toTimeString().slice(0, 5);
 
@@ -44,37 +44,37 @@ async function named(context: ProgramContext, call: Extract<Call, string>): Prom
     }
 
     case "workspace": {
-      return { workspace: workspace.parse(await invoke(context, "workspace@1", "status")) };
+      return { workspace: workspace.parse(await call(context, "workspace@1", "status")) };
     }
 
     case "status": {
-      return perform(context.fs, call);
+      return perform(context.fs, message);
     }
   }
 }
 
-async function structured(context: ProgramContext, call: Exclude<Call, string>): Promise<Reply> {
-  if ("spawn" in call) {
-    return spawn(context, call.spawn);
+async function structured(context: ProgramContext, message: Exclude<Call, string>): Promise<Reply> {
+  if ("spawn" in message) {
+    return spawn(context, message.spawn);
   }
 
-  if ("chdir" in call) {
-    await context.sys.chdir(call.chdir.path);
+  if ("chdir" in message) {
+    await context.sys.chdir(message.chdir.path);
 
     return { cwd: context.cwd };
   }
 
-  if ("wait" in call || "kill" in call) {
-    const outcome = await ("wait" in call
-      ? context.sys.wait(call.wait.pid)
-      : context.sys.kill(call.kill.pid));
+  if ("wait" in message || "kill" in message) {
+    const outcome = await ("wait" in message
+      ? context.sys.wait(message.wait.pid)
+      : context.sys.kill(message.kill.pid));
 
     return { exited: { code: outcome.code } };
   }
 
-  return perform(context.fs, call);
+  return perform(context.fs, message);
 }
 
-export async function system(context: ProgramContext, call: Call): Promise<Reply> {
-  return typeof call === "string" ? named(context, call) : structured(context, call);
+export async function system(context: ProgramContext, message: Call): Promise<Reply> {
+  return typeof message === "string" ? named(context, message) : structured(context, message);
 }
