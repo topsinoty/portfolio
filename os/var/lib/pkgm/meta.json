@@ -112,8 +112,8 @@
       "version": "0.6.1"
     },
     {
-      "entry": "build/index.js",
-      "format": "js-module",
+      "entry": "build/package.wasm",
+      "format": "component",
       "id": "tty",
       "provides": [
         "tty@1"
@@ -121,10 +121,10 @@
       "requires": [
         "core@1"
       ],
-      "sha256": "69a69900532b36c20a4b8159cc1bd45cf9433264050777a3f00b52241beb2f01",
-      "size": 182474,
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-tty@0.6.5/package.zip",
-      "version": "0.6.5"
+      "sha256": "f618147940915dc4cef5fd331b0a8539e365b7014c5aa906fb1d9468ba655cdf",
+      "size": 48338,
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-tty@0.7.0/package.zip",
+      "version": "0.7.0"
     },
     {
       "entry": "build/index.js",
