@@ -94,6 +94,16 @@ macro_rules! component {
             ) -> Result<$($interface)::+::Instance, String> {
                 Self::wrap(<$package as $crate::Package>::new(config))
             }
+        }, {
+            fn restore(
+                state: <$package as $crate::Package>::State,
+            ) -> Result<$($interface)::+::Instance, String> {
+                Self::wrap(<$package as $crate::Package>::restore(state))
+            }
+
+            fn save(&self) -> <$package as $crate::Package>::State {
+                <$package as $crate::Package>::save(&self.0.borrow())
+            }
         });
     };
     ($package:ty, $($interface:ident)::+, without config) => {
@@ -101,9 +111,32 @@ macro_rules! component {
             fn create() -> Result<$($interface)::+::Instance, String> {
                 Self::wrap(<$package as $crate::Package>::new(Default::default()))
             }
+        }, {
+            fn restore(
+                state: <$package as $crate::Package>::State,
+            ) -> Result<$($interface)::+::Instance, String> {
+                Self::wrap(<$package as $crate::Package>::restore(state))
+            }
+
+            fn save(&self) -> <$package as $crate::Package>::State {
+                <$package as $crate::Package>::save(&self.0.borrow())
+            }
         });
     };
-    (@export $package:ty, $($interface:ident)::+, { $($create:tt)* }) => {
+    ($package:ty, $($interface:ident)::+, without config or state) => {
+        $crate::component!(@export $package, $($interface)::+, {
+            fn create() -> Result<$($interface)::+::Instance, String> {
+                Self::wrap(<$package as $crate::Package>::new(Default::default()))
+            }
+        }, {
+            fn restore() -> Result<$($interface)::+::Instance, String> {
+                Self::wrap(<$package as $crate::Package>::restore(Default::default()))
+            }
+
+            fn save(&self) {}
+        });
+    };
+    (@export $package:ty, $($interface:ident)::+, { $($create:tt)* }, { $($state:tt)* }) => {
         struct Component;
 
         struct Instance(::core::cell::RefCell<$package>);
@@ -127,11 +160,7 @@ macro_rules! component {
         impl $($interface)::+::GuestInstance for Instance {
             $($create)*
 
-            fn restore(
-                state: <$package as $crate::Package>::State,
-            ) -> Result<$($interface)::+::Instance, String> {
-                Self::wrap(<$package as $crate::Package>::restore(state))
-            }
+            $($state)*
 
             fn step(
                 &self,
@@ -139,10 +168,6 @@ macro_rules! component {
             ) -> Result<Vec<<$package as $crate::Package>::Effect>, String> {
                 <$package as $crate::Package>::step(&mut self.0.borrow_mut(), message)
                     .map_err(|error| error.to_string())
-            }
-
-            fn save(&self) -> <$package as $crate::Package>::State {
-                <$package as $crate::Package>::save(&self.0.borrow())
             }
         }
 
