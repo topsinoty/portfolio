@@ -2,6 +2,18 @@
   "kind": "boot",
   "packages": [
     {
+      "entry": "build/package.wasm",
+      "format": "component",
+      "id": "checker",
+      "provides": [
+        "check@1"
+      ],
+      "sha256": "9c91f071d7f55692a3e536cd222534c1e2f615a899781ca7a795c57a487ce46a",
+      "size": 498874,
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-checker@0.1.0/package.zip",
+      "version": "0.1.0"
+    },
+    {
       "entry": "build/index.js",
       "format": "js-module",
       "id": "core",
