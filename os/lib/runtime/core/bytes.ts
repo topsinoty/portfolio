@@ -1,16 +1,6 @@
 import type { Fingerprint } from "~/lib/runtime/core/types";
 import { core } from "~/lib/runtime/core/native";
-
-const encoder = new TextEncoder();
-const decoder = new TextDecoder("utf-8", { fatal: true });
-
-export function encode(value: string): Uint8Array<ArrayBuffer> {
-  return encoder.encode(value);
-}
-
-export function decode(value: Uint8Array): string {
-  return decoder.decode(value);
-}
+import { encode } from "~/lib/runtime/core/text";
 
 export function canonicalBytes(value: unknown): Uint8Array<ArrayBuffer> {
   return encode(core({ canonicalize: { value: JSON.stringify(value) } }, "canonicalized").value);

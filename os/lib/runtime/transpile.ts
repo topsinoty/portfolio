@@ -1,7 +1,6 @@
 import { instantiate } from "@bytecodealliance/jco-transpile/vendor/js-component-bindgen-component-instantiation.js";
 import { WASIShim } from "@bytecodealliance/preview2-shim/instantiation";
-import { decode } from "~/lib/runtime/core";
-import { fileOf } from "~/lib/runtime/packages";
+import { decode, fileOf } from "~/lib/runtime/core/text";
 
 export const transpilerFiles = [
   "js-component-bindgen-component.core.wasm",
@@ -19,17 +18,7 @@ const name = "component";
 export function transpiler(files: ReadonlyMap<string, Uint8Array<ArrayBuffer>>) {
   const imports = new WASIShim().getImportObject();
 
-  function core(path: string) {
-    const bytes = files.get(path);
-
-    if (!bytes) {
-      throw new Error(`MISSING_FILE: ${path}`);
-    }
-
-    return new WebAssembly.Module(bytes);
-  }
-
-  return instantiate(core, imports);
+  return instantiate((path) => new WebAssembly.Module(fileOf(files, path)), imports);
 }
 
 export function componentModule(tools: Transpiler, component: Uint8Array): string {

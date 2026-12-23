@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import paths from "node:path";
-import { isFilePath, type Files } from "~/lib/runtime/core";
+import type { Files } from "~/lib/runtime/core";
 
 export async function emit(files: Files) {
   const directory = process.env["OUTPUT"];
@@ -11,11 +11,12 @@ export async function emit(files: Files) {
 
   await Promise.all(
     files.entries().map(async ([name, bytes]) => {
-      if (!isFilePath(name)) {
+      const file = paths.join(directory, name);
+      const inside = paths.relative(directory, file);
+
+      if (!inside || inside.startsWith("..") || paths.isAbsolute(inside)) {
         throw new Error(`Invalid file path: ${name}`);
       }
-
-      const file = paths.join(directory, name);
 
       await mkdir(paths.dirname(file), { recursive: true });
       await writeFile(file, bytes);

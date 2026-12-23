@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { componentNew } from "@bytecodealliance/jco-transpile/wasm-tools";
-import { encode } from "~/lib/runtime/core";
+import { encode } from "~/lib/runtime/core/text";
 import { componentModule } from "~/lib/runtime/transpile";
 import { nodeTranspiler } from "~/boot/node/pkgm/transpiler";
 import { emit } from "~/boot/node/emit";

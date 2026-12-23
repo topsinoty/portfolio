@@ -1,7 +1,7 @@
 import { check } from "@packages/checker";
 import { parse as parseModule } from "es-module-lexer/js";
-import { decode, encode, readChecked, readLimited, type Files } from "~/lib/runtime/core";
-import { catalog, describe, entryOf, fileOf, unpack } from "~/lib/runtime/packages";
+import { decode, encode, fileOf, readChecked, readLimited, type Files } from "~/lib/runtime/core";
+import { catalog, describe, entryOf, unpack } from "~/lib/runtime/packages";
 import { componentModule, type Transpiler } from "~/lib/runtime/transpile";
 import {
   acceptRelease,
