@@ -42,10 +42,10 @@
       "requires": [
         "core@1"
       ],
-      "sha256": "4b9ca02a08c9e5b516f7e77cf841c41808e7de43b2bfb7fb43e1d95cb7799426",
-      "size": 494926,
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-pkgm@0.16.0/package.zip",
-      "version": "0.16.0"
+      "sha256": "f45e9d43e74b82dd49706408dbcbeb3d55e4ee3a68231fccd066138b689ecd63",
+      "size": 495154,
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-pkgm@0.17.0/package.zip",
+      "version": "0.17.0"
     },
     {
       "commands": [
