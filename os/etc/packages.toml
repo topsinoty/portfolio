@@ -1,6 +1,6 @@
 boot = [
   'kernel@0.15.0',
-  'shell@0.9.5',
+  'shell@0.10.0',
   'tty@0.7.0',
   'wm@0.7.0',
   'core@0.8.4',
@@ -9,7 +9,7 @@ boot = [
 ]
 build = [
   'kernel@0.15.0',
-  'shell@0.9.5',
+  'shell@0.10.0',
   'core@0.8.4',
   'site-build@0.6.1',
   'release@0.5.0',

@@ -1,9 +1,9 @@
 import * as z from "zod/mini";
-import type { Call, Reply } from "~/lib/runtime/core";
+import type { shell } from "@packages/shell";
 import { call, type ProgramContext } from "~/lib/program";
-import { perform } from "~/lib/system/call";
 
-type Spawn = Extract<Call, { spawn: unknown }>["spawn"];
+export type Call = shell.Call;
+export type Reply = shell.Reply;
 
 const workspace = z.object({
   baseRelease: z.string(),
@@ -11,14 +11,17 @@ const workspace = z.object({
   backend: z.enum(["memory", "http", "opfs", "indexeddb"]),
 });
 
-async function spawn(context: ProgramContext, request: Spawn): Promise<Reply> {
+async function spawn(
+  context: ProgramContext,
+  request: Extract<Call, { tag: "spawn" }>["val"],
+): Promise<Reply> {
   const { cwd, env, stdin, stdout, stderr } = context;
 
   const ticket = await context.sys.spawn(request.path, request.args, {
     cwd: request.cwd || cwd,
     env: {
       ...env,
-      ...request.env,
+      ...Object.fromEntries(request.env),
     },
     stdin,
     stdout,
@@ -26,55 +29,114 @@ async function spawn(context: ProgramContext, request: Spawn): Promise<Reply> {
   });
 
   return {
-    spawned: { pid: ticket.pid },
+    tag: "spawned",
+    val: ticket.pid,
   };
 }
 
-async function named(context: ProgramContext, message: Extract<Call, string>): Promise<Reply> {
-  switch (message) {
-    case "clock": {
-      const time = new Date().toTimeString().slice(0, 5);
+function exited(outcome: Readonly<{ code: number }>): Reply {
+  return {
+    tag: "exited",
+    val: outcome.code,
+  };
+}
 
+const fileTags = ["status", "stat", "read", "list", "write"] satisfies Array<Call["tag"]>;
+
+type FileCall = Extract<Call, { tag: (typeof fileTags)[number] }>;
+
+function isFileCall(message: Call): message is FileCall {
+  return fileTags.some((tag) => tag === message.tag);
+}
+
+async function files(context: ProgramContext, message: FileCall): Promise<Reply> {
+  const { fs } = context;
+
+  switch (message.tag) {
+    case "status": {
       return {
-        clock: {
+        tag: "status",
+        val: fs.status(),
+      };
+    }
+
+    case "stat": {
+      return {
+        tag: "info",
+        val: (await fs.stat(message.val)) ?? undefined,
+      };
+    }
+
+    case "read": {
+      return {
+        tag: "bytes",
+        val: await fs.read(message.val),
+      };
+    }
+
+    case "list": {
+      return {
+        tag: "entries",
+        val: await fs.list(message.val),
+      };
+    }
+
+    case "write": {
+      return {
+        tag: "revision",
+        val: await fs.write(message.val.path, message.val.bytes),
+      };
+    }
+  }
+}
+
+async function processes(
+  context: ProgramContext,
+  message: Exclude<Call, FileCall>,
+): Promise<Reply> {
+  const { sys } = context;
+
+  switch (message.tag) {
+    case "clock": {
+      return {
+        tag: "clock",
+        val: {
           now: Date.now(),
-          time,
+          time: new Date().toTimeString().slice(0, 5),
         },
       };
     }
 
     case "workspace": {
-      return { workspace: workspace.parse(await call(context, "workspace@1", "status")) };
+      return {
+        tag: "workspace",
+        val: workspace.parse(await call(context, "workspace@1", "status")),
+      };
     }
 
-    case "status": {
-      return perform(context.fs, message);
+    case "spawn": {
+      return spawn(context, message.val);
+    }
+
+    case "wait": {
+      return exited(await sys.wait(message.val));
+    }
+
+    case "kill": {
+      return exited(await sys.kill(message.val));
+    }
+
+    case "chdir": {
+      await sys.chdir(message.val);
+
+      return {
+        tag: "cwd",
+        val: context.cwd,
+      };
     }
   }
-}
-
-async function structured(context: ProgramContext, message: Exclude<Call, string>): Promise<Reply> {
-  if ("spawn" in message) {
-    return spawn(context, message.spawn);
-  }
-
-  if ("chdir" in message) {
-    await context.sys.chdir(message.chdir.path);
-
-    return { cwd: context.cwd };
-  }
-
-  if ("wait" in message || "kill" in message) {
-    const outcome = await ("wait" in message
-      ? context.sys.wait(message.wait.pid)
-      : context.sys.kill(message.kill.pid));
-
-    return { exited: { code: outcome.code } };
-  }
-
-  return perform(context.fs, message);
 }
 
 export async function system(context: ProgramContext, message: Call): Promise<Reply> {
-  return typeof message === "string" ? named(context, message) : structured(context, message);
+  return isFileCall(message) ? files(context, message) : processes(context, message);
 }

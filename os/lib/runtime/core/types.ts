@@ -1,8 +1,16 @@
 import type { Fault, Pulse } from "@packages/core";
 
-export type { Call, Fault, Pulse, Reply, WatchPolicy } from "@packages/core";
+export type { Fault, Pulse, WatchPolicy } from "@packages/core";
 
 export type Files = ReadonlyMap<string, Uint8Array>;
+
+type Flat<Value> = Value extends bigint
+  ? number
+  : Value extends Array<[string, infer Item]>
+    ? Readonly<Record<string, Item>>
+    : Value;
+
+export type Plain<T> = { readonly [Key in keyof T]: Flat<T[Key]> };
 
 export type Fingerprint = Readonly<{
   size: number;

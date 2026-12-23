@@ -1,17 +1,20 @@
-import { expandHome, messageOf, normalize } from "~/lib/runtime/core";
+import { expandHome, messageOf, normalize, type Plain } from "~/lib/runtime/core";
 import type { Grants, Registration } from "~/lib/runtime/kernel";
 import type { Program, ProgramContext } from "~/lib/program";
-import type * as Shell from "@packages/shell";
+import type { shell } from "@packages/shell";
 
 export class UsageError extends Error {}
 
+type ShellBinding = Plain<shell.Binding>;
+
 export type CommandSpec = Readonly<
-  Omit<Shell.Binding, "package" | "path"> & {
+  Omit<ShellBinding, "package" | "path" | "sources"> & {
+    sources?: ReadonlyArray<string>;
     grants?: Grants;
   }
 >;
 
-export type Binding = CommandSpec & Readonly<Pick<Shell.Binding, "package" | "path">>;
+export type Binding = CommandSpec & Pick<ShellBinding, "package" | "path">;
 
 export type Command = Readonly<{
   spec: CommandSpec;

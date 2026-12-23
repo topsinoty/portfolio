@@ -1,8 +1,12 @@
-import { messageOf, type Call } from "~/lib/runtime/core";
+import { messageOf } from "~/lib/runtime/core";
 import type { Registration } from "~/lib/runtime/kernel";
 import type { Program, ProgramContext } from "~/lib/program";
-import { create, type Binding, type Candidate, type Effect, type Message } from "@packages/shell";
-import { system } from "~/lib/system/process";
+import type { Binding } from "~/lib/command";
+import { shell } from "@packages/shell";
+import { system, type Call } from "~/lib/system/process";
+
+type Candidate = shell.Candidate;
+type Message = shell.Message;
 
 export type ShellHandle = Readonly<{
   execute(line: string): Promise<number>;
@@ -18,12 +22,33 @@ export type ShellOptions = Readonly<{
   connected?(pid: number, shell: ShellHandle): void;
 }>;
 
+function bound(binding: Binding): shell.Binding {
+  const { name, description, usage, path, flags, subcommands, sources = [] } = binding;
+
+  return {
+    name,
+    description,
+    usage,
+    path,
+    package: binding.package,
+    ...(flags && { flags: Object.entries(flags) }),
+    ...(subcommands && { subcommands: Object.entries(subcommands) }),
+    sources: [...sources],
+  };
+}
+
+function bindings(list: ReadonlyArray<Binding>) {
+  return list.map((binding) => bound(binding));
+}
+
 function connect(context: ProgramContext, options: ShellOptions) {
-  const shell = create({
+  type Effect = shell.Effect;
+
+  const instance = shell.Instance.create({
     cwd: context.cwd,
-    env: { ...context.env },
+    env: Object.entries(context.env),
     args: [...context.args],
-    bindings: [...options.commands()],
+    bindings: bindings(options.commands()),
     interactive: options.interactive ?? false,
   });
 
@@ -31,49 +56,57 @@ function connect(context: ProgramContext, options: ShellOptions) {
   const completions: Array<PromiseWithResolvers<ReadonlyArray<Candidate>>> = [];
 
   function handle(effect: Effect) {
-    if (effect === "ready") {
-      context.ready();
+    switch (effect.tag) {
+      case "ready": {
+        context.ready();
 
-      return;
-    }
+        return;
+      }
 
-    if ("call" in effect) {
-      void answer(effect.call.request, effect.call.call);
+      case "call": {
+        void answer(effect.val.request, effect.val.call);
 
-      return;
-    }
+        return;
+      }
 
-    if ("stdout" in effect) {
-      context.stdout.write(effect.stdout.text);
+      case "stdout": {
+        context.stdout.write(effect.val);
 
-      return;
-    }
+        return;
+      }
 
-    if ("stderr" in effect) {
-      context.stderr.write(effect.stderr.text);
+      case "stderr": {
+        context.stderr.write(effect.val);
 
-      return;
-    }
+        return;
+      }
 
-    if ("exit" in effect) {
-      context.exit(effect.exit.code);
+      case "exit": {
+        context.exit(effect.val);
 
-      return;
-    }
+        return;
+      }
 
-    if ("executed" in effect) {
-      executions.shift()?.resolve(effect.executed.status);
+      case "executed": {
+        executions.shift()?.resolve(effect.val);
 
-      return;
-    }
+        return;
+      }
 
-    if ("completed" in effect) {
-      completions.shift()?.resolve(effect.completed.candidates);
+      case "completed": {
+        completions.shift()?.resolve(effect.val);
+
+        return;
+      }
+
+      case "suggested": {
+        return;
+      }
     }
   }
 
   function step(message: Message): Array<Effect> {
-    const effects: Array<Effect> = shell.step(message);
+    const effects = instance.step(message);
 
     for (const effect of effects) {
       handle(effect);
@@ -85,14 +118,16 @@ function connect(context: ProgramContext, options: ShellOptions) {
   async function outcome(request: number, call: Call): Promise<Message> {
     try {
       return {
-        replied: {
+        tag: "replied",
+        val: {
           request,
           reply: await system(context, call),
         },
       };
     } catch (error) {
       return {
-        failed: {
+        tag: "failed",
+        val: {
           request,
           error: messageOf(error),
         },
@@ -120,30 +155,35 @@ function connect(context: ProgramContext, options: ShellOptions) {
   }
 
   const handleShell: ShellHandle = {
-    execute: async (line) => ask(executions, { execute: { line } }),
+    execute: async (line) =>
+      ask(executions, {
+        tag: "execute",
+        val: line,
+      }),
     complete: async (line, cursor) =>
       ask(completions, {
-        complete: {
+        tag: "complete",
+        val: {
           line,
           cursor,
         },
       }),
     suggest(prefix) {
-      const effects = step({ suggest: { prefix } });
+      const suggested = step({
+        tag: "suggest",
+        val: prefix,
+      }).find((effect) => effect.tag === "suggested");
 
-      for (const effect of effects) {
-        if (typeof effect === "object" && "suggested" in effect) {
-          return effect.suggested.line;
-        }
-      }
-
-      return "";
+      return suggested?.val ?? "";
     },
     interrupt() {
-      step("interrupt");
+      step({ tag: "interrupt" });
     },
-    bind(bindings) {
-      step({ bind: { bindings: [...bindings] } });
+    bind(list) {
+      step({
+        tag: "bind",
+        val: bindings(list),
+      });
     },
   };
 
@@ -162,22 +202,30 @@ export function shellProgram(options: ShellOptions): Program {
 
       session.step = step;
       options.connected?.(context.pid, handle);
-      context.stdin.onData((data) => step({ data: { data } }));
-      context.stdin.onInterrupt(() => step("interrupt"));
+
+      context.stdin.onData((data) =>
+        step({
+          tag: "data",
+          val: data,
+        }),
+      );
+
+      context.stdin.onInterrupt(() => step({ tag: "interrupt" }));
 
       context.stdin.onResize((columns, rows) =>
         step({
-          resize: {
+          tag: "resize",
+          val: {
             columns,
             rows,
           },
         }),
       );
 
-      step("start");
+      step({ tag: "start" });
     },
     stop() {
-      session.step?.("interrupt");
+      session.step?.({ tag: "interrupt" });
     },
   };
 }

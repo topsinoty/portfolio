@@ -1,13 +1,5 @@
 import { release } from "@packages/release";
-import type { Files } from "~/lib/runtime/core";
-
-type Plain<T> = {
-  readonly [Key in keyof T]: T[Key] extends bigint
-    ? number
-    : T[Key] extends Array<[string, infer Value]>
-      ? Readonly<Record<string, Value>>
-      : T[Key];
-};
+import type { Files, Plain } from "~/lib/runtime/core";
 
 export type ReleaseInputs = Plain<release.ManifestInput>;
 export type SourceIdentity = Plain<release.SourceIdentity>;
