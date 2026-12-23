@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from bindgen import instances
-from output import host
+from output import transpile
 from wasm import component
 
 TYPES = Path("os/share/interfaces/types")
@@ -37,7 +37,7 @@ def contract(folder, core):
 
 def generated(folder):
     with TemporaryDirectory() as temp:
-        host("types", str(folder / "build/package.wasm"), env={**os.environ, "OUTPUT": temp})
+        transpile("types", str(folder / "build/package.wasm"), env={**os.environ, "OUTPUT": temp})
         return {TYPES / folder.name / path.relative_to(temp): path.read_text() for path in Path(temp).rglob("*.d.ts")}
 
 

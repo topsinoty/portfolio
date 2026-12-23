@@ -6,7 +6,7 @@ import tomllib
 from pathlib import Path
 
 from bindgen import entry
-from output import host
+from output import transpile
 
 TARGET = "wasm32-unknown-unknown"
 TOOLS = Path("build/tools")
@@ -34,7 +34,7 @@ def bindings(folder):
     binary = Path(os.environ.get("CARGO_TARGET_DIR", "target")) / TARGET / "release" / f"{manifest['package']['name'].replace('-', '_')}.wasm"
     output = folder / "build"
     if component(folder):
-        return host("component", binary, env={**os.environ, "OUTPUT": str(output)})
+        return transpile("module", binary, env={**os.environ, "OUTPUT": str(output)})
     subprocess.run([
         BINDGEN, binary, "--target", "web", "--omit-default-module-path",
         "--remove-name-section", "--remove-producers-section", "--ts-typed-array-buffers",
