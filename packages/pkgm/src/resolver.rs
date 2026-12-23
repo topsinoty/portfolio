@@ -82,7 +82,11 @@ impl Lock {
     pub fn verify(expected: &str, bytes: &[u8]) -> Result<Self, String> {
         let lock = Self::parse(expected)?;
         let canonical = serde_json::to_value(&lock).map_err(|_| "INVALID_LOCK")?;
-        if bytes != canonical.to_string().as_bytes() {
+        if serde_json::from_slice::<serde_json::Value>(bytes)
+            .ok()
+            .as_ref()
+            != Some(&canonical)
+        {
             let kind = canonical
                 .get("kind")
                 .and_then(serde_json::Value::as_str)

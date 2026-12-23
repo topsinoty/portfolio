@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { parse, stringify } from "smol-toml";
-import { canonicalBytes, comparePaths, encode, fingerprint } from "~/lib/runtime/core";
+import { canonicalBytes, comparePaths, decode, encode, fingerprint } from "~/lib/runtime/core";
 import {
   packageKey,
   parseCatalog,
@@ -21,6 +21,12 @@ const catalogPath = "os/etc/catalog.json";
 const repository = "topsinoty/portfolio";
 
 type Commits = Readonly<Record<string, string>>;
+
+function pinBytes(value: unknown) {
+  const sorted: unknown = JSON.parse(decode(canonicalBytes(value)));
+
+  return encode(`${JSON.stringify(sorted, undefined, 2)}\n`);
+}
 
 export async function publishedEntry(
   item: Descriptor,
@@ -129,9 +135,9 @@ export async function resolvePackages(resolution: Resolution, commits?: Commits)
     browser,
     archive,
     pins: new Map([
-      ["/catalog.json", canonicalBytes({ packages })],
-      ["/build.lock", canonicalBytes(build)],
-      ["/packages.lock", canonicalBytes(browser)],
+      ["/catalog.json", pinBytes({ packages })],
+      ["/build.lock", pinBytes(build)],
+      ["/packages.lock", pinBytes(browser)],
     ]),
   };
 }

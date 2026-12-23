@@ -1,9 +1,9 @@
-core = ['kernel@0.14.3', 'shell@0.9.4', 'tty@0.6.4', 'wm@0.6.3', 'core@0.8.2', 'pkgm@0.14.0']
+core = ['kernel@0.14.3', 'shell@0.9.4', 'tty@0.6.4', 'wm@0.6.3', 'core@0.8.2', 'pkgm@0.14.1']
 build = [
   'kernel@0.14.3',
   'shell@0.9.4',
   'core@0.8.2',
   'site-build@0.6.0',
   'release@0.4.1',
-  'pkgm@0.14.0'
+  'pkgm@0.14.1'
 ]
