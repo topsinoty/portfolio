@@ -1093,8 +1093,7 @@ dependencies = [
  "sha2",
  "similar",
  "topsi-core",
- "tsify",
- "wasm-bindgen",
+ "wit-bindgen",
  "zip",
 ]
 

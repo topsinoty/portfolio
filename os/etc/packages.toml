@@ -12,6 +12,6 @@ build = [
   'shell@0.9.5',
   'core@0.8.4',
   'site-build@0.6.1',
-  'release@0.4.2',
+  'release@0.5.0',
   'pkgm@0.17.0'
 ]
