@@ -268,6 +268,10 @@ interface os {
     step: func(message: message) -> result<list<effect>, string>;
     save: func() -> machine-state;
   }
+}
+
+interface files {
+  use topsi:core/types@1.0.0.{backend, change, directory-entry, edit, file-info, fs-status};
 
   record indexed-file { path: string, size: u32 }
 
@@ -359,9 +363,9 @@ interface os {
     transaction-dropped(u32),
   }
 
-  resource files {
-    create: static func(config: files-state) -> result<files, string>;
-    restore: static func(state: files-state) -> result<files, string>;
+  resource instance {
+    create: static func(config: files-state) -> result<instance, string>;
+    restore: static func(state: files-state) -> result<instance, string>;
     step: func(message: files-message) -> result<list<files-effect>, string>;
     save: func() -> files-state;
   }
@@ -369,4 +373,5 @@ interface os {
 
 world kernel {
   export os;
+  export files;
 }

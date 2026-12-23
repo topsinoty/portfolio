@@ -2,9 +2,8 @@ use crate::model::{Grants, Task};
 use crate::{DENIED, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
-use tsify::Tsify;
 
-#[derive(Clone, Copy, PartialEq, Deserialize, Serialize, Tsify, Debug)]
+#[derive(Clone, Copy, PartialEq, Deserialize, Serialize, Debug)]
 #[serde(rename_all = "lowercase")]
 pub enum Access {
     Open,
@@ -13,7 +12,7 @@ pub enum Access {
     Ask,
 }
 
-#[derive(Clone, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct Provider {
     pub name: String,
     pub version: String,
@@ -51,7 +50,7 @@ impl Provider {
     }
 }
 
-#[derive(Debug, Serialize, Deserialize, Tsify)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct InterfaceState {
     pub name: String,
     pub version: String,
@@ -62,28 +61,27 @@ pub struct InterfaceState {
     pub device: Option<String>,
 }
 
-#[derive(Clone, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct Service {
     pub provider: Provider,
     pub owner: u32,
 }
 
-#[derive(Clone, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Serialize, Deserialize)]
 pub enum Status {
     Asking,
     Opening,
     Active,
 }
 
-#[derive(Clone, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct Lease {
     pub name: String,
     pub pid: u32,
     pub status: Status,
 }
 
-#[derive(Clone, Default, Serialize, Deserialize, Tsify)]
-#[tsify(hashmap_as_object)]
+#[derive(Clone, Default, Serialize, Deserialize)]
 pub struct Services {
     pub registry: BTreeMap<String, Service>,
     pub leases: BTreeMap<u32, Lease>,

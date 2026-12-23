@@ -1,4 +1,5 @@
 import { core as wit } from "@packages/core";
+import { findTagged } from "~/lib/runtime/package";
 
 type Effect = wit.Effect;
 
@@ -14,18 +15,13 @@ export function answer<Tag extends Effect["tag"]>(
   tag: Tag,
 ) {
   const effects = instance.step(message);
-
-  const found = effects.find(
-    (effect): effect is Extract<Effect, { tag: Tag }> => effect.tag === tag,
-  );
-
-  if (found) {
-    return found;
-  }
-
   const failed = effects.find((effect) => effect.tag === "failed");
 
-  throw new Error(failed?.val ?? `EXPECTED_${tag}`);
+  if (failed && tag !== failed.tag) {
+    throw new Error(failed.val);
+  }
+
+  return findTagged(effects, tag);
 }
 
 export function core<Tag extends Effect["tag"]>(message: wit.Message, tag: Tag) {

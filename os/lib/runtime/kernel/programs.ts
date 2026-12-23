@@ -44,11 +44,10 @@ export function createPrograms(options: KernelPorts, publish: (event: SystemEven
       registration,
       {
         caller,
-        grants: registration,
         startedAt: 0,
         ...(input.cwd !== undefined && { cwd: input.cwd }),
         args: [...(registration.publicArgs?.(parameters) ?? [])],
-        window: input.window,
+        ...(input.window !== undefined && { window: input.window }),
       },
       options.clock(),
     );

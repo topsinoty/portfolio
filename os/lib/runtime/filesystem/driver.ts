@@ -1,24 +1,27 @@
 import { messageOf } from "~/lib/runtime/core";
-import { createFiles, type Answer, type FilesEffect, type FilesMessage } from "@packages/kernel";
+import { files } from "@packages/kernel";
+import { changed, changeOf, editOf } from "~/lib/runtime/filesystem/edits";
 import type { Base, OverlayOptions } from "~/lib/runtime/filesystem/types";
-import { answer, type Tag } from "~/lib/runtime/package";
+import { findTagged } from "~/lib/runtime/package";
 
-export type Key = Tag<Answer>;
+type Answer = files.Answer;
+
+export type Key = Answer["tag"];
 
 function pick<K extends Key>(value: Answer | undefined, key: K) {
-  return answer(value ? [value] : [], key);
+  return findTagged(value ? [value] : [], key);
 }
 
 export function connect(base: Base, options: OverlayOptions) {
-  type PersistEffect = Extract<FilesEffect, { persist: unknown }>["persist"];
+  type Message = files.FilesMessage;
 
-  const instance = createFiles({
+  const instance = files.Instance.create({
     index: [...base.index],
     directories: [...(base.directories ?? [])],
-    changes: [...(options.changes ?? [])],
-    ...(options.revision !== undefined && { revision: options.revision }),
-    ...(options.readOnly !== undefined && { readOnly: options.readOnly }),
-    ...(options.backend && { backend: options.backend }),
+    changes: (options.changes ?? []).map((change) => changed(change)),
+    revision: options.revision ?? 0,
+    readOnly: options.readOnly ?? false,
+    backend: options.backend ?? "memory",
     ...(options.reason !== undefined && { reason: options.reason }),
   });
 
@@ -46,14 +49,16 @@ export function connect(base: Base, options: OverlayOptions) {
   async function fetch(path: string) {
     try {
       step({
-        filled: {
+        tag: "filled",
+        val: {
           path,
           bytes: await base.read(path),
         },
       });
     } catch (error) {
       step({
-        unavailable: {
+        tag: "unavailable",
+        val: {
           path,
           error: messageOf(error),
         },
@@ -61,13 +66,22 @@ export function connect(base: Base, options: OverlayOptions) {
     }
   }
 
-  async function persist({ request, expected, revision, changes }: PersistEffect) {
+  async function persist({ request, expected, revision, changes }: files.Persist) {
     try {
-      await options.persist?.(expected, revision, changes);
-      step({ persisted: { request } });
+      await options.persist?.(
+        expected,
+        revision,
+        changes.map((change) => changeOf(change)),
+      );
+
+      step({
+        tag: "persisted",
+        val: request,
+      });
     } catch (error) {
       step({
-        unsaved: {
+        tag: "unsaved",
+        val: {
           request,
           error: messageOf(error),
         },
@@ -75,27 +89,29 @@ export function connect(base: Base, options: OverlayOptions) {
     }
   }
 
-  function handle(effect: FilesEffect) {
-    if ("reply" in effect) {
-      return settle(effect.reply.request, effect.reply.answer);
+  function handle(effect: files.FilesEffect) {
+    if (effect.tag === "reply") {
+      return settle(effect.val.request, effect.val.answer);
     }
 
-    if ("rejected" in effect) {
-      return settle(effect.rejected.request, new Error(effect.rejected.error));
+    if (effect.tag === "rejected") {
+      return settle(effect.val.request, new Error(effect.val.error));
     }
 
-    if ("fetch" in effect) {
-      void fetch(effect.fetch.path);
-    } else if ("persist" in effect) {
-      void persist(effect.persist);
-    } else {
+    if (effect.tag === "fetch") {
+      void fetch(effect.val);
+
       return undefined;
+    }
+
+    if (effect.tag === "persist") {
+      void persist(effect.val);
     }
 
     return undefined;
   }
 
-  function step(message: FilesMessage): Answer | undefined {
+  function step(message: Message): Answer | undefined {
     const outcomes = instance.step(message).map((effect) => handle(effect));
     const failure = outcomes.find((outcome) => outcome instanceof Error);
 
@@ -108,7 +124,7 @@ export function connect(base: Base, options: OverlayOptions) {
     );
   }
 
-  function query<K extends Key>(key: K, build: (request: number) => FilesMessage) {
+  function query<K extends Key>(key: K, build: (request: number) => Message) {
     counter.next += 1;
 
     return pick(step(build(counter.next)), key);
@@ -120,47 +136,65 @@ export function connect(base: Base, options: OverlayOptions) {
   ) {
     counter.next += 1;
     const id = counter.next;
-    const files = entries.map(([path, value]): [string, Uint8Array] => [path, value]);
 
-    answer(
+    findTagged(
       instance.step({
-        beginTransaction: {
+        tag: "begin-transaction",
+        val: {
           id,
           revision,
-          entries: files,
+          entries: entries.map(([path, value]): [string, Uint8Array] => [path, value]),
         },
       }),
-      "transactionBegun",
+      "transaction-begun",
     );
 
     return id;
   }
 
   function transactionValue(id: number, path: string): Uint8Array | undefined {
-    return answer(
+    return findTagged(
       instance.step({
-        readTransaction: {
+        tag: "read-transaction",
+        val: {
           id,
           path,
         },
       }),
-      "transactionValue",
-    ).value;
+      "transaction-value",
+    ).val.value;
   }
 
-  function transactionChange(message: FilesMessage) {
-    answer(instance.step(message), "transactionChanged");
+  function transactionChange(message: Message) {
+    findTagged(instance.step(message), "transaction-changed");
   }
 
   function transactionEdits(id: number) {
-    return answer(instance.step({ takeTransaction: { id } }), "transactionEdits");
+    const { revision, edits } = findTagged(
+      instance.step({
+        tag: "take-transaction",
+        val: id,
+      }),
+      "transaction-edits",
+    ).val;
+
+    return {
+      revision,
+      edits: edits.map((edit) => editOf(edit)),
+    };
   }
 
   function dropTransaction(id: number) {
-    answer(instance.step({ dropTransaction: { id } }), "transactionDropped");
+    findTagged(
+      instance.step({
+        tag: "drop-transaction",
+        val: id,
+      }),
+      "transaction-dropped",
+    );
   }
 
-  async function ask<K extends Key>(key: K, build: (request: number) => FilesMessage) {
+  async function ask<K extends Key>(key: K, build: (request: number) => Message) {
     counter.next += 1;
     const request = counter.next;
     const pending = Promise.withResolvers<Answer>();

@@ -2,15 +2,13 @@ use crate::model::{Executable, Exit, Grants, ProcessState, ProgramKind, Start, T
 use crate::{DENIED, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
-use tsify::Tsify;
 
-#[derive(Clone, Serialize, Deserialize, Tsify)]
-#[tsify(hashmap_as_object)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct Processes {
     pub active: BTreeMap<u32, Task>,
-    waiting: BTreeSet<u32>,
-    completed: BTreeMap<u32, (u32, Exit)>,
-    last_pid: u32,
+    pub(crate) waiting: BTreeSet<u32>,
+    pub(crate) completed: BTreeMap<u32, (u32, Exit)>,
+    pub(crate) last_pid: u32,
 }
 
 impl Processes {

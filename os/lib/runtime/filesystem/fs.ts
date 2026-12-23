@@ -2,6 +2,7 @@ import { connect } from "~/lib/runtime/filesystem/driver";
 import { memoryBase } from "~/lib/runtime/filesystem/base";
 import { immutableSnapshot } from "~/lib/runtime/filesystem/snapshot";
 import { missing } from "~/lib/runtime/filesystem/missing";
+import { changed, changeOf, edited } from "~/lib/runtime/filesystem/edits";
 import type {
   Base,
   Edit,
@@ -24,7 +25,8 @@ export function createOverlay(base: Base, options: OverlayOptions = {}): FsAdapt
 
   function transactionWrite(id: number, path: string, value: Uint8Array) {
     transactionChange({
-      writeTransaction: {
+      tag: "write-transaction",
+      val: {
         id,
         path,
         value,
@@ -34,38 +36,52 @@ export function createOverlay(base: Base, options: OverlayOptions = {}): FsAdapt
 
   function transactionRemove(id: number, path: string) {
     transactionChange({
-      removeTransaction: {
+      tag: "remove-transaction",
+      val: {
         id,
         path,
       },
     });
   }
 
-  const read = (path: string, revision?: number) =>
-    ask("bytes", (request) => ({
-      read: {
+  const read = async (path: string, revision?: number) => {
+    const answer = await ask("bytes", (request) => ({
+      tag: "read",
+      val: {
         request,
         path,
         ...(revision !== undefined && { revision }),
       },
     }));
 
-  const commit: FsAdapter["commit"] = (expected, edits) =>
-    ask("revision", (request) => ({
-      commit: {
+    return answer.val;
+  };
+
+  const commit: FsAdapter["commit"] = async (expected, edits) => {
+    const answer = await ask("revision", (request) => ({
+      tag: "commit",
+      val: {
         request,
         expected,
-        edits: [...edits],
+        edits: edits.map((edit) => edited(edit)),
       },
     }));
 
+    return answer.val;
+  };
+
   const change = (edit: Edit) => commit(revision(), [edit]);
 
-  const revision = () => query("status", (request) => ({ status: { request } })).revision;
+  const revision = () =>
+    query("status", (request) => ({
+      tag: "status",
+      val: request,
+    })).val.revision;
 
   async function snapshot(at = revision(), include: Selection = () => true): Promise<FsSnapshot> {
-    const paths = query("paths", (request) => ({
-      paths: {
+    const { val: paths } = query("paths", (request) => ({
+      tag: "paths",
+      val: {
         request,
         revision: at,
       },
@@ -85,13 +101,15 @@ export function createOverlay(base: Base, options: OverlayOptions = {}): FsAdapt
     snapshot,
     read: (path) => read(path),
     paths: (at) =>
-      Promise.try(() =>
-        query("paths", (request) => ({
-          paths: {
-            request,
-            ...(at !== undefined && { revision: at }),
-          },
-        })),
+      Promise.try(
+        () =>
+          query("paths", (request) => ({
+            tag: "paths",
+            val: {
+              request,
+              ...(at !== undefined && { revision: at }),
+            },
+          })).val,
       ),
     write: (path, value) =>
       change({
@@ -116,40 +134,52 @@ export function createOverlay(base: Base, options: OverlayOptions = {}): FsAdapt
         type: "rename",
       }),
     list: (path) =>
-      Promise.try(() =>
-        query("entries", (request) => ({
-          list: {
-            request,
-            path,
-          },
-        })),
+      Promise.try(
+        () =>
+          query("entries", (request) => ({
+            tag: "list",
+            val: {
+              request,
+              path,
+            },
+          })).val,
       ),
     stat: (path) =>
       Promise.try(
         () =>
           query("info", (request) => ({
-            stat: {
+            tag: "stat",
+            val: {
               request,
               path,
             },
-          })) ?? missing,
+          })).val ?? missing,
       ),
-    changes: () => query("changes", (request) => ({ changes: { request } })),
+    changes: () =>
+      query("changes", (request) => ({
+        tag: "changes",
+        val: request,
+      })).val.map((item) => changeOf(item)),
     indexed: (path) =>
       query("indexed", (request) => ({
-        indexed: {
+        tag: "indexed",
+        val: {
           request,
           path,
         },
-      })),
-    reset: (expected, ignored) =>
-      ask("revision", (request) => ({
-        reset: {
+      })).val,
+    reset: async (expected, ignored) => {
+      const answer = await ask("revision", (request) => ({
+        tag: "reset",
+        val: {
           request,
           ignored,
-          expected: [...expected],
+          expected: expected.map((item) => changed(item)),
         },
-      })),
+      }));
+
+      return answer.val;
+    },
     async begin(at = revision()) {
       const frozen = await snapshot(at);
       const id = queryTransaction(frozen.revision, frozen.entries());
@@ -181,7 +211,10 @@ export function createOverlay(base: Base, options: OverlayOptions = {}): FsAdapt
       const freeBytes = options.freeBytes?.();
 
       return {
-        ...query("status", (request) => ({ status: { request } })),
+        ...query("status", (request) => ({
+          tag: "status",
+          val: request,
+        })).val,
         ...(freeBytes !== undefined && { freeBytes }),
       };
     },

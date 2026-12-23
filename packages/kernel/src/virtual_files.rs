@@ -1,10 +1,8 @@
 use crate::Machine;
 use crate::Result;
 use serde::{Deserialize, Serialize};
-use tsify::Tsify;
 
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
-#[tsify(hashmap_as_object)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct VirtualFile {
     pub path: String,
     pub bytes: Vec<u8>,

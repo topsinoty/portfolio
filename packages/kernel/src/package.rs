@@ -238,8 +238,6 @@ impl Package for Machine {
     }
 }
 
-topsi_core::export!(Machine);
-
 impl Machine {
     fn event(&mut self, kind: K, pid: u32, result: Option<Exit>) -> Effect {
         self.sequence = self.sequence.wrapping_add(1);

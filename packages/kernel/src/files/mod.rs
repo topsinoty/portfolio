@@ -8,46 +8,37 @@ mod volume;
 use serde::{Deserialize, Serialize};
 use serde_bytes::ByteBuf;
 use topsi_core::system::{Backend, FsStatus};
-use tsify::Tsify;
 
 pub use model::{Change, DirectoryEntry, Edit, FileInfo, IndexedFile, Kind, Operation};
 pub use store::Files;
 
-#[derive(Serialize, Deserialize, Tsify)]
+#[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct State {
     pub index: Vec<IndexedFile>,
     #[serde(default)]
-    #[tsify(optional)]
     pub directories: Vec<String>,
     #[serde(default)]
-    #[tsify(optional)]
     pub changes: Vec<Change>,
     #[serde(default)]
-    #[tsify(optional)]
     pub revision: u32,
     #[serde(default)]
-    #[tsify(optional)]
     pub read_only: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[tsify(optional)]
     pub error: Option<String>,
     #[serde(default)]
-    #[tsify(optional)]
     pub backend: Backend,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[tsify(optional)]
     pub reason: Option<String>,
 }
 
-#[derive(Serialize, Deserialize, Tsify)]
+#[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum FilesMessage {
     Read {
         request: u32,
         path: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        #[tsify(optional)]
         revision: Option<u32>,
     },
     Stat {
@@ -61,7 +52,6 @@ pub enum FilesMessage {
     Paths {
         request: u32,
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        #[tsify(optional)]
         revision: Option<u32>,
     },
     Status {
@@ -86,7 +76,6 @@ pub enum FilesMessage {
     },
     Filled {
         path: String,
-        #[tsify(type = "Uint8Array")]
         bytes: ByteBuf,
     },
     Unavailable {
@@ -126,10 +115,10 @@ pub enum FilesMessage {
     },
 }
 
-#[derive(Debug, Serialize, Deserialize, Tsify)]
+#[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Answer {
-    Bytes(#[tsify(type = "Uint8Array")] ByteBuf),
+    Bytes(ByteBuf),
     Info(Option<FileInfo>),
     Entries(Vec<DirectoryEntry>),
     Paths(Vec<String>),
@@ -139,7 +128,7 @@ pub enum Answer {
     Changes(Vec<Change>),
 }
 
-#[derive(Serialize, Deserialize, Tsify)]
+#[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum FilesEffect {
     Reply {
@@ -178,5 +167,3 @@ pub enum FilesEffect {
         id: u32,
     },
 }
-
-topsi_core::export_as!(Files, FilesInstance);

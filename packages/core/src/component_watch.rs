@@ -1,22 +1,6 @@
 use crate::component::wit;
-use crate::watch::{Fault, Pulse, WatchCommand, WatchEffect, WatchPolicy, WatchState};
+use crate::watch::{Fault, Pulse, WatchCommand, WatchEffect, WatchState};
 use crate::wit::types;
-
-fn policy(value: types::WatchPolicy) -> WatchPolicy {
-    WatchPolicy {
-        interval: value.interval,
-        deadline: value.deadline,
-        budget: value.budget,
-    }
-}
-
-fn policed(value: WatchPolicy) -> types::WatchPolicy {
-    types::WatchPolicy {
-        interval: value.interval,
-        deadline: value.deadline,
-        budget: value.budget,
-    }
-}
 
 fn fault(value: Fault) -> types::Fault {
     match value {
@@ -31,7 +15,7 @@ impl From<wit::WatchCommand> for WatchCommand {
         match value {
             wit::WatchCommand::Start(start) => Self::Start {
                 id: start.id,
-                policy: policy(start.policy),
+                policy: start.policy.into(),
             },
             wit::WatchCommand::Timer(wit::Tick { id, token }) => Self::Timer { id, token },
             wit::WatchCommand::Pong(pong) => Self::Pong {
@@ -70,7 +54,7 @@ impl From<WatchState> for wit::WatchState {
     fn from(value: WatchState) -> Self {
         Self {
             id: value.id,
-            policy: policed(value.policy),
+            policy: value.policy.into(),
             token: value.token,
             deadline: value.deadline,
         }
@@ -81,7 +65,7 @@ impl From<wit::WatchState> for WatchState {
     fn from(value: wit::WatchState) -> Self {
         Self {
             id: value.id,
-            policy: policy(value.policy),
+            policy: value.policy.into(),
             token: value.token,
             deadline: value.deadline,
         }

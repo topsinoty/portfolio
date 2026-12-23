@@ -7,9 +7,8 @@ use serde::{Deserialize, Deserializer, Serialize};
 use std::collections::BTreeSet;
 use topsi_core::edit::Edit;
 use topsi_core::system::{DirectoryEntry, FileInfo};
-use tsify::Tsify;
 
-#[derive(Serialize, Deserialize, Tsify)]
+#[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Config {
     pub home: String,
@@ -17,8 +16,7 @@ pub struct Config {
     pub now: f64,
 }
 
-#[derive(Clone, Serialize, Deserialize, Tsify)]
-#[tsify(hashmap_as_object)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct MachineState {
     pub processes: Processes,
     pub home: String,
@@ -30,7 +28,7 @@ pub struct MachineState {
     pub programs: Vec<String>,
 }
 
-#[derive(Serialize, Deserialize, Tsify)]
+#[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Message {
     Available,
@@ -54,7 +52,6 @@ pub enum Message {
         kind: EventKind,
         pid: u32,
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        #[tsify(optional)]
         result: Option<Exit>,
     },
     Sequence,
@@ -66,13 +63,11 @@ pub enum Message {
         pid: u32,
         reason: Reason,
         #[serde(default, deserialize_with = "number")]
-        #[tsify(optional, type = "number")]
         code: Option<f64>,
     },
     Wait {
         caller: u32,
         #[serde(deserialize_with = "number")]
-        #[tsify(type = "number")]
         pid: Option<f64>,
     },
     Complete {

@@ -9,6 +9,7 @@ wit_bindgen::generate!({
 pub use self::topsi::core::types;
 
 use crate::system::{Backend, DirectoryEntry, FileInfo, FsStatus, Kind, Workspace};
+use crate::watch::WatchPolicy;
 
 pub fn count(value: usize) -> u32 {
     u32::try_from(value).unwrap_or(u32::MAX)
@@ -140,6 +141,26 @@ impl From<types::Workspace> for Workspace {
             base_release: value.base_release,
             changes: value.changes,
             backend: value.backend.into(),
+        }
+    }
+}
+
+impl From<WatchPolicy> for types::WatchPolicy {
+    fn from(value: WatchPolicy) -> Self {
+        Self {
+            interval: value.interval,
+            deadline: value.deadline,
+            budget: value.budget,
+        }
+    }
+}
+
+impl From<types::WatchPolicy> for WatchPolicy {
+    fn from(value: types::WatchPolicy) -> Self {
+        Self {
+            interval: value.interval,
+            deadline: value.deadline,
+            budget: value.budget,
         }
     }
 }

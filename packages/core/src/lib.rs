@@ -17,6 +17,8 @@ mod watch;
 pub mod wit;
 #[cfg(feature = "component")]
 mod wit_calls;
+#[cfg(feature = "component")]
+mod wit_edits;
 pub use watch::WatchPolicy;
 
 use std::fmt::Display;
@@ -171,7 +173,7 @@ macro_rules! component {
         export!(Component);
     };
     (@implement $package:ty, $($interface:ident)::+, $component:ty, { $($create:tt)* }, { $($state:tt)* }) => {
-        struct Instance(::core::cell::RefCell<$package>);
+        pub(crate) struct Instance(::core::cell::RefCell<$package>);
 
         impl Instance {
             fn wrap(

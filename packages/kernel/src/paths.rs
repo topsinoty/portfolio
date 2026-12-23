@@ -5,9 +5,8 @@ use std::collections::BTreeMap;
 use topsi_core::edit::Edit;
 use topsi_core::paths::normalize;
 use topsi_core::system::{DirectoryEntry, FileInfo, Kind};
-use tsify::Tsify;
 
-#[derive(Debug, Serialize, Deserialize, Tsify)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct Target {
     pub prefix: String,
     pub path: String,

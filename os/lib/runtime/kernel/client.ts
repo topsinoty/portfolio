@@ -1,43 +1,60 @@
-import {
-  create,
-  type Effect,
-  type Executable,
-  type FileInfo,
-  type Message,
-  type Reason,
-  type Start,
-  type SystemEvent,
-} from "@packages/kernel";
-import { resourceCalls, type Port } from "~/lib/runtime/kernel/calls";
-import { answer, collect, type Tag } from "~/lib/runtime/package";
+import { os } from "@packages/kernel";
+import { flatten, resourceCalls, type Port } from "~/lib/runtime/kernel/calls";
+import { findTagged } from "~/lib/runtime/package";
+
+type Registered = Readonly<os.Executable & Partial<os.Grants>>;
+
+function executableOf({ name, package: owner, version, kind, memory }: Registered): os.Executable {
+  return {
+    name,
+    package: owner,
+    version,
+    kind,
+    ...(memory !== undefined && { memory }),
+  };
+}
+
+function grantsOf(grants: Registered): os.Grants {
+  return {
+    system: grants.system ?? false,
+    canSpawn: grants.canSpawn ?? false,
+    canManage: grants.canManage ?? false,
+    canChdir: grants.canChdir ?? false,
+    read: [...(grants.read ?? [])],
+    write: [...(grants.write ?? [])],
+    ...(grants.uses && { uses: [...grants.uses] }),
+  };
+}
 
 export function kernelMachine(
   home: string,
   version: string,
   now: number,
-  publish: (event: SystemEvent) => void,
+  publish: (event: os.SystemEvent) => void,
 ) {
-  const instance = create({
+  const instance = os.Instance.create({
     home,
     version,
     now,
   });
 
-  function step(message: Message) {
+  function step(message: os.Message) {
     const effects = instance.step(message);
 
-    for (const event of collect(effects, "event")) {
-      publish(event.event);
+    for (const effect of effects) {
+      if (effect.tag === "event") {
+        publish(effect.val);
+      }
     }
 
     return effects;
   }
 
-  const port = {
-    run(message: Message) {
+  const port: Port = {
+    run(message) {
       step(message);
     },
-    call: <K extends Tag<Effect>>(message: Message, tag: K) => answer(step(message), tag),
+    call: (message, tag) => findTagged(step(message), tag),
   };
 
   return {
@@ -47,79 +64,115 @@ export function kernelMachine(
 }
 
 function processCalls({ run, call }: Port) {
+  type Launch = Readonly<Omit<os.Start, "grants">>;
+
   return {
     available: () => {
-      run("available");
+      run({ tag: "available" });
     },
-    spawn: (executable: Executable, start: Start, time: number) =>
+    spawn: (registration: Registered, start: Launch, time: number) =>
       call(
         {
-          spawn: {
-            executable,
-            start,
+          tag: "spawn",
+          val: {
+            executable: executableOf(registration),
+            start: {
+              ...start,
+              grants: grantsOf(registration),
+            },
             now: time,
           },
         },
         "spawned",
-      ).details,
-    ps: () => call("ps", "processes").items,
-    ready: (pid: number) => call({ ready: { pid } }, "ready").changed,
-    timedOut: (pid: number) => call({ timeout: { pid } }, "timedOut").timedOut,
+      ).val,
+    ps: () => call({ tag: "ps" }, "processes").val.map((process) => flatten(process)),
+    ready: (pid: number) =>
+      call(
+        {
+          tag: "ready",
+          val: pid,
+        },
+        "ready",
+      ).val,
+    timedOut: (pid: number) =>
+      call(
+        {
+          tag: "timeout",
+          val: pid,
+        },
+        "timed-out",
+      ).val,
     watchPolicy: (source: string, name: string) =>
       call(
         {
-          watchPolicy: {
+          tag: "watch-policy",
+          val: {
             source,
             name,
           },
         },
-        "watchPolicy",
-      ).policy,
+        "watch-policy",
+      ).val,
     log: () => {
       run({
-        event: {
+        tag: "event",
+        val: {
           kind: "log",
           pid: 1,
         },
       });
     },
-    sequence: () => call("sequence", "sequence").value,
+    sequence: () => call({ tag: "sequence" }, "sequence").val,
     kill: (caller: number, pid: number) => {
       run({
-        kill: {
+        tag: "kill",
+        val: {
           caller,
           pid,
         },
       });
     },
-    stop: (pid: number, reason: Reason, code?: number) =>
+    stop: (pid: number, reason: os.Reason, code?: number) =>
       call(
         {
-          stop: {
+          tag: "stop",
+          val: {
             pid,
             reason,
             ...(code !== undefined && { code }),
           },
         },
         "stopped",
-      ),
+      ).val,
     wait: (caller: number, pid: number) =>
       call(
         {
-          wait: {
+          tag: "wait",
+          val: {
             caller,
             pid,
           },
         },
         "waited",
-      ).outcome,
-    complete: (pid: number) => call({ complete: { pid } }, "completed").retain,
+      ).val,
+    complete: (pid: number) =>
+      call(
+        {
+          tag: "complete",
+          val: pid,
+        },
+        "completed",
+      ).val,
     forget: (pid: number) => {
-      run({ forget: { pid } });
+      run({
+        tag: "forget",
+        val: pid,
+      });
     },
     timers: (pid: number, count: number) => {
       run({
-        timers: {
+        tag: "timers",
+        val: {
           pid,
           count,
         },
@@ -127,37 +180,53 @@ function processCalls({ run, call }: Port) {
     },
     measure: (pid: number, bytes: number) => {
       run({
-        measure: {
+        tag: "measure",
+        val: {
           pid,
           bytes,
         },
       });
     },
-    cwd: (pid: number) => call({ cwd: { pid } }, "cwd").path,
+    cwd: (pid: number) =>
+      call(
+        {
+          tag: "cwd",
+          val: pid,
+        },
+        "cwd",
+      ).val,
     locate: (pid: number, path: string) =>
       call(
         {
-          locate: {
+          tag: "locate",
+          val: {
             pid,
             path,
           },
         },
         "located",
-      ).path,
-    chdir: (pid: number, path: string, info: FileInfo | undefined) => {
+      ).val,
+    chdir: (pid: number, path: string, info: os.FileInfo | undefined) => {
       run({
-        chdir: {
+        tag: "chdir",
+        val: {
           pid,
           path,
-          info,
+          ...(info && { info }),
         },
       });
     },
     register: (name: string) => {
-      run({ register: { name } });
+      run({
+        tag: "register",
+        val: name,
+      });
     },
     unregister: (name: string) => {
-      run({ unregister: { name } });
+      run({
+        tag: "unregister",
+        val: name,
+      });
     },
   };
 }

@@ -1,3 +1,4 @@
+mod boundary;
 mod contract;
 mod control;
 mod effect;
@@ -39,3 +40,27 @@ impl Machine {
         }
     }
 }
+
+wit_bindgen::generate!({
+    path: ["../../os/share/interfaces/core@1.wit", "../../os/share/interfaces/os@1.wit"],
+    world: "topsi:os/kernel",
+    with: { "topsi:core/types@1.0.0": topsi_core::wit::types },
+    generate_all,
+});
+
+use exports::topsi::os::files as files_wit;
+use exports::topsi::os::os as wit;
+
+struct Exported;
+
+mod machine_export {
+    use crate::exports::topsi::os::os;
+    topsi_core::component!(crate::boundary::Kernel, os, in crate::Exported);
+}
+
+mod files_export {
+    use crate::exports::topsi::os::files;
+    topsi_core::component!(crate::boundary::Volume, files, in crate::Exported);
+}
+
+export!(Exported);

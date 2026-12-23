@@ -1,7 +1,6 @@
 use serde::{Deserialize, Serialize};
-use tsify::Tsify;
 
-#[derive(Clone, Copy, PartialEq, Serialize, Deserialize, Tsify, Debug)]
+#[derive(Clone, Copy, PartialEq, Serialize, Deserialize, Debug)]
 #[serde(rename_all = "lowercase")]
 pub enum ProgramKind {
     Command,
@@ -9,7 +8,7 @@ pub enum ProgramKind {
     Session,
 }
 
-#[derive(Clone, Copy, PartialEq, Serialize, Deserialize, Tsify, Debug)]
+#[derive(Clone, Copy, PartialEq, Serialize, Deserialize, Debug)]
 #[serde(rename_all = "lowercase")]
 pub enum ProcessState {
     Starting,
@@ -17,7 +16,7 @@ pub enum ProcessState {
     Stopping,
 }
 
-#[derive(Clone, Copy, PartialEq, Serialize, Deserialize, Tsify, Debug)]
+#[derive(Clone, Copy, PartialEq, Serialize, Deserialize, Debug)]
 #[serde(rename_all = "lowercase")]
 pub enum Reason {
     Exit,
@@ -29,7 +28,7 @@ pub enum Reason {
     Shutdown,
 }
 
-#[derive(Clone, Copy, Serialize, Deserialize, Tsify, Debug)]
+#[derive(Clone, Copy, Serialize, Deserialize, Debug)]
 pub struct Exit {
     pub pid: u32,
     pub reason: Reason,
@@ -55,22 +54,22 @@ impl Reason {
     }
 }
 
-#[derive(Clone, Debug, Default, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Grants {
     pub system: bool,
     pub can_spawn: bool,
     pub can_manage: bool,
     pub can_chdir: bool,
-    #[tsify(type = "readonly string[]")]
+
     pub read: Vec<String>,
-    #[tsify(type = "readonly string[]")]
+
     pub write: Vec<String>,
-    #[tsify(type = "readonly string[]")]
+
     pub uses: Option<Vec<String>>,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Executable {
     pub name: String,
     pub package: String,
@@ -80,7 +79,7 @@ pub struct Executable {
     pub memory: Option<String>,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Details {
     pub pid: u32,
@@ -101,29 +100,27 @@ pub struct Details {
     pub measured_bytes: Option<f64>,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Start {
     pub grants: Grants,
     pub caller: u32,
     pub started_at: f64,
     #[serde(default)]
-    #[tsify(optional)]
     pub cwd: Option<String>,
     pub args: Vec<String>,
     #[serde(default)]
     pub window: Option<String>,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
-#[tsify(hashmap_as_object)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Process {
     #[serde(flatten)]
     pub info: Details,
     pub handles: Vec<String>,
 }
 
-#[derive(Clone, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct Task {
     pub info: Details,
     pub grants: Grants,

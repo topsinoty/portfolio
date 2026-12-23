@@ -1,54 +1,92 @@
-import type {
-  CustomMount,
-  DirectoryEntry,
-  Edit,
-  Effect,
-  FileInfo,
-  Message,
-  Provider,
-} from "@packages/kernel";
-import type { ask, Tag } from "~/lib/runtime/package";
+import type { os } from "@packages/kernel";
+import type { findTagged } from "~/lib/runtime/package";
+import type { Provider } from "~/lib/runtime/kernel/types";
+import { edited, editOf, type Edit } from "~/lib/runtime/filesystem/edits";
+
+export function flatten({ info, handles }: os.Process) {
+  return {
+    ...info,
+    handles,
+  };
+}
 
 export type Port = Readonly<{
-  run(message: Message): void;
-  call<K extends Tag<Effect>>(message: Message, tag: K): ReturnType<typeof ask<Message, Effect, K>>;
+  run(message: os.Message): void;
+  call<Tag extends os.Effect["tag"]>(
+    message: os.Message,
+    tag: Tag,
+  ): ReturnType<typeof findTagged<os.Effect, Tag>>;
 }>;
 
 export function resourceCalls({ run, call }: Port) {
   return {
-    generated: () => call("generated", "generated").paths,
-    mount: (path: string) => call({ mount: { path } }, "mounted").path,
+    generated: () => call({ tag: "generated" }, "generated").val,
+    mount: (path: string) =>
+      call(
+        {
+          tag: "mount",
+          val: path,
+        },
+        "mounted",
+      ).val,
     visible: (pid: number, path: string) =>
       call(
         {
-          visible: {
+          tag: "visible",
+          val: {
             pid,
             path,
           },
         },
         "visible",
-      ).visible,
+      ).val,
     resolve: (pid: number, path: string, isWrite: boolean) =>
       call(
         {
-          resolve: {
+          tag: "resolve",
+          val: {
             pid,
             path,
             write: isWrite,
           },
         },
         "resolved",
-      ).target,
-    provide: (provider: Provider, owner: number) => {
+      ).val,
+    provide: (
+      { name, version, provider, access, exclusive = false, device }: Provider,
+      owner: number,
+    ) => {
       run({
-        provide: {
-          provider,
+        tag: "provide",
+        val: {
+          provider: {
+            name,
+            version,
+            provider,
+            access,
+            exclusive,
+            ...(device !== undefined && { device }),
+          },
           owner,
         },
       });
     },
-    withdraw: (name: string) => call({ withdraw: { name } }, "revoked"),
-    release: (pid: number) => call({ release: { pid } }, "revoked"),
+    withdraw: (name: string) =>
+      call(
+        {
+          tag: "withdraw",
+          val: name,
+        },
+        "revoked",
+      ).val,
+    release: (pid: number) =>
+      call(
+        {
+          tag: "release",
+          val: pid,
+        },
+        "revoked",
+      ).val,
     reserve: (
       pid: number,
       name: string,
@@ -58,7 +96,8 @@ export function resourceCalls({ run, call }: Port) {
     ) =>
       call(
         {
-          reserve: {
+          tag: "reserve",
+          val: {
             pid,
             name,
             reason,
@@ -67,13 +106,17 @@ export function resourceCalls({ run, call }: Port) {
           },
         },
         "reserved",
-      ),
+      ).val,
     deny: (id: number) => {
-      run({ deny: { id } });
+      run({
+        tag: "deny",
+        val: id,
+      });
     },
     confirm: (id: number, isAllowed: boolean, isFocused: boolean) => {
       run({
-        confirm: {
+        tag: "confirm",
+        val: {
           id,
           allowed: isAllowed,
           focused: isFocused,
@@ -81,62 +124,96 @@ export function resourceCalls({ run, call }: Port) {
       });
     },
     activate: (id: number) => {
-      run({ activate: { id } });
+      run({
+        tag: "activate",
+        val: id,
+      });
     },
-    valid: (id: number) => call({ valid: { id } }, "valid").valid,
-    close: (id: number) => {
-      run({ close: { id } });
-    },
-    stat: (path: string, info: FileInfo | undefined) =>
+    valid: (id: number) =>
       call(
         {
-          stat: {
+          tag: "valid",
+          val: id,
+        },
+        "valid",
+      ).val,
+    close: (id: number) => {
+      run({
+        tag: "close",
+        val: id,
+      });
+    },
+    stat: (path: string, info: os.FileInfo | undefined) =>
+      call(
+        {
+          tag: "stat",
+          val: {
             path,
-            info,
+            ...(info && { info }),
           },
         },
         "info",
-      ).info,
-    list: (path: string, entries: Array<DirectoryEntry>) =>
+      ).val,
+    list: (path: string, entries: Array<os.DirectoryEntry>) =>
       call(
         {
-          list: {
+          tag: "list",
+          val: {
             path,
             entries,
           },
         },
         "entries",
-      ).entries,
+      ).val,
     virtualFiles: (logs: ReadonlyArray<string>, boot: ReadonlyArray<string>) =>
       call(
         {
-          virtualFiles: {
+          tag: "virtual-files",
+          val: {
             logs: [...logs],
             boot: [...boot],
           },
         },
-        "virtualFiles",
-      ),
-    snapshot: (rootBackend: string, isRootReadOnly: boolean, custom: ReadonlyArray<CustomMount>) =>
-      call(
+        "virtual-files",
+      ).val,
+    snapshot: (
+      rootBackend: string,
+      isRootReadOnly: boolean,
+      custom: ReadonlyArray<os.CustomMount>,
+    ) => {
+      const state = call(
         {
-          snapshot: {
+          tag: "snapshot",
+          val: {
             rootBackend,
             rootReadOnly: isRootReadOnly,
             custom: [...custom],
           },
         },
         "snapshot",
-      ).state,
-    resolveEdits: (pid: number, edits: ReadonlyArray<Edit>) =>
-      call(
+      ).val;
+
+      return {
+        ...state,
+        processes: state.processes.map((process) => flatten(process)),
+      };
+    },
+    resolveEdits: (pid: number, edits: ReadonlyArray<Edit>) => {
+      const { prefix, edits: resolved } = call(
         {
-          resolveEdits: {
+          tag: "resolve-edits",
+          val: {
             pid,
-            edits: [...edits],
+            edits: edits.map((edit) => edited(edit)),
           },
         },
-        "resolvedEdits",
-      ),
+        "resolved-edits",
+      ).val;
+
+      return {
+        prefix,
+        edits: resolved.map((edit) => editOf(edit)),
+      };
+    },
   };
 }

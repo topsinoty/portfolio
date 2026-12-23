@@ -1,4 +1,4 @@
-import type * as Native from "@packages/kernel";
+import type { os as Native } from "@packages/kernel";
 import type { KernelMachine } from "~/lib/runtime/kernel/client";
 import type { Pulse, WatchPolicy, Fault, Logger, Files, LogBuffer } from "~/lib/runtime/core";
 
@@ -18,7 +18,7 @@ export type Ticket = Readonly<{
 export type Process = Readonly<ReturnType<KernelMachine["ps"]>[number]>;
 export type InterfaceState = Readonly<Omit<Native.InterfaceState, "device">>;
 export type Device = Readonly<Native.Device>;
-export type SystemState = Readonly<Native.SystemState>;
+export type SystemState = Readonly<ReturnType<KernelMachine["snapshot"]>>;
 export type SystemEvent = Readonly<Native.SystemEvent>;
 export interface Handle {
   call(method: string, parameters?: unknown): Promise<unknown>;
@@ -27,7 +27,8 @@ export interface Handle {
 }
 export type Client = Pick<Process, "pid" | "name" | "package"> & Pick<ProgramContext, "signal">;
 export type Provider = Readonly<
-  Native.Provider & {
+  Omit<Native.Provider, "exclusive"> & {
+    exclusive?: boolean;
     open(client: Client): Handle | Promise<Handle>;
   }
 >;
@@ -81,10 +82,10 @@ export interface Program {
   stop(reason: StopReason): void | Promise<void>;
   terminate?(): void;
 }
-export type Grants = Readonly<Omit<Native.Grants, "system">>;
+export type Grants = Readonly<Partial<Omit<Native.Grants, "system">>>;
 export type Registration = Readonly<
   Native.Executable &
-    Native.Grants & {
+    Partial<Native.Grants> & {
       publicArgs?(parameters: ReadonlyArray<string>): ReadonlyArray<string>;
       streams?(pid: number, signal: AbortSignal): Streams | undefined;
       create?(): Program;

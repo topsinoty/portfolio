@@ -1,9 +1,8 @@
 use crate::Machine;
 use crate::effect::{Device, SystemState};
 use serde::{Deserialize, Serialize};
-use tsify::Tsify;
 
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CustomMount {
     pub path: String,
@@ -11,7 +10,7 @@ pub struct CustomMount {
     pub read_only: bool,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct MountRecord {
     pub path: String,
     pub source: String,

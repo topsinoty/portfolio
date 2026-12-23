@@ -1,7 +1,7 @@
 id = 'kernel'
-version = '0.15.1'
-format = 'js-module'
-entry = 'build/index.js'
+version = '0.16.0'
+format = 'component'
+entry = 'build/package.wasm'
 provides = ['os@1', 'program@1']
 requires = ['core@1']
 uses = []

@@ -1,7 +1,8 @@
-import type * as Native from "@packages/kernel";
+import type { files as Native } from "@packages/kernel";
 import type { fileMethods } from "~/lib/runtime/filesystem/port";
 
 import type { missing } from "~/lib/runtime/filesystem/missing";
+import type { Edit, StoredChange } from "~/lib/runtime/filesystem/edits";
 
 export type Backend = Native.Backend;
 
@@ -14,8 +15,7 @@ export type Base = Readonly<{
   read(path: string): Promise<Uint8Array>;
 }>;
 
-export type StoredChange = Readonly<Native.Change>;
-export type Edit = Readonly<Native.Edit>;
+export type { Edit, StoredChange } from "~/lib/runtime/filesystem/edits";
 export type OverlayOptions = Readonly<{
   backend?: Backend;
   readOnly?: boolean;

@@ -65,7 +65,7 @@ export function createProcess(launch: ProcessStart, services: Services): Runtime
       ready.resolve(false);
       controller.abort(new Error("CANCELLED"));
       services.release(pid);
-      services.stopChildren(children);
+      services.stopChildren([...children]);
       void cleanup(outcome);
     }
 

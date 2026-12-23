@@ -7,9 +7,8 @@ use serde::{Deserialize, Serialize};
 use topsi_core::WatchPolicy;
 use topsi_core::edit::Edit;
 use topsi_core::system::{DirectoryEntry, FileInfo};
-use tsify::Tsify;
 
-#[derive(Clone, Copy, Debug, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum EventKind {
     Starting,
@@ -23,19 +22,17 @@ pub enum EventKind {
     Log,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SystemEvent {
     pub sequence: u32,
     pub pid: u32,
     pub kind: EventKind,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[tsify(optional)]
     pub result: Option<Exit>,
 }
 
-#[derive(Debug, Serialize, Deserialize, Tsify)]
-#[tsify(hashmap_as_object)]
+#[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Effect {
     Available,
@@ -132,13 +129,13 @@ pub enum Effect {
     },
 }
 
-#[derive(Debug, Serialize, Deserialize, Tsify)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct Device {
     pub name: String,
     pub pids: Vec<u32>,
 }
 
-#[derive(Debug, Serialize, Deserialize, Tsify)]
+#[derive(Debug, Serialize, Deserialize)]
 pub struct SystemState {
     pub sequence: u32,
     pub processes: Vec<Process>,
