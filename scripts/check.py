@@ -17,6 +17,7 @@ def check():
     verify()
     subprocess.run(["cargo", "fmt", "--all", "--check"], check=True)
     subprocess.run(["cargo", "clippy", "--workspace", "--all-targets", "--locked", "--", "-D", "warnings"], check=True)
+    subprocess.run(["cargo", "test", "--workspace", "--locked", "--quiet"], check=True)
     for command in ["typecheck", "lint", "lint:unused", "lint:css", "format:check"]:
         subprocess.run(["pnpm", command], check=True)
     host("validate")
