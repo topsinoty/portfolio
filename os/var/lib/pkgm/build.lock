@@ -8,8 +8,8 @@
       "provides": [
         "core@1"
       ],
-      "sha256": "664d688e93a85d29c968a84c2b70e6054fa1be1ab7cd24064a79b81dfa077cbc",
-      "size": 145898,
+      "sha256": "82395e3a2b62ca1a7db8ccc783ccd53cd99d5436fa26063f535cf0922f032132",
+      "size": 145897,
       "url": "https://github.com/topsinoty/portfolio/releases/download/package-core@0.8.4/package.zip",
       "version": "0.8.4"
     },
@@ -24,8 +24,8 @@
       "requires": [
         "core@1"
       ],
-      "sha256": "611492448cba7e23a005defd5994b799e4a97661bbf88e30cc84defbdaf39d07",
-      "size": 415364,
+      "sha256": "50ca49b32e03b1e5da27804885f1e1f24cc9e40867d3808d35f32fb38239d023",
+      "size": 414144,
       "url": "https://github.com/topsinoty/portfolio/releases/download/package-kernel@0.15.0/package.zip",
       "version": "0.15.0"
     },
@@ -42,8 +42,8 @@
       "requires": [
         "core@1"
       ],
-      "sha256": "f45e9d43e74b82dd49706408dbcbeb3d55e4ee3a68231fccd066138b689ecd63",
-      "size": 495154,
+      "sha256": "b0d88e7c6b1dd418c7d6cf62f68befeaec616de6666d8c21622e36a8e9fe3abf",
+      "size": 495206,
       "url": "https://github.com/topsinoty/portfolio/releases/download/package-pkgm@0.17.0/package.zip",
       "version": "0.17.0"
     },
@@ -57,7 +57,7 @@
       "requires": [
         "core@1"
       ],
-      "sha256": "8a9f94553b042628176fb8f5f285bb89ef9cc1a81af60996d1ea0bf1c7ad8a21",
+      "sha256": "961a6644ff808cae4c3302eb5c22916be6c7e1505399bf9cb6feb4b9755817bd",
       "size": 198451,
       "url": "https://github.com/topsinoty/portfolio/releases/download/package-release@0.4.2/package.zip",
       "version": "0.4.2"
@@ -77,8 +77,8 @@
       "requires": [
         "core@1"
       ],
-      "sha256": "e5fce5226165c4161731d75211d57b652935d0cbf129d12e0bb9be6c5b49a4ba",
-      "size": 364857,
+      "sha256": "673c859fd147d5a04affa73d9a2278c40512d10834051b0266c2777d85dc0e8a",
+      "size": 364585,
       "url": "https://github.com/topsinoty/portfolio/releases/download/package-shell@0.9.5/package.zip",
       "uses": [
         "workspace@1"
@@ -95,8 +95,8 @@
       "requires": [
         "core@1"
       ],
-      "sha256": "5d558306c174c574f1c2d2bb7c6ba16f552a36fe2bbe9b347a1f91dcdbde1ba1",
-      "size": 671108,
+      "sha256": "90f089584d6d7c87b51433aef613f72853ced179cecc9db0e5f3bb73ae53fe0c",
+      "size": 670541,
       "url": "https://github.com/topsinoty/portfolio/releases/download/package-site-build@0.6.1/package.zip",
       "version": "0.6.1"
     }
