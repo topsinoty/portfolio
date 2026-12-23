@@ -88,33 +88,49 @@ macro_rules! export {
 #[macro_export]
 macro_rules! component {
     ($package:ty, $($interface:ident)::+) => {
+        $crate::component!(@export $package, $($interface)::+, {
+            fn create(
+                config: <$package as $crate::Package>::Config,
+            ) -> Result<$($interface)::+::Instance, String> {
+                Self::wrap(<$package as $crate::Package>::new(config))
+            }
+        });
+    };
+    ($package:ty, $($interface:ident)::+, without config) => {
+        $crate::component!(@export $package, $($interface)::+, {
+            fn create() -> Result<$($interface)::+::Instance, String> {
+                Self::wrap(<$package as $crate::Package>::new(Default::default()))
+            }
+        });
+    };
+    (@export $package:ty, $($interface:ident)::+, { $($create:tt)* }) => {
         struct Component;
 
         struct Instance(::core::cell::RefCell<$package>);
+
+        impl Instance {
+            fn wrap(
+                package: Result<$package, <$package as $crate::Package>::Error>,
+            ) -> Result<$($interface)::+::Instance, String> {
+                package
+                    .map(|package| {
+                        $($interface)::+::Instance::new(Self(::core::cell::RefCell::new(package)))
+                    })
+                    .map_err(|error| error.to_string())
+            }
+        }
 
         impl $($interface)::+::Guest for Component {
             type Instance = Instance;
         }
 
         impl $($interface)::+::GuestInstance for Instance {
-            fn create(
-                config: <$package as $crate::Package>::Config,
-            ) -> Result<$($interface)::+::Instance, String> {
-                <$package as $crate::Package>::new(config)
-                    .map(|package| {
-                        $($interface)::+::Instance::new(Self(::core::cell::RefCell::new(package)))
-                    })
-                    .map_err(|error| error.to_string())
-            }
+            $($create)*
 
             fn restore(
                 state: <$package as $crate::Package>::State,
             ) -> Result<$($interface)::+::Instance, String> {
-                <$package as $crate::Package>::restore(state)
-                    .map(|package| {
-                        $($interface)::+::Instance::new(Self(::core::cell::RefCell::new(package)))
-                    })
-                    .map_err(|error| error.to_string())
+                Self::wrap(<$package as $crate::Package>::restore(state))
             }
 
             fn step(
