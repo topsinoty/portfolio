@@ -59,8 +59,8 @@
       "version": "0.17.0"
     },
     {
-      "entry": "build/index.js",
-      "format": "js-module",
+      "entry": "build/package.wasm",
+      "format": "component",
       "id": "release",
       "provides": [
         "release@1"
@@ -68,10 +68,10 @@
       "requires": [
         "core@1"
       ],
-      "sha256": "961a6644ff808cae4c3302eb5c22916be6c7e1505399bf9cb6feb4b9755817bd",
-      "size": 198451,
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-release@0.4.2/package.zip",
-      "version": "0.4.2"
+      "sha256": "f78aa13c2abe54e9ad6aef81c15ece7f243a7d05fa3f09b7913ece51927bb327",
+      "size": 62393,
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-release@0.5.0/package.zip",
+      "version": "0.5.0"
     },
     {
       "commands": [
