@@ -5,13 +5,11 @@ import type { Action, ActionResult } from "~/lib/commands";
 const home = "/home/visitor";
 const kept = `${home}/.local/state/`;
 
-function done(output?: string): ActionResult {
-  return output === undefined
-    ? { code: 0 }
-    : {
-        code: 0,
-        output,
-      };
+function done(output: string): ActionResult {
+  return {
+    code: 0,
+    output,
+  };
 }
 
 function failed(error: string): ActionResult {
@@ -66,17 +64,7 @@ async function resetWorkspace(parts: SessionParts) {
   return done(`Reset to release ${parts.release.slice(0, 12)}`);
 }
 
-const handlers = new Map<string, Handler>([
-  ["reset", resetWorkspace],
-  [
-    "open",
-    async (parts, [command = "", ...parameters]) => {
-      await parts.display.open(command, parameters);
-
-      return done();
-    },
-  ],
-]);
+const handlers = new Map<string, Handler>([["reset", resetWorkspace]]);
 
 export function browserHost(parts: SessionParts) {
   return {

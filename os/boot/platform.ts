@@ -27,7 +27,7 @@ const calls = {
   async "window@1.open"({ run, parameters }: Call) {
     const { program, args } = opening.parse(parameters);
 
-    return ready(run.machine).compositor.open(program, args);
+    return ready(run.display).open(program, args);
   },
   async "window@1.reload"({ run }: Call) {
     return ready(run.machine).compositor.reload();
