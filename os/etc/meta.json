@@ -41,10 +41,10 @@
       "requires": [
         "core@1"
       ],
-      "sha256": "b3ad9a88e4f3e41d4ebece0e734096bcd2a3ff0abebc400249d4f8221e33c5b4",
-      "size": 495117,
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-pkgm@0.15.0/package.zip",
-      "version": "0.15.0"
+      "sha256": "4b9ca02a08c9e5b516f7e77cf841c41808e7de43b2bfb7fb43e1d95cb7799426",
+      "size": 494926,
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-pkgm@0.16.0/package.zip",
+      "version": "0.16.0"
     },
     {
       "entry": "build/index.js",
