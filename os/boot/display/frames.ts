@@ -1,4 +1,4 @@
-import type { Message, WindowInfo } from "@packages/wm";
+import type { manager } from "@packages/wm";
 import type { Drag, Frame, Windows, WindowsView } from "~/boot/display/types";
 import { button, dragged, keyMove, paint } from "~/boot/display/paint";
 
@@ -14,7 +14,7 @@ export function mountWindows(
     return wm.desk().windows.find((item) => item.pid === pid);
   }
 
-  function act(pid: number, message: (id: number) => Message) {
+  function act(pid: number, message: (id: number) => manager.Message) {
     const window = windowOf(pid);
 
     if (window) {
@@ -45,7 +45,8 @@ export function mountWindows(
   function moving(event: PointerEvent) {
     if (pointer.drag) {
       wm.send({
-        move: {
+        tag: "move",
+        val: {
           id: pointer.drag.id,
           rect: dragged(pointer.drag, event),
         },
@@ -65,14 +66,15 @@ export function mountWindows(
 
   function toggle(pid: number) {
     act(pid, (id) => ({
-      setState: {
+      tag: "set-state",
+      val: {
         id,
         state: windowOf(pid)?.state === "maximized" ? "normal" : "maximized",
       },
     }));
   }
 
-  function create(window: WindowInfo): Frame {
+  function create(window: manager.WindowInfo): Frame {
     const { pid } = window;
     const root = document.createElement("section");
     const bar = document.createElement("header");
@@ -97,7 +99,8 @@ export function mountWindows(
     controls.append(
       button(`Minimize ${window.title}`, "–", () => {
         act(pid, (id) => ({
-          setState: {
+          tag: "set-state",
+          val: {
             id,
             state: "minimized",
           },
@@ -105,7 +108,10 @@ export function mountWindows(
       }),
       maximize,
       button(`Close ${window.title}`, "×", () => {
-        act(pid, (id) => ({ close: { id } }));
+        act(pid, (id) => ({
+          tag: "close",
+          val: id,
+        }));
       }),
     );
 
@@ -118,7 +124,10 @@ export function mountWindows(
         const current = windowOf(pid);
 
         if (current && wm.desk().focused !== current.id) {
-          wm.send({ focus: { id: current.id } });
+          wm.send({
+            tag: "focus",
+            val: current.id,
+          });
         }
 
         if (event.altKey) {
@@ -147,7 +156,8 @@ export function mountWindows(
       event.preventDefault();
 
       wm.send({
-        move: {
+        tag: "move",
+        val: {
           id: current.id,
           rect: change,
         },

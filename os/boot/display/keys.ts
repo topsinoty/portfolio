@@ -1,8 +1,14 @@
+import type { manager } from "@packages/wm";
 import { attempt, focusWindow } from "~/boot/display/shared";
 import type { Shared } from "~/boot/display/types";
-import type { Desk } from "@packages/wm";
 
-function focusDesk(shared: Shared, { focused, workspace, page }: Desk) {
+const modifierKeys: Record<manager.Modifier, string> = {
+  alt: "Alt",
+  control: "Control",
+  meta: "Meta",
+};
+
+function focusDesk(shared: Shared, { focused, workspace, page }: manager.Desk) {
   if (focused !== undefined) {
     focusWindow(shared, focused);
 
@@ -26,7 +32,7 @@ export function shortcuts(shared: Shared) {
 
     if (
       event.repeat ||
-      !event.getModifierState(grabs.modifier) ||
+      !event.getModifierState(modifierKeys[grabs.modifier]) ||
       !grabs.keys.includes(event.key)
     ) {
       return;

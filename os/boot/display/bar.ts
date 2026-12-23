@@ -29,7 +29,10 @@ function renderSpaces(parts: BarParts, sources: BarSources) {
     const space = index + 1;
 
     const element = button(String(space), `Workspace ${String(space)}, ${name}`, () => {
-      sources.wm.send({ switchWorkspace: { workspace: space } });
+      sources.wm.send({
+        tag: "switch-workspace",
+        val: space,
+      });
     });
 
     element.setAttribute(pressed, String(sources.wm.desk().workspace === space));
@@ -54,12 +57,16 @@ function renderTabs(parts: BarParts, sources: BarSources) {
         wm.send(
           isFocused
             ? {
-                setState: {
+                tag: "set-state",
+                val: {
                   id: window.id,
                   state: "minimized",
                 },
               }
-            : { focus: { id: window.id } },
+            : {
+                tag: "focus",
+                val: window.id,
+              },
         );
       },
     );

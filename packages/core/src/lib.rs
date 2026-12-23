@@ -84,3 +84,52 @@ macro_rules! export {
         $crate::export_as!($package, Instance);
     };
 }
+
+#[macro_export]
+macro_rules! component {
+    ($package:ty, $($interface:ident)::+) => {
+        struct Component;
+
+        struct Instance(::core::cell::RefCell<$package>);
+
+        impl $($interface)::+::Guest for Component {
+            type Instance = Instance;
+        }
+
+        impl $($interface)::+::GuestInstance for Instance {
+            fn create(
+                config: <$package as $crate::Package>::Config,
+            ) -> Result<$($interface)::+::Instance, String> {
+                <$package as $crate::Package>::new(config)
+                    .map(|package| {
+                        $($interface)::+::Instance::new(Self(::core::cell::RefCell::new(package)))
+                    })
+                    .map_err(|error| error.to_string())
+            }
+
+            fn restore(
+                state: <$package as $crate::Package>::State,
+            ) -> Result<$($interface)::+::Instance, String> {
+                <$package as $crate::Package>::restore(state)
+                    .map(|package| {
+                        $($interface)::+::Instance::new(Self(::core::cell::RefCell::new(package)))
+                    })
+                    .map_err(|error| error.to_string())
+            }
+
+            fn step(
+                &self,
+                message: <$package as $crate::Package>::Message,
+            ) -> Result<Vec<<$package as $crate::Package>::Effect>, String> {
+                <$package as $crate::Package>::step(&mut self.0.borrow_mut(), message)
+                    .map_err(|error| error.to_string())
+            }
+
+            fn save(&self) -> <$package as $crate::Package>::State {
+                <$package as $crate::Package>::save(&self.0.borrow())
+            }
+        }
+
+        export!(Component);
+    };
+}

@@ -1,3 +1,4 @@
+import type { manager } from "@packages/wm";
 import type { choose, download } from "~/boot/display/dialog";
 import type { Kernel } from "~/lib/runtime/kernel";
 import type { TerminalDisplay, Transcript } from "~/boot/display/terminal";
@@ -5,15 +6,13 @@ import type { TerminalDisplay, Transcript } from "~/boot/display/terminal";
 import type { FileSystem, FsStatus } from "~/lib/runtime/filesystem";
 import type { Binding } from "~/lib/command";
 
-import type { Desk, Message, Rect } from "@packages/wm";
-
 export type Windows = Readonly<{
-  desk(): Desk;
+  desk(): manager.Desk;
   subscribe(listener: () => void): () => void;
-  send(message: Message): void;
+  send(message: manager.Message): void;
   open(program: string, parameters: ReadonlyArray<string>): Promise<number>;
   exec(program: string, parameters: ReadonlyArray<string>): Promise<void>;
-  key(key: string): Promise<Desk>;
+  key(key: string): Promise<manager.Desk>;
 }>;
 
 export interface WindowsView {
@@ -34,7 +33,7 @@ export type Drag = Readonly<{
   mode: "move" | "resize";
   startX: number;
   startY: number;
-  rect: Rect;
+  rect: manager.Rect;
 }>;
 
 export type BarActions = Readonly<{

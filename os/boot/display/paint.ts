@@ -1,4 +1,4 @@
-import type { Rect, WindowInfo } from "@packages/wm";
+import type { manager } from "@packages/wm";
 import type { Drag, Frame } from "~/boot/display/types";
 
 const step = 16;
@@ -15,7 +15,10 @@ export function button(label: string, text: string, action: () => void) {
   return element;
 }
 
-export function keyMove(event: KeyboardEvent, rect: Rect): Partial<Rect> | undefined {
+export function keyMove(
+  event: KeyboardEvent,
+  rect: manager.Rect,
+): Partial<manager.Rect> | undefined {
   const moves = new Map([
     ["ArrowLeft", [-step, 0]],
     ["ArrowRight", [step, 0]],
@@ -40,7 +43,7 @@ export function keyMove(event: KeyboardEvent, rect: Rect): Partial<Rect> | undef
       };
 }
 
-export function dragged(drag: Drag, event: PointerEvent): Partial<Rect> {
+export function dragged(drag: Drag, event: PointerEvent): Partial<manager.Rect> {
   const dx = event.clientX - drag.startX;
   const dy = event.clientY - drag.startY;
 
@@ -57,7 +60,7 @@ export function dragged(drag: Drag, event: PointerEvent): Partial<Rect> {
 
 export function paint(
   frame: Frame,
-  window: WindowInfo,
+  window: manager.WindowInfo,
   state: { active: number; focused: number | undefined },
 ) {
   const { root, heading, maximize } = frame;

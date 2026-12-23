@@ -1,14 +1,13 @@
-import type { Desk, Effect, Message } from "@packages/wm";
+import type { manager } from "@packages/wm";
 import type { Launch, Placement } from "~/lib/runtime/types";
 import { processList, savedDesk } from "~/lib/runtime/schema";
 import type { Link } from "~/lib/runtime/core";
-import { collect } from "~/lib/runtime/package";
 import type { Control } from "~/lib/runtime/ports";
 import type { System } from "~/boot/display/types";
 
 export type Manager = Readonly<{
-  state(): Desk;
-  step(message: Message): ReadonlyArray<Effect>;
+  state(): manager.Desk;
+  step(message: manager.Message): ReadonlyArray<manager.Effect>;
 }>;
 
 export function createDesk(kernel: Link<Control>, system: System, wm: Manager) {
@@ -68,7 +67,8 @@ export function createDesk(kernel: Link<Control>, system: System, wm: Manager) {
 
   function place(pid: number, launch: Launch, saved?: Placement) {
     const effects = wm.step({
-      create: {
+      tag: "create",
+      val: {
         pid,
         title: saved?.title ?? launch.program.split("/").at(-1) ?? launch.program,
         workspace: saved?.workspace ?? wm.state().workspace,
@@ -76,19 +76,20 @@ export function createDesk(kernel: Link<Control>, system: System, wm: Manager) {
       },
     });
 
-    const [opened] = collect(effects, "opened");
+    const opened = effects.find((effect) => effect.tag === "opened");
 
     if (!opened) {
       return;
     }
 
-    const { id } = opened;
+    const id = opened.val;
 
     launches.set(id, launch);
 
     if (saved && saved.state !== "normal") {
       wm.step({
-        setState: {
+        tag: "set-state",
+        val: {
           id,
           state: saved.state,
         },
@@ -104,7 +105,11 @@ export function createDesk(kernel: Link<Control>, system: System, wm: Manager) {
     }
 
     launches.delete(window.id);
-    wm.step({ remove: { id: window.id } });
+
+    wm.step({
+      tag: "remove",
+      val: window.id,
+    });
   }
 
   async function open(program: string, parameters: ReadonlyArray<string>, saved?: Placement) {
@@ -148,7 +153,10 @@ export function createDesk(kernel: Link<Control>, system: System, wm: Manager) {
           await reopen(item);
         }
 
-        wm.step({ switchWorkspace: { workspace: saved.data.workspace } });
+        wm.step({
+          tag: "switch-workspace",
+          val: saved.data.workspace,
+        });
       }
     } finally {
       isRestored = true;

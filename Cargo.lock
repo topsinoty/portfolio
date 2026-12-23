@@ -1150,8 +1150,7 @@ dependencies = [
  "serde",
  "toml",
  "topsi-core",
- "tsify",
- "wasm-bindgen",
+ "wit-bindgen",
 ]
 
 [[package]]

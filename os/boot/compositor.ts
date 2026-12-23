@@ -1,36 +1,47 @@
-import { create, type Message } from "@packages/wm";
+import { manager } from "@packages/wm";
 import { listeners, type Link } from "~/lib/runtime/core";
 import type { FileSystem } from "~/lib/runtime/filesystem";
-import { collect } from "~/lib/runtime/package";
 import type { Control } from "~/lib/runtime/ports";
 import type { System, Windows } from "~/boot/display/types";
 import { createDesk } from "~/boot/desk";
 import { readSources } from "~/lib/runtime/filesystem/sources";
 
 export async function createCompositor(kernel: Link<Control>, system: System, fs: FileSystem) {
-  const manager = create({ home: await kernel.call("home") });
+  const wm = manager.Instance.create({ home: await kernel.call("home") });
   const changed = listeners<[]>();
   const measured = Promise.withResolvers<undefined>();
-  const [initial] = collect(manager.step({ settings: { sources: [] } }), "render");
+
+  const initial = wm
+    .step({
+      tag: "settings",
+      val: [],
+    })
+    .find((effect) => effect.tag === "render");
 
   if (!initial) {
     throw new Error("The window manager did not draw a desk");
   }
 
-  const state = { desk: initial };
+  const state = { desk: initial.val };
 
-  function step(message: Message) {
-    const effects = manager.step(message);
+  function apply(effect: manager.Effect) {
+    if (effect.tag === "render") {
+      state.desk = effect.val;
+      changed.emit();
+
+      return;
+    }
+
+    if (effect.tag === "stop") {
+      void kernel.call("kill", effect.val);
+    }
+  }
+
+  function step(message: manager.Message) {
+    const effects = wm.step(message);
 
     for (const effect of effects) {
-      if (typeof effect === "object" && "render" in effect) {
-        state.desk = effect.render;
-        changed.emit();
-      }
-
-      if (typeof effect === "object" && "stop" in effect) {
-        void kernel.call("kill", effect.stop.pid);
-      }
+      apply(effect);
     }
 
     return effects;
@@ -42,11 +53,15 @@ export async function createCompositor(kernel: Link<Control>, system: System, fs
   });
 
   async function reload() {
-    const [read] = collect(step("load"), "read");
-    const sources = await readSources(fs, read?.paths ?? []);
-    const [result] = collect(step({ settings: { sources } }), "problems");
+    const read = step({ tag: "load" }).find((effect) => effect.tag === "read");
+    const sources = await readSources(fs, read?.val ?? []);
 
-    return { problem: result?.problems[0] };
+    const result = step({
+      tag: "settings",
+      val: sources,
+    }).find((effect) => effect.tag === "problems");
+
+    return { problem: result?.val[0] };
   }
 
   async function exec(program: string, parameters: ReadonlyArray<string>) {
@@ -54,11 +69,18 @@ export async function createCompositor(kernel: Link<Control>, system: System, fs
   }
 
   async function key(name: string) {
-    const effects = step({ key: { key: name } });
+    const effects = step({
+      tag: "key",
+      val: name,
+    });
 
     await Promise.all([
-      ...collect(effects, "exec").map(async (effect) => exec(effect.program, effect.args)),
-      ...collect(effects, "open").map(async (effect) => desk.open(effect.program, effect.args)),
+      ...effects
+        .filter((effect) => effect.tag === "exec")
+        .map(async ({ val }) => exec(val.program, val.args)),
+      ...effects
+        .filter((effect) => effect.tag === "open")
+        .map(async ({ val }) => desk.open(val.program, val.args)),
     ]);
 
     return state.desk;
@@ -70,7 +92,7 @@ export async function createCompositor(kernel: Link<Control>, system: System, fs
     send(message) {
       step(message);
 
-      if (typeof message === "object" && "resize" in message) {
+      if (message.tag === "resize") {
         measured.resolve(undefined);
       }
     },

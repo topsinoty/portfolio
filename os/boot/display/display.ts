@@ -56,11 +56,10 @@ export function createDisplay(options: DisplayOptions): Display {
 
   const area = new ResizeObserver(() => {
     wm.send({
-      resize: {
-        area: {
-          width: layer.clientWidth,
-          height: layer.clientHeight,
-        },
+      tag: "resize",
+      val: {
+        width: layer.clientWidth,
+        height: layer.clientHeight,
       },
     });
   });
