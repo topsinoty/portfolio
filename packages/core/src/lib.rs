@@ -9,6 +9,10 @@ mod rules;
 pub mod system;
 pub mod terminal;
 mod watch;
+#[cfg(feature = "component")]
+pub mod wit;
+#[cfg(feature = "component")]
+mod wit_calls;
 pub use watch::WatchPolicy;
 
 use std::fmt::Display;

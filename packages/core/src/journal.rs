@@ -141,3 +141,45 @@ impl Journal {
             .find(|(call, outcome)| matches(call, outcome))
     }
 }
+
+#[cfg(feature = "component")]
+impl From<Journal> for crate::wit::types::Journal {
+    fn from(value: Journal) -> Self {
+        Self {
+            known: value
+                .known
+                .into_iter()
+                .map(|(call, outcome)| (call.into(), outcome.into()))
+                .collect(),
+            wanted: value.wanted.into_iter().map(Into::into).collect(),
+            pending: value
+                .pending
+                .into_iter()
+                .map(|(id, call)| (id, call.into()))
+                .collect(),
+            detached: value.detached.into_iter().collect(),
+            last: value.last,
+        }
+    }
+}
+
+#[cfg(feature = "component")]
+impl From<crate::wit::types::Journal> for Journal {
+    fn from(value: crate::wit::types::Journal) -> Self {
+        Self {
+            known: value
+                .known
+                .into_iter()
+                .map(|(call, outcome)| (call.into(), outcome.into()))
+                .collect(),
+            wanted: value.wanted.into_iter().map(Into::into).collect(),
+            pending: value
+                .pending
+                .into_iter()
+                .map(|(id, call)| (id, call.into()))
+                .collect(),
+            detached: value.detached.into_iter().collect(),
+            last: value.last,
+        }
+    }
+}
