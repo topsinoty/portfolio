@@ -97,7 +97,9 @@ async function install(input: Invocation) {
   await context.fs.write(archivePath(path), archive);
   await context.fs.write(path, record);
 
-  input.print(`Installed ${entry.id} ${entry.version}: run ${entry.commands.join(", ")}`);
+  context.stdout.write(
+    `Installed ${entry.id} ${entry.version}: run ${entry.commands.join(", ")}\n`,
+  );
 }
 
 async function remove(input: Invocation) {
@@ -111,7 +113,7 @@ async function remove(input: Invocation) {
   await context.fs.remove(path);
   await context.fs.remove(archivePath(path));
 
-  input.print(`Removed ${argument(1)}`);
+  context.stdout.write(`Removed ${argument(1)}\n`);
 }
 
 async function list(input: Invocation) {
@@ -132,7 +134,9 @@ async function list(input: Invocation) {
   for (const text of texts) {
     const { entry, grants } = parseApp(text);
 
-    input.print(`${entry.id} ${entry.version}: ${entry.commands.join(", ")}\n${describe(grants)}`);
+    context.stdout.write(
+      `${entry.id} ${entry.version}: ${entry.commands.join(", ")}\n${describe(grants)}\n`,
+    );
   }
 }
 

@@ -13,7 +13,7 @@ export const { spec, run } = createCommand(
     count: [1, 1],
     subcommands: { reload: "Reload wm.toml" },
   },
-  async ({ context, print }) => {
+  async ({ context }) => {
     const { problem } = reloaded.parse(await invoke(context, "window@1", "reload"));
 
     if (problem !== undefined) {
@@ -22,7 +22,7 @@ export const { spec, run } = createCommand(
       return 1;
     }
 
-    print("Window settings applied");
+    context.stdout.write("Window settings applied\n");
 
     return 0;
   },

@@ -94,9 +94,6 @@ export function createCommand(spec: Options, execute: Execute): Command {
         async text(index = 0) {
           return decode(await context.fs.read(path(index)));
         },
-        print(value) {
-          context.stdout.write(`${value}\n`);
-        },
       });
 
       return result ?? 0;

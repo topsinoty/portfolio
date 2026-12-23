@@ -17,7 +17,6 @@ export type Invocation = Readonly<{
   argument: (index: number) => string;
   path: (index?: number, fallback?: string) => string;
   text: (index?: number) => Promise<string>;
-  print: (value: string) => void;
 }>;
 
 export type Execute =

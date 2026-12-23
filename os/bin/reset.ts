@@ -8,11 +8,11 @@ export const { spec, run } = createCommand(
     usage: "reset",
     description: "Review and discard local changes",
   },
-  async ({ context, print }) => {
+  async ({ context }) => {
     const { code, output, error } = response.parse(await invoke(context, "session@1", "reset"));
 
     if (output) {
-      print(output);
+      context.stdout.write(`${output}\n`);
     }
 
     if (error) {
