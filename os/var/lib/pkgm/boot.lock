@@ -26,8 +26,8 @@
       "version": "0.9.0"
     },
     {
-      "entry": "build/index.js",
-      "format": "js-module",
+      "entry": "build/package.wasm",
+      "format": "component",
       "id": "kernel",
       "provides": [
         "os@1",
@@ -36,10 +36,10 @@
       "requires": [
         "core@1"
       ],
-      "sha256": "69ffc2d407cbd929970be4486e419618dc75f497800fae6a860915f3b25d203b",
-      "size": 382508,
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-kernel@0.15.1/package.zip",
-      "version": "0.15.1"
+      "sha256": "701e9bbacf706cd20058a9a4c82667714da330fd23dc637e1e905661c34867b2",
+      "size": 289824,
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-kernel@0.16.0/package.zip",
+      "version": "0.16.0"
     },
     {
       "commands": [
@@ -54,8 +54,8 @@
       "requires": [
         "core@1"
       ],
-      "sha256": "c54448d2acecb823e558712cc3b96a6a68dc6129b55e7174f04f02e1561650e7",
-      "size": 431999,
+      "sha256": "239c5fc539ab46ebc93d060e041e281d6001b0218c8da57f4c43c0f383a38b66",
+      "size": 431884,
       "url": "https://github.com/topsinoty/portfolio/releases/download/package-pkgm@0.17.1/package.zip",
       "version": "0.17.1"
     },
