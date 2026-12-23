@@ -1,7 +1,8 @@
 import { check } from "@packages/checker";
 import { parse as parseModule } from "es-module-lexer/js";
-import { decode, readChecked, readLimited, type Files } from "~/lib/runtime/core";
-import { catalog, describe, fileOf, unpack } from "~/lib/runtime/packages";
+import { decode, encode, readChecked, readLimited, type Files } from "~/lib/runtime/core";
+import { catalog, describe, entryOf, fileOf, unpack } from "~/lib/runtime/packages";
+import { componentModule, type Transpiler } from "~/lib/runtime/transpile";
 import {
   acceptRelease,
   parseDefinition,
@@ -14,6 +15,7 @@ export interface PackageIO {
   download(address: string): Promise<Response>;
   definition(name: string): Promise<string>;
   interfaces(): Promise<Array<[string, string]>>;
+  transpiler(): Promise<Transpiler>;
 }
 
 const recordLimit = 65_536;
@@ -96,4 +98,16 @@ export async function fetchPackage(id: string, source: Source, address: string, 
     entry,
     archive,
   };
+}
+
+export async function runnable(
+  item: Pick<Descriptor, "entry" | "format">,
+  archive: Uint8Array,
+  io: Pick<PackageIO, "transpiler">,
+): Promise<Uint8Array> {
+  const entry = entryOf(item, archive);
+
+  return item.format === "component"
+    ? encode(componentModule(await io.transpiler(), entry))
+    : entry;
 }

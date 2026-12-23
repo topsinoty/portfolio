@@ -1,11 +1,19 @@
 import * as z from "zod/mini";
 import { createCommand, UsageError, type Invocation } from "~/lib/command";
 import { call } from "~/lib/program";
-import { decode, encode, expandHome } from "~/lib/runtime/core";
+import { decode, encode, expandHome, fingerprint } from "~/lib/runtime/core";
 import { missing } from "~/lib/runtime/filesystem/missing";
 import { parseDefinition, sourceAddress } from "~/lib/runtime/pkgm";
-import { fetchPackage } from "~/lib/runtime/install";
-import { appsDirectory, archivePath, parseApp, recordPath, requested } from "~/lib/runtime/apps";
+import { fetchPackage, runnable, type PackageIO } from "~/lib/runtime/install";
+import { transpiler, transpilerFiles, transpilerFolder } from "~/lib/runtime/transpile";
+import {
+  appsDirectory,
+  archivePath,
+  modulePath,
+  parseApp,
+  recordPath,
+  requested,
+} from "~/lib/runtime/apps";
 
 const downloaded = z.object({
   status: z.int(),
@@ -78,6 +86,19 @@ async function witSources({ context }: Invocation) {
   );
 }
 
+async function loadTranspiler({ context }: Invocation) {
+  context.stdout.write("Preparing the installer\n");
+
+  const files = await Promise.all(
+    transpilerFiles.map(async (name): Promise<[string, Uint8Array<ArrayBuffer>]> => [
+      name,
+      new Uint8Array(await context.fs.read(`${transpilerFolder}/${name}`)),
+    ]),
+  );
+
+  return transpiler(new Map(files));
+}
+
 async function install(input: Invocation) {
   const { context, argument } = input;
   const id = argument(1);
@@ -88,11 +109,14 @@ async function install(input: Invocation) {
     throw new UsageError(`No release found at ${source}`);
   }
 
-  const { entry, archive } = await fetchPackage(id, source, address, {
+  const io: PackageIO = {
     download: async (url) => download(input, url),
     definition: async (name) => decode(await context.fs.read(`/share/interfaces/${name}.toml`)),
     interfaces: async () => witSources(input),
-  });
+    transpiler: async () => loadTranspiler(input),
+  };
+
+  const { entry, archive } = await fetchPackage(id, source, address, io);
 
   if (!entry.provides.includes("app@1")) {
     throw new UsageError(`${id} is not an app`);
@@ -105,12 +129,16 @@ async function install(input: Invocation) {
     throw new UsageError("Not installed");
   }
 
+  context.stdout.write(`Preparing ${entry.id}\n`);
+
+  const module = await runnable(entry, archive, io);
   const folder = directory(input);
   const path = recordPath(folder, entry.id);
 
   const record = encode(
     JSON.stringify({
       entry,
+      module: await fingerprint(module),
       granted: asked,
     }),
   );
@@ -120,6 +148,7 @@ async function install(input: Invocation) {
   }
 
   await context.fs.write(archivePath(path), archive);
+  await context.fs.write(modulePath(path), module);
   await context.fs.write(path, record);
 
   context.stdout.write(
@@ -137,6 +166,7 @@ async function remove(input: Invocation) {
 
   await context.fs.remove(path);
   await context.fs.remove(archivePath(path));
+  await context.fs.remove(modulePath(path));
 
   context.stdout.write(`Removed ${argument(1)}\n`);
 }

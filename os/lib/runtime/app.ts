@@ -1,116 +1,164 @@
 import * as z from "zod/mini";
-import { encode, messageOf } from "~/lib/runtime/core";
+import { messageOf } from "~/lib/runtime/core";
 import { missing } from "~/lib/runtime/filesystem/missing";
 import { call, serveProgram, type Program, type ProgramContext } from "~/lib/program";
 
-const callable = z.custom<(value: unknown) => unknown>((value) => typeof value === "function");
+const instance = z.custom<{ step(message: unknown): unknown }>(
+  (value) => typeof value === "object" && Boolean(value) && "step" in new Object(value),
+);
 
-const appModule = z.object({ create: callable });
-const appInstance = z.object({ step: callable });
+const appModule = z.object({
+  app: z.object({
+    Instance: z.custom<{ create(): unknown }>(
+      (value) => typeof value === "function" && "create" in value,
+    ),
+  }),
+});
 
 const serviceCall = z.strictObject({
   id: z.int(),
   interface: z.string(),
   method: z.string(),
-  args: z.unknown(),
+  args: z.string(),
 });
-
-const bytes = z.union([z.string(), z.instanceof(Uint8Array)]);
 
 const file = z.strictObject({
   id: z.int(),
   op: z.enum(["read", "write", "list", "stat", "mkdir", "remove"]),
   path: z.string(),
-  value: z.optional(bytes),
+  value: z.optional(z.instanceof(Uint8Array)),
 });
 
-const write = z.strictObject({ text: z.string() });
-const exit = z.strictObject({ code: z.int() });
+const writeEffect = z.strictObject({
+  tag: z.literal("write"),
+  val: z.string(),
+});
 
-const appEffects = z.array(
-  z.union([
-    z.strictObject({ write }),
-    z.strictObject({ exit }),
-    z.strictObject({ call: serviceCall }),
-    z.strictObject({ fs: file }),
-  ]),
-);
+const exitEffect = z.strictObject({
+  tag: z.literal("exit"),
+  val: z.int(),
+});
 
-async function perform({ fs }: ProgramContext, { op, path, value = "" }: z.infer<typeof file>) {
+const callEffect = z.strictObject({
+  tag: z.literal("call"),
+  val: serviceCall,
+});
+
+const fsEffect = z.strictObject({
+  tag: z.literal("fs"),
+  val: file,
+});
+
+const appEffects = z.array(z.union([writeEffect, exitEffect, callEffect, fsEffect]));
+
+async function perform({ fs }: ProgramContext, { op, path, value }: z.infer<typeof file>) {
   switch (op) {
     case "read": {
-      return fs.read(path);
+      return {
+        tag: "bytes",
+        val: await fs.read(path),
+      };
     }
 
     case "write": {
-      return fs.write(path, typeof value === "string" ? encode(value) : value);
+      await fs.write(path, value ?? new Uint8Array());
+
+      return { tag: "none" };
     }
 
     case "list": {
-      return fs.list(path);
+      return {
+        tag: "entries",
+        val: await fs.list(path),
+      };
     }
 
     case "stat": {
       const info = await fs.stat(path);
 
-      return info === missing ? undefined : info;
+      return {
+        tag: "info",
+        val: info === missing ? undefined : info,
+      };
     }
 
     case "mkdir": {
-      return fs.mkdir(path);
+      await fs.mkdir(path);
+
+      return { tag: "none" };
     }
 
     case "remove": {
-      return fs.remove(path);
+      await fs.remove(path);
+
+      return { tag: "none" };
     }
   }
 }
 
-function connect(context: ProgramContext, create: (config: unknown) => unknown) {
-  const app = appInstance.parse(create({}));
+async function service(context: ProgramContext, request: z.infer<typeof serviceCall>) {
+  const parameters: unknown = JSON.parse(request.args);
+  const result = await call(context, request.interface, request.method, parameters);
+
+  return {
+    tag: "json",
+    val: JSON.stringify(result),
+  };
+}
+
+function connect(context: ProgramContext, create: () => unknown) {
+  const app = instance.parse(create());
 
   async function answer(id: number, work: () => Promise<unknown>) {
     try {
       step({
-        result: {
+        tag: "result",
+        val: {
           id,
-          value: await work(),
+          outcome: {
+            tag: "value",
+            val: await work(),
+          },
         },
       });
     } catch (error) {
       step({
-        result: {
+        tag: "result",
+        val: {
           id,
-          error: messageOf(error),
+          outcome: {
+            tag: "error",
+            val: messageOf(error),
+          },
         },
       });
     }
   }
 
   function handle(effect: z.infer<typeof appEffects>[number]) {
-    if ("write" in effect) {
-      context.stdout.write(effect.write.text);
+    switch (effect.tag) {
+      case "write": {
+        context.stdout.write(effect.val);
 
-      return;
+        return;
+      }
+
+      case "exit": {
+        context.exit(effect.val);
+
+        return;
+      }
+
+      case "fs": {
+        void answer(effect.val.id, async () => perform(context, effect.val));
+
+        return;
+      }
+
+      case "call": {
+        void answer(effect.val.id, async () => service(context, effect.val));
+      }
     }
-
-    if ("exit" in effect) {
-      context.exit(effect.exit.code);
-
-      return;
-    }
-
-    if ("fs" in effect) {
-      void answer(effect.fs.id, async () => perform(context, effect.fs));
-
-      return;
-    }
-
-    const request = effect.call;
-
-    void answer(request.id, async () =>
-      call(context, request.interface, request.method, request.args),
-    );
   }
 
   function step(message: unknown) {
@@ -124,7 +172,7 @@ function connect(context: ProgramContext, create: (config: unknown) => unknown) 
   return step;
 }
 
-function appProgram(create: (config: unknown) => unknown): Program {
+function appProgram(create: () => unknown): Program {
   const session: { step?: (message: unknown) => void } = {};
 
   return {
@@ -134,12 +182,16 @@ function appProgram(create: (config: unknown) => unknown): Program {
       session.step = step;
 
       context.stdin.onData((data) => {
-        step({ stdin: { data } });
+        step({
+          tag: "stdin",
+          val: data,
+        });
       });
 
       context.stdin.onResize((columns, rows) => {
         step({
-          resize: {
+          tag: "resize",
+          val: {
             columns,
             rows,
           },
@@ -147,20 +199,21 @@ function appProgram(create: (config: unknown) => unknown): Program {
       });
 
       context.stdin.onInterrupt(() => {
-        step("stop");
+        step({ tag: "stop" });
       });
 
       context.ready();
 
       step({
-        init: {
+        tag: "init",
+        val: {
           args: [...context.args],
           cwd: context.cwd,
         },
       });
     },
     stop() {
-      session.step?.("stop");
+      session.step?.({ tag: "stop" });
     },
   };
 }
@@ -168,5 +221,10 @@ function appProgram(create: (config: unknown) => unknown): Program {
 export function start(port: MessagePort, services: MessagePort, target: unknown) {
   services.close();
 
-  serveProgram(port, appProgram(appModule.parse(target).create));
+  const { Instance } = appModule.parse(target).app;
+
+  serveProgram(
+    port,
+    appProgram(() => Instance.create()),
+  );
 }

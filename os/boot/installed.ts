@@ -1,8 +1,7 @@
 import { parse as parseModule } from "es-module-lexer/js";
 import { checked, decode } from "~/lib/runtime/core";
 import { linkModule } from "~/lib/runtime/compile";
-import { unpack } from "~/lib/runtime/packages";
-import { archivePath, parseApp } from "~/lib/runtime/apps";
+import { modulePath, parseApp } from "~/lib/runtime/apps";
 
 type Linker = Readonly<{
   file(path: string): Promise<Uint8Array>;
@@ -15,15 +14,9 @@ function dataUrl(text: string) {
 }
 
 export async function installedModule(path: string, linker: Linker) {
-  const { entry } = parseApp(decode(await linker.file(path)));
-  const bytes = await checked(await linker.file(archivePath(path)), entry);
-  const module = unpack(bytes).get(entry.entry);
-
-  if (!module) {
-    throw new Error(`MISSING_FILE: ${entry.entry}`);
-  }
-
-  const text = decode(module);
+  const { module } = parseApp(decode(await linker.file(path)));
+  const stored = await linker.file(modulePath(path));
+  const text = decode(await checked(stored, module));
   const [imports] = parseModule(text);
 
   const addresses = await Promise.all(
@@ -38,7 +31,7 @@ export async function installedModule(path: string, linker: Linker) {
   );
 
   return {
-    size: entry.size,
+    size: module.size,
     target: dataUrl(linkModule(text, new Map(addresses))),
   };
 }

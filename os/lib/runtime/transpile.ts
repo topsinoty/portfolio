@@ -10,6 +10,8 @@ export const transpilerFiles = [
   "js-component-bindgen-component.core4.wasm",
 ];
 
+export const transpilerFolder = "/share/jco";
+
 export type Transpiler = ReturnType<typeof transpiler>;
 
 const name = "component";

@@ -1,10 +1,9 @@
-import { comparePaths, encode, type Files } from "~/lib/runtime/core";
-import { componentModule } from "~/lib/runtime/transpile";
+import { comparePaths, type Files } from "~/lib/runtime/core";
+import { runnable } from "~/lib/runtime/install";
 import { compileModule } from "~/lib/runtime/compile";
 import type { Lock } from "~/lib/runtime/pkgm";
 import type { Archive, ModuleFile, Executable } from "~/lib/runtime/executable";
-import { entryOf } from "~/lib/runtime/packages";
-import { bundle, nodeTranspiler } from "~/boot/node/pkgm";
+import { bundle, nodeIO } from "~/boot/node/pkgm";
 
 export function compiler() {
   const modules = new Map<string, ModuleFile>();
@@ -41,10 +40,6 @@ export function compiler() {
       (item) => item.format === "js-module" || item.format === "component",
     );
 
-    const tools = scripts.some((item) => item.format === "component")
-      ? await nodeTranspiler()
-      : undefined;
-
     for (const item of scripts) {
       const bytes = artifacts.get(item.sha256);
 
@@ -52,12 +47,7 @@ export function compiler() {
         throw new Error(`MISSING_PACKAGE: ${item.id}`);
       }
 
-      const artifact = entryOf(item, bytes);
-
-      const module =
-        tools && item.format === "component" ? encode(componentModule(tools, artifact)) : artifact;
-
-      const hash = await compile(item.id, module, services);
+      const hash = await compile(item.id, await runnable(item, bytes, nodeIO), services);
 
       imports.set(`@packages/${item.id}`, hash);
 

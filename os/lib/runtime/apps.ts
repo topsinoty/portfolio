@@ -14,6 +14,10 @@ export const grantsSchema = z.object({
 
 const record = z.object({
   entry: z.unknown(),
+  module: z.object({
+    sha256: z.string(),
+    size: z.int(),
+  }),
   granted: grantsSchema,
 });
 
@@ -25,6 +29,10 @@ export function recordPath(directory: string, id: string) {
 
 export function archivePath(path: string) {
   return `${path.slice(0, -".json".length)}.zip`;
+}
+
+export function modulePath(path: string) {
+  return `${path.slice(0, -".json".length)}.js`;
 }
 
 function allowed(asked: ReadonlyArray<string>, given: ReadonlyArray<string>) {
@@ -40,7 +48,7 @@ export function requested(entry: ReturnType<typeof parseApp>["entry"]): AppGrant
 }
 
 export function parseApp(text: string) {
-  const { entry: value, granted } = record.parse(JSON.parse(text));
+  const { entry: value, module, granted } = record.parse(JSON.parse(text));
   const entry = parseMetadata("catalogEntry", value);
 
   if (!entry.provides.includes("app@1")) {
@@ -51,6 +59,7 @@ export function parseApp(text: string) {
 
   return {
     entry,
+    module,
     grants: {
       read: allowed(asked.read, granted.read),
       write: allowed(asked.write, granted.write),

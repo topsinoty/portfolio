@@ -9,9 +9,9 @@ interface types {
 
   enum access { open, system, declared, ask }
 
-  record file-info { kind: kind, size: u32 }
+  record file-info { %type: kind, size: u32 }
 
-  record directory-entry { name: string, kind: kind, size: u32 }
+  record directory-entry { name: string, %type: kind, size: u32 }
 
   record fs-status {
     backend: backend,

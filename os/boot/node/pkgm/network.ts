@@ -1,7 +1,8 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { checked } from "~/lib/runtime/core";
 import { install, type ArtifactSource, type CatalogEntry, type Lock } from "~/lib/runtime/pkgm";
-import { entryOf } from "~/lib/runtime/packages";
+import { runnable } from "~/lib/runtime/install";
+import { nodeTranspiler } from "~/boot/node/pkgm/transpiler";
 
 const installed = "node_modules/@packages";
 
@@ -50,7 +51,11 @@ export async function installPackages(
 
       await mkdir(`${installed}/${item.id}`, { recursive: true });
       await writeFile(`${installed}/${item.id}/package.zip`, bytes);
-      await writeFile(`${installed}/${item.id}/index.js`, entryOf(item, bytes));
+
+      await writeFile(
+        `${installed}/${item.id}/index.js`,
+        await runnable(item, bytes, { transpiler: nodeTranspiler }),
+      );
     }),
   );
 }
