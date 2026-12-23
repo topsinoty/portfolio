@@ -1,3 +1,7 @@
+#[cfg(feature = "package")]
+mod component;
+#[cfg(feature = "package")]
+mod component_watch;
 mod contract;
 pub mod edit;
 pub mod journal;

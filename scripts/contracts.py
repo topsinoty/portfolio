@@ -17,6 +17,8 @@ export declare function restoreName(state: Parameters<typeof Class.restore>[0]):
 
 
 def declarations(folder):
+    if not (folder / "build/native.d.ts").exists():
+        return {}
     text = (folder / "build/native.d.ts").read_text().split("export type InitInput")[0]
     text = text.replace("/* tslint:disable */\n/* eslint-disable */\n", "")
     blocks = [block.strip() for block in text.split("\n\n")]

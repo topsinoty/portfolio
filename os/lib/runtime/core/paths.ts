@@ -3,75 +3,104 @@ import { core } from "~/lib/runtime/core/native";
 export function comparePaths(left: string, right: string): number {
   return core(
     {
-      comparePaths: {
+      tag: "compare-paths",
+      val: {
         left,
         right,
       },
     },
     "compared",
-  ).value;
+  ).val;
 }
 
 export function compareNames(left: string, right: string): number {
   return core(
     {
-      compareNames: {
+      tag: "compare-names",
+      val: {
         left,
         right,
       },
     },
     "compared",
-  ).value;
+  ).val;
 }
 
 export function normalize(input: string, cwd?: string): string {
   return core(
     {
-      normalize: {
+      tag: "normalize",
+      val: {
         input,
         ...(cwd !== undefined && { cwd }),
       },
     },
     "path",
-  ).value;
+  ).val;
 }
 
 export function isFilePath(path: string): boolean {
-  return core({ isFilePath: { path } }, "flag").value;
+  return core(
+    {
+      tag: "is-file-path",
+      val: path,
+    },
+    "flag",
+  ).val;
 }
 
 export function expandHome(path: string, home: string): string {
   return core(
     {
-      expandHome: {
+      tag: "expand-home",
+      val: {
         path,
         home,
       },
     },
     "path",
-  ).value;
+  ).val;
 }
 
 export function parentOf(path: string): string {
-  return core({ parentOf: { path } }, "path").value;
+  return core(
+    {
+      tag: "parent-of",
+      val: path,
+    },
+    "path",
+  ).val;
 }
 
 export function nameOf(path: string): string {
-  return core({ nameOf: { path } }, "path").value;
+  return core(
+    {
+      tag: "name-of",
+      val: path,
+    },
+    "path",
+  ).val;
 }
 
 export function isWithin(path: string, root: string): boolean {
   return core(
     {
-      isWithin: {
+      tag: "is-within",
+      val: {
         path,
         root,
       },
     },
     "flag",
-  ).value;
+  ).val;
 }
 
 export function contentType(path: string): string {
-  return core({ contentType: { path } }, "path").value;
+  return core(
+    {
+      tag: "content-type",
+      val: path,
+    },
+    "path",
+  ).val;
 }

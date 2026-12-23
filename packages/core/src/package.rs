@@ -188,6 +188,3 @@ impl Package for Core {
         })
     }
 }
-
-#[cfg(feature = "bindgen")]
-crate::export_as!(Core, CoreInstance);

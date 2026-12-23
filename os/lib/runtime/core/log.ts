@@ -6,20 +6,20 @@ import type {
   Logger,
   LogBuffer,
 } from "~/lib/runtime/core/types";
-import { core, createCore } from "~/lib/runtime/core/native";
-import { ask } from "~/lib/runtime/package";
+import { answer, core, createCore } from "~/lib/runtime/core/native";
 
 export function createLogger(output: LogSink): Logger {
   function emit(level: Level, fields: Fields) {
     const { message } = core(
       {
-        formatLog: {
+        tag: "format-log",
+        val: {
           level,
           fields: fields.map(String),
         },
       },
-      "logRecord",
-    );
+      "log-record",
+    ).val;
 
     output.write({
       message,
@@ -44,14 +44,15 @@ export function createLogBuffer(capacity = 1000): LogBuffer {
   const instance = createCore({ capacity });
 
   function lines(): ReadonlyArray<string> {
-    return ask(instance, "bufferLines", "lines").value;
+    return answer(instance, { tag: "buffer-lines" }, "lines").val;
   }
 
   function write({ level, message }: LogRecord) {
-    ask(
+    answer(
       instance,
       {
-        bufferWrite: {
+        tag: "buffer-write",
+        val: {
           level,
           message,
         },

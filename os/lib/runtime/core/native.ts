@@ -1,12 +1,33 @@
-import { create, type CoreConfig, type CoreEffect, type CoreMessage } from "@packages/core";
-import { ask, type Tag } from "~/lib/runtime/package";
+import { core as wit } from "@packages/core";
 
-const instance = create({});
+type Effect = wit.Effect;
 
-export function createCore(config: CoreConfig = {}) {
-  return create(config);
+export function createCore(config: wit.Config = {}) {
+  return wit.Instance.create(config);
 }
 
-export function core<Key extends Tag<CoreEffect>>(message: CoreMessage, tag: Key) {
-  return ask(instance, message, tag);
+const shared = createCore();
+
+export function answer<Tag extends Effect["tag"]>(
+  instance: wit.Instance,
+  message: wit.Message,
+  tag: Tag,
+) {
+  const effects = instance.step(message);
+
+  const found = effects.find(
+    (effect): effect is Extract<Effect, { tag: Tag }> => effect.tag === tag,
+  );
+
+  if (found) {
+    return found;
+  }
+
+  const failed = effects.find((effect) => effect.tag === "failed");
+
+  throw new Error(failed?.val ?? `EXPECTED_${tag}`);
+}
+
+export function core<Tag extends Effect["tag"]>(message: wit.Message, tag: Tag) {
+  return answer(shared, message, tag);
 }

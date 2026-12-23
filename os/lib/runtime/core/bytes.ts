@@ -3,7 +3,15 @@ import { core } from "~/lib/runtime/core/native";
 import { encode } from "~/lib/runtime/core/text";
 
 export function canonicalBytes(value: unknown): Uint8Array<ArrayBuffer> {
-  return encode(core({ canonicalize: { value: JSON.stringify(value) } }, "canonicalized").value);
+  return encode(
+    core(
+      {
+        tag: "canonicalize",
+        val: JSON.stringify(value),
+      },
+      "canonicalized",
+    ).val,
+  );
 }
 
 export function messageOf(error: unknown): string {
@@ -29,7 +37,8 @@ export async function checked(
 ): Promise<Uint8Array<ArrayBuffer>> {
   core(
     {
-      checkFingerprint: {
+      tag: "check-fingerprint",
+      val: {
         actualHash: await sha256(value),
         expectedHash: expected.sha256,
         actualSize: value.byteLength,
@@ -45,14 +54,15 @@ export async function checked(
 function grown(current: number, chunk: number, maximum: number): number {
   return core(
     {
-      checkLimit: {
+      tag: "check-limit",
+      val: {
         current,
         chunk,
         maximum,
       },
     },
     "size",
-  ).value;
+  ).val;
 }
 
 export async function readLimited(

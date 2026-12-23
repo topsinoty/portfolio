@@ -46,10 +46,10 @@ pub enum WatchCommand {
 #[cfg_attr(feature = "bindgen", derive(Tsify))]
 #[serde(rename_all = "camelCase")]
 pub struct WatchState {
-    id: u32,
-    policy: WatchPolicy,
-    token: u32,
-    deadline: bool,
+    pub(crate) id: u32,
+    pub(crate) policy: WatchPolicy,
+    pub(crate) token: u32,
+    pub(crate) deadline: bool,
 }
 
 #[derive(Debug, Serialize, Deserialize)]

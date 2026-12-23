@@ -1,6 +1,8 @@
-import type { Fault, Pulse } from "@packages/core";
+import type { core } from "@packages/core";
 
-export type { Fault, Pulse, WatchPolicy } from "@packages/core";
+export type Fault = core.Fault;
+export type Pulse = core.Pulse;
+export type WatchPolicy = core.WatchPolicy;
 
 export type Files = ReadonlyMap<string, Uint8Array>;
 
