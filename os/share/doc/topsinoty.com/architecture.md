@@ -78,7 +78,7 @@ Each package's `provides` and `requires` in `package.toml` form the dependency g
 `os/share/interfaces/{name}@{major}.toml`. Imports never point upward: the kernel knows nothing above it, and the
 site build knows only snapshots. Cargo dependencies enforce this, and `config/boundaries.ts` keeps host code on `@packages/<name>`.
 Host code compiles against the contract's types, so a package can live in its own repo. `[sources]` in
-`os/etc/distro.toml` names where it comes from and which version to follow; `pnpm lock` pins one release and
+`os/etc/packages.toml` names where it comes from and which version to follow; `pnpm lock` pins one release and
 `pnpm lock update` moves `latest` pins forward. pkgm checks and links every package, so pkgm and core stay in this repo.
 
 A package is an installable artifact, not a one-function or one-crate rule. Keep code with the owner and lifecycle
@@ -100,7 +100,7 @@ renderer. Both are in the build lock only; the browser system neither builds nor
 | Boot steps and firmware composition               | `os/boot`                                                                  |
 | Public pages: content, schemas, templates, styles | `os/srv/site`                                                              |
 | Defaults the visitor can override                 | `os/etc/*.toml`, overridden by `~/.config/*.toml`                          |
-| Package selection and pins                        | `os/etc/distro.toml`, `catalog.json`, `build.lock`, `packages.lock`        |
+| Package lists and pins                            | `os/etc/packages.toml`, `meta.json`, `boot.lock`, `build.lock`             |
 | A new interface                                   | A definition in `os/share/interfaces` plus a provider                      |
 | Local servers and builds                          | `scripts/`                                                                 |
 | Documentation, the spec                           | `os/share/doc/topsinoty.com`, linked from the repository root as `docs/`   |

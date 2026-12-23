@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { releaseIdOf as createReleaseId } from "~/lib/runtime/release";
 import type { ReleaseOptions, SourceIdentity } from "~/boot/node/release/types";
 
-const lockFiles = ["os/etc/build.lock", "os/etc/packages.lock", "pnpm-lock.yaml", "Cargo.lock"];
+const lockFiles = ["os/etc/build.lock", "os/etc/boot.lock", "pnpm-lock.yaml", "Cargo.lock"];
 
 async function lockEntry(path: string): Promise<readonly [string, Uint8Array]> {
   return [path, await readFile(path)];

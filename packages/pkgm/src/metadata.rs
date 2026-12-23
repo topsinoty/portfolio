@@ -140,17 +140,17 @@ pub fn unique<T: Ord>(mut items: impl Iterator<Item = T>) -> bool {
 #[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
 #[serde(deny_unknown_fields)]
 #[tsify(hashmap_as_object)]
-pub struct Distro {
-    pub core: Vec<String>,
+pub struct Packages {
+    pub boot: Vec<String>,
     pub build: Vec<String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[tsify(optional)]
     pub sources: BTreeMap<String, crate::source::Source>,
 }
 
-impl Distro {
+impl Packages {
     pub fn valid(&self) -> bool {
-        self.core.iter().chain(&self.build).all(|item| {
+        self.boot.iter().chain(&self.build).all(|item| {
             if self.sources.contains_key(item) {
                 return true;
             }
@@ -166,7 +166,7 @@ impl Distro {
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Tsify)]
 #[serde(rename_all = "lowercase")]
 pub enum LockKind {
-    Browser,
+    Boot,
     Build,
 }
 
@@ -185,7 +185,7 @@ pub enum Metadata {
     Descriptor(Descriptor),
     CatalogEntry(CatalogEntry),
     Release(Release),
-    Distro(Distro),
+    Packages(Packages),
     Lock(Lock),
     Definition(crate::definition::Definition),
 }
@@ -205,10 +205,10 @@ impl Metadata {
                 .ok()
                 .filter(Release::valid)
                 .map(Self::Release),
-            "distro" => serde_json::from_str::<Distro>(data)
+            "packages" => serde_json::from_str::<Packages>(data)
                 .ok()
-                .filter(Distro::valid)
-                .map(Self::Distro),
+                .filter(Packages::valid)
+                .map(Self::Packages),
             "lock" => Lock::parse(data).ok().map(Self::Lock),
             "definition" => crate::definition::Definition::parse(data).map(Self::Definition),
             _ => None,

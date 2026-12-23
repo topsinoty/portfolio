@@ -1,5 +1,5 @@
 id = 'pkgm'
-version = '0.15.0'
+version = '0.16.0'
 format = 'js-module'
 entry = 'build/index.js'
 provides = ['pkgm@1']

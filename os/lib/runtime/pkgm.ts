@@ -1,7 +1,7 @@
 import {
   create,
   type CatalogEntry,
-  type Distro,
+  type Packages,
   type Effect,
   type Lock,
   type Message,
@@ -18,7 +18,7 @@ export type {
   CatalogEntry,
   Definition,
   Descriptor,
-  Distro,
+  Packages,
   Lock,
   Release,
   Source,
@@ -36,18 +36,6 @@ const instance = create({});
 
 export function pkgm<Key extends Tag<Effect>>(message: Message, tag: Key) {
   return ask(instance, message, tag);
-}
-
-export function isValid(kind: string, value: unknown): boolean {
-  return pkgm(
-    {
-      validate: {
-        kind,
-        value: JSON.stringify(value),
-      },
-    },
-    "validated",
-  ).valid;
 }
 
 export function sourceAddress(source: Source, pinned?: string): string | undefined {
@@ -94,10 +82,10 @@ export function parseMetadata<Kind extends Tag<Metadata>>(kind: Kind, value: unk
   return answer([item], kind);
 }
 
-const catalogShape = z.strictObject({ packages: z.array(z.unknown()) });
+const metaShape = z.strictObject({ packages: z.array(z.unknown()) });
 
-export function parseCatalog(value: unknown): Array<CatalogEntry> {
-  return catalogShape.parse(value).packages.map((item) => parseMetadata("catalogEntry", item));
+export function parseMeta(value: unknown): Array<CatalogEntry> {
+  return metaShape.parse(value).packages.map((item) => parseMetadata("catalogEntry", item));
 }
 
 export function packageKey({ id, version }: Pick<CatalogEntry, "id" | "version">): string {
@@ -114,12 +102,12 @@ export function packageKey({ id, version }: Pick<CatalogEntry, "id" | "version">
 
 export function resolveLock(
   kind: Lock["kind"],
-  selection: Distro,
+  packages: Packages,
   catalog: ReadonlyArray<CatalogEntry>,
 ): Lock {
   const request = JSON.stringify({
     kind,
-    selection,
+    packages,
     catalog,
   });
 

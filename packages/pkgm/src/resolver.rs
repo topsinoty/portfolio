@@ -1,4 +1,4 @@
-use crate::metadata::{CatalogEntry, Distro, Lock, LockKind};
+use crate::metadata::{CatalogEntry, Lock, LockKind, Packages};
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -6,18 +6,18 @@ use std::collections::{BTreeMap, BTreeSet};
 #[serde(deny_unknown_fields)]
 struct Request {
     kind: LockKind,
-    selection: Distro,
+    packages: Packages,
     catalog: Vec<CatalogEntry>,
 }
 
 pub fn resolve(text: &str) -> Result<String, String> {
     let Request {
         kind,
-        selection,
+        packages,
         catalog,
     } = serde_json::from_str(text).map_err(|_| "INVALID_REQUEST")?;
-    if !selection.valid() {
-        return Err("INVALID_SELECTION".into());
+    if !packages.valid() {
+        return Err("INVALID_PACKAGES".into());
     }
     let mut available = BTreeMap::new();
     for entry in catalog {
@@ -29,23 +29,23 @@ pub fn resolve(text: &str) -> Result<String, String> {
         }
     }
     let keys = match kind {
-        LockKind::Browser => &selection.core,
-        LockKind::Build => &selection.build,
+        LockKind::Boot => &packages.boot,
+        LockKind::Build => &packages.build,
     };
-    let mut packages = Vec::new();
+    let mut resolved = Vec::new();
     for wanted in keys {
         let found = available
             .get(wanted)
             .or_else(|| {
                 let mut sourced = available.values().filter(|entry| {
-                    selection.sources.contains_key(wanted) && &entry.descriptor.id == wanted
+                    packages.sources.contains_key(wanted) && &entry.descriptor.id == wanted
                 });
                 sourced.next().filter(|_| sourced.next().is_none())
             })
             .ok_or_else(|| format!("MISSING_PACKAGE: {wanted}"))?;
-        packages.push(found.clone());
+        resolved.push(found.clone());
     }
-    let sorted = order(&packages)?;
+    let sorted = order(&resolved)?;
     let lock = Lock {
         version: 1,
         kind,

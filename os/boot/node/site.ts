@@ -13,8 +13,8 @@ export async function buildSite(
 ) {
   const os = await folder("os");
 
-  const { browser, archive } = await preparePackages();
-  const hasSystem = browser.packages.length > 0;
+  const { boot, archive } = await preparePackages();
+  const hasSystem = boot.packages.length > 0;
 
   const options: ReleaseOptions = {
     profiles: "all",
@@ -28,7 +28,7 @@ export async function buildSite(
 
   const releaseId = await releaseIdOf(source, options);
 
-  const release = hasSystem ? await installation(browser, archive, os) : undefined;
+  const release = hasSystem ? await installation(boot, archive, os) : undefined;
 
   const runtime = await firmware(os, release);
 

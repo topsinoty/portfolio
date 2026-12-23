@@ -4,7 +4,7 @@
 /build/
 /coverage/
 /pnpm-lock.yaml
-/os/etc/catalog.json
+/os/etc/meta.json
 packages/*/build
 target
 Cargo.lock

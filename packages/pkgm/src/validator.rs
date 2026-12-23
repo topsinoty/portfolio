@@ -6,7 +6,7 @@ use url::Url;
 pub fn valid(kind: &str, text: &str) -> bool {
     if matches!(
         kind,
-        "descriptor" | "catalogEntry" | "release" | "distro" | "lock" | "definition"
+        "descriptor" | "catalogEntry" | "release" | "packages" | "lock" | "definition"
     ) {
         return Metadata::parse(kind, text).is_some();
     }
@@ -18,7 +18,6 @@ pub fn valid(kind: &str, text: &str) -> bool {
         "major" => value.as_str().is_some_and(major),
         "version" => value.as_str().is_some_and(version),
         "interfaceName" => value.as_str().is_some_and(|name| pair(name, major)),
-        "selection" => value.as_str().is_some_and(|name| pair(name, version)),
         "memory" => value.as_str().is_some_and(memory),
         "entry" => value.as_str().is_some_and(entry),
         "fileHash" => value.as_str().is_some_and(|hash| hex(hash, 64)),

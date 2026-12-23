@@ -7,7 +7,7 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
 
 - **R2.1** The CV MUST read completely with JavaScript off. — `test/site.ts`
 - **R2.2** No system code MUST download before Enter system is clicked. — `test/site.ts`
-- **R2.3** A release with an empty `packages.lock` MUST serve the CV with no system entry. — `test/sh.test.ts`
+- **R2.3** A release with an empty `boot.lock` MUST serve the CV with no system entry. — `test/sh.test.ts`
 
 ## 4. The running system
 

@@ -41,16 +41,16 @@ export interface Descriptor {
     write?: string[];
 }
 
-export interface Distro {
-    core: string[];
-    build: string[];
-    sources?: Record<string, Source>;
-}
-
 export interface Lock {
     version: 1;
     kind: LockKind;
     packages: CatalogEntry[];
+}
+
+export interface Packages {
+    boot: string[];
+    build: string[];
+    sources?: Record<string, Source>;
 }
 
 export interface Release extends Archive {
@@ -69,11 +69,11 @@ export type Access = "system" | "open" | "declared" | "ask";
 
 export type Effect = { resolved: { result: string } } | { parsed: { item: Metadata } } | { packageKey: { key: string } } | { linked: { result: string } } | { validated: { valid: boolean } } | { failed: { error: string } } | { modulePlan: { result: string } } | { importsAllowed: { allowed: boolean } } | { sourceAddress: { address: string | undefined } } | { packed: { bytes: Uint8Array } } | { unpacked: { files: [string, Uint8Array][] } };
 
-export type LockKind = "browser" | "build";
+export type LockKind = "boot" | "build";
 
 export type Message = { resolve: { request: string } } | { parse: { kind: string; value: string } } | { verifyLock: { expected: string; bytes: number[] } } | { packageKey: { id: string; version: string } } | { link: { request: string } } | { validate: { kind: string; value: string } } | { modulePlan: { request: string } } | { checkImports: { declared: string[]; actual: string[] } } | { sourceAddress: { source: Source; pinned: string | undefined } } | { acceptRelease: { id: string; source: Source; record: string } } | { catalog: { release: Release; descriptor: Descriptor } } | { pack: { files: [string, Uint8Array][] } } | { unpack: { bytes: Uint8Array } };
 
-export type Metadata = { descriptor: Descriptor } | { catalogEntry: CatalogEntry } | { release: Release } | { distro: Distro } | { lock: Lock } | { definition: Definition };
+export type Metadata = { descriptor: Descriptor } | { catalogEntry: CatalogEntry } | { release: Release } | { packages: Packages } | { lock: Lock } | { definition: Definition };
 
 export type PackageFormat = "js-module" | "js" | "html" | "wasm";
 

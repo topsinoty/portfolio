@@ -70,12 +70,12 @@ switch (action) {
   }
 
   case "validate": {
-    const { archive, build, browser, packages } = await preparePackages();
+    const { archive, build, boot, packages } = await preparePackages();
 
     logger.info(packages.length, "descriptors and public interface exports verified");
 
     await Promise.all(
-      [build, browser].map(async (lock) => {
+      [build, boot].map(async (lock) => {
         const result = await install(lock, archive, archiveOnly);
 
         logger.info(lock.kind, result.artifacts.size, "verified artifacts");

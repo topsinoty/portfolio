@@ -3,21 +3,21 @@ import { parse, stringify } from "smol-toml";
 import { canonicalBytes, comparePaths, decode, encode, fingerprint } from "~/lib/runtime/core";
 import {
   packageKey,
-  parseCatalog,
+  parseMeta,
   parseMetadata,
   resolveLock,
   sourceAddress,
   verifyLock,
   type CatalogEntry,
   type Descriptor,
-  type Distro,
+  type Packages,
   type Source,
 } from "~/lib/runtime/pkgm";
 import { fetchPackage, pack } from "~/lib/runtime/packages";
 import { compilePackage, descriptors, nodeIO } from "~/boot/node/pkgm/compile";
 import { installPackages } from "~/boot/node/pkgm/network";
 
-const catalogPath = "os/etc/catalog.json";
+const metaPath = "os/etc/meta.json";
 const repository = "topsinoty/portfolio";
 
 function pinBytes(value: unknown) {
@@ -58,11 +58,11 @@ async function release(
   return fetchPackage(id, source, address, nodeIO);
 }
 
-async function sources(distro: Distro, resolution: Resolution) {
-  const text = await readFile(catalogPath, "utf8");
-  const catalog = parseCatalog(JSON.parse(text));
+async function sources(wanted: Packages, resolution: Resolution) {
+  const text = await readFile(metaPath, "utf8");
+  const catalog = parseMeta(JSON.parse(text));
   const local = await descriptors();
-  const sourced = Object.entries(distro.sources ?? {});
+  const sourced = Object.entries(wanted.sources ?? {});
   const both = sourced.find(([id]) => local.some((item) => item.id === id));
 
   if (both) {
@@ -106,56 +106,56 @@ async function sources(distro: Distro, resolution: Resolution) {
 }
 
 export async function resolvePackages(resolution: Resolution) {
-  const source = await readFile("os/etc/distro.toml", "utf8");
-  const distro = parseMetadata("distro", parse(source));
-  const { packages, archive, external } = await sources(distro, resolution);
-  const build = resolveLock("build", distro, packages);
-  const browser = resolveLock("browser", distro, packages);
+  const source = await readFile("os/etc/packages.toml", "utf8");
+  const wanted = parseMetadata("packages", parse(source));
+  const { packages, archive, external } = await sources(wanted, resolution);
+  const build = resolveLock("build", wanted, packages);
+  const boot = resolveLock("boot", wanted, packages);
 
-  await installPackages([build, browser], archive, external);
+  await installPackages([build, boot], archive, external);
 
   return {
     packages,
     build,
-    browser,
+    boot,
     archive,
     pins: new Map([
-      ["/catalog.json", pinBytes({ packages })],
+      ["/meta.json", pinBytes({ packages })],
       ["/build.lock", pinBytes(build)],
-      ["/packages.lock", pinBytes(browser)],
+      ["/boot.lock", pinBytes(boot)],
     ]),
   };
 }
 
 export async function preparePackages() {
-  const { packages, build, browser, archive, pins } = await resolvePackages("pinned");
-  const actual = await readFile(catalogPath);
+  const { packages, build, boot, archive, pins } = await resolvePackages("pinned");
+  const actual = await readFile(metaPath);
 
-  if (!actual.equals(pins.get("/catalog.json") ?? new Uint8Array())) {
-    throw new Error("Stale catalog. Run pnpm lock after committing package changes.");
+  if (!actual.equals(pins.get("/meta.json") ?? new Uint8Array())) {
+    throw new Error("Stale meta.json. Run pnpm lock after committing package changes.");
   }
 
   verifyLock(await readFile("os/etc/build.lock"), build);
-  const browserLock = await readFile("os/etc/packages.lock");
+  const bootLock = await readFile("os/etc/boot.lock");
 
-  if (browserLock.byteLength === 0) {
+  if (bootLock.byteLength === 0) {
     return {
       packages,
       archive,
       build,
-      browser: {
-        ...browser,
+      boot: {
+        ...boot,
         packages: [],
       },
     };
   }
 
-  verifyLock(browserLock, browser);
+  verifyLock(bootLock, boot);
 
   return {
     packages,
     archive,
     build,
-    browser,
+    boot,
   };
 }
