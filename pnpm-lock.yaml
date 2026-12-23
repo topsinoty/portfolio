@@ -183,13 +183,19 @@ settings:
 
 packageExtensionsChecksum: sha256-o8Ez+LAHO5T8FF/7TSG8sjnN33maa3wQVy3Uy7bIErg=
 
+patchedDependencies:
+  '@bytecodealliance/jco-transpile@0.26.0': c0bed8af426d851192ca331e7627d80a938478a4fe33fd95242eeb26e01471b2
+
 importers:
 
   .:
     dependencies:
       '@bytecodealliance/jco-transpile':
         specifier: 0.26.0
-        version: 0.26.0
+        version: 0.26.0(patch_hash=c0bed8af426d851192ca331e7627d80a938478a4fe33fd95242eeb26e01471b2)
+      '@bytecodealliance/preview2-shim':
+        specifier: 0.32.4
+        version: 0.32.4
       es-module-lexer:
         specifier: 3.0.6
         version: 3.0.6
@@ -2265,7 +2271,7 @@ snapshots:
       '@bytecodealliance/jco-node-fs-win32-arm64-msvc': 0.3.3
       '@bytecodealliance/jco-node-fs-win32-x64-msvc': 0.3.3
 
-  '@bytecodealliance/jco-transpile@0.26.0':
+  '@bytecodealliance/jco-transpile@0.26.0(patch_hash=c0bed8af426d851192ca331e7627d80a938478a4fe33fd95242eeb26e01471b2)':
     dependencies:
       '@bytecodealliance/preview2-shim': 0.32.4
       '@bytecodealliance/preview3-shim': 0.15.1

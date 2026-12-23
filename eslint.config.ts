@@ -29,6 +29,7 @@ export default defineConfig(
       ".next/**",
       "build/**",
       "packages/*/build/**",
+      "test/fixtures/*/build/**",
       "os/share/interfaces/types/**",
       "target/**",
       "dist/**",

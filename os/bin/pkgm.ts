@@ -64,6 +64,20 @@ async function describe(input: Invocation, { read, write, uses }: ReturnType<typ
   return [...paths, ...interfaces].join("");
 }
 
+async function witSources({ context }: Invocation) {
+  const folder = "/share/interfaces";
+  const entries = await context.fs.list(folder);
+
+  return Promise.all(
+    entries
+      .filter(({ name }) => name.endsWith(".wit"))
+      .map(async ({ name }): Promise<[string, string]> => [
+        name,
+        decode(await context.fs.read(`${folder}/${name}`)),
+      ]),
+  );
+}
+
 async function install(input: Invocation) {
   const { context, argument } = input;
   const id = argument(1);
@@ -77,6 +91,7 @@ async function install(input: Invocation) {
   const { entry, archive } = await fetchPackage(id, source, address, {
     download: async (url) => download(input, url),
     definition: async (name) => decode(await context.fs.read(`/share/interfaces/${name}.toml`)),
+    interfaces: async () => witSources(input),
   });
 
   if (!entry.provides.includes("app@1")) {

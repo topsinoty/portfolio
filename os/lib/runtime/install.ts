@@ -1,3 +1,4 @@
+import { check } from "@packages/checker";
 import { parse as parseModule } from "es-module-lexer/js";
 import { decode, readChecked, readLimited, type Files } from "~/lib/runtime/core";
 import { catalog, describe, fileOf, unpack } from "~/lib/runtime/packages";
@@ -12,9 +13,28 @@ import {
 export interface PackageIO {
   download(address: string): Promise<Response>;
   definition(name: string): Promise<string>;
+  interfaces(): Promise<Array<[string, string]>>;
 }
 
 const recordLimit = 65_536;
+
+async function checkComponent(item: Descriptor, bytes: Uint8Array, io: PackageIO) {
+  const request = {
+    bytes,
+    interfaces: await io.interfaces(),
+    provides: [...item.provides],
+    granted: [...(item.requires ?? []), ...(item.uses ?? [])],
+  };
+
+  const [effect] = check.Instance.create().step({
+    tag: "check",
+    val: request,
+  });
+
+  if (effect?.tag !== "checked") {
+    throw new Error(`${item.id}: ${effect?.tag === "refused" ? effect.val : "NOT_CHECKED"}`);
+  }
+}
 
 export async function checkPackage(item: Descriptor, files: Files, io: PackageIO): Promise<void> {
   const entry = fileOf(files, item.entry);
@@ -26,7 +46,9 @@ export async function checkPackage(item: Descriptor, files: Files, io: PackageIO
   );
 
   if (item.format === "component") {
-    throw new Error(`${item.id}: UNSUPPORTED_FORMAT: component`);
+    await checkComponent(item, entry, io);
+
+    return;
   }
 
   if (item.format !== "js-module") {

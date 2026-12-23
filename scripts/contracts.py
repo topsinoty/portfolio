@@ -1,8 +1,12 @@
+import os
 import re
 import tomllib
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from bindgen import instances
+from output import host
+from wasm import component
 
 TYPES = Path("os/share/interfaces/types")
 
@@ -31,16 +35,26 @@ def contract(folder, core):
     return f"{head}{body}\n{factories}"
 
 
+def generated(folder):
+    with TemporaryDirectory() as temp:
+        host("types", str(folder / "build/package.wasm"), env={**os.environ, "OUTPUT": temp})
+        return {TYPES / folder.name / path.relative_to(temp): path.read_text() for path in Path(temp).rglob("*.d.ts")}
+
+
 def contracts():
-    members = tomllib.loads(Path("Cargo.toml").read_text())["workspace"]["members"]
-    folders = [Path(member) for member in members if Path(member, "build/native.d.ts").exists()]
+    members = [Path(member) for member in tomllib.loads(Path("Cargo.toml").read_text())["workspace"]["members"]]
+    folders = [folder for folder in members if Path(folder, "build/native.d.ts").exists()]
     core = declarations(Path("packages/core"))
-    return {TYPES / f"{folder.name}.d.ts": contract(folder, core) for folder in folders}
+    types = {TYPES / f"{folder.name}.d.ts": contract(folder, core) for folder in folders}
+    for folder in members:
+        if folder.parent == Path("packages") and component(folder):
+            types.update(generated(folder))
+    return types
 
 
 def write():
-    TYPES.mkdir(parents=True, exist_ok=True)
     for path, text in contracts().items():
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
 
 

@@ -30,6 +30,7 @@
   },
   "dependencies": {
     "@bytecodealliance/jco-transpile": "0.26.0",
+    "@bytecodealliance/preview2-shim": "0.32.4",
     "es-module-lexer": "3.0.6",
     "idb": "8.0.4",
     "smol-toml": "1.9.1",

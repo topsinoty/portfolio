@@ -6,6 +6,7 @@
 /pnpm-lock.yaml
 /os/var/lib/pkgm/meta.json
 packages/*/build
+test/fixtures/*/build
 target
 Cargo.lock
 **/Cargo.toml

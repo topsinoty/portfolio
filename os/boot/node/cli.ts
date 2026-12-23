@@ -3,10 +3,11 @@ import { componentNew } from "@bytecodealliance/jco-transpile/wasm-tools";
 import { json } from "node:stream/consumers";
 import paths from "node:path";
 import * as z from "zod/mini";
-import { isFilePath, type Files } from "~/lib/runtime/core";
+import { encode, isFilePath, type Files } from "~/lib/runtime/core";
+import { componentModule } from "~/lib/runtime/transpile";
 import { logger } from "~/boot/node/core";
 import { archiveOnly, install } from "~/lib/runtime/pkgm";
-import { preparePackages, releasePackage, resolvePackages } from "~/boot/node/pkgm";
+import { nodeTranspiler, preparePackages, releasePackage, resolvePackages } from "~/boot/node/pkgm";
 import { sourceSchema } from "~/boot/node/release";
 import { localOrigins, localServices, startOrigins } from "~/boot/node/site-worker";
 import { buildSite, folder, runLine } from "~/boot/node";
@@ -72,8 +73,30 @@ switch (action) {
 
   case "component": {
     const component = await componentNew(await readFile(first));
+    const module = componentModule(await nodeTranspiler(), component);
 
-    await emit(new Map([["/package.wasm", component]]));
+    await emit(
+      new Map([
+        ["/package.wasm", component],
+        ["/index.js", encode(module)],
+      ]),
+    );
+
+    break;
+  }
+
+  case "types": {
+    const tools = await nodeTranspiler();
+    const component = await readFile(first);
+
+    const types = tools.generateTypes("index", {
+      wit: {
+        tag: "binary",
+        val: component,
+      },
+    });
+
+    await emit(new Map(types.map(([name, bytes]) => [`/${name}`, bytes])));
     break;
   }
 

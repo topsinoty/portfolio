@@ -12,6 +12,19 @@ export const nodeIO: PackageIO = {
   async definition(name) {
     return readFile(`os/share/interfaces/${name}.toml`, "utf8");
   },
+  async interfaces() {
+    const names = await readdir("os/share/interfaces");
+
+    return Promise.all(
+      names
+        .filter((name) => name.endsWith(".wit"))
+        .toSorted(comparePaths)
+        .map(async (name): Promise<[string, string]> => [
+          name,
+          await readFile(`os/share/interfaces/${name}`, "utf8"),
+        ]),
+    );
+  },
 };
 
 export async function descriptors(): Promise<Array<Descriptor>> {
@@ -87,8 +100,16 @@ export async function compilePackage(
 ): Promise<Uint8Array<ArrayBuffer>> {
   const entry = `packages/${item.id}/${item.entry}`;
 
-  if (item.format === "html" || item.format === "wasm" || item.format === "component") {
+  if (item.format === "html" || item.format === "wasm") {
     return new Uint8Array(await readFile(entry));
+  }
+
+  if (item.format === "component") {
+    const component = new Uint8Array(await readFile(entry));
+
+    await checkPackage(item, new Map([[item.entry, component]]), nodeIO);
+
+    return component;
   }
 
   const artifact = await bundle(entry, { external: ["@packages/*"] });
