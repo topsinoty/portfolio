@@ -1,4 +1,5 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { componentNew } from "@bytecodealliance/jco-transpile/wasm-tools";
 import { json } from "node:stream/consumers";
 import paths from "node:path";
 import * as z from "zod/mini";
@@ -66,6 +67,13 @@ switch (action) {
     const { pins } = await resolvePackages(resolution);
 
     await emit(pins);
+    break;
+  }
+
+  case "component": {
+    const component = await componentNew(await readFile(first));
+
+    await emit(new Map([["/package.wasm", component]]));
     break;
   }
 

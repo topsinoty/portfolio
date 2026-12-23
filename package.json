@@ -29,6 +29,7 @@
     "test:system": "python3 scripts/manage.py system"
   },
   "dependencies": {
+    "@bytecodealliance/jco-transpile": "0.26.0",
     "es-module-lexer": "3.0.6",
     "idb": "8.0.4",
     "smol-toml": "1.9.1",

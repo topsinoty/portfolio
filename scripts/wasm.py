@@ -6,6 +6,8 @@ import subprocess
 import tomllib
 from pathlib import Path
 
+from output import host
+
 TARGET = "wasm32-unknown-unknown"
 TOOLS = Path("build/tools")
 BINDGEN = TOOLS / "bin/wasm-bindgen"
@@ -65,6 +67,8 @@ def bindings(folder):
         return
     binary = Path(os.environ.get("CARGO_TARGET_DIR", "target")) / TARGET / "release" / f"{manifest['package']['name'].replace('-', '_')}.wasm"
     output = folder / "build"
+    if tomllib.loads((folder / "package.toml").read_text())["format"] == "component":
+        return host("component", binary, env={**os.environ, "OUTPUT": str(output)})
     subprocess.run([
         BINDGEN, binary, "--target", "web", "--omit-default-module-path",
         "--remove-name-section", "--remove-producers-section", "--ts-typed-array-buffers",
