@@ -8,10 +8,10 @@
       "provides": [
         "core@1"
       ],
-      "sha256": "736d23b97f07e61b0c446dece776428fa47d80ae5c05e11c399b330cf3e92ef3",
+      "sha256": "664d688e93a85d29c968a84c2b70e6054fa1be1ab7cd24064a79b81dfa077cbc",
       "size": 145898,
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-core@0.8.3/package.zip",
-      "version": "0.8.3"
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-core@0.8.4/package.zip",
+      "version": "0.8.4"
     },
     {
       "entry": "build/index.js",
@@ -24,10 +24,10 @@
       "requires": [
         "core@1"
       ],
-      "sha256": "6188d9d401a8959d57bd4fdd72a2154f2114abfd62d3c4bf45e84b60218b6f20",
-      "size": 418706,
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-kernel@0.14.4/package.zip",
-      "version": "0.14.4"
+      "sha256": "611492448cba7e23a005defd5994b799e4a97661bbf88e30cc84defbdaf39d07",
+      "size": 415364,
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-kernel@0.15.0/package.zip",
+      "version": "0.15.0"
     },
     {
       "commands": [
