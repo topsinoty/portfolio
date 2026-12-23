@@ -50,7 +50,7 @@ How code, types, dependencies, docs and commits are written here. Lint enforces 
 - A `[sources]` entry in `os/etc/packages.toml` is keyed by package id: `id = "<url>"` follows the latest release,
   `id = { url = "<url>", version = "<x.y.z>" }` holds one. A GitHub repo URL resolves through releases tagged with the
   version; any other URL must serve `<url>/<version>/release.json` and `<url>/latest/release.json`. List a sourced
-  package in `boot` or `build` by id alone. `os/etc/meta.json` is generated; never edit it.
+  package in `boot` or `build` by id alone. `os/var/lib/pkgm/meta.json` is generated; never edit it.
 - Import a package only as `@packages/<name>`. Its host adapter lives in `os/` and reaches it through
   `~/lib/runtime/package` (`ask`, `answer`, `collect`). Import distro modules from the OS root, for example
   `~/lib/command` and `~/bin`. Runtime paths such as `/bin/pkgm.ts` are filesystem paths.

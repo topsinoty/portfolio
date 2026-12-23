@@ -26,7 +26,7 @@ def main(args):
         case ["contracts"]:
             write_contracts()
         case ["lock", *mode] if mode in ([], ["update"]):
-            generate("lock", "os/etc", *mode, write=True)
+            generate("lock", "os/var/lib/pkgm", *mode, write=True)
         case ["validate"]:
             host("validate")
         case ["system"]:

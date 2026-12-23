@@ -158,7 +158,7 @@ mod tests {
 
     #[test]
     fn catalogs_parse() {
-        let text = std::fs::read_to_string("../../os/etc/meta.json").unwrap();
+        let text = std::fs::read_to_string("../../os/var/lib/pkgm/meta.json").unwrap();
         let value: serde_json::Value = serde_json::from_str(&text).unwrap();
         for item in value["packages"].as_array().unwrap() {
             let entry = crate::metadata::Metadata::parse("catalogEntry", &item.to_string());

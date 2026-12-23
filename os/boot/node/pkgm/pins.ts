@@ -17,7 +17,7 @@ import { fetchPackage, pack } from "~/lib/runtime/packages";
 import { compilePackage, descriptors, nodeIO } from "~/boot/node/pkgm/compile";
 import { installPackages } from "~/boot/node/pkgm/network";
 
-const metaPath = "os/etc/meta.json";
+const metaPath = "os/var/lib/pkgm/meta.json";
 const repository = "topsinoty/portfolio";
 
 function pinBytes(value: unknown) {
@@ -135,8 +135,8 @@ export async function preparePackages() {
     throw new Error("Stale meta.json. Run pnpm lock after committing package changes.");
   }
 
-  verifyLock(await readFile("os/etc/build.lock"), build);
-  const bootLock = await readFile("os/etc/boot.lock");
+  verifyLock(await readFile("os/var/lib/pkgm/build.lock"), build);
+  const bootLock = await readFile("os/var/lib/pkgm/boot.lock");
 
   if (bootLock.byteLength === 0) {
     return {

@@ -100,7 +100,7 @@ renderer. Both are in the build lock only; the browser system neither builds nor
 | Boot steps and firmware composition               | `os/boot`                                                                  |
 | Public pages: content, schemas, templates, styles | `os/srv/site`                                                              |
 | Defaults the visitor can override                 | `os/etc/*.toml`, overridden by `~/.config/*.toml`                          |
-| Package lists and pins                            | `os/etc/packages.toml`, `meta.json`, `boot.lock`, `build.lock`             |
+| Package lists and pins                            | `os/etc/packages.toml`; generated `os/var/lib/pkgm/` (`meta.json`, locks)  |
 | A new interface                                   | A definition in `os/share/interfaces` plus a provider                      |
 | Local servers and builds                          | `scripts/`                                                                 |
 | Documentation, the spec                           | `os/share/doc/topsinoty.com`, linked from the repository root as `docs/`   |
