@@ -95,6 +95,7 @@ export async function serveFixture() {
 export async function installHello(page: Page, source: string) {
   await type(page, `pkgm install hello ${source}`);
   await terminalText(page, "Install? [y/N]", 30_000);
+  await terminalText(page, "display@1: A window of its own");
   await type(page, "y");
   await terminalText(page, "Installed hello 1.0.0");
 }

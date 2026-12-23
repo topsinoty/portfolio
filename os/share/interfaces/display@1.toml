@@ -1,5 +1,5 @@
 name = 'display'
 version = '1.0'
 access = 'declared'
-description = 'A window of its own from the display server: an app granted it can be opened in a window, where it draws text and reads keys'
+description = 'A window of its own to draw text in and read keys from'
 exports = []

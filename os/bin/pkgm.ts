@@ -3,7 +3,7 @@ import { createCommand, UsageError, type Invocation } from "~/lib/command";
 import { call } from "~/lib/program";
 import { decode, encode, expandHome } from "~/lib/runtime/core";
 import { missing } from "~/lib/runtime/filesystem/missing";
-import { sourceAddress } from "~/lib/runtime/pkgm";
+import { parseDefinition, sourceAddress } from "~/lib/runtime/pkgm";
 import { fetchPackage } from "~/lib/runtime/packages";
 import { appsDirectory, archivePath, parseApp, recordPath, requested } from "~/lib/runtime/apps";
 
@@ -45,11 +45,23 @@ async function isAccepted({ context }: Invocation, question: string) {
   return text.trim().toLowerCase().startsWith("y");
 }
 
-function describe(grants: ReturnType<typeof requested>) {
-  return Object.entries(grants)
+async function meaning({ context }: Invocation, name: string) {
+  const text = decode(await context.fs.read(`/share/interfaces/${name}.toml`));
+
+  return `  ${name}: ${parseDefinition(name, text).description}\n`;
+}
+
+async function describe(input: Invocation, { read, write, uses }: ReturnType<typeof requested>) {
+  const interfaces = await Promise.all(uses.map(async (name) => meaning(input, name)));
+
+  const paths = Object.entries({
+    read,
+    write,
+  })
     .filter(([, values]) => values.length > 0)
-    .map(([kind, values]) => `  ${kind}: ${values.join(", ")}\n`)
-    .join("");
+    .map(([kind, values]) => `  ${kind}: ${values.join(", ")}\n`);
+
+  return [...paths, ...interfaces].join("");
 }
 
 async function install(input: Invocation) {
@@ -72,7 +84,7 @@ async function install(input: Invocation) {
   }
 
   const asked = requested(entry);
-  const question = `${entry.id} ${entry.version} asks for:\n${describe(asked) || "  nothing\n"}Install? [y/N] `;
+  const question = `${entry.id} ${entry.version} asks for:\n${(await describe(input, asked)) || "  nothing\n"}Install? [y/N] `;
 
   if (!(await isAccepted(input, question))) {
     throw new UsageError("Not installed");
@@ -131,9 +143,10 @@ async function list(input: Invocation) {
 
   for (const text of texts) {
     const { entry, grants } = parseApp(text);
+    const granted = await describe(input, grants);
 
     context.stdout.write(
-      `${entry.id} ${entry.version}: ${(entry.commands ?? []).join(", ")}\n${describe(grants)}\n`,
+      `${entry.id} ${entry.version}: ${(entry.commands ?? []).join(", ")}\n${granted}\n`,
     );
   }
 }

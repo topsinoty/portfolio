@@ -1,7 +1,7 @@
 name = 'workspace'
 version = '1.0'
 access = 'open'
-description = 'Release and revision details, storage and last build'
+description = "This session's release, saved revision and storage"
 exports = []
 
 [methods.status]
