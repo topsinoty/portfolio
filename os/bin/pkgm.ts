@@ -4,7 +4,7 @@ import { call } from "~/lib/program";
 import { decode, encode, expandHome } from "~/lib/runtime/core";
 import { missing } from "~/lib/runtime/filesystem/missing";
 import { parseDefinition, sourceAddress } from "~/lib/runtime/pkgm";
-import { fetchPackage } from "~/lib/runtime/packages";
+import { fetchPackage } from "~/lib/runtime/install";
 import { appsDirectory, archivePath, parseApp, recordPath, requested } from "~/lib/runtime/apps";
 
 const downloaded = z.object({

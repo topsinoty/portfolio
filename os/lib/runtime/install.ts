@@ -1,0 +1,77 @@
+import { parse as parseModule } from "es-module-lexer/js";
+import { decode, readChecked, readLimited, type Files } from "~/lib/runtime/core";
+import { catalog, describe, fileOf, unpack } from "~/lib/runtime/packages";
+import {
+  acceptRelease,
+  parseDefinition,
+  pkgm,
+  type Descriptor,
+  type Source,
+} from "~/lib/runtime/pkgm";
+
+export interface PackageIO {
+  download(address: string): Promise<Response>;
+  definition(name: string): Promise<string>;
+}
+
+const recordLimit = 65_536;
+
+export async function checkPackage(item: Descriptor, files: Files, io: PackageIO): Promise<void> {
+  const entry = fileOf(files, item.entry);
+  const requires = item.requires ?? [];
+  const contracts = [...item.provides, ...requires, ...(item.uses ?? [])];
+
+  const definitions = await Promise.all(
+    contracts.map(async (name) => parseDefinition(name, await io.definition(name))),
+  );
+
+  if (item.format === "component") {
+    throw new Error(`${item.id}: UNSUPPORTED_FORMAT: component`);
+  }
+
+  if (item.format !== "js-module") {
+    return;
+  }
+
+  const [found, exported] = parseModule(decode(entry));
+  const names = new Set(exported.map((record) => ("name" in record ? record.name : "")));
+
+  for (const [index, contract] of contracts.entries()) {
+    const missing = definitions[index]?.exports.find((name) => !names.has(name));
+
+    if (missing !== undefined && item.provides.includes(contract)) {
+      throw new Error(`${item.id}: ${contract} requires export ${missing}`);
+    }
+  }
+
+  const { allowed } = pkgm(
+    {
+      checkImports: {
+        declared: requires.map((name) => `topsi:${name}`),
+        actual: found
+          .filter((record) => record.type !== "import-meta")
+          .map((record) => record.specifier ?? ""),
+      },
+    },
+    "importsAllowed",
+  );
+
+  if (!allowed) {
+    throw new Error(`${item.id}: imports outside ${requires.join(", ") || "nothing"}`);
+  }
+}
+
+export async function fetchPackage(id: string, source: Source, address: string, io: PackageIO) {
+  const text = decode(await readLimited(await io.download(address), recordLimit));
+  const release = acceptRelease(id, source, text);
+  const archive = await readChecked(await io.download(release.url), release);
+  const files = unpack(archive);
+  const entry = catalog(release, describe(files));
+
+  await checkPackage(entry, files, io);
+
+  return {
+    entry,
+    archive,
+  };
+}

@@ -13,7 +13,8 @@ import {
   type Packages,
   type Source,
 } from "~/lib/runtime/pkgm";
-import { fetchPackage, pack } from "~/lib/runtime/packages";
+import { pack } from "~/lib/runtime/packages";
+import { fetchPackage } from "~/lib/runtime/install";
 import { compilePackage, descriptors, nodeIO } from "~/boot/node/pkgm/compile";
 import { installPackages } from "~/boot/node/pkgm/network";
 

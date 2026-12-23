@@ -4,7 +4,7 @@ import { parse } from "smol-toml";
 import { comparePaths, decode, encode } from "~/lib/runtime/core";
 import { parseMetadata, type Descriptor } from "~/lib/runtime/pkgm";
 import { linkModule } from "~/lib/runtime/compile";
-import { checkPackage, type PackageIO } from "~/lib/runtime/packages";
+import { checkPackage, type PackageIO } from "~/lib/runtime/install";
 import { download } from "~/boot/node/pkgm/network";
 
 export const nodeIO: PackageIO = {
