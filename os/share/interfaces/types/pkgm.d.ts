@@ -2,8 +2,6 @@ export interface Archive {
     url: string;
     size: number;
     sha256: string;
-    repo?: string;
-    commit?: string;
 }
 
 export interface CatalogEntry extends Descriptor, Archive {}
@@ -32,14 +30,12 @@ export interface DefinitionMethod {
 export interface Descriptor {
     id: string;
     version: string;
-    stub: boolean;
-    license: string;
     format: PackageFormat;
     entry: string;
     provides: string[];
-    requires: string[];
-    uses: string[];
-    commands: string[];
+    requires?: string[];
+    uses?: string[];
+    commands?: string[];
     memory?: string;
     read?: string[];
     write?: string[];
@@ -54,7 +50,6 @@ export interface Distro {
 export interface Lock {
     version: 1;
     kind: LockKind;
-    selection: string;
     packages: CatalogEntry[];
 }
 

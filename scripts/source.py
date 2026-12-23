@@ -46,15 +46,3 @@ def identity():
         "local": local,
     }
 
-
-def package_commits():
-    if git("status", "--porcelain", "--", "packages"):
-        raise ValueError("Commit package sources before pinning Git IDs")
-    commits = {}
-    for manifest in Path("packages").glob("*/package.toml"):
-        folder = manifest.parent
-        inputs = [manifest, folder / "src"]
-        if (folder / "Cargo.toml").exists():
-            inputs.extend([folder / "Cargo.toml", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml"])
-        commits[folder.name] = git("log", "-1", "--format=%H", "--", *inputs)
-    return commits

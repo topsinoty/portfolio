@@ -58,7 +58,7 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
 - **R10.3** pkgm MUST NOT run package code while locking and MUST refuse bytes that fail their size or hash. —
   `packages/pkgm/test/lock.test.ts`, `packages/core/test/core.test.ts`
 - **R10.4** A package's exports MUST match its interface definition. — `pnpm check:packages`
-- **R10.6** A stub MUST be versioned `0.0.1`, say `stub = true` and never fake output. — `pnpm check:packages`
+- **R10.6** A stub MUST be versioned `0.0.1` and never fake output. — `pnpm check:packages`
 
 ## 11. Content and the site build
 

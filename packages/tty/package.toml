@@ -1,7 +1,5 @@
 id = 'tty'
-version = '0.6.4'
-stub = false
-license = 'MIT'
+version = '0.6.5'
 format = 'js-module'
 entry = 'build/index.js'
 provides = ['tty@1']

@@ -1,7 +1,5 @@
 use crate::metadata::{CatalogEntry, Distro, Lock, LockKind};
-use crate::validator::hex;
 use serde::Deserialize;
-use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Deserialize)]
@@ -30,8 +28,6 @@ pub fn resolve(text: &str) -> Result<String, String> {
             return Err("DUPLICATE_CATALOG_ENTRY".into());
         }
     }
-    let value = serde_json::to_value(&selection).map_err(|_| "INVALID_SELECTION")?;
-    let hash = format!("{:x}", Sha256::digest(value.to_string().as_bytes()));
     let keys = match kind {
         LockKind::Browser => &selection.core,
         LockKind::Build => &selection.build,
@@ -53,7 +49,6 @@ pub fn resolve(text: &str) -> Result<String, String> {
     let lock = Lock {
         version: 1,
         kind,
-        selection: hash,
         packages: sorted.into_iter().cloned().collect(),
     };
     serde_json::to_string(&lock).map_err(|_| "INVALID_LOCK".into())
@@ -62,10 +57,7 @@ pub fn resolve(text: &str) -> Result<String, String> {
 impl Lock {
     pub fn parse(text: &str) -> Result<Self, String> {
         let lock: Self = serde_json::from_str(text).map_err(|_| "INVALID_LOCK")?;
-        if lock.version != 1
-            || !hex(&lock.selection, 64)
-            || !lock.packages.iter().all(CatalogEntry::valid)
-        {
+        if lock.version != 1 || !lock.packages.iter().all(CatalogEntry::valid) {
             return Err("INVALID_LOCK".into());
         }
         let sorted = order(&lock.packages)?;

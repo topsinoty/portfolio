@@ -100,8 +100,6 @@ export function parseCatalog(value: unknown): Array<CatalogEntry> {
   return catalogShape.parse(value).packages.map((item) => parseMetadata("catalogEntry", item));
 }
 
-export const commitHash = z.string().check(z.refine((value) => isValid("commitHash", value)));
-
 export function packageKey({ id, version }: Pick<CatalogEntry, "id" | "version">): string {
   return pkgm(
     {

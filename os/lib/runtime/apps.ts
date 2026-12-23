@@ -35,7 +35,7 @@ export function requested(entry: ReturnType<typeof parseApp>["entry"]): AppGrant
   return {
     read: [...(entry.read ?? [])],
     write: [...(entry.write ?? [])],
-    uses: [...entry.uses],
+    uses: [...(entry.uses ?? [])],
   };
 }
 

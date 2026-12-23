@@ -4,7 +4,7 @@ import paths from "node:path";
 import * as z from "zod/mini";
 import { isFilePath, type Files } from "~/lib/runtime/core";
 import { logger } from "~/boot/node/core";
-import { archiveOnly, commitHash, install } from "~/lib/runtime/pkgm";
+import { archiveOnly, install } from "~/lib/runtime/pkgm";
 import { preparePackages, releasePackage, resolvePackages } from "~/boot/node/pkgm";
 import { sourceSchema } from "~/boot/node/release";
 import { localOrigins, localServices, startOrigins } from "~/boot/node/site-worker";
@@ -63,8 +63,7 @@ switch (action) {
 
   case "lock": {
     const resolution = z.enum(["lock", "update"]).parse(first || "lock");
-    const commits = z.record(z.string(), commitHash).parse(await json(process.stdin));
-    const { pins } = await resolvePackages(resolution, commits);
+    const { pins } = await resolvePackages(resolution);
 
     await emit(pins);
     break;

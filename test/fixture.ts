@@ -9,8 +9,6 @@ export const fixtureOrigin = "http://127.0.0.1:4391";
 
 const manifest = `id = 'hello'
 version = '1.0.0'
-stub = false
-license = 'MIT'
 format = 'js-module'
 entry = 'index.js'
 provides = ['app@1']

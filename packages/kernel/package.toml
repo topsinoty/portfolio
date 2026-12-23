@@ -1,7 +1,5 @@
 id = 'kernel'
-version = '0.14.3'
-stub = false
-license = 'MIT'
+version = '0.14.4'
 format = 'js-module'
 entry = 'build/index.js'
 provides = ['os@1', 'program@1']

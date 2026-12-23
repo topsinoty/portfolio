@@ -1,34 +1,24 @@
 use crate::validator::{address, entry, hex, identifier, major, memory, pair, scope, version};
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use tsify::Tsify;
-
-fn text<'de, D: Deserializer<'de>>(input: D) -> Result<String, D::Error> {
-    let source = String::deserialize(input)?;
-    let value = source.trim();
-    if value.is_empty() || value.encode_utf16().count() > 500 {
-        return Err(serde::de::Error::custom("INVALID_TEXT"));
-    }
-    Ok(value.to_string())
-}
-
-fn optional_text<'de, D: Deserializer<'de>>(input: D) -> Result<Option<String>, D::Error> {
-    text(input).map(Some)
-}
 
 #[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
 #[serde(deny_unknown_fields)]
 pub struct Descriptor {
     pub id: String,
     pub version: String,
-    pub stub: bool,
-    #[serde(deserialize_with = "text")]
-    pub license: String,
     pub format: PackageFormat,
     pub entry: String,
     pub provides: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[tsify(optional)]
     pub requires: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[tsify(optional)]
     pub uses: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[tsify(optional)]
     pub commands: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[tsify(optional)]
@@ -66,7 +56,6 @@ impl Descriptor {
     pub fn valid(&self) -> bool {
         identifier(&self.id)
             && version(&self.version)
-            && self.stub == (self.version == "0.0.1")
             && self.memory.as_deref().is_none_or(memory)
             && entry(&self.entry)
             && !self.provides.is_empty()
@@ -100,24 +89,11 @@ pub struct Archive {
     pub url: String,
     pub size: u32,
     pub sha256: String,
-    #[serde(
-        default,
-        deserialize_with = "optional_text",
-        skip_serializing_if = "Option::is_none"
-    )]
-    #[tsify(optional)]
-    pub repo: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[tsify(optional)]
-    pub commit: Option<String>,
 }
 
 impl Archive {
     pub fn valid(&self) -> bool {
-        self.commit.as_deref().is_none_or(|commit| hex(commit, 40))
-            && address(&self.url)
-            && (1..=32_000_000).contains(&self.size)
-            && hex(&self.sha256, 64)
+        address(&self.url) && (1..=32_000_000).contains(&self.size) && hex(&self.sha256, 64)
     }
 }
 
@@ -200,7 +176,6 @@ pub struct Lock {
     #[tsify(type = "1")]
     pub version: u8,
     pub kind: LockKind,
-    pub selection: String,
     pub packages: Vec<CatalogEntry>,
 }
 

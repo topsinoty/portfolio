@@ -96,7 +96,7 @@ async function install(input: Invocation) {
   await context.fs.write(path, record);
 
   context.stdout.write(
-    `Installed ${entry.id} ${entry.version}: run ${entry.commands.join(", ")}\n`,
+    `Installed ${entry.id} ${entry.version}: run ${(entry.commands ?? []).join(", ")}\n`,
   );
 }
 
@@ -133,7 +133,7 @@ async function list(input: Invocation) {
     const { entry, grants } = parseApp(text);
 
     context.stdout.write(
-      `${entry.id} ${entry.version}: ${entry.commands.join(", ")}\n${describe(grants)}\n`,
+      `${entry.id} ${entry.version}: ${(entry.commands ?? []).join(", ")}\n${describe(grants)}\n`,
     );
   }
 }

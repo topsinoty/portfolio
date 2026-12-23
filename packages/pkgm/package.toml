@@ -1,7 +1,5 @@
 id = 'pkgm'
-version = '0.14.1'
-stub = false
-license = 'MIT'
+version = '0.15.0'
 format = 'js-module'
 entry = 'build/index.js'
 provides = ['pkgm@1']

@@ -10,8 +10,7 @@
 
 1. Tag the commit `package-{id}@{version}` and push the tag.
 2. `.github/workflows/package-release.yml` runs `pnpm check`, then `pnpm package "<tag>"`, and publishes
-   `package.zip` (`package.toml` plus the entry) with its `release.json` (id, version, url, sha256, size and,
-   optionally, repo and commit).
+   `package.zip` (`package.toml` plus the entry) with its `release.json` (id, version, url, sha256 and size).
 
 **Verify.** The published size and SHA-256 match the catalog entry.
 

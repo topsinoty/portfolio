@@ -22,7 +22,6 @@ pub fn valid(kind: &str, text: &str) -> bool {
         "memory" => value.as_str().is_some_and(memory),
         "entry" => value.as_str().is_some_and(entry),
         "fileHash" => value.as_str().is_some_and(|hash| hex(hash, 64)),
-        "commitHash" => value.as_str().is_some_and(|hash| hex(hash, 40)),
         "address" => value.as_str().is_some_and(address),
         "unique" => value.as_array().is_some_and(|items| {
             items.iter().all(Value::is_string) && unique(items.iter().filter_map(Value::as_str))
@@ -138,7 +137,7 @@ mod tests {
     #[test]
     fn apps_need_a_command_and_valid_scopes() {
         let app: Descriptor = serde_json::from_str(
-            r#"{"id":"hello","version":"1.0.0","stub":false,"license":"MIT","format":"js-module",
+            r#"{"id":"hello","version":"1.0.0","format":"js-module",
             "entry":"index.js","provides":["app@1"],"requires":[],"uses":["display@1"],
             "commands":["hello"],"read":["~"],"write":["~/.local/state/hello"]}"#,
         )

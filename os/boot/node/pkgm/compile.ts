@@ -40,7 +40,7 @@ function imports(item: Descriptor, all: Array<Descriptor>): Map<string, string> 
   const addresses = new Map<string, string>();
 
   for (const dependency of all) {
-    const service = item.requires.find((name) => dependency.provides.includes(name));
+    const service = (item.requires ?? []).find((name) => dependency.provides.includes(name));
 
     if (service) {
       addresses.set(`@packages/${dependency.id}`, `topsi:${service}`);

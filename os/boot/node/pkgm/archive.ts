@@ -11,7 +11,7 @@ export async function releasePackage(tag: string) {
     throw new Error("Expected package-<id>@<exact version>");
   }
 
-  const { id, version, url, sha256, size, repo, commit } = item;
+  const { id, version, url, sha256, size } = item;
 
   return new Map([
     ["/package.zip", bytes],
@@ -23,8 +23,6 @@ export async function releasePackage(tag: string) {
         url,
         sha256,
         size,
-        repo,
-        commit,
       }),
     ],
   ]);

@@ -66,7 +66,13 @@ pub fn address(spec: &SourceSpec, pinned: Option<&str>) -> Option<String> {
 }
 
 pub fn accept(id: &str, spec: &SourceSpec, record: &str) -> Result<Release, String> {
-    let release: Release = serde_json::from_str(record).map_err(|_| "INVALID_RELEASE")?;
+    let mut value: serde_json::Value =
+        serde_json::from_str(record).map_err(|_| "INVALID_RELEASE")?;
+    if let Some(fields) = value.as_object_mut() {
+        fields.remove("repo");
+        fields.remove("commit");
+    }
+    let release: Release = serde_json::from_value(value).map_err(|_| "INVALID_RELEASE")?;
     if !release.valid() {
         return Err("INVALID_RELEASE".into());
     }
@@ -126,7 +132,8 @@ mod tests {
             r#"{{"id":"picker","version":"1.0.0","url":"https://x.example/p.zip","sha256":"{hash}","size":3}}"#
         );
         let release = accept("picker", &spec("https://x.example", "latest"), &record).unwrap();
-        assert!(release.archive.repo.is_none() && release.archive.commit.is_none());
+        let legacy = record.replace(r#""size":3"#, r#""size":3,"repo":"a/b","commit":"c""#);
+        assert!(accept("picker", &spec("https://x.example", "latest"), &legacy).is_ok());
         assert!(accept("other", &spec("https://x.example", "latest"), &record).is_err());
         assert!(accept("picker", &spec("https://x.example", "2.0.0"), &record).is_err());
         let extra = record.replace(r#""size":3"#, r#""size":3,"entry":"x""#);
@@ -136,7 +143,7 @@ mod tests {
         let broken = record.replace("https://x.example/p.zip", "not a url");
         assert!(accept("picker", &spec("https://x.example", "latest"), &broken).is_err());
         let descriptor: crate::metadata::Descriptor = serde_json::from_str(
-            r#"{"id":"picker","version":"1.0.0","stub":false,"license":"MIT","format":"js-module",
+            r#"{"id":"picker","version":"1.0.0","format":"js-module",
             "entry":"index.js","provides":["picker@1"],"requires":[],"uses":[],"commands":[],"memory":"4MB"}"#,
         )
         .unwrap();

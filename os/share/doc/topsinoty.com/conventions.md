@@ -57,7 +57,7 @@ How code, types, dependencies, docs and commits are written here. Lint enforces 
 - A package's exports match `os/share/interfaces/{name}@{major}.toml`. `pnpm check:packages` checks them and
   rejects undeclared dependencies.
 - A release is one archive, `package.zip` (its `package.toml` plus files), and `release.json`: `id`, `version`,
-  `url`, `sha256`, `size`, and optionally `repo` and `commit`. The entry is a built, plain ES module; the OS never
+  `url`, `sha256` and `size`. The entry is a built, plain ES module; the OS never
   compiles it. It checks only the hash and the contract; where a package is hosted and how it is built is its
   publisher's business.
 - Lock changes follow `runbooks/lock-packages.md`.

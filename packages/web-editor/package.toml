@@ -1,7 +1,5 @@
 id = 'web-editor'
-version = '0.3.4'
-stub = false
-license = 'MIT'
+version = '0.3.5'
 format = 'js-module'
 entry = 'build/index.js'
 provides = ['editor@1']

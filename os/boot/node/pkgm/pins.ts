@@ -20,26 +20,18 @@ import { installPackages } from "~/boot/node/pkgm/network";
 const catalogPath = "os/etc/catalog.json";
 const repository = "topsinoty/portfolio";
 
-type Commits = Readonly<Record<string, string>>;
-
 function pinBytes(value: unknown) {
   const sorted: unknown = JSON.parse(decode(canonicalBytes(value)));
 
   return encode(`${JSON.stringify(sorted, undefined, 2)}\n`);
 }
 
-export async function publishedEntry(
-  item: Descriptor,
-  bytes: Uint8Array,
-  commit: string,
-): Promise<CatalogEntry> {
+export async function publishedEntry(item: Descriptor, bytes: Uint8Array): Promise<CatalogEntry> {
   const tag = `package-${packageKey(item)}`;
 
   return {
     ...item,
-    commit,
     url: `https://github.com/${repository}/releases/download/${tag}/package.zip`,
-    repo: repository,
     ...(await fingerprint(bytes)),
   };
 }
@@ -66,7 +58,7 @@ async function release(
   return fetchPackage(id, source, address, nodeIO);
 }
 
-async function sources(distro: Distro, resolution: Resolution, commits?: Commits) {
+async function sources(distro: Distro, resolution: Resolution) {
   const text = await readFile(catalogPath, "utf8");
   const catalog = parseCatalog(JSON.parse(text));
   const local = await descriptors();
@@ -90,18 +82,11 @@ async function sources(distro: Distro, resolution: Resolution, commits?: Commits
 
   const compiled = await Promise.all(
     local.map(async (item) => {
-      const pinned = catalog.find((candidate) => packageKey(candidate) === packageKey(item));
-      const commit = commits ? commits[item.id] : pinned?.commit;
-
-      if (!commit) {
-        throw new Error(`Unlisted package: ${item.id}. Commit the package and run pnpm lock.`);
-      }
-
       const manifest = encode(stringify(item));
       const files = new Map([[item.entry, await compilePackage(item, all)]]);
       const bytes = pack(files.set("package.toml", manifest));
 
-      const entry = await publishedEntry(item, bytes, commit);
+      const entry = await publishedEntry(item, bytes);
 
       archive.set(entry.sha256, bytes);
 
@@ -120,10 +105,10 @@ async function sources(distro: Distro, resolution: Resolution, commits?: Commits
   };
 }
 
-export async function resolvePackages(resolution: Resolution, commits?: Commits) {
+export async function resolvePackages(resolution: Resolution) {
   const source = await readFile("os/etc/distro.toml", "utf8");
   const distro = parseMetadata("distro", parse(source));
-  const { packages, archive, external } = await sources(distro, resolution, commits);
+  const { packages, archive, external } = await sources(distro, resolution);
   const build = resolveLock("build", distro, packages);
   const browser = resolveLock("browser", distro, packages);
 

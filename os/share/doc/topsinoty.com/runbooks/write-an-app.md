@@ -14,8 +14,6 @@ the system knowing it exists.
    ```toml
    id = 'hello'
    version = '1.0.0'
-   stub = false
-   license = 'MIT'
    format = 'js-module'
    entry = 'index.js'
    provides = ['app@1']

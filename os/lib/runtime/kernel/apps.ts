@@ -45,7 +45,7 @@ export function createApps(ports: AppPorts) {
   function start(path: string, text: string, policyFor: ReturnType<typeof hostPolicy>) {
     const { entry, grants } = parseApp(text);
 
-    const stops = entry.commands.map((name) => {
+    const stops = (entry.commands ?? []).map((name) => {
       const command = `${commandDirectory}/${name}`;
 
       return ports.register(

@@ -67,7 +67,8 @@ export function catalog(release: Release, descriptor: Descriptor): CatalogEntry 
 
 export async function checkPackage(item: Descriptor, files: Files, io: PackageIO): Promise<void> {
   const entry = fileOf(files, item.entry);
-  const contracts = [...item.provides, ...item.requires, ...item.uses];
+  const requires = item.requires ?? [];
+  const contracts = [...item.provides, ...requires, ...(item.uses ?? [])];
 
   const definitions = await Promise.all(
     contracts.map(async (name) => parseDefinition(name, await io.definition(name))),
@@ -91,7 +92,7 @@ export async function checkPackage(item: Descriptor, files: Files, io: PackageIO
   const { allowed } = pkgm(
     {
       checkImports: {
-        declared: item.requires.map((name) => `topsi:${name}`),
+        declared: requires.map((name) => `topsi:${name}`),
         actual: found
           .filter((record) => record.type !== "import-meta")
           .map((record) => record.specifier ?? ""),
@@ -101,7 +102,7 @@ export async function checkPackage(item: Descriptor, files: Files, io: PackageIO
   );
 
   if (!allowed) {
-    throw new Error(`${item.id}: imports outside ${item.requires.join(", ") || "nothing"}`);
+    throw new Error(`${item.id}: imports outside ${requires.join(", ") || "nothing"}`);
   }
 }
 

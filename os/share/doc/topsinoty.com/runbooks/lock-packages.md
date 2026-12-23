@@ -9,7 +9,7 @@
 **Steps.**
 
 1. If the package's behaviour or exports changed, bump its `version` in `package.toml` and the same entry in
-   `os/etc/distro.toml`. A package leaving stub status sets `stub = false` at `0.1.0` or above. Keep its
+   `os/etc/distro.toml`. A package leaving stub status moves from `0.0.1` to `0.1.0` or above. Keep its
    exports in `os/share/interfaces/{name}@{major}.toml` in step, and run `pnpm contracts` to refresh
    `os/share/interfaces/types/{id}.d.ts`.
 2. `pnpm lock`.
