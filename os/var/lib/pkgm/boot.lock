@@ -98,16 +98,16 @@
       "version": "0.6.5"
     },
     {
-      "entry": "build/index.js",
-      "format": "js-module",
+      "entry": "build/package.wasm",
+      "format": "component",
       "id": "wm",
       "provides": [
         "window@1"
       ],
-      "sha256": "7f33c3d6f0e7704dafaa164dfb092ebdc55326089f3423ad42797a46ec0d8352",
-      "size": 280808,
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-wm@0.6.5/package.zip",
-      "version": "0.6.5"
+      "sha256": "3e1fc19de99c82655950419ba9a2db1c5f46530323a6b25118ebb285b454b957",
+      "size": 126788,
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-wm@0.7.0/package.zip",
+      "version": "0.7.0"
     }
   ],
   "version": 1
