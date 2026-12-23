@@ -9,24 +9,15 @@ export interface Definition {
   version: string,
   access: Access,
   description: string,
-  exports: Array<string>,
   methods: Array<[string, DefinitionMethod]>,
   events: Array<[string, string]>,
 }
 /**
  * # Variants
  * 
- * ## `"js-module"`
- * 
- * ## `"js"`
- * 
- * ## `"html"`
- * 
- * ## `"wasm"`
- * 
  * ## `"component"`
  */
-export type PackageFormat = "js-module" | "js" | "html" | "wasm" | "component";
+export type PackageFormat = "component";
 export interface Descriptor {
   id: string,
   version: string,
@@ -148,10 +139,6 @@ export interface PackageKey {
   id: string,
   version: string,
 }
-export interface CheckImports {
-  declared: Array<string>,
-  actual: Array<string>,
-}
 export interface SourceAddress {
   source: Source,
   pinned?: string,
@@ -165,7 +152,7 @@ export interface Catalog {
   release: Release,
   descriptor: Descriptor,
 }
-export type Message = MessageResolve | MessageParse | MessageVerifyLock | MessagePackageKey | MessageLink | MessageModulePlan | MessageCheckImports | MessageSourceAddress | MessageAcceptRelease | MessageCatalog | MessagePack | MessageUnpack;
+export type Message = MessageResolve | MessageParse | MessageVerifyLock | MessagePackageKey | MessageLink | MessageModulePlan | MessageSourceAddress | MessageAcceptRelease | MessageCatalog | MessagePack | MessageUnpack;
 export interface MessageResolve {
   tag: 'resolve',
   val: string,
@@ -190,10 +177,6 @@ export interface MessageModulePlan {
   tag: 'module-plan',
   val: string,
 }
-export interface MessageCheckImports {
-  tag: 'check-imports',
-  val: CheckImports,
-}
 export interface MessageSourceAddress {
   tag: 'source-address',
   val: SourceAddress,
@@ -214,7 +197,7 @@ export interface MessageUnpack {
   tag: 'unpack',
   val: Uint8Array,
 }
-export type Effect = EffectResolved | EffectParsed | EffectPackageKey | EffectLinked | EffectFailed | EffectModulePlan | EffectImportsAllowed | EffectSourceAddress | EffectPacked | EffectUnpacked;
+export type Effect = EffectResolved | EffectParsed | EffectPackageKey | EffectLinked | EffectFailed | EffectModulePlan | EffectSourceAddress | EffectPacked | EffectUnpacked;
 export interface EffectResolved {
   tag: 'resolved',
   val: string,
@@ -238,10 +221,6 @@ export interface EffectFailed {
 export interface EffectModulePlan {
   tag: 'module-plan',
   val: string,
-}
-export interface EffectImportsAllowed {
-  tag: 'imports-allowed',
-  val: boolean,
 }
 export interface EffectSourceAddress {
   tag: 'source-address',

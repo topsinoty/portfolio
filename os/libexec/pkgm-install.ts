@@ -82,7 +82,6 @@ async function install(input: Invocation) {
 
   const io: PackageIO = {
     download: async (url) => download(input, url),
-    definition: async (name) => decode(await context.fs.read(`/share/interfaces/${name}.toml`)),
     interfaces: async () => witSources(input),
     transpiler: async () => loadTranspiler(input),
   };
@@ -91,10 +90,6 @@ async function install(input: Invocation) {
 
   if (!entry.provides.includes("app@1")) {
     throw new UsageError(`${id} is not an app`);
-  }
-
-  if (entry.format !== "component") {
-    throw new UsageError(`${id}: an app is a component, not ${entry.format}`);
   }
 
   const asked = requested(entry);

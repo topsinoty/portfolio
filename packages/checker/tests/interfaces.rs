@@ -42,14 +42,7 @@ mod interfaces {
     fn wit_and_toml_agree() {
         for path in files("toml") {
             let definition: toml::Table = fs::read_to_string(&path).unwrap().parse().unwrap();
-            let exports = definition["exports"].as_array().unwrap();
             let wit = path.with_extension("wit");
-            assert_eq!(
-                wit.exists(),
-                !exports.is_empty(),
-                "{}: a WIT exactly when it exports",
-                path.display()
-            );
             if !wit.exists() {
                 continue;
             }

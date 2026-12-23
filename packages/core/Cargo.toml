@@ -18,15 +18,12 @@ unreachable = "deny"
 
 [dependencies]
 serde.workspace = true
-tsify = { workspace = true, optional = true }
 serde_bytes = "0.11"
 serde_json = "1"
 serde_jcs = "0.3"
 wit-bindgen = { version = "0.64", optional = true }
-wasm-bindgen = { workspace = true, optional = true }
 
 [features]
 default = ["package"]
-bindgen = ["dep:tsify", "dep:wasm-bindgen"]
 component = ["dep:wit-bindgen"]
 package = ["component"]

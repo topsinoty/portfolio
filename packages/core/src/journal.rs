@@ -1,8 +1,6 @@
 use crate::system::{Call, DirectoryEntry, FileInfo, Reply};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
-#[cfg(feature = "bindgen")]
-use tsify::Tsify;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Stop {
@@ -13,7 +11,6 @@ pub enum Stop {
 pub type Fetched<T> = Result<T, Stop>;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindgen", derive(Tsify))]
 #[serde(rename_all = "camelCase")]
 pub enum Outcome {
     Replied(Reply),
@@ -21,8 +18,6 @@ pub enum Outcome {
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
-#[cfg_attr(feature = "bindgen", derive(Tsify))]
-#[cfg_attr(feature = "bindgen", tsify(hashmap_as_object))]
 pub struct Journal {
     known: Vec<(Call, Outcome)>,
     wanted: Vec<Call>,

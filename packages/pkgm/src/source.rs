@@ -142,8 +142,8 @@ mod tests {
         let broken = record.replace("https://x.example/p.zip", "not a url");
         assert!(accept("picker", &spec("https://x.example", "latest"), &broken).is_err());
         let descriptor: crate::metadata::Descriptor = serde_json::from_str(
-            r#"{"id":"picker","version":"1.0.0","format":"js-module",
-            "entry":"index.js","provides":["picker@1"],"requires":[],"uses":[],"commands":[],"memory":"4MB"}"#,
+            r#"{"id":"picker","version":"1.0.0","format":"component",
+            "entry":"build/package.wasm","provides":["picker@1"],"requires":[],"uses":[],"commands":[],"memory":"4MB"}"#,
         )
         .unwrap();
         let entry = release.clone().catalog(descriptor.clone()).unwrap();

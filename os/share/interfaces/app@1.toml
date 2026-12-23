@@ -2,4 +2,3 @@ name = 'app'
 version = '1.0'
 access = 'system'
 description = 'A program the visitor installs and runs as a command'
-exports = ['create', 'restore']

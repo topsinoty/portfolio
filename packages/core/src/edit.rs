@@ -1,18 +1,14 @@
 use crate::paths::normalize;
 use serde::{Deserialize, Serialize};
-#[cfg(feature = "bindgen")]
-use tsify::Tsify;
 
 type Result<T> = std::result::Result<T, &'static str>;
 
 #[derive(Clone, Serialize, Deserialize, Debug, Eq, PartialEq)]
-#[cfg_attr(feature = "bindgen", derive(Tsify))]
 #[serde(tag = "type", rename_all = "lowercase")]
 pub enum Change {
     Write {
         path: String,
         #[serde(with = "serde_bytes")]
-        #[cfg_attr(feature = "bindgen", tsify(type = "Uint8Array"))]
         value: Vec<u8>,
     },
     Mkdir {
@@ -32,7 +28,6 @@ impl Change {
 }
 
 #[derive(Clone, Serialize, Deserialize, Debug)]
-#[cfg_attr(feature = "bindgen", derive(Tsify))]
 #[serde(tag = "type", rename_all = "lowercase")]
 pub enum Operation {
     Rename { path: String, to: String },
@@ -40,7 +35,6 @@ pub enum Operation {
 }
 
 #[derive(Clone, Serialize, Deserialize, Debug)]
-#[cfg_attr(feature = "bindgen", derive(Tsify))]
 #[serde(untagged)]
 pub enum Edit {
     Modify(Change),

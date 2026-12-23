@@ -27,10 +27,6 @@ pub struct Descriptor {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum PackageFormat {
-    JsModule,
-    Js,
-    Html,
-    Wasm,
     Component,
 }
 

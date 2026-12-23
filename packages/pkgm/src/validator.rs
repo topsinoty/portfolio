@@ -109,8 +109,8 @@ mod tests {
     #[test]
     fn apps_need_a_command_and_valid_scopes() {
         let app: Descriptor = serde_json::from_str(
-            r#"{"id":"hello","version":"1.0.0","format":"js-module",
-            "entry":"index.js","provides":["app@1"],"requires":[],"uses":["display@1"],
+            r#"{"id":"hello","version":"1.0.0","format":"component",
+            "entry":"build/package.wasm","provides":["app@1"],"requires":[],"uses":["display@1"],
             "commands":["hello"],"read":["~"],"write":["~/.local/state/hello"]}"#,
         )
         .unwrap();

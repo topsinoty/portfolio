@@ -19,9 +19,6 @@ pub fn answer(message: Message) -> Result<Effect, String> {
         }
         Message::Link(request) => Effect::Linked(linker::link(&request)?),
         Message::ModulePlan(request) => Effect::ModulePlan(linker::module_plan(&request)?),
-        Message::CheckImports(wit::CheckImports { declared, actual }) => {
-            Effect::ImportsAllowed(actual.iter().all(|item| declared.contains(item)))
-        }
         Message::SourceAddress(wit::SourceAddress { source, pinned }) => Effect::SourceAddress(
             source::address(&Source::from(source).spec(), pinned.as_deref()),
         ),

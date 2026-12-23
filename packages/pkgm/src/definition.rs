@@ -1,4 +1,3 @@
-use crate::metadata::unique;
 use crate::validator::identifier;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -35,7 +34,6 @@ pub struct Definition {
     pub version: String,
     pub access: Access,
     pub description: String,
-    pub exports: Vec<String>,
     #[serde(default)]
     pub methods: BTreeMap<String, DefinitionMethod>,
     #[serde(default)]
@@ -50,8 +48,6 @@ impl Definition {
     fn valid(&self) -> bool {
         identifier(&self.name)
             && !self.description.is_empty()
-            && self.exports.iter().all(|name| !name.is_empty())
-            && unique(self.exports.iter())
             && self.methods.values().all(|method| {
                 method.result.as_deref().is_none_or(kind)
                     && method

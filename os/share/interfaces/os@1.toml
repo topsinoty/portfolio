@@ -2,7 +2,6 @@ name = 'os'
 version = '1.0'
 access = 'system'
 description = 'Run programs and manage their resources'
-exports = ['create', 'restore', 'createFiles', 'restoreFiles']
 
 [methods.spawn]
 

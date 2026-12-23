@@ -2,7 +2,6 @@ name = 'window'
 version = '1.0'
 access = 'system'
 description = 'Floating windows on workspaces, moved and focused with keys'
-exports = ['create', 'restore']
 
 [methods.create]
 params = { pid = 'number', title = 'string' }

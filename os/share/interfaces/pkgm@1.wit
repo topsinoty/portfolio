@@ -10,12 +10,11 @@ interface pkgm {
     version: string,
     access: access,
     description: string,
-    exports: list<string>,
     methods: list<tuple<string, definition-method>>,
     events: list<tuple<string, string>>,
   }
 
-  enum package-format { js-module, js, html, wasm, component }
+  enum package-format { component }
 
   record descriptor {
     id: string,
@@ -81,8 +80,6 @@ interface pkgm {
 
   record package-key { id: string, version: string }
 
-  record check-imports { declared: list<string>, actual: list<string> }
-
   record source-address { source: source, pinned: option<string> }
 
   record accept-release { id: string, source: source, %record: string }
@@ -96,7 +93,6 @@ interface pkgm {
     package-key(package-key),
     link(string),
     module-plan(string),
-    check-imports(check-imports),
     source-address(source-address),
     accept-release(accept-release),
     catalog(catalog),
@@ -111,7 +107,6 @@ interface pkgm {
     linked(string),
     failed(string),
     module-plan(string),
-    imports-allowed(bool),
     source-address(option<string>),
     packed(list<u8>),
     unpacked(list<tuple<string, list<u8>>>),

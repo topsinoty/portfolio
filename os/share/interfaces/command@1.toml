@@ -2,6 +2,5 @@ name = 'command'
 version = '1.0'
 access = 'system'
 description = 'Command arguments and exit status'
-exports = []
 
 [methods.run]

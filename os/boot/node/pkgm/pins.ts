@@ -75,7 +75,6 @@ async function sources(wanted: Packages, resolution: Resolution) {
   );
 
   const external = fetched.map(({ entry }) => entry);
-  const all = [...local, ...external];
 
   const archive = new Map(
     fetched.flatMap((item) => ("archive" in item ? [[item.entry.sha256, item.archive]] : [])),
@@ -84,7 +83,7 @@ async function sources(wanted: Packages, resolution: Resolution) {
   const compiled = await Promise.all(
     local.map(async (item) => {
       const manifest = encode(stringify(item));
-      const files = new Map([[item.entry, await compilePackage(item, all)]]);
+      const files = new Map([[item.entry, await compilePackage(item)]]);
       const bytes = pack(files.set("package.toml", manifest));
 
       const entry = await publishedEntry(item, bytes);

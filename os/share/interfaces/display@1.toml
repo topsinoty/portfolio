@@ -2,4 +2,3 @@ name = 'display'
 version = '1.0'
 access = 'declared'
 description = 'A window of its own to draw text in and read keys from'
-exports = []

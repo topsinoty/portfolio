@@ -26,10 +26,6 @@ impl From<Metadata> for wit::Metadata {
 impl From<PackageFormat> for wit::PackageFormat {
     fn from(format: PackageFormat) -> Self {
         match format {
-            PackageFormat::JsModule => Self::JsModule,
-            PackageFormat::Js => Self::Js,
-            PackageFormat::Html => Self::Html,
-            PackageFormat::Wasm => Self::Wasm,
             PackageFormat::Component => Self::Component,
         }
     }
@@ -38,10 +34,6 @@ impl From<PackageFormat> for wit::PackageFormat {
 impl From<wit::PackageFormat> for PackageFormat {
     fn from(format: wit::PackageFormat) -> Self {
         match format {
-            wit::PackageFormat::JsModule => Self::JsModule,
-            wit::PackageFormat::Js => Self::Js,
-            wit::PackageFormat::Html => Self::Html,
-            wit::PackageFormat::Wasm => Self::Wasm,
             wit::PackageFormat::Component => Self::Component,
         }
     }
@@ -204,7 +196,6 @@ impl From<Definition> for wit::Definition {
                 Access::Ask => WitAccess::Ask,
             },
             description: item.description,
-            exports: item.exports,
             methods: item
                 .methods
                 .into_iter()

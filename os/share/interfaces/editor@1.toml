@@ -2,7 +2,6 @@ name = 'editor'
 version = '1.0'
 access = 'system'
 description = 'Open, edit and save workspace text with its save state and problems'
-exports = ['create', 'restore']
 
 [methods.open]
 params = { path = 'string' }

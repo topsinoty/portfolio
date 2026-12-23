@@ -36,11 +36,7 @@ export function compiler() {
   }
 
   async function library(lock: Lock, artifacts: Files) {
-    const scripts = lock.packages.filter(
-      (item) => item.format === "js-module" || item.format === "component",
-    );
-
-    for (const item of scripts) {
+    for (const item of lock.packages) {
       const bytes = artifacts.get(item.sha256);
 
       if (!bytes) {

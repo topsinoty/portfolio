@@ -2,6 +2,5 @@ name = 'session'
 version = '1.0'
 access = 'system'
 description = 'Review and discard the saved changes of this session'
-exports = []
 
 [methods.reset]

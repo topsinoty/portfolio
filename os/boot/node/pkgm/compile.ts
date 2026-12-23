@@ -1,18 +1,14 @@
 import { readFile, readdir } from "node:fs/promises";
 import { build, type BuildOptions } from "esbuild";
 import { parse } from "smol-toml";
-import { comparePaths, decode, encode } from "~/lib/runtime/core";
+import { comparePaths } from "~/lib/runtime/core";
 import { parseMetadata, type Descriptor } from "~/lib/runtime/pkgm";
-import { linkModule } from "~/lib/runtime/compile";
 import { checkPackage, type PackageIO } from "~/lib/runtime/install";
 import { download } from "~/boot/node/pkgm/network";
 import { nodeTranspiler } from "~/boot/node/pkgm/transpiler";
 
 export const nodeIO: PackageIO = {
   download,
-  async definition(name) {
-    return readFile(`os/share/interfaces/${name}.toml`, "utf8");
-  },
   async interfaces() {
     const names = await readdir("os/share/interfaces");
 
@@ -51,20 +47,6 @@ export async function descriptors(): Promise<Array<Descriptor>> {
   );
 }
 
-function imports(item: Descriptor, all: Array<Descriptor>): Map<string, string> {
-  const addresses = new Map<string, string>();
-
-  for (const dependency of all) {
-    const service = (item.requires ?? []).find((name) => dependency.provides.includes(name));
-
-    if (service) {
-      addresses.set(`@packages/${dependency.id}`, `topsi:${service}`);
-    }
-  }
-
-  return addresses;
-}
-
 export async function bundle(
   entry: string,
   options: Pick<BuildOptions, "external" | "define"> = {},
@@ -96,29 +78,10 @@ export async function bundle(
   return new Uint8Array(file.contents);
 }
 
-export async function compilePackage(
-  item: Descriptor,
-  all: Array<Descriptor>,
-): Promise<Uint8Array<ArrayBuffer>> {
-  const entry = `packages/${item.id}/${item.entry}`;
+export async function compilePackage(item: Descriptor): Promise<Uint8Array<ArrayBuffer>> {
+  const component = new Uint8Array(await readFile(`packages/${item.id}/${item.entry}`));
 
-  if (item.format === "html" || item.format === "wasm") {
-    return new Uint8Array(await readFile(entry));
-  }
+  await checkPackage(item, new Map([[item.entry, component]]), nodeIO);
 
-  if (item.format === "component") {
-    const component = new Uint8Array(await readFile(entry));
-
-    await checkPackage(item, new Map([[item.entry, component]]), nodeIO);
-
-    return component;
-  }
-
-  const artifact = await bundle(entry, { external: ["@packages/*"] });
-  const source = decode(artifact);
-  const linked = encode(linkModule(source, imports(item, all)));
-
-  await checkPackage(item, new Map([[item.entry, linked]]), nodeIO);
-
-  return linked;
+  return component;
 }
