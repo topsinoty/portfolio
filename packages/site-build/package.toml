@@ -1,5 +1,5 @@
 id = 'site-build'
-version = '0.5.2'
+version = '0.6.0'
 stub = false
 license = 'MIT'
 format = 'js-module'
@@ -7,4 +7,4 @@ entry = 'build/index.js'
 provides = ['site@1']
 requires = ['core@1']
 uses = []
-commands = ['build', 'check']
+commands = []
