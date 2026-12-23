@@ -1120,14 +1120,11 @@ dependencies = [
  "liquid-core",
  "liquid-lib",
  "pulldown-cmark",
- "serde",
- "serde_bytes",
  "serde_json",
  "toml",
  "topsi-core",
- "tsify",
  "url",
- "wasm-bindgen",
+ "wit-bindgen",
 ]
 
 [[package]]

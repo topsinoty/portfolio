@@ -5,8 +5,10 @@ export type ReleaseInputs = Plain<release.ManifestInput>;
 export type SourceIdentity = Plain<release.SourceIdentity>;
 export type ReleaseManifest = Plain<release.Manifest>;
 
+export type Profiles = "all" | ReadonlyArray<string>;
+
 export type ReleaseOptions = Omit<Plain<release.ReleaseOptions>, "profiles"> &
-  Readonly<{ profiles: "all" | ReadonlyArray<string> }>;
+  Readonly<{ profiles: Profiles }>;
 
 export type ReleaseInput = Readonly<{
   releaseId: string;
@@ -17,6 +19,15 @@ export type ReleaseInput = Readonly<{
 }>;
 
 const instance = release.Instance.create();
+
+export function profilesOf(profiles: Profiles): release.ReleaseOptions["profiles"] {
+  return profiles === "all"
+    ? { tag: "all" }
+    : {
+        tag: "only",
+        val: [...profiles],
+      };
+}
 
 function step(message: release.Message) {
   const [effect] = instance.step(message);
@@ -81,13 +92,7 @@ export function releaseIdOf(
       node,
       source: source(identity),
       options: {
-        profiles:
-          options.profiles === "all"
-            ? { tag: "all" }
-            : {
-                tag: "only",
-                val: [...options.profiles],
-              },
+        profiles: profilesOf(options.profiles),
         origin: options.origin,
         base: options.base,
         features: Object.entries(options.features),

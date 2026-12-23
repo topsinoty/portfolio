@@ -1,6 +1,5 @@
 import type { Files } from "~/lib/runtime/core";
-import type { BuildOptions } from "@packages/site-build";
-import { build } from "~/lib/site/build/run";
+import { build, type BuildOptions } from "~/lib/site/build/run";
 import { describeDiagnostic, siteInputs } from "~/lib/site/inputs";
 import { logger } from "~/boot/node/core";
 

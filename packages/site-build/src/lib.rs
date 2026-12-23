@@ -9,73 +9,56 @@ mod render;
 mod rules;
 mod schema;
 
-use serde::{Deserialize, Serialize};
-use serde_bytes::ByteBuf;
+wit_bindgen::generate!({
+    path: ["../../os/share/interfaces/core@1.wit", "../../os/share/interfaces/site@1.wit"],
+    world: "topsi:site/site-builder",
+    generate_all,
+});
+
+use exports::topsi::site::site as wit;
+use serde_json::Value;
 use std::collections::BTreeMap;
+use topsi::core::types::Profiles;
 use topsi_core::Package;
-use tsify::Tsify;
 
-type Files = BTreeMap<String, ByteBuf>;
-
-#[derive(Serialize, Deserialize, Tsify)]
-pub struct BuildRequest {
-    #[tsify(type = "Map<string, Uint8Array>")]
-    pub files: Files,
-    pub options: BuildOptions,
-}
-
-#[derive(Serialize, Deserialize, Tsify)]
-#[serde(rename_all = "camelCase")]
 pub struct BuildOptions {
-    #[tsify(type = "\"all\" | ReadonlyArray<string>")]
-    pub profiles: serde_json::Value,
+    pub profiles: Value,
     pub source_date_epoch: i64,
     pub release_id: String,
     pub origin: String,
     pub base: String,
-    #[tsify(type = "Record<string, boolean>")]
     pub features: BTreeMap<String, bool>,
 }
 
-#[derive(Clone, Copy, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Copy)]
 pub enum Code {
-    #[serde(rename = "E_PARSE")]
     Parse,
-    #[serde(rename = "E_SCHEMA")]
     Schema,
-    #[serde(rename = "E_REF")]
     Ref,
-    #[serde(rename = "E_FACT")]
     Fact,
-    #[serde(rename = "E_TEMPLATE")]
     Template,
-    #[serde(rename = "E_MISSING")]
     Missing,
-    #[serde(rename = "E_PROFILE")]
     Profile,
-    #[serde(rename = "E_PATH")]
     Path,
-    #[serde(rename = "E_LIMIT")]
     Limit,
-    #[serde(rename = "E_TODO")]
     Todo,
 }
 
-#[derive(Serialize, Deserialize, Tsify)]
-#[serde(rename_all = "camelCase")]
-pub enum Severity {
-    Error,
-    Warning,
-}
-
-#[derive(Serialize, Deserialize, Tsify)]
-pub struct Diagnostic {
-    pub code: Code,
-    pub severity: Severity,
-    pub path: String,
-    pub message: String,
-    pub line: u32,
-    pub column: u32,
+impl From<Code> for wit::Code {
+    fn from(code: Code) -> Self {
+        match code {
+            Code::Parse => Self::Parse,
+            Code::Schema => Self::Schema,
+            Code::Ref => Self::Ref,
+            Code::Fact => Self::Fact,
+            Code::Template => Self::Template,
+            Code::Missing => Self::Missing,
+            Code::Profile => Self::Profile,
+            Code::Path => Self::Path,
+            Code::Limit => Self::Limit,
+            Code::Todo => Self::Todo,
+        }
+    }
 }
 
 pub struct Failure {
@@ -94,76 +77,62 @@ impl Failure {
     }
 }
 
-#[derive(Serialize, Deserialize, Tsify)]
-pub struct BuildResponse {
-    #[tsify(type = "Map<string, Uint8Array>")]
-    pub files: Files,
-    pub diagnostics: Vec<Diagnostic>,
-    pub ok: bool,
-}
-
-#[derive(Serialize, Deserialize, Tsify)]
-#[serde(rename_all = "camelCase")]
-pub enum Message {
-    Build(BuildRequest),
-}
-
-#[derive(Serialize, Deserialize, Tsify)]
-#[serde(rename_all = "camelCase")]
-pub enum Effect {
-    Built(BuildResponse),
-}
-
-#[derive(Serialize, Deserialize, Tsify)]
-pub struct SiteBuild {}
+pub struct SiteBuild;
 
 impl Package for SiteBuild {
-    type Config = SiteBuild;
-    type Message = Message;
-    type Effect = Effect;
-    type State = SiteBuild;
+    type Config = ();
+    type Message = wit::Message;
+    type Effect = wit::Effect;
+    type State = ();
     type Error = String;
 
-    fn new(config: SiteBuild) -> Result<Self, String> {
-        Ok(config)
+    fn new((): ()) -> Result<Self, String> {
+        Ok(Self)
     }
 
-    fn step(&mut self, message: Message) -> Result<Vec<Effect>, String> {
-        let Message::Build(request) = message;
-        Ok(vec![Effect::Built(build(request))])
+    fn step(&mut self, message: wit::Message) -> Result<Vec<wit::Effect>, String> {
+        let wit::Message::Build(request) = message;
+        Ok(vec![wit::Effect::Built(build(request))])
     }
 
-    fn save(&self) -> SiteBuild {
-        SiteBuild {}
-    }
+    fn save(&self) {}
 
-    fn restore(state: SiteBuild) -> Result<Self, String> {
-        Ok(state)
+    fn restore((): ()) -> Result<Self, String> {
+        Ok(Self)
     }
 }
 
-topsi_core::export!(SiteBuild);
+topsi_core::component!(SiteBuild, wit, without config or state);
 
-fn build(request: BuildRequest) -> BuildResponse {
-    let files = request
-        .files
-        .into_iter()
-        .map(|(path, bytes)| (path, bytes.into_vec()))
-        .collect();
-    match render::site(files, request.options) {
-        Ok(files) => BuildResponse {
-            files: files
-                .into_iter()
-                .map(|(path, bytes)| (path, ByteBuf::from(bytes)))
-                .collect(),
+fn options(value: wit::BuildOptions) -> BuildOptions {
+    BuildOptions {
+        profiles: match value.profiles {
+            Profiles::All => Value::from("all"),
+            Profiles::Only(names) => Value::from(names),
+        },
+        source_date_epoch: value.source_date_epoch,
+        release_id: value.release_id,
+        origin: value.origin,
+        base: value.base,
+        features: value.features.into_iter().collect(),
+    }
+}
+
+fn build(request: wit::BuildRequest) -> wit::BuildResponse {
+    match render::site(
+        request.files.into_iter().collect(),
+        options(request.options),
+    ) {
+        Ok(files) => wit::BuildResponse {
+            files: files.into_iter().collect(),
             diagnostics: Vec::new(),
             ok: true,
         },
-        Err(error) => BuildResponse {
-            files: Files::new(),
-            diagnostics: vec![Diagnostic {
-                code: error.code,
-                severity: Severity::Error,
+        Err(error) => wit::BuildResponse {
+            files: Vec::new(),
+            diagnostics: vec![wit::Diagnostic {
+                code: error.code.into(),
+                severity: wit::Severity::Error,
                 path: error.path,
                 message: error.message,
                 line: 1,

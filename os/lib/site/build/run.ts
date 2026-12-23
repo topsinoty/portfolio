@@ -1,16 +1,30 @@
-import type { Files } from "~/lib/runtime/core";
-import { create, type BuildOptions } from "@packages/site-build";
-import { ask } from "~/lib/runtime/package";
+import { site } from "@packages/site-build";
+import type { Files, Plain } from "~/lib/runtime/core";
+import { profilesOf, type Profiles } from "~/lib/runtime/release";
+
+export type BuildOptions = Omit<Plain<site.BuildOptions>, "profiles"> &
+  Readonly<{ profiles: Profiles }>;
 
 export function build(files: Files, options: BuildOptions) {
-  return ask(
-    create({}),
-    {
-      build: {
-        files: new Map(files),
-        options,
+  const [effect] = site.Instance.create().step({
+    tag: "build",
+    val: {
+      files: [...files],
+      options: {
+        ...options,
+        profiles: profilesOf(options.profiles),
+        sourceDateEpoch: BigInt(options.sourceDateEpoch),
+        features: Object.entries(options.features),
       },
     },
-    "built",
-  );
+  });
+
+  if (!effect) {
+    throw new Error("The site-build package gave no answer");
+  }
+
+  return {
+    ...effect.val,
+    files: new Map(effect.val.files),
+  };
 }
