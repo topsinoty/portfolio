@@ -1,0 +1,52 @@
+package topsi:editor@1.0.0;
+
+interface editor {
+  use topsi:core/types@1.0.0.{call, reply};
+
+  enum status { empty, saved, pending, memory, failed, read-only }
+
+  record state {
+    path: option<string>,
+    line: u32,
+    value: string,
+    status: status,
+    error: option<string>,
+  }
+
+  record open { path: string, line: option<u32> }
+
+  record replied { request: u32, reply: reply }
+
+  record failed { request: u32, error: string }
+
+  variant message {
+    open(open),
+    edit(string),
+    save,
+    replied(replied),
+    failed(failed),
+  }
+
+  record request { request: u32, call: call }
+
+  record refused { path: string, error: string }
+
+  variant effect {
+    call(request),
+    render(state),
+    opened(string),
+    refused(refused),
+    saved(status),
+  }
+
+  resource instance {
+    create: static func() -> result<instance, string>;
+    restore: static func(state: state) -> result<instance, string>;
+    step: func(message: message) -> result<list<effect>, string>;
+    save: func() -> state;
+  }
+}
+
+world editing {
+  export editor;
+}

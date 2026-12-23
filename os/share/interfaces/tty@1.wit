@@ -1,0 +1,69 @@
+package topsi:tty@1.0.0;
+
+interface tty {
+  record cell { %char: string, style: string }
+
+  record run { text: string, style: string }
+
+  record line { index: u32, before: list<run>, cursor: option<string>, after: list<run> }
+
+  record frame { dropped: u32, total: u32, lines: list<line> }
+
+  enum tty-mode { terminal, transcript }
+
+  record config { kind: tty-mode, columns: option<u32>, rows: option<u32> }
+
+  record grid {
+    lines: list<list<cell>>,
+    columns: u32,
+    rows: u32,
+    row: u32,
+    column: u32,
+    style: list<string>,
+    style-key: string,
+    dropped: u32,
+    changed: list<u32>,
+    pending: string,
+  }
+
+  record terminal-state { grid: grid, drawn: u32, cursor-row: option<u32> }
+
+  record transcript-state { entries: list<tuple<string, string>> }
+
+  record state { terminal: option<terminal-state>, transcript: option<transcript-state> }
+
+  record size { columns: u32, rows: u32 }
+
+  record key { key: string, ctrl: bool, alt: bool, meta: bool, selection: bool }
+
+  record entry { key: string, text: string }
+
+  variant message {
+    write(string),
+    resize(size),
+    draw,
+    key(key),
+    paste(string),
+    %record(entry),
+    replay(string),
+  }
+
+  variant effect {
+    changed(string),
+    frame(frame),
+    input(string),
+    interrupt,
+    replayed(string),
+  }
+
+  resource instance {
+    create: static func(config: config) -> result<instance, string>;
+    restore: static func(state: state) -> result<instance, string>;
+    step: func(message: message) -> result<list<effect>, string>;
+    save: func() -> state;
+  }
+}
+
+world terminal {
+  export tty;
+}

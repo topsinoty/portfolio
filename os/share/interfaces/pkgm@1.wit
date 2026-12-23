@@ -1,0 +1,117 @@
+package topsi:pkgm@1.0.0;
+
+interface pkgm {
+  use topsi:core/types@1.0.0.{access};
+
+  record definition-method { params: option<list<tuple<string, string>>>, %result: option<string> }
+
+  record definition {
+    name: string,
+    version: string,
+    access: access,
+    description: string,
+    exports: list<string>,
+    methods: list<tuple<string, definition-method>>,
+    events: list<tuple<string, string>>,
+  }
+
+  enum package-format { js-module, js, html, wasm }
+
+  record descriptor {
+    id: string,
+    version: string,
+    format: package-format,
+    entry: string,
+    provides: list<string>,
+    requires: list<string>,
+    uses: list<string>,
+    commands: list<string>,
+    memory: option<string>,
+    read: list<string>,
+    write: list<string>,
+  }
+
+  record archive { url: string, size: u32, sha256: string }
+
+  record catalog-entry { descriptor: descriptor, archive: archive }
+
+  record release { id: string, version: string, archive: archive }
+
+  record source-spec { url: string, version: string }
+
+  variant source { url(string), spec(source-spec) }
+
+  record packages {
+    boot: list<string>,
+    build: list<string>,
+    sources: list<tuple<string, source>>,
+  }
+
+  enum lock-kind { boot, build }
+
+  record lock { version: u8, kind: lock-kind, packages: list<catalog-entry> }
+
+  variant metadata {
+    descriptor(descriptor),
+    catalog-entry(catalog-entry),
+    release(release),
+    packages(packages),
+    lock(lock),
+    definition(definition),
+  }
+
+  record parse { kind: string, value: string }
+
+  record verify-lock { expected: string, bytes: list<u8> }
+
+  record package-key { id: string, version: string }
+
+  record check-imports { declared: list<string>, actual: list<string> }
+
+  record source-address { source: source, pinned: option<string> }
+
+  record accept-release { id: string, source: source, %record: string }
+
+  record catalog { release: release, descriptor: descriptor }
+
+  variant message {
+    resolve(string),
+    parse(parse),
+    verify-lock(verify-lock),
+    package-key(package-key),
+    link(string),
+    validate(parse),
+    module-plan(string),
+    check-imports(check-imports),
+    source-address(source-address),
+    accept-release(accept-release),
+    catalog(catalog),
+    pack(list<tuple<string, list<u8>>>),
+    unpack(list<u8>),
+  }
+
+  variant effect {
+    resolved(string),
+    parsed(metadata),
+    package-key(string),
+    linked(string),
+    validated(bool),
+    failed(string),
+    module-plan(string),
+    imports-allowed(bool),
+    source-address(option<string>),
+    packed(list<u8>),
+    unpacked(list<tuple<string, list<u8>>>),
+  }
+
+  resource instance {
+    create: static func() -> result<instance, string>;
+    restore: static func() -> result<instance, string>;
+    step: func(message: message) -> result<list<effect>, string>;
+    save: func();
+  }
+}
+
+world package-manager {
+  export pkgm;
+}

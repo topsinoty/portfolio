@@ -1,0 +1,50 @@
+package topsi:site@1.0.0;
+
+interface site {
+  variant profiles { all, only(list<string>) }
+
+  record build-options {
+    profiles: profiles,
+    source-date-epoch: s64,
+    release-id: string,
+    origin: string,
+    base: string,
+    features: list<tuple<string, bool>>,
+  }
+
+  record build-request { files: list<tuple<string, list<u8>>>, options: build-options }
+
+  enum code { parse, schema, ref, fact, template, missing, profile, path, limit, todo }
+
+  enum severity { error, warning }
+
+  record diagnostic {
+    code: code,
+    severity: severity,
+    path: string,
+    message: string,
+    line: u32,
+    column: u32,
+  }
+
+  record build-response {
+    files: list<tuple<string, list<u8>>>,
+    diagnostics: list<diagnostic>,
+    ok: bool,
+  }
+
+  variant message { build(build-request) }
+
+  variant effect { built(build-response) }
+
+  resource instance {
+    create: static func() -> result<instance, string>;
+    restore: static func() -> result<instance, string>;
+    step: func(message: message) -> result<list<effect>, string>;
+    save: func();
+  }
+}
+
+world site-builder {
+  export site;
+}
