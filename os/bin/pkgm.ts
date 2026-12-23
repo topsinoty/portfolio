@@ -1,9 +1,10 @@
 import * as z from "zod/mini";
 import { createCommand, UsageError, type Invocation } from "~/lib/command";
 import { call } from "~/lib/program";
-import { decode, encode, expandHome, fingerprint } from "~/lib/runtime/core";
+import { decode, encode, fingerprint } from "~/lib/runtime/core";
+import { describe, directory } from "~/lib/commands/apps";
 import { missing } from "~/lib/runtime/filesystem/missing";
-import { parseDefinition, sourceAddress } from "~/lib/runtime/pkgm";
+import { sourceAddress } from "~/lib/runtime/pkgm";
 import { fetchPackage, runnable, type PackageIO } from "~/lib/runtime/install";
 import { transpiler, transpilerFiles, transpilerFolder } from "~/lib/runtime/transpile";
 import {
@@ -24,10 +25,6 @@ async function download({ context }: Invocation, url: string) {
   const { status, body } = downloaded.parse(await call(context, "packages@1", "download", { url }));
 
   return new Response(body, { status });
-}
-
-function directory({ context }: Invocation) {
-  return expandHome(appsDirectory, context.env["HOME"] ?? "/");
 }
 
 async function isAccepted({ context }: Invocation, question: string) {
@@ -51,25 +48,6 @@ async function isAccepted({ context }: Invocation, question: string) {
   context.stdout.write("\n");
 
   return text.trim().toLowerCase().startsWith("y");
-}
-
-async function meaning({ context }: Invocation, name: string) {
-  const text = decode(await context.fs.read(`/share/interfaces/${name}.toml`));
-
-  return `  ${name}: ${parseDefinition(name, text).description}\n`;
-}
-
-async function describe(input: Invocation, { read, write, uses }: ReturnType<typeof requested>) {
-  const interfaces = await Promise.all(uses.map(async (name) => meaning(input, name)));
-
-  const paths = Object.entries({
-    read,
-    write,
-  })
-    .filter(([, values]) => values.length > 0)
-    .map(([kind, values]) => `  ${kind}: ${values.join(", ")}\n`);
-
-  return [...paths, ...interfaces].join("");
 }
 
 async function witSources({ context }: Invocation) {
