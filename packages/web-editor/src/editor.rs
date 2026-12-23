@@ -1,8 +1,11 @@
-use crate::{Config, Effect, Message, State, Status};
-use serde_bytes::ByteBuf;
+use crate::{
+    Backend, Call, Effect, Failed, Kind, Message, Open, Refused, Replied, Reply, Request, State,
+    Status, WriteFile,
+};
 use std::collections::BTreeMap;
+
 use topsi_core::Package;
-use topsi_core::system::{Backend, Call, Kind, Reply, is_kernel_path};
+use topsi_core::system::is_kernel_path;
 
 #[derive(Clone)]
 struct Target {
@@ -29,10 +32,10 @@ impl Editor {
     fn call(&mut self, pending: Pending, call: Call) -> Vec<Effect> {
         self.last = self.last.wrapping_add(1);
         self.pending.insert(self.last, pending);
-        vec![Effect::Call {
+        vec![Effect::Call(Request {
             request: self.last,
             call,
-        }]
+        })]
     }
 
     fn render(&self) -> Effect {
@@ -48,27 +51,25 @@ impl Editor {
             status: target.status,
             error: None,
         };
-        vec![self.render(), Effect::Opened { path }]
+        vec![self.render(), Effect::Opened(path)]
     }
 
     fn saved(&mut self, status: Status, error: Option<String>) -> Vec<Effect> {
         self.state.status = status;
         self.state.error = error;
-        vec![self.render(), Effect::Saved { status }]
+        vec![self.render(), Effect::Saved(status)]
     }
 
     fn store(&mut self) -> Vec<Effect> {
         match &self.state.path {
             Some(path) if self.state.status != Status::ReadOnly => {
-                let call = Call::Write {
+                let call = Call::Write(WriteFile {
                     path: path.clone(),
-                    bytes: ByteBuf::from(self.state.value.as_bytes()),
-                };
+                    bytes: self.state.value.as_bytes().to_vec(),
+                });
                 self.call(Pending::Write, call)
             }
-            _ => vec![Effect::Saved {
-                status: Status::Failed,
-            }],
+            _ => vec![Effect::Saved(Status::Failed)],
         }
     }
 
@@ -83,19 +84,19 @@ impl Editor {
                     Status::Saved
                 };
                 let path = target.path.clone();
-                self.call(Pending::Stat(target), Call::Stat { path })
+                self.call(Pending::Stat(target), Call::Stat(path))
             }
             (Pending::Stat(target), Reply::Info(None)) => self.opened(target, String::new()),
-            (Pending::Stat(target), Reply::Info(Some(info))) if info.kind == Kind::Directory => {
+            (Pending::Stat(target), Reply::Info(Some(info))) if info.type_ == Kind::Directory => {
                 let error = format!("{} is a folder. Open a file inside it.", target.path);
-                vec![Effect::Refused {
+                vec![Effect::Refused(Refused {
                     path: target.path,
                     error,
-                }]
+                })]
             }
             (Pending::Stat(target), Reply::Info(Some(_))) => {
                 let path = target.path.clone();
-                self.call(Pending::Read(target), Call::Read { path })
+                self.call(Pending::Read(target), Call::Read(path))
             }
             (Pending::Read(target), Reply::Bytes(bytes)) => {
                 self.opened(target, String::from_utf8_lossy(&bytes).into_owned())
@@ -116,10 +117,10 @@ impl Editor {
     fn fail(&mut self, pending: Pending, error: String) -> Vec<Effect> {
         match pending {
             Pending::Status(target) | Pending::Stat(target) | Pending::Read(target) => {
-                vec![Effect::Refused {
+                vec![Effect::Refused(Refused {
                     path: target.path,
                     error,
-                }]
+                })]
             }
             Pending::Write | Pending::Saved => self.saved(Status::Failed, Some(error)),
         }
@@ -127,13 +128,13 @@ impl Editor {
 }
 
 impl Package for Editor {
-    type Config = Config;
+    type Config = ();
     type Message = Message;
     type Effect = Effect;
     type State = State;
     type Error = &'static str;
 
-    fn new(_: Config) -> Result<Self, Self::Error> {
+    fn new((): ()) -> Result<Self, Self::Error> {
         Self::restore(State {
             path: None,
             line: 1,
@@ -145,7 +146,7 @@ impl Package for Editor {
 
     fn step(&mut self, message: Message) -> Result<Vec<Effect>, Self::Error> {
         Ok(match message {
-            Message::Open { path, line } => {
+            Message::Open(Open { path, line }) => {
                 let target = Target {
                     path,
                     line: line.unwrap_or(1).max(1),
@@ -153,7 +154,7 @@ impl Package for Editor {
                 };
                 self.call(Pending::Status(target), Call::Status)
             }
-            Message::Edit { value } => {
+            Message::Edit(value) => {
                 if self.state.status == Status::ReadOnly || self.state.path.is_none() {
                     return Err("READ_ONLY");
                 }
@@ -162,11 +163,11 @@ impl Package for Editor {
                 vec![self.render()]
             }
             Message::Save => self.store(),
-            Message::Replied { request, reply } => match self.pending.remove(&request) {
+            Message::Replied(Replied { request, reply }) => match self.pending.remove(&request) {
                 Some(pending) => self.reply(pending, reply),
                 None => vec![],
             },
-            Message::Failed { request, error } => match self.pending.remove(&request) {
+            Message::Failed(Failed { request, error }) => match self.pending.remove(&request) {
                 Some(pending) => self.fail(pending, error),
                 None => vec![],
             },
