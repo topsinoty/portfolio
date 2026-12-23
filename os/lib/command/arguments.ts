@@ -3,17 +3,51 @@ import { decode } from "~/lib/runtime/core";
 import { resolvePath, UsageError, type Command } from "~/lib/command/program";
 
 function fail(spec: Options): never {
-  throw new UsageError(`Use ${spec.usage}`);
+  throw new UsageError(`Use ${usageOf(spec)}`);
+}
+
+function listed(names: ReadonlyArray<string>) {
+  return names.map((name) => ` ${name}`).join("");
+}
+
+function formsOf(spec: Options) {
+  if (!spec.subcommands) {
+    return [
+      {
+        subcommand: "",
+        parameters: spec.parameters ?? [],
+        args: spec.args,
+      },
+    ];
+  }
+
+  return Object.entries(spec.subcommands).map(([subcommand, form]) => ({
+    subcommand,
+    parameters: [subcommand, ...(form.parameters ?? [])],
+    args: form.args,
+  }));
+}
+
+function usageOf(spec: Options) {
+  const flags = Object.keys(spec.flags ?? {})
+    .map((flag) => ` [${flag}${spec.values?.includes(flag) ? " value" : ""}]`)
+    .join("");
+
+  return formsOf(spec)
+    .map(({ parameters, args }) => {
+      const more = args ? " [args...]" : "";
+
+      return `${spec.name}${flags}${listed(parameters)}${more}`;
+    })
+    .join(" | ");
 }
 
 function check(spec: Options, parameters: Array<string>, flags: Map<string, string>) {
-  const [min, max] = spec.count ?? [0, 0];
+  const [first = ""] = parameters;
+  const form = formsOf(spec).find(({ subcommand }) => !spec.subcommands || subcommand === first);
+  const count = form?.parameters.length ?? 0;
 
-  if (parameters.length < min || parameters.length > max) {
-    fail(spec);
-  }
-
-  if (spec.subcommands && !Object.hasOwn(spec.subcommands, parameters[0] ?? "")) {
+  if (!form || parameters.length < count || (!form.args && parameters.length > count)) {
     fail(spec);
   }
 
@@ -70,9 +104,23 @@ function parse(parameters: ReadonlyArray<string>, spec: Options) {
   };
 }
 
+function bindingOf(spec: Options) {
+  const { subcommands, ...binding } = spec;
+
+  return {
+    ...binding,
+    usage: usageOf(spec),
+    ...(subcommands && {
+      subcommands: Object.fromEntries(
+        Object.entries(subcommands).map(([name, { description }]) => [name, description]),
+      ),
+    }),
+  };
+}
+
 export function createCommand(spec: Options, execute: Execute): Command {
   return {
-    spec,
+    spec: bindingOf(spec),
     async run(words, context) {
       const { flags, parameters } = parse(words, spec);
 

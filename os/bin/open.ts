@@ -5,9 +5,9 @@ export const { spec, run } = createCommand(
   {
     grants: { uses: ["window@1"] },
     name: "open",
-    usage: "open command [arguments]",
     description: "Run a command in a window of its own",
-    count: [1, 64],
+    parameters: ["command"],
+    args: true,
     literal: true,
   },
   async ({ context, parameters }) => {

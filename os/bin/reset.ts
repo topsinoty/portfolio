@@ -5,7 +5,6 @@ export const { spec, run } = createCommand(
   {
     grants: { uses: ["session@1"] },
     name: "reset",
-    usage: "reset",
     description: "Review and discard local changes",
   },
   async ({ context }) => {

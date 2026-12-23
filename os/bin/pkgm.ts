@@ -153,13 +153,17 @@ export const { spec, run } = createCommand(
       uses: ["packages@1"],
     },
     name: "pkgm",
-    usage: "pkgm install id source | pkgm remove id | pkgm list",
     description: "Install, remove and list apps",
-    count: [1, 3],
     subcommands: {
-      install: "Fetch an app, show what it asks for and install it if you agree",
-      remove: "Remove an installed app",
-      list: "List installed apps and what they were granted",
+      install: {
+        description: "Fetch an app, show what it asks for and install it if you agree",
+        parameters: ["id", "source"],
+      },
+      remove: {
+        description: "Remove an installed app",
+        parameters: ["id"],
+      },
+      list: { description: "List installed apps and what they were granted" },
     },
   },
   async (input) => {

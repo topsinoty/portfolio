@@ -1,9 +1,15 @@
 import type { CommandSpec } from "~/lib/command/program";
 import type { ProgramContext } from "~/lib/program";
 
-export type Options = CommandSpec &
+type Positionals = Readonly<{
+  parameters?: ReadonlyArray<string>;
+  args?: boolean;
+}>;
+
+export type Options = Omit<CommandSpec, "usage" | "subcommands"> &
+  Positionals &
   Readonly<{
-    count?: readonly [number, number];
+    subcommands?: Readonly<Record<string, Positionals & Readonly<{ description: string }>>>;
     values?: ReadonlyArray<string>;
     exclusive?: ReadonlyArray<string>;
     literal?: boolean;
