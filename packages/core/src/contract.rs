@@ -1,22 +1,25 @@
 use crate::watch::{WatchCommand, WatchEffect, WatchState};
 use serde::{Deserialize, Serialize};
+#[cfg(feature = "bindgen")]
 use tsify::Tsify;
 
-#[derive(Serialize, Deserialize, Tsify)]
+#[derive(Serialize, Deserialize)]
+#[cfg_attr(feature = "bindgen", derive(Tsify))]
 #[serde(rename_all = "camelCase")]
 pub struct CoreConfig {
     #[serde(default)]
-    #[tsify(optional)]
+    #[cfg_attr(feature = "bindgen", tsify(optional))]
     pub capacity: Option<usize>,
 }
 
-#[derive(Serialize, Deserialize, Tsify)]
+#[derive(Serialize, Deserialize)]
+#[cfg_attr(feature = "bindgen", derive(Tsify))]
 #[serde(rename_all = "camelCase")]
 pub enum CoreMessage {
     Normalize {
         input: String,
         #[serde(default)]
-        #[tsify(optional)]
+        #[cfg_attr(feature = "bindgen", tsify(optional))]
         cwd: Option<String>,
     },
     IsFilePath {
@@ -86,7 +89,8 @@ pub enum CoreMessage {
     },
 }
 
-#[derive(Serialize, Deserialize, Tsify)]
+#[derive(Serialize, Deserialize)]
+#[cfg_attr(feature = "bindgen", derive(Tsify))]
 #[serde(rename_all = "camelCase")]
 pub enum CoreEffect {
     Path { value: String },
@@ -101,7 +105,8 @@ pub enum CoreEffect {
     Watch { effect: WatchEffect },
 }
 
-#[derive(Serialize, Deserialize, Tsify)]
+#[derive(Serialize, Deserialize)]
+#[cfg_attr(feature = "bindgen", derive(Tsify))]
 #[serde(rename_all = "camelCase")]
 pub struct TerminalConstants {
     pub escape_code: String,
@@ -111,7 +116,8 @@ pub struct TerminalConstants {
     pub cursor_keys: CursorKeys,
 }
 
-#[derive(Serialize, Deserialize, Tsify)]
+#[derive(Serialize, Deserialize)]
+#[cfg_attr(feature = "bindgen", derive(Tsify))]
 #[serde(rename_all = "camelCase")]
 pub struct CursorKeys {
     pub up: String,
@@ -123,7 +129,8 @@ pub struct CursorKeys {
     pub forward_delete: String,
 }
 
-#[derive(Serialize, Deserialize, Tsify)]
+#[derive(Serialize, Deserialize)]
+#[cfg_attr(feature = "bindgen", derive(Tsify))]
 pub struct CoreState {
     pub capacity: usize,
     pub lines: Vec<String>,

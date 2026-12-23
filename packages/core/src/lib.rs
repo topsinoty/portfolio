@@ -3,6 +3,7 @@ pub mod edit;
 pub mod journal;
 mod package;
 pub use contract::{CoreConfig, CoreEffect, CoreMessage, CoreState, CursorKeys, TerminalConstants};
+pub use package::Core;
 pub mod paths;
 mod rules;
 pub mod system;
@@ -10,19 +11,13 @@ pub mod terminal;
 mod watch;
 pub use watch::WatchPolicy;
 
-use serde::{Serialize, de::DeserializeOwned};
 use std::fmt::Display;
-use tsify::Tsify;
-
-pub trait Value: Tsify + Serialize + DeserializeOwned {}
-
-impl<T: Tsify + Serialize + DeserializeOwned> Value for T {}
 
 pub trait Package: Sized {
-    type Config: Value;
-    type Message: Value;
-    type Effect: Value;
-    type State: Value;
+    type Config;
+    type Message;
+    type Effect;
+    type State;
     type Error: Display;
 
     fn new(config: Self::Config) -> Result<Self, Self::Error>;
@@ -31,6 +26,7 @@ pub trait Package: Sized {
     fn restore(state: Self::State) -> Result<Self, Self::Error>;
 }
 
+#[cfg(feature = "bindgen")]
 #[macro_export]
 macro_rules! export_as {
     ($package:ty, $instance:ident) => {
@@ -81,6 +77,7 @@ macro_rules! export_as {
     };
 }
 
+#[cfg(feature = "bindgen")]
 #[macro_export]
 macro_rules! export {
     ($package:ty) => {

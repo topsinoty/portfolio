@@ -1,8 +1,10 @@
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+#[cfg(feature = "bindgen")]
 use tsify::Tsify;
 
-#[derive(Clone, Copy, Debug, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[cfg_attr(feature = "bindgen", derive(Tsify))]
 #[serde(rename_all = "lowercase")]
 pub enum Fault {
     Hung,
@@ -10,7 +12,8 @@ pub enum Fault {
     Crash,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[cfg_attr(feature = "bindgen", derive(Tsify))]
 #[serde(rename_all = "camelCase")]
 pub struct WatchPolicy {
     pub interval: f64,
@@ -18,16 +21,18 @@ pub struct WatchPolicy {
     pub budget: f64,
 }
 
-#[derive(Clone, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "bindgen", derive(Tsify))]
 #[serde(rename_all = "camelCase")]
 pub struct Pulse {
     pub resident: f64,
     #[serde(default)]
-    #[tsify(optional)]
+    #[cfg_attr(feature = "bindgen", tsify(optional))]
     pub heap: Option<f64>,
 }
 
-#[derive(Serialize, Deserialize, Tsify)]
+#[derive(Serialize, Deserialize)]
+#[cfg_attr(feature = "bindgen", derive(Tsify))]
 #[serde(rename_all = "camelCase")]
 pub enum WatchCommand {
     Start { id: u32, policy: WatchPolicy },
@@ -37,7 +42,8 @@ pub enum WatchCommand {
     Stop { id: u32 },
 }
 
-#[derive(Clone, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "bindgen", derive(Tsify))]
 #[serde(rename_all = "camelCase")]
 pub struct WatchState {
     id: u32,
@@ -46,7 +52,8 @@ pub struct WatchState {
     deadline: bool,
 }
 
-#[derive(Debug, Serialize, Deserialize, Tsify)]
+#[derive(Debug, Serialize, Deserialize)]
+#[cfg_attr(feature = "bindgen", derive(Tsify))]
 #[serde(rename_all = "camelCase")]
 pub enum WatchEffect {
     Ping { id: u32, token: u32 },
