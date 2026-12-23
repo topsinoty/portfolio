@@ -8,6 +8,7 @@ mod rules;
 pub mod system;
 pub mod terminal;
 mod watch;
+pub use watch::WatchPolicy;
 
 use serde::{Serialize, de::DeserializeOwned};
 use std::fmt::Display;

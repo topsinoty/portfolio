@@ -26,7 +26,7 @@ export async function installation(lock: Lock, archive: Files, os: Files) {
   const plan = makePlan({
     commands,
     terminals: !isBuild,
-    system: source("/etc/os.toml"),
+    watchdog: source("/etc/watchdog.toml"),
     packages: lock.packages,
     services: {
       ...implemented(kernelCalls, "kernel"),

@@ -1,7 +1,7 @@
 import type { Distro } from "~/lib/runtime/types";
 import { shellDefinition } from "~/lib/runtime/sh";
 import { commandDefinition } from "~/lib/command";
-import { hostPolicy } from "~/lib/runtime/policy";
+import { watchPolicy } from "~/lib/runtime/policy";
 import { plan } from "~/lib/runtime/plan";
 
 export function implemented(calls: Readonly<Record<string, unknown>>, provider: string) {
@@ -20,7 +20,7 @@ function split(call: string) {
 export const runtimeRoot = "/lib/runtime";
 
 export function makePlan(input: Distro) {
-  const policyFor = hostPolicy(input.system);
+  const policyFor = watchPolicy(input.watchdog);
   const packages = new Map(input.packages.map((item) => [item.id, item]));
 
   function descriptor(id: string) {

@@ -65,15 +65,15 @@ function processCalls({ run, call }: Port) {
     ps: () => call("ps", "processes").items,
     ready: (pid: number) => call({ ready: { pid } }, "ready").changed,
     timedOut: (pid: number) => call({ timeout: { pid } }, "timedOut").timedOut,
-    hostPolicy: (source: string, name: string) =>
+    watchPolicy: (source: string, name: string) =>
       call(
         {
-          hostPolicy: {
+          watchPolicy: {
             source,
             name,
           },
         },
-        "hostPolicy",
+        "watchPolicy",
       ).policy,
     log: () => {
       run({

@@ -42,7 +42,7 @@ The client is fully trusted. The site Worker only serves bytes; no system logic 
   terminated, and its processes exit through the kernel's single cleanup path with the reason `hung`.
 - **Recovery.** If the kernel stops answering, firmware stops it and offers Retry and recovery. System services are
   pure packages inside the kernel or the firmware, so there is no server to restart.
-- **Memory.** Budgets from `/etc/os.toml` are checked per host, keyed by program name, and a host over budget is
+- **Memory.** Budgets from `/etc/watchdog.toml` are checked per host, keyed by program name, and a host over budget is
   stopped.
 - **Containment,** smallest to largest: process (its Worker), tab. The main thread runs only firmware, so it always
   answers.
@@ -141,8 +141,8 @@ structural type descriptions and adapters for TOML decoding, module parsing, Fet
 Schema files in `os/srv/site/schema` are the content contract that `site-build` validates against. Shared path and directory-name ordering, canonical JSON, terminal, MIME, log-buffer, and watchdog rules run in the Rust core
 package; its adapter in `os/lib/runtime/core` translates browser-safe values to and from that contract and supplies
 timer and ping effects. Kernel process state also decides whether a startup deadline still applies; TypeScript supplies the timer
-and performs host cleanup. Host memory and deadline rules are parsed and selected by the Rust
-kernel from the system TOML contract. Filesystem transactions keep their revision, snapshot bytes, and edit list in
+and performs host cleanup. The watch policy (interval, deadline and memory budget) is parsed and selected by the Rust
+kernel from `/etc/watchdog.toml`. Filesystem transactions keep their revision, snapshot bytes, and edit list in
 the Rust filesystem package; its adapter fetches the snapshot and exchanges transaction messages. The kernel package
 owns event records and sequence numbers; TypeScript dispatches each event to host listeners.
 The kernel also bounds permission-prompt reason text before the browser permission adapter displays it.

@@ -20,7 +20,7 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
 - **R4.6** A host that misses its liveness deadline MUST be terminated within 5 s, its processes MUST exit through
   the single cleanup path with the reason `hung`, and the tab MUST stay responsive. — _unverified_
 - **R4.7** A kernel that stops answering MUST be stopped by firmware, which then offers Retry and recovery. — _unverified_
-- **R4.8** A host over its `/etc/os.toml` memory budget MUST be stopped. — _unverified_
+- **R4.8** A host over its `/etc/watchdog.toml` memory budget MUST be stopped. — _unverified_
 - **R4.9** Boot MUST report each step and loaded artifact with its size and time, and MUST undo finished steps when
   one fails. — `test/system.ts` (artifacts _unverified_)
 - **R4.11** All system logic MUST run in the client; hosting Workers MUST only serve bytes and guard trust

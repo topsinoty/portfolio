@@ -1,10 +1,10 @@
-use crate::host_policy::HostPolicy;
 use crate::model::{Details, Exit, Process};
 use crate::mount_list::MountRecord;
 use crate::paths::Target;
 use crate::services::InterfaceState;
 use crate::virtual_files::VirtualFile;
 use serde::{Deserialize, Serialize};
+use topsi_core::WatchPolicy;
 use topsi_core::edit::Edit;
 use topsi_core::system::{DirectoryEntry, FileInfo};
 use tsify::Tsify;
@@ -52,8 +52,8 @@ pub enum Effect {
         #[serde(rename = "timedOut")]
         timed_out: bool,
     },
-    HostPolicy {
-        policy: HostPolicy,
+    WatchPolicy {
+        policy: WatchPolicy,
     },
     Event {
         event: SystemEvent,

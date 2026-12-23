@@ -2,9 +2,7 @@ mod contract;
 mod control;
 mod effect;
 pub mod files;
-mod host_policy;
 pub use effect::{EventKind, SystemEvent};
-pub use host_policy::HostPolicy;
 mod leases;
 mod model;
 mod mount_list;
@@ -13,6 +11,7 @@ mod paths;
 mod process;
 mod services;
 mod virtual_files;
+mod watchdog;
 
 const DENIED: &str = "PERMISSION_DENIED";
 type Result<T> = std::result::Result<T, &'static str>;

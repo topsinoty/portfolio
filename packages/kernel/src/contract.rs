@@ -46,7 +46,7 @@ pub enum Message {
     Timeout {
         pid: u32,
     },
-    HostPolicy {
+    WatchPolicy {
         source: String,
         name: String,
     },

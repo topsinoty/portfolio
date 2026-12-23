@@ -15,7 +15,7 @@ export type Plan = Readonly<z.infer<typeof plan>>;
 export type Installed = Plan["programs"][number];
 
 export type Distro = Readonly<{
-  system: string;
+  watchdog: string;
   packages: ReadonlyArray<CatalogEntry>;
   commands: ReadonlyArray<Binding>;
   services: Readonly<Record<string, string>>;

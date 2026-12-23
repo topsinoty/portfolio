@@ -1,5 +1,5 @@
 id = 'kernel'
-version = '0.14.4'
+version = '0.15.0'
 format = 'js-module'
 entry = 'build/index.js'
 provides = ['os@1', 'program@1']

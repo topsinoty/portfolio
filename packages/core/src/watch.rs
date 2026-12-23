@@ -10,7 +10,7 @@ pub enum Fault {
     Crash,
 }
 
-#[derive(Clone, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
 #[serde(rename_all = "camelCase")]
 pub struct WatchPolicy {
     pub interval: f64,

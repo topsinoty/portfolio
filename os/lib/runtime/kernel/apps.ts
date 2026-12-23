@@ -2,7 +2,7 @@ import { decode, expandHome, messageOf } from "~/lib/runtime/core";
 import type { FileSystem } from "~/lib/runtime/filesystem";
 import { missing } from "~/lib/runtime/filesystem/missing";
 import { appsDirectory, parseApp } from "~/lib/runtime/apps";
-import { hostPolicy } from "~/lib/runtime/policy";
+import { watchPolicy } from "~/lib/runtime/policy";
 import type { Installed, Plan } from "~/lib/runtime/types";
 
 type Binding = Plan["commands"][number];
@@ -42,7 +42,7 @@ export function createApps(ports: AppPorts) {
     );
   }
 
-  function start(path: string, text: string, policyFor: ReturnType<typeof hostPolicy>) {
+  function start(path: string, text: string, policyFor: ReturnType<typeof watchPolicy>) {
     const { entry, grants } = parseApp(text);
 
     const stops = (entry.commands ?? []).map((name) => {
@@ -82,7 +82,7 @@ export function createApps(ports: AppPorts) {
   async function sync() {
     const wanted = await records();
     const stale = [...active].filter(([path, { text }]) => wanted.get(path) !== text);
-    const policyFor = hostPolicy(decode(await ports.fs().read("/etc/os.toml")));
+    const policyFor = watchPolicy(decode(await ports.fs().read("/etc/watchdog.toml")));
 
     for (const [path, current] of stale) {
       current.stop();

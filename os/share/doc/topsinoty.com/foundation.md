@@ -33,7 +33,8 @@ To present a CV that stands on its own, and to let anyone run and change the sys
 - **Port:** A message channel the kernel hands to a process. Holding a port is the right to use what it reaches.
 - **Interface:** A named, versioned set of methods and events, `name@major`, offered through ports.
 - **Loader:** The firmware part that finds a program's artifact by path and hash, verifies it and starts it in a host.
-- **Watchdog:** The firmware part that detects a kernel or host that stopped answering and stops it.
+- **Watchdog:** The firmware part that detects a kernel or host that stopped answering or went over its memory
+  budget, and stops it. The kernel runs the same watch for every other host. Settings: `/etc/watchdog.toml`.
 - **Snapshot:** A frozen copy of files that cannot change while it is in use.
 - **Overlay:** A visitor's edits, stored on top of a release without changing it.
 - **Package:** A part built into one release file and installed at an exact version.
