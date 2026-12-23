@@ -11,7 +11,7 @@ How the system is built and where a change goes. Why it exists is in `foundation
   the release's verified artifacts and mounts the visitor's saved files. The CV becomes workspace 1 of the running
   desktop.
 
-Both read the same tree. The static pages are what the build program wrote when the system built itself in CI.
+Both read the same tree. The static pages are what the site build rendered from that tree in CI.
 
 ## Layers
 
@@ -66,9 +66,9 @@ The client is fully trusted. The site Worker only serves bytes; no system logic 
 | Windows, workspaces, keys       | Compositor, in firmware           | `packages/wm` run by `os/boot/compositor.ts`, configured by `wm.toml`                              |
 | Terminal                        | Terminal view, in firmware        | `packages/tty` in `os/boot/display/terminal.ts`, `os/boot/transcripts.ts`                          |
 | Shell and prompt                | Program                           | `packages/shell`                                                                                   |
-| Commands                        | Program, one file each            | `os/bin`, `os/bin`; `build` and `check` in `os/bin`                                                |
+| Commands                        | Program, one file each            | `os/bin`                                                                                           |
 | Installed apps                  | Program, through one host         | `os/bin/pkgm.ts`, `os/lib/runtime/app.ts`, `os/lib/runtime/kernel/apps.ts`                         |
-| Site build                      | Program, in the build system only | `packages/site-build`, `os/lib/site/build`                                                         |
+| Site build                      | Build tooling                     | `packages/site-build`, `os/lib/site`, `os/boot/node/build.ts`                                      |
 | Release assembly and manifests  | Build tooling and the site Worker | `packages/release`                                                                                 |
 | Package checks and linker       | Build tooling and loader          | `packages/pkgm`                                                                                    |
 | Site hosting                    | Hosting Worker                    | `os/boot/node/site-worker`                                                                         |
@@ -134,7 +134,7 @@ are data. It is defined in `os/boot/node/site-worker/origins.ts`.
 
 ## Today
 
-The release boots a Rust/WASM kernel, which mounts the filesystem in its own Worker. The package lock pins their compiled artifacts. Browser firmware loads and checks the runtime plan and program records; every process, the kernel included, runs in its own host Worker. TTY and its transcript state are one Rust package. Node builds the CV by starting the same distro and running its check and build commands. Python runs development and release tooling.
+The release boots a Rust/WASM kernel, which mounts the filesystem in its own Worker. The package lock pins their compiled artifacts. Browser firmware loads and checks the runtime plan and program records; every process, the kernel included, runs in its own host Worker. TTY and its transcript state are one Rust package. Node builds the CV by passing the site files to the `site-build` package directly; the OS has no build command until a browser host can run one. Python runs development and release tooling.
 
 Release verification and package selection, metadata validation, dependency resolution, module linking, executable graph selection, and declared import checks run in Rust packages. TypeScript keeps
 structural type descriptions and adapters for TOML decoding, module parsing, Fetch, and browser storage. The JSON

@@ -2,7 +2,7 @@ import type { Inputs } from "~/boot/node/types";
 import { memoryBase } from "~/lib/runtime/filesystem";
 import type { Storage, Volume } from "~/lib/runtime/storage";
 
-export function readOnly({ os, identity, options }: Pick<Inputs, "os" | "identity" | "options">) {
+export function readOnly({ os, identity }: Pick<Inputs, "os" | "identity">) {
   const base = memoryBase(os);
 
   const volume: Volume["status"] = {
@@ -13,7 +13,6 @@ export function readOnly({ os, identity, options }: Pick<Inputs, "os" | "identit
 
   const storage: Storage = {
     mount: () => ({
-      options,
       manifest: {
         ...identity,
         files: [],

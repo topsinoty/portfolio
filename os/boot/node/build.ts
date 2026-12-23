@@ -1,54 +1,20 @@
 import type { Files } from "~/lib/runtime/core";
-import type { ReleaseInputs } from "~/lib/runtime/release";
 import type { BuildOptions } from "@packages/site-build";
-import { nodeHost } from "~/boot/node/node-host";
-import type { Installed } from "~/boot/node/types";
+import { build } from "~/lib/site/build/run";
+import { describeDiagnostic, siteInputs } from "~/lib/site/inputs";
+import { logger } from "~/boot/node/core";
 
-export async function buildPages(
-  system: Installed,
-  os: Files,
-  options: BuildOptions,
-  identity: ReleaseInputs,
-) {
-  const messages: Array<string> = [];
-  let pages: Files | undefined;
+export function buildPages(os: Files, options: BuildOptions) {
+  const { ok, files, diagnostics } = build(siteInputs(os), options);
+  const report = diagnostics.map((item) => describeDiagnostic(item)).join("\n");
 
-  const machine = await nodeHost(system, {
-    os,
-    options,
-    identity,
-    write(text) {
-      messages.push(text);
-    },
-    deliver(files) {
-      pages = files;
-    },
-  });
-
-  async function run(name: string, parameters: ReadonlyArray<string>) {
-    const command = system.plan.commands.find((binding) => binding.name === name);
-
-    if (!command) {
-      throw new Error(`NOT_INSTALLED: ${name}`);
-    }
-
-    const result = await machine.kernel.call("run", command.path, parameters);
-
-    if (result.code !== 0) {
-      throw new Error(`${name} ${result.reason}: ${messages.join("")}`);
-    }
+  if (!ok) {
+    throw new Error(`Site build failed:\n${report}`);
   }
 
-  try {
-    await run("check", []);
-    await run("build", []);
-
-    if (!pages) {
-      throw new Error("Build produced no output");
-    }
-
-    return pages;
-  } finally {
-    await machine.shutdown();
+  if (report) {
+    logger.warn(report);
   }
+
+  return files;
 }

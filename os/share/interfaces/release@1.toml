@@ -3,5 +3,3 @@ version = '1.0'
 access = 'system'
 description = 'Reproduce and verify release bytes'
 exports = ['create', 'restore']
-
-[methods.options]

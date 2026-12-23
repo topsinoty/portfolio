@@ -4,8 +4,6 @@ import { link } from "~/lib/runtime/core/port";
 import { readOnly } from "~/boot/node/storage";
 import { createLoader } from "~/boot/loader";
 import { powerOn } from "~/boot/machine";
-import { deliverySchema } from "~/lib/site/contract";
-import { implemented } from "~/lib/runtime/distro";
 
 function open(name: string, port: MessagePort, failed: () => void) {
   if (!(port instanceof NodePort)) {
@@ -21,32 +19,6 @@ function open(name: string, port: MessagePort, failed: () => void) {
     void worker.terminate();
   };
 }
-
-type Call = Readonly<{
-  input: Inputs;
-  parameters: unknown;
-}>;
-
-const calls = {
-  "site@1.target": ({ input }: Call) => ({
-    base: input.options.base,
-    features: input.options.features,
-    generation: 0,
-  }),
-  "site@1.deliver"({ input, parameters }: Call) {
-    if (!input.deliver) {
-      throw new Error("UNAVAILABLE");
-    }
-
-    input.deliver(deliverySchema.parse(parameters).files);
-
-    return "";
-  },
-};
-
-const handlers = new Map(Object.entries(calls));
-
-export const nodeServices = implemented(calls, "platform");
 
 export async function nodeHost(system: Installed, input: Inputs) {
   const { storage } = readOnly(input);
@@ -97,17 +69,8 @@ export async function nodeHost(system: Installed, input: Inputs) {
 
       return port2;
     },
-    invoke(name, method, parameters): unknown {
-      const handler = handlers.get(`${name}.${method}`);
-
-      if (!handler) {
-        throw new Error("UNAVAILABLE");
-      }
-
-      return handler({
-        input,
-        parameters,
-      });
+    invoke(): unknown {
+      throw new Error("UNAVAILABLE");
     },
   });
 }

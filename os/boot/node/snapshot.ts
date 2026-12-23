@@ -36,5 +36,3 @@ export async function folder(directory: string): Promise<Map<string, Uint8Array>
 
   return new Map(snapshot);
 }
-
-export { siteInputs } from "~/lib/site/inputs";

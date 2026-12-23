@@ -9,7 +9,6 @@ import { processList } from "~/lib/runtime/schema";
 export const kernelCalls = {
   "process@1.snapshot": (ports: Ports) => ports.kernel().snapshot(),
   "workspace@1.status": (ports: Ports) => ports.files.workspace(),
-  "release@1.options": (ports: Ports) => ports.files.options(),
 };
 
 const kernelHandlers = new Map(Object.entries(kernelCalls));

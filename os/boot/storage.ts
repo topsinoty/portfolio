@@ -1,17 +1,15 @@
 import type { Manifest } from "~/boot/types";
 import type { Base, FsStatus } from "~/lib/runtime/filesystem";
 import type { Workspace } from "~/boot/workspace/types";
-import type { BuildOptions } from "@packages/site-build";
 import type { Storage } from "~/lib/runtime/storage";
 
 export type VolumeParts = Readonly<{
   base: Base;
   workspace: Workspace;
   manifest: Manifest;
-  options: BuildOptions;
 }>;
 
-export function browserVolume({ base, workspace, manifest, options }: VolumeParts) {
+export function browserVolume({ base, workspace, manifest }: VolumeParts) {
   const { persist, freeBytes } = workspace.options;
 
   function status(): FsStatus {
@@ -29,7 +27,6 @@ export function browserVolume({ base, workspace, manifest, options }: VolumePart
 
   const storage: Storage = {
     mount: () => ({
-      options,
       manifest,
       status: status(),
       index: base.index,

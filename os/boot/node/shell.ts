@@ -1,7 +1,6 @@
 import type { Output } from "~/boot/node/types";
 import { installation } from "~/boot/node/installation";
 import { nodeHost } from "~/boot/node/node-host";
-import { localOrigins } from "~/boot/node/site-worker";
 import { preparePackages } from "~/boot/node/pkgm";
 import { folder } from "~/boot/node/snapshot";
 
@@ -19,14 +18,6 @@ export async function runLine(root: string, line: string, output: Output): Promi
   const machine = await nodeHost(system, {
     os,
     identity,
-    options: {
-      releaseId: identity.releaseId,
-      sourceDateEpoch: identity.sourceDateEpoch,
-      profiles: "all",
-      base: "/",
-      origin: localOrigins.site,
-      features: { system: true },
-    },
     write(text) {
       output.write(text);
     },

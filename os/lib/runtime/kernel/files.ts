@@ -15,7 +15,7 @@ export async function mountFiles(
   home: string,
   changed: (status: FsStatus) => void,
 ) {
-  const { index, status, changes, manifest, options } = await storage.call("mount");
+  const { index, status, changes, manifest } = await storage.call("mount");
 
   const base: Base = {
     index,
@@ -89,7 +89,6 @@ export async function mountFiles(
       baseRelease: manifest.releaseId,
       changes: overlay.changes().length,
     }),
-    options: () => options,
     client() {
       const { port1, port2 } = new MessageChannel();
 

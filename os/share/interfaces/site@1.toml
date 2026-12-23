@@ -3,8 +3,3 @@ version = '1.0'
 access = 'system'
 description = 'Build a CV from a frozen snapshot'
 exports = ['create', 'restore']
-
-[methods.target]
-
-[methods.deliver]
-params = { generation = 'number', files = 'files' }

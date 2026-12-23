@@ -74,17 +74,6 @@ async function mountStorage(root: string, release: string, run: Running) {
     base,
     workspace,
     manifest,
-    options: {
-      profiles: "all",
-      origin: location.origin,
-      base: "/",
-      features: {
-        system: true,
-        pinned: true,
-      },
-      releaseId: manifest.releaseId,
-      sourceDateEpoch: manifest.sourceDateEpoch,
-    },
   });
 
   const status = run.volume.status();

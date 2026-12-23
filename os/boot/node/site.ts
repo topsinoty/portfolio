@@ -13,7 +13,7 @@ export async function buildSite(
 ) {
   const os = await folder("os");
 
-  const { build, browser, archive } = await preparePackages();
+  const { browser, archive } = await preparePackages();
   const hasSystem = browser.packages.length > 0;
 
   const options: ReleaseOptions = {
@@ -31,23 +31,12 @@ export async function buildSite(
   const release = hasSystem ? await installation(browser, archive, os) : undefined;
 
   const runtime = await firmware(os, release);
-  const builder = await installation(build, archive, os);
-  const { commit, sourceDateEpoch } = source;
 
-  const pages = await buildPages(
-    builder,
-    os,
-    {
-      ...options,
-      releaseId,
-      sourceDateEpoch,
-    },
-    {
-      releaseId,
-      commit,
-      sourceDateEpoch,
-    },
-  );
+  const pages = buildPages(os, {
+    ...options,
+    releaseId,
+    sourceDateEpoch: source.sourceDateEpoch,
+  });
 
   const files = assembleRelease({
     releaseId,

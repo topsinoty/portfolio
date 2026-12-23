@@ -38,7 +38,7 @@ export interface TerminalOutput {
 export type Ports = Readonly<{
   kernel: () => Pick<Kernel, "snapshot">;
   platform: Link<Platform>;
-  files: Pick<Awaited<ReturnType<typeof mountFiles>>, "workspace" | "options">;
+  files: Pick<Awaited<ReturnType<typeof mountFiles>>, "workspace">;
   state: ReturnType<typeof createStateStore>;
 }>;
 

@@ -23,8 +23,6 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
 - **R4.8** A host over its `/etc/os.toml` memory budget MUST be stopped. — _unverified_
 - **R4.9** Boot MUST report each step and loaded artifact with its size and time, and MUST undo finished steps when
   one fails. — `test/system.ts` (artifacts _unverified_)
-- **R4.10** CI MUST build the site by booting the same kernel on Node providers and running `check` and `build` as
-  programs. — _unverified_
 - **R4.11** All system logic MUST run in the client; hosting Workers MUST only serve bytes and guard trust
   boundaries. — _unverified_
 

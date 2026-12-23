@@ -4,7 +4,6 @@ import { distroCommands } from "~/lib/commands";
 import { implemented, makePlan, runtimeRoot } from "~/lib/runtime/distro";
 import { kernelCalls } from "~/lib/runtime/router";
 import { browserServices } from "~/boot/platform";
-import { nodeServices } from "~/boot/node/node-host";
 import { appHost } from "~/lib/runtime/apps";
 import { compiler } from "~/boot/node/executables";
 
@@ -31,7 +30,7 @@ export async function installation(lock: Lock, archive: Files, os: Files) {
     packages: lock.packages,
     services: {
       ...implemented(kernelCalls, "kernel"),
-      ...(isBuild ? nodeServices : browserServices),
+      ...(!isBuild && browserServices),
     },
     definition: (name) => parseDefinition(name, source(`/share/interfaces/${name}.toml`)),
   });
