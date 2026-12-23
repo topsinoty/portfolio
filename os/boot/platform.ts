@@ -1,6 +1,5 @@
 import * as z from "zod/mini";
 import type { Running } from "~/boot/types";
-import { actionRequest } from "~/lib/commands";
 import { implemented } from "~/lib/runtime/distro";
 
 const download = z.object({ url: z.string() });
@@ -41,8 +40,8 @@ const calls = {
       body: new Uint8Array(await response.arrayBuffer()),
     };
   },
-  async "session@1.execute"({ run, parameters }: Call) {
-    return ready(run.host).execute(actionRequest.parse(parameters));
+  async "session@1.reset"({ run }: Call) {
+    return ready(run.host).reset();
   },
 };
 

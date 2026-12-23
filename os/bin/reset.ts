@@ -1,4 +1,5 @@
-import { createCommand, action } from "~/lib/command";
+import { createCommand, response } from "~/lib/command";
+import { invoke } from "~/lib/program";
 
 export const { spec, run } = createCommand(
   {
@@ -11,5 +12,17 @@ export const { spec, run } = createCommand(
     usage: "reset",
     description: "Review and discard local changes",
   },
-  action,
+  async ({ context, print }) => {
+    const { code, output, error } = response.parse(await invoke(context, "session@1", "reset"));
+
+    if (output) {
+      print(output);
+    }
+
+    if (error) {
+      context.stderr.write(`${error}\n`);
+    }
+
+    return code;
+  },
 );

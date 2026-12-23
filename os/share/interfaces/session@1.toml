@@ -1,11 +1,7 @@
 name = 'session'
 version = '1.0'
 access = 'system'
-description = 'Run reviewed desktop commands'
+description = 'Review and discard the saved changes of this session'
 exports = []
 
-[methods.execute]
-params = { name = 'string', args = 'string[]' }
-
-[methods.complete]
-params = { source = 'string' }
+[methods.reset]

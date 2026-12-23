@@ -1,7 +1,6 @@
 import type * as z from "zod/mini";
 import type { StoredChange, FileSystem } from "~/lib/runtime/filesystem";
 import type { Schedule } from "~/lib/runtime/kernel";
-import type { ActionResult } from "~/lib/commands";
 import type { browserHost } from "~/boot/session";
 import type { browserVolume } from "~/boot/storage";
 import type { startMachine } from "~/boot/browser";
@@ -51,11 +50,6 @@ export type SessionParts = Readonly<{
   commit: string;
   fs: FileSystem;
 }>;
-
-export type Handler = (
-  parts: SessionParts,
-  parameters: ReadonlyArray<string>,
-) => Promise<ActionResult>;
 
 export type BootSettings = Readonly<{
   release: string;

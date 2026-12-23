@@ -1,18 +1,16 @@
-import type { SessionParts, Handler } from "~/boot/types";
-import { messageOf } from "~/lib/runtime/core";
-import type { Action, ActionResult } from "~/lib/commands";
+import type { SessionParts } from "~/boot/types";
 
 const home = "/home/visitor";
 const kept = `${home}/.local/state/`;
 
-function done(output: string): ActionResult {
+function done(output: string) {
   return {
     code: 0,
     output,
   };
 }
 
-function failed(error: string): ActionResult {
+function failed(error: string) {
   return {
     code: 1,
     error,
@@ -64,24 +62,8 @@ async function resetWorkspace(parts: SessionParts) {
   return done(`Reset to release ${parts.release.slice(0, 12)}`);
 }
 
-const handlers = new Map<string, Handler>([["reset", resetWorkspace]]);
-
 export function browserHost(parts: SessionParts) {
   return {
-    async execute(action: Action) {
-      const handler = handlers.get(action.name);
-
-      if (!handler) {
-        return failed(
-          `${action.name} is not part of this release yet. Type help to see what works.`,
-        );
-      }
-
-      try {
-        return await handler(parts, action.args);
-      } catch (error) {
-        return failed(`${action.name}: ${messageOf(error)}`);
-      }
-    },
+    reset: async () => resetWorkspace(parts),
   };
 }
