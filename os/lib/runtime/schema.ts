@@ -77,12 +77,4 @@ export const savedDesk = z.object({
   windows: z.array(placement),
 });
 
-export const running = z.object({
-  pid: z.int(),
-  cwd: z.string(),
-  window: z.exactOptional(z.string()),
-});
-
-export const processList = z.object({ processes: z.array(running) });
-
 export const transcripts = z.record(z.string(), z.string());

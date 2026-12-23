@@ -1,6 +1,6 @@
 import type { manager } from "@packages/wm";
 import type { Launch, Placement } from "~/lib/runtime/types";
-import { processList, savedDesk } from "~/lib/runtime/schema";
+import { savedDesk } from "~/lib/runtime/schema";
 import type { Link } from "~/lib/runtime/core";
 import type { Control } from "~/lib/runtime/ports";
 import type { System } from "~/boot/display/types";
@@ -16,7 +16,7 @@ export function createDesk(kernel: Link<Control>, system: System, wm: Manager) {
   let isRestored = false;
 
   async function persist() {
-    const { processes } = processList.parse(system.snapshot());
+    const { processes } = system.snapshot();
     const cwds = new Map(processes.map((item) => [item.pid, item.cwd]));
 
     const windows = wm.state().windows.flatMap((item) => {

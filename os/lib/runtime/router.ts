@@ -4,7 +4,6 @@ import { link } from "~/lib/runtime/core/port";
 import { service, type Launch } from "~/lib/runtime/kernel";
 import { connections } from "~/lib/runtime/streams";
 import type { ShellHandle } from "~/lib/runtime/sh";
-import { processList } from "~/lib/runtime/schema";
 
 export const kernelCalls = {
   "process@1.snapshot": (ports: Ports) => ports.kernel().snapshot(),
@@ -18,8 +17,10 @@ export function createRouter(plan: Plan, ports: Ports) {
   const { platform } = ports;
 
   function windowOf(pid: number) {
-    return processList.parse(ports.kernel().snapshot()).processes.find((item) => item.pid === pid)
-      ?.window;
+    return ports
+      .kernel()
+      .snapshot()
+      .processes.find((item) => item.pid === pid)?.window;
   }
 
   const terminals = connections((pid, window, port) => {
