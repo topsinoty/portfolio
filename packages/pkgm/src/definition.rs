@@ -3,9 +3,8 @@ use crate::validator::identifier;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;
-use tsify::Tsify;
 
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Access {
     System,
@@ -14,27 +13,23 @@ pub enum Access {
     Ask,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-#[tsify(hashmap_as_object)]
 pub struct DefinitionMethod {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[tsify(optional)]
     pub params: Option<BTreeMap<String, String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[tsify(optional)]
     pub result: Option<String>,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DefinitionEvent {
     pub data: String,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-#[tsify(hashmap_as_object)]
 pub struct Definition {
     pub name: String,
     pub version: String,

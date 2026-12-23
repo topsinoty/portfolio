@@ -1,5 +1,4 @@
 use crate::validator::entry;
-use serde_bytes::ByteBuf;
 use std::collections::BTreeMap;
 use std::io::{Cursor, Read, Write};
 use zip::write::SimpleFileOptions;
@@ -8,14 +7,14 @@ use zip::{CompressionMethod, DateTime, ZipArchive, ZipWriter};
 pub const LIMIT: u64 = 32_000_000;
 pub const DESCRIPTOR: &str = "package.toml";
 
-pub type Files = Vec<(String, ByteBuf)>;
+pub type Files = Vec<(String, Vec<u8>)>;
 
 fn fail(error: impl ToString) -> String {
     format!("INVALID_ARCHIVE: {}", error.to_string())
 }
 
-pub fn pack(files: Files) -> Result<ByteBuf, String> {
-    let sorted: BTreeMap<String, ByteBuf> = files.iter().cloned().collect();
+pub fn pack(files: Files) -> Result<Vec<u8>, String> {
+    let sorted: BTreeMap<String, Vec<u8>> = files.iter().cloned().collect();
     if sorted.len() != files.len() || !sorted.keys().all(|path| entry(path)) {
         return Err(fail("paths"));
     }
@@ -29,10 +28,7 @@ pub fn pack(files: Files) -> Result<ByteBuf, String> {
         writer.start_file(path, options).map_err(fail)?;
         writer.write_all(&bytes).map_err(fail)?;
     }
-    writer
-        .finish()
-        .map(|cursor| cursor.into_inner().into())
-        .map_err(fail)
+    writer.finish().map(Cursor::into_inner).map_err(fail)
 }
 
 pub fn unpack(bytes: &[u8]) -> Result<Files, String> {
@@ -56,7 +52,7 @@ pub fn unpack(bytes: &[u8]) -> Result<Files, String> {
         if total > LIMIT {
             return Err(fail("too large"));
         }
-        if files.insert(path.clone(), ByteBuf::from(content)).is_some() {
+        if files.insert(path.clone(), content).is_some() {
             return Err(fail(path));
         }
     }
@@ -70,8 +66,8 @@ pub fn unpack(bytes: &[u8]) -> Result<Files, String> {
 mod tests {
     use super::*;
 
-    fn file(path: &str, text: &str) -> (String, ByteBuf) {
-        (path.into(), ByteBuf::from(text.as_bytes().to_vec()))
+    fn file(path: &str, text: &str) -> (String, Vec<u8>) {
+        (path.into(), text.as_bytes().to_vec())
     }
 
     #[test]

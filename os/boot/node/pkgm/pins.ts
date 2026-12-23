@@ -63,7 +63,7 @@ async function sources(wanted: Packages, resolution: Resolution) {
   const text = await readFile(metaPath, "utf8");
   const catalog = parseMeta(JSON.parse(text));
   const local = await descriptors();
-  const sourced = Object.entries(wanted.sources ?? {});
+  const sourced = wanted.sources ?? [];
   const both = sourced.find(([id]) => local.some((item) => item.id === id));
 
   if (both) {
@@ -71,7 +71,7 @@ async function sources(wanted: Packages, resolution: Resolution) {
   }
 
   const fetched = await Promise.all(
-    sourced.map(async ([id, source]) => release(id, source, catalog, resolution)),
+    sourced.map(async ([id, source]) => release(id, source.val, catalog, resolution)),
   );
 
   const external = fetched.map(({ entry }) => entry);

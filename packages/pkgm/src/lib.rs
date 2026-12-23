@@ -1,188 +1,46 @@
 mod archive;
+mod boundary;
 mod definition;
 mod linker;
 mod metadata;
+mod records;
 mod resolver;
 mod source;
 mod validator;
 
-use serde::{Deserialize, Serialize};
-use serde_bytes::ByteBuf;
+wit_bindgen::generate!({
+    path: ["../../os/share/interfaces/core@1.wit", "../../os/share/interfaces/pkgm@1.wit"],
+    world: "topsi:pkgm/package-manager",
+    generate_all,
+});
+
+use exports::topsi::pkgm::pkgm as wit;
 use topsi_core::Package;
-use tsify::Tsify;
-
-#[derive(Clone, Serialize, Deserialize, Tsify)]
-pub struct Config {}
-
-#[derive(Clone, Serialize, Deserialize, Tsify)]
-#[serde(rename_all = "camelCase")]
-pub enum Message {
-    Resolve {
-        request: String,
-    },
-    Parse {
-        kind: String,
-        value: String,
-    },
-    VerifyLock {
-        expected: String,
-        bytes: Vec<u8>,
-    },
-    PackageKey {
-        id: String,
-        version: String,
-    },
-    Link {
-        request: String,
-    },
-    Validate {
-        kind: String,
-        value: String,
-    },
-    ModulePlan {
-        request: String,
-    },
-    CheckImports {
-        declared: Vec<String>,
-        actual: Vec<String>,
-    },
-    SourceAddress {
-        source: source::Source,
-        pinned: Option<String>,
-    },
-    AcceptRelease {
-        id: String,
-        source: source::Source,
-        record: String,
-    },
-    Catalog {
-        release: Box<metadata::Release>,
-        descriptor: Box<metadata::Descriptor>,
-    },
-    Pack {
-        files: Vec<(String, ByteBuf)>,
-    },
-    Unpack {
-        bytes: ByteBuf,
-    },
-}
-
-#[derive(Clone, Serialize, Deserialize, Tsify)]
-#[serde(rename_all = "camelCase")]
-#[tsify(hashmap_as_object)]
-pub enum Effect {
-    Resolved { result: String },
-    Parsed { item: Box<metadata::Metadata> },
-    PackageKey { key: String },
-    Linked { result: String },
-    Validated { valid: bool },
-    Failed { error: String },
-    ModulePlan { result: String },
-    ImportsAllowed { allowed: bool },
-    SourceAddress { address: Option<String> },
-    Packed { bytes: ByteBuf },
-    Unpacked { files: Vec<(String, ByteBuf)> },
-}
-
-#[derive(Clone, Serialize, Deserialize, Tsify)]
-pub struct State {}
 
 pub struct Pkgm;
 
 impl Package for Pkgm {
-    type Config = Config;
-    type Message = Message;
-    type Effect = Effect;
-    type State = State;
-    type Error = std::convert::Infallible;
+    type Config = ();
+    type Message = wit::Message;
+    type Effect = wit::Effect;
+    type State = ();
+    type Error = String;
 
-    fn new(_: Self::Config) -> Result<Self, Self::Error> {
+    fn new((): ()) -> Result<Self, String> {
         Ok(Self)
     }
 
-    fn step(&mut self, message: Self::Message) -> Result<Vec<Self::Effect>, Self::Error> {
-        match message {
-            Message::Parse { kind, value } => {
-                Ok(vec![match metadata::Metadata::parse(&kind, &value) {
-                    Some(item) => Effect::Parsed {
-                        item: Box::new(item),
-                    },
-                    None => Effect::Failed {
-                        error: format!("INVALID_METADATA: {kind}"),
-                    },
-                }])
-            }
-            Message::VerifyLock { expected, bytes } => {
-                Ok(vec![match metadata::Lock::verify(&expected, &bytes) {
-                    Ok(lock) => Effect::Parsed {
-                        item: Box::new(metadata::Metadata::Lock(lock)),
-                    },
-                    Err(error) => Effect::Failed { error },
-                }])
-            }
-            Message::PackageKey { id, version } => Ok(vec![Effect::PackageKey {
-                key: metadata::key(&id, &version),
-            }]),
-            Message::Resolve { request } => Ok(vec![match resolver::resolve(&request) {
-                Ok(result) => Effect::Resolved { result },
-                Err(error) => Effect::Failed { error },
-            }]),
-            Message::Link { request } => Ok(vec![match linker::link(&request) {
-                Ok(result) => Effect::Linked { result },
-                Err(error) => Effect::Failed { error },
-            }]),
-            Message::Validate { kind, value } => Ok(vec![Effect::Validated {
-                valid: validator::valid(&kind, &value),
-            }]),
-            Message::ModulePlan { request } => Ok(vec![match linker::module_plan(&request) {
-                Ok(result) => Effect::ModulePlan { result },
-                Err(error) => Effect::Failed { error },
-            }]),
-            Message::CheckImports { declared, actual } => Ok(vec![Effect::ImportsAllowed {
-                allowed: actual.iter().all(|item| declared.contains(item)),
-            }]),
-            Message::SourceAddress { source, pinned } => Ok(vec![Effect::SourceAddress {
-                address: source::address(&source.spec(), pinned.as_deref()),
-            }]),
-            Message::AcceptRelease { id, source, record } => {
-                Ok(vec![match source::accept(&id, &source.spec(), &record) {
-                    Ok(release) => Effect::Parsed {
-                        item: Box::new(metadata::Metadata::Release(release)),
-                    },
-                    Err(error) => Effect::Failed { error },
-                }])
-            }
-            Message::Catalog {
-                release,
-                descriptor,
-            } => Ok(vec![match release.catalog(*descriptor).and_then(|entry| {
-                entry
-                    .valid()
-                    .then_some(entry)
-                    .ok_or("INVALID_RELEASE".into())
-            }) {
-                Ok(entry) => Effect::Parsed {
-                    item: Box::new(metadata::Metadata::CatalogEntry(entry)),
-                },
-                Err(error) => Effect::Failed { error },
-            }]),
-            Message::Pack { files } => Ok(vec![match archive::pack(files) {
-                Ok(bytes) => Effect::Packed { bytes },
-                Err(error) => Effect::Failed { error },
-            }]),
-            Message::Unpack { bytes } => Ok(vec![match archive::unpack(&bytes) {
-                Ok(files) => Effect::Unpacked { files },
-                Err(error) => Effect::Failed { error },
-            }]),
-        }
+    fn step(&mut self, message: wit::Message) -> Result<Vec<wit::Effect>, String> {
+        Ok(vec![
+            boundary::answer(message).unwrap_or_else(wit::Effect::Failed),
+        ])
     }
 
-    fn save(&self) -> Self::State {
-        State {}
-    }
-    fn restore(_: Self::State) -> Result<Self, Self::Error> {
+    fn save(&self) {}
+
+    fn restore((): ()) -> Result<Self, String> {
         Ok(Self)
     }
 }
 
-topsi_core::export!(Pkgm);
+topsi_core::component!(Pkgm, wit, without config or state);

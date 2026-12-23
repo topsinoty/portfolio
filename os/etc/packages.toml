@@ -4,7 +4,7 @@ boot = [
   'tty@0.7.0',
   'wm@0.7.0',
   'core@0.9.0',
-  'pkgm@0.17.1',
+  'pkgm@0.18.0',
   'checker@0.1.0'
 ]
 build = [
@@ -13,5 +13,5 @@ build = [
   'core@0.9.0',
   'site-build@0.7.0',
   'release@0.5.0',
-  'pkgm@0.17.1'
+  'pkgm@0.18.0'
 ]

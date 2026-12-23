@@ -1,40 +1,11 @@
 import os
-import re
 import tomllib
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from bindgen import instances
 from output import transpile
-from wasm import component
 
 TYPES = Path("os/share/interfaces/types")
-
-FACTORIES = """
-export declare function createName(config: ConstructorParameters<typeof Class>[0]): Class;
-export declare function restoreName(state: Parameters<typeof Class.restore>[0]): Class;
-"""
-
-
-def declarations(folder):
-    if not (folder / "build/native.d.ts").exists():
-        return {}
-    text = (folder / "build/native.d.ts").read_text().split("export type InitInput")[0]
-    text = text.replace("/* tslint:disable */\n/* eslint-disable */\n", "")
-    blocks = [block.strip() for block in text.split("\n\n")]
-    found = (re.match(r"export (?:type|interface|class) (\w+)", block) for block in blocks)
-    return {match[1]: block for match, block in zip(found, blocks) if match}
-
-
-def contract(folder, core):
-    own = declarations(folder)
-    if folder.name != "core":
-        own = {name: block for name, block in own.items() if name not in core}
-    body = "\n\n".join(own.values())
-    shared = [name for name in core if name not in own and re.search(rf"\b{name}\b", body)]
-    head = f'import type {{ {", ".join(shared)} }} from "./core";\nexport type {{ {", ".join(shared)} }};\n\n' if shared else ""
-    factories = "".join(FACTORIES.replace("Name", name).replace("Class", cls) for name, cls in instances(folder, body).items())
-    return f"{head}{body}\n{factories}"
 
 
 def generated(folder):
@@ -45,11 +16,9 @@ def generated(folder):
 
 def contracts():
     members = [Path(member) for member in tomllib.loads(Path("Cargo.toml").read_text())["workspace"]["members"]]
-    folders = [folder for folder in members if Path(folder, "build/native.d.ts").exists()]
-    core = declarations(Path("packages/core"))
-    types = {TYPES / f"{folder.name}.d.ts": contract(folder, core) for folder in folders}
+    types = {}
     for folder in members:
-        if folder.parent == Path("packages") and component(folder):
+        if folder.parent == Path("packages"):
             types.update(generated(folder))
     return types
 

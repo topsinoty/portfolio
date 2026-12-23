@@ -1,7 +1,6 @@
 use crate::metadata::Release;
 use crate::validator::{address as valid_address, identifier, version};
 use serde::{Deserialize, Serialize};
-use tsify::Tsify;
 use url::Url;
 
 const LATEST: &str = "latest";
@@ -10,7 +9,7 @@ fn latest() -> String {
     LATEST.into()
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SourceSpec {
     pub url: String,
@@ -18,7 +17,7 @@ pub struct SourceSpec {
     pub version: String,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum Source {
     Url(String),

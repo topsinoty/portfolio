@@ -16,7 +16,13 @@ export function linkModule(source: string, addresses: ReadonlyMap<string, string
     })),
   });
 
-  return pkgm({ link: { request } }, "linked").result;
+  return pkgm(
+    {
+      tag: "link",
+      val: request,
+    },
+    "linked",
+  );
 }
 
 export async function compileModule(bytes: Uint8Array, dependencies: ReadonlyMap<string, string>) {

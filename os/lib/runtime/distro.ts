@@ -52,10 +52,11 @@ export function makePlan(input: Distro) {
   const services = byService
     .entries()
     .map(([name, calls]) => {
-      const { access, version, methods = {} } = input.definition(name);
+      const { access, version, methods } = input.definition(name);
+      const declared = new Set(methods.map(([method]) => method));
       const names = calls.map(([call]) => split(call).method);
       const providers = new Set(calls.map(([, provider]) => provider));
-      const undeclared = names.filter((method) => !Object.hasOwn(methods, method));
+      const undeclared = names.filter((method) => !declared.has(method));
 
       if (undeclared.length > 0 || providers.size !== 1) {
         throw new Error(`INVALID_SERVICE: ${name} ${undeclared.join(", ")}`);

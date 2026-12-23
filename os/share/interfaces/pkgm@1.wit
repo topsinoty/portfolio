@@ -23,19 +23,32 @@ interface pkgm {
     format: package-format,
     entry: string,
     provides: list<string>,
-    requires: list<string>,
-    uses: list<string>,
-    commands: list<string>,
+    requires: option<list<string>>,
+    uses: option<list<string>>,
+    commands: option<list<string>>,
     memory: option<string>,
-    read: list<string>,
-    write: list<string>,
+    read: option<list<string>>,
+    write: option<list<string>>,
   }
 
-  record archive { url: string, size: u32, sha256: string }
+  record catalog-entry {
+    id: string,
+    version: string,
+    format: package-format,
+    entry: string,
+    provides: list<string>,
+    requires: option<list<string>>,
+    uses: option<list<string>>,
+    commands: option<list<string>>,
+    memory: option<string>,
+    read: option<list<string>>,
+    write: option<list<string>>,
+    url: string,
+    size: u32,
+    sha256: string,
+  }
 
-  record catalog-entry { descriptor: descriptor, archive: archive }
-
-  record release { id: string, version: string, archive: archive }
+  record release { id: string, version: string, url: string, size: u32, sha256: string }
 
   record source-spec { url: string, version: string }
 
@@ -44,12 +57,14 @@ interface pkgm {
   record packages {
     boot: list<string>,
     build: list<string>,
-    sources: list<tuple<string, source>>,
+    sources: option<list<tuple<string, source>>>,
   }
 
   enum lock-kind { boot, build }
 
   record lock { version: u8, kind: lock-kind, packages: list<catalog-entry> }
+
+  enum metadata-kind { descriptor, catalog-entry, release, packages, lock, definition }
 
   variant metadata {
     descriptor(descriptor),
@@ -60,7 +75,7 @@ interface pkgm {
     definition(definition),
   }
 
-  record parse { kind: string, value: string }
+  record parse { kind: metadata-kind, value: string }
 
   record verify-lock { expected: string, bytes: list<u8> }
 
@@ -80,7 +95,6 @@ interface pkgm {
     verify-lock(verify-lock),
     package-key(package-key),
     link(string),
-    validate(parse),
     module-plan(string),
     check-imports(check-imports),
     source-address(source-address),
@@ -95,7 +109,6 @@ interface pkgm {
     parsed(metadata),
     package-key(string),
     linked(string),
-    validated(bool),
     failed(string),
     module-plan(string),
     imports-allowed(bool),

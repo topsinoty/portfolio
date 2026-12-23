@@ -68,19 +68,20 @@ export async function checkPackage(item: Descriptor, files: Files, io: PackageIO
     }
   }
 
-  const { allowed } = pkgm(
+  const isAllowed = pkgm(
     {
-      checkImports: {
+      tag: "check-imports",
+      val: {
         declared: requires.map((name) => `topsi:${name}`),
         actual: found
           .filter((record) => record.type !== "import-meta")
           .map((record) => record.specifier ?? ""),
       },
     },
-    "importsAllowed",
+    "imports-allowed",
   );
 
-  if (!allowed) {
+  if (!isAllowed) {
     throw new Error(`${item.id}: imports outside ${requires.join(", ") || "nothing"}`);
   }
 }

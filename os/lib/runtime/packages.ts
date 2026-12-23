@@ -1,6 +1,6 @@
 import { parse as parseToml } from "smol-toml";
 import { decode, fileOf, type Files } from "~/lib/runtime/core";
-import { answer } from "~/lib/runtime/package";
+import { findTagged } from "~/lib/runtime/package";
 import {
   parseMetadata,
   pkgm,
@@ -10,11 +10,27 @@ import {
 } from "~/lib/runtime/pkgm";
 
 export function pack(files: Files): Uint8Array<ArrayBuffer> {
-  return new Uint8Array(pkgm({ pack: { files: [...files] } }, "packed").bytes);
+  return new Uint8Array(
+    pkgm(
+      {
+        tag: "pack",
+        val: [...files],
+      },
+      "packed",
+    ),
+  );
 }
 
 export function unpack(bytes: Uint8Array): Map<string, Uint8Array> {
-  return new Map(pkgm({ unpack: { bytes } }, "unpacked").files);
+  return new Map(
+    pkgm(
+      {
+        tag: "unpack",
+        val: bytes,
+      },
+      "unpacked",
+    ),
+  );
 }
 
 export function describe(files: Files): Descriptor {
@@ -28,18 +44,16 @@ export function entryOf(item: Pick<Descriptor, "entry">, archive: Uint8Array): U
 }
 
 export function catalog(release: Release, descriptor: Descriptor): CatalogEntry {
-  return answer(
-    [
-      pkgm(
-        {
-          catalog: {
-            release,
-            descriptor,
-          },
-        },
-        "parsed",
-      ).item,
-    ],
-    "catalogEntry",
+  const item = pkgm(
+    {
+      tag: "catalog",
+      val: {
+        release,
+        descriptor,
+      },
+    },
+    "parsed",
   );
+
+  return findTagged([item], "catalog-entry").val;
 }

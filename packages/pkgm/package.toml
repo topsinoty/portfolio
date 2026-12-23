@@ -1,7 +1,7 @@
 id = 'pkgm'
-version = '0.17.1'
-format = 'js-module'
-entry = 'build/index.js'
+version = '0.18.0'
+format = 'component'
+entry = 'build/package.wasm'
 provides = ['pkgm@1']
 requires = ['core@1']
 uses = []

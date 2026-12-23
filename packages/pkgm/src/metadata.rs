@@ -1,9 +1,8 @@
 use crate::validator::{address, entry, hex, identifier, major, memory, pair, scope, version};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
-use tsify::Tsify;
 
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Descriptor {
     pub id: String,
@@ -12,26 +11,20 @@ pub struct Descriptor {
     pub entry: String,
     pub provides: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    #[tsify(optional)]
     pub requires: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    #[tsify(optional)]
     pub uses: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    #[tsify(optional)]
     pub commands: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[tsify(optional)]
     pub memory: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    #[tsify(optional)]
     pub read: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    #[tsify(optional)]
     pub write: Vec<String>,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum PackageFormat {
     JsModule,
@@ -75,7 +68,7 @@ impl Descriptor {
     }
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CatalogEntry {
     #[serde(flatten)]
@@ -84,7 +77,7 @@ pub struct CatalogEntry {
     pub archive: Archive,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Archive {
     pub url: String,
@@ -104,7 +97,7 @@ impl CatalogEntry {
     }
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Release {
     pub id: String,
@@ -138,14 +131,12 @@ pub fn unique<T: Ord>(mut items: impl Iterator<Item = T>) -> bool {
     items.all(|item| seen.insert(item))
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-#[tsify(hashmap_as_object)]
 pub struct Packages {
     pub boot: Vec<String>,
     pub build: Vec<String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    #[tsify(optional)]
     pub sources: BTreeMap<String, crate::source::Source>,
 }
 
@@ -164,23 +155,22 @@ impl Packages {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum LockKind {
     Boot,
     Build,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Lock {
-    #[tsify(type = "1")]
     pub version: u8,
     pub kind: LockKind,
     pub packages: Vec<CatalogEntry>,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, Tsify)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Metadata {
     Descriptor(Descriptor),

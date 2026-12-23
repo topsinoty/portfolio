@@ -14,7 +14,13 @@ const planSchema = z.object({
 });
 
 function step(request: object) {
-  const { result } = pkgm({ modulePlan: { request: JSON.stringify(request) } }, "modulePlan");
+  const result = pkgm(
+    {
+      tag: "module-plan",
+      val: JSON.stringify(request),
+    },
+    "module-plan",
+  );
 
   return planSchema.parse(JSON.parse(result));
 }

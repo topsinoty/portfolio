@@ -1,33 +1,6 @@
-use crate::metadata::{Metadata, unique};
 use semver::Version;
 use serde_json::Value;
 use url::Url;
-
-pub fn valid(kind: &str, text: &str) -> bool {
-    if matches!(
-        kind,
-        "descriptor" | "catalogEntry" | "release" | "packages" | "lock" | "definition"
-    ) {
-        return Metadata::parse(kind, text).is_some();
-    }
-    let Ok(value) = serde_json::from_str::<Value>(text) else {
-        return false;
-    };
-    match kind {
-        "identifier" => value.as_str().is_some_and(identifier),
-        "major" => value.as_str().is_some_and(major),
-        "version" => value.as_str().is_some_and(version),
-        "interfaceName" => value.as_str().is_some_and(|name| pair(name, major)),
-        "memory" => value.as_str().is_some_and(memory),
-        "entry" => value.as_str().is_some_and(entry),
-        "fileHash" => value.as_str().is_some_and(|hash| hex(hash, 64)),
-        "address" => value.as_str().is_some_and(address),
-        "unique" => value.as_array().is_some_and(|items| {
-            items.iter().all(Value::is_string) && unique(items.iter().filter_map(Value::as_str))
-        }),
-        _ => false,
-    }
-}
 
 pub fn identifier(value: &str) -> bool {
     value.len() <= 80

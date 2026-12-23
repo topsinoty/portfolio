@@ -50,7 +50,7 @@ export function requested(entry: ReturnType<typeof parseApp>["entry"]): AppGrant
 
 export function parseApp(text: string) {
   const { entry: value, module, granted } = record.parse(JSON.parse(text));
-  const entry = parseMetadata("catalogEntry", value);
+  const entry = parseMetadata("catalog-entry", value);
 
   if (!entry.provides.includes("app@1")) {
     throw new Error(`NOT_AN_APP: ${entry.id}`);

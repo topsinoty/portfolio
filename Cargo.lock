@@ -1074,12 +1074,10 @@ version = "0.0.0"
 dependencies = [
  "semver",
  "serde",
- "serde_bytes",
  "serde_json",
  "topsi-core",
- "tsify",
  "url",
- "wasm-bindgen",
+ "wit-bindgen",
  "zip",
 ]
 
