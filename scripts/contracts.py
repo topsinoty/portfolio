@@ -2,7 +2,7 @@ import re
 import tomllib
 from pathlib import Path
 
-from wasm import instances
+from bindgen import instances
 
 TYPES = Path("os/share/interfaces/types")
 
