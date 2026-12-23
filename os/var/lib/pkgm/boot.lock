@@ -20,8 +20,8 @@
       "provides": [
         "core@1"
       ],
-      "sha256": "82395e3a2b62ca1a7db8ccc783ccd53cd99d5436fa26063f535cf0922f032132",
-      "size": 145897,
+      "sha256": "664d688e93a85d29c968a84c2b70e6054fa1be1ab7cd24064a79b81dfa077cbc",
+      "size": 145898,
       "url": "https://github.com/topsinoty/portfolio/releases/download/package-core@0.8.4/package.zip",
       "version": "0.8.4"
     },
@@ -36,8 +36,8 @@
       "requires": [
         "core@1"
       ],
-      "sha256": "50ca49b32e03b1e5da27804885f1e1f24cc9e40867d3808d35f32fb38239d023",
-      "size": 414144,
+      "sha256": "7f3907e146194f4aff5ae9230fc15a8832d91d4f93bb6698653b40edc837f58d",
+      "size": 415188,
       "url": "https://github.com/topsinoty/portfolio/releases/download/package-kernel@0.15.0/package.zip",
       "version": "0.15.0"
     },
@@ -54,8 +54,8 @@
       "requires": [
         "core@1"
       ],
-      "sha256": "49ba570d22ebb3030793d7eb346a5fb394bef76539c79f2b2cf3e843ea31c085",
-      "size": 495229,
+      "sha256": "6b11bb4a5d461a396180bae1847018150fd9454b894a5814ea8de2467366123a",
+      "size": 495150,
       "url": "https://github.com/topsinoty/portfolio/releases/download/package-pkgm@0.17.0/package.zip",
       "version": "0.17.0"
     },
