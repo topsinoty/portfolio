@@ -92,10 +92,10 @@
       "provides": [
         "window@1"
       ],
-      "sha256": "431c7d28d0392f7abc3f7bbfed24aa38f18fb8b01cf8eb8954bea6bc554382bc",
-      "size": 281093,
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-wm@0.6.4/package.zip",
-      "version": "0.6.4"
+      "sha256": "bc2dd3a9ae8fb56b46c0f456f021b1eea321d7b561e3e997154d9aa1d5a5fcbd",
+      "size": 280822,
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-wm@0.6.5/package.zip",
+      "version": "0.6.5"
     }
   ],
   "version": 1
