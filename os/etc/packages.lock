@@ -2,137 +2,101 @@
   "kind": "browser",
   "packages": [
     {
-      "commands": [],
-      "commit": "abaca8821d4d4069d2a6bfd1cd25382a40f85c1a",
       "entry": "build/index.js",
       "format": "js-module",
       "id": "core",
-      "license": "MIT",
       "provides": [
         "core@1"
       ],
-      "repo": "topsinoty/portfolio",
-      "requires": [],
-      "sha256": "c509b2f46a393f11b001fb8c3d445d87ff299773a046fb99a60f67f43ec951e5",
-      "size": 145936,
-      "stub": false,
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-core@0.8.2/package.zip",
-      "uses": [],
-      "version": "0.8.2"
+      "sha256": "736d23b97f07e61b0c446dece776428fa47d80ae5c05e11c399b330cf3e92ef3",
+      "size": 145898,
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-core@0.8.3/package.zip",
+      "version": "0.8.3"
     },
     {
-      "commands": [],
-      "commit": "41b0bc237e6461e7036d0dcced15cd5bb6ea34e6",
       "entry": "build/index.js",
       "format": "js-module",
       "id": "kernel",
-      "license": "MIT",
       "provides": [
         "os@1",
         "program@1"
       ],
-      "repo": "topsinoty/portfolio",
       "requires": [
         "core@1"
       ],
-      "sha256": "7598d8cf63e42514a072c3cebe5a6107be1f198f096d30a91f71fcb8d9c3c9ea",
-      "size": 418736,
-      "stub": false,
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-kernel@0.14.3/package.zip",
-      "uses": [],
-      "version": "0.14.3"
+      "sha256": "6188d9d401a8959d57bd4fdd72a2154f2114abfd62d3c4bf45e84b60218b6f20",
+      "size": 418706,
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-kernel@0.14.4/package.zip",
+      "version": "0.14.4"
     },
     {
       "commands": [
         "pkgm"
       ],
-      "commit": "9c2c6445d1f407b505d88f2fb563ca7fa99c32e9",
       "entry": "build/index.js",
       "format": "js-module",
       "id": "pkgm",
-      "license": "MIT",
       "provides": [
         "pkgm@1"
       ],
-      "repo": "topsinoty/portfolio",
       "requires": [
         "core@1"
       ],
-      "sha256": "03644833f792011db594414892adfcb5a62dd1e768ef488921ba0ecf5ee72fd2",
-      "size": 503734,
-      "stub": false,
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-pkgm@0.14.1/package.zip",
-      "uses": [],
-      "version": "0.14.1"
+      "sha256": "b3ad9a88e4f3e41d4ebece0e734096bcd2a3ff0abebc400249d4f8221e33c5b4",
+      "size": 495117,
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-pkgm@0.15.0/package.zip",
+      "version": "0.15.0"
     },
     {
       "commands": [
         "sh"
       ],
-      "commit": "27c6200dbc42baf1a9ec4f26c68552b35a5ba743",
       "entry": "build/index.js",
       "format": "js-module",
       "id": "shell",
-      "license": "MIT",
       "memory": "8MB",
       "provides": [
         "shell@1",
         "command@1"
       ],
-      "repo": "topsinoty/portfolio",
       "requires": [
         "core@1"
       ],
-      "sha256": "d541b0f36a7d78b0384f44bb5b6695f31173dfda0ddebc88194684f9105fa2b0",
-      "size": 364875,
-      "stub": false,
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-shell@0.9.4/package.zip",
+      "sha256": "e5fce5226165c4161731d75211d57b652935d0cbf129d12e0bb9be6c5b49a4ba",
+      "size": 364857,
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-shell@0.9.5/package.zip",
       "uses": [
         "workspace@1"
       ],
-      "version": "0.9.4"
+      "version": "0.9.5"
     },
     {
-      "commands": [],
-      "commit": "1afd24d4503e2a40829799fcfc9d2871562478dc",
       "entry": "build/index.js",
       "format": "js-module",
       "id": "tty",
-      "license": "MIT",
       "provides": [
         "tty@1"
       ],
-      "repo": "topsinoty/portfolio",
       "requires": [
         "core@1"
       ],
-      "sha256": "eeb1bbe159e882983bf38fe806571759629f3d48fb44de285a62bf6f6c9f6400",
-      "size": 182837,
-      "stub": false,
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-tty@0.6.4/package.zip",
-      "uses": [],
-      "version": "0.6.4"
+      "sha256": "e9412682887505cdc08ff9f60e5f65c5bff8f0af7761e836a3e8eaebd799b70e",
+      "size": 182807,
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-tty@0.6.5/package.zip",
+      "version": "0.6.5"
     },
     {
-      "commands": [],
-      "commit": "1afd24d4503e2a40829799fcfc9d2871562478dc",
       "entry": "build/index.js",
       "format": "js-module",
       "id": "wm",
-      "license": "MIT",
       "provides": [
         "window@1"
       ],
-      "repo": "topsinoty/portfolio",
-      "requires": [],
-      "sha256": "6ea1028520dbae027010e513642e4ff08c5ec010f616b178b9e46f8fb104e7ec",
-      "size": 281133,
-      "stub": false,
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-wm@0.6.3/package.zip",
-      "uses": [],
-      "version": "0.6.3"
+      "sha256": "431c7d28d0392f7abc3f7bbfed24aa38f18fb8b01cf8eb8954bea6bc554382bc",
+      "size": 281093,
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-wm@0.6.4/package.zip",
+      "version": "0.6.4"
     }
   ],
-  "selection": "60c08a15a4b93e16b6f50fb2d4cca8b9aa54fd7e6e38e08eb1d0391827cf95fb",
   "version": 1
 }
