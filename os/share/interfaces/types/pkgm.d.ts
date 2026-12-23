@@ -75,7 +75,7 @@ export type Message = { resolve: { request: string } } | { parse: { kind: string
 
 export type Metadata = { descriptor: Descriptor } | { catalogEntry: CatalogEntry } | { release: Release } | { packages: Packages } | { lock: Lock } | { definition: Definition };
 
-export type PackageFormat = "js-module" | "js" | "html" | "wasm";
+export type PackageFormat = "js-module" | "js" | "html" | "wasm" | "component";
 
 export type Source = string | SourceSpec;
 

@@ -74,6 +74,10 @@ export async function checkPackage(item: Descriptor, files: Files, io: PackageIO
     contracts.map(async (name) => parseDefinition(name, await io.definition(name))),
   );
 
+  if (item.format === "component") {
+    throw new Error(`${item.id}: UNSUPPORTED_FORMAT: component`);
+  }
+
   if (item.format !== "js-module") {
     return;
   }

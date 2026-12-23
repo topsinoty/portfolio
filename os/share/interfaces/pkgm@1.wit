@@ -15,7 +15,7 @@ interface pkgm {
     events: list<tuple<string, string>>,
   }
 
-  enum package-format { js-module, js, html, wasm }
+  enum package-format { js-module, js, html, wasm, component }
 
   record descriptor {
     id: string,

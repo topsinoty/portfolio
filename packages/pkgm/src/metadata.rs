@@ -38,6 +38,7 @@ pub enum PackageFormat {
     Js,
     Html,
     Wasm,
+    Component,
 }
 
 pub fn key(id: &str, version: &str) -> String {

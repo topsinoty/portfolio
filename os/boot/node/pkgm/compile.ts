@@ -87,7 +87,7 @@ export async function compilePackage(
 ): Promise<Uint8Array<ArrayBuffer>> {
   const entry = `packages/${item.id}/${item.entry}`;
 
-  if (item.format === "html" || item.format === "wasm") {
+  if (item.format === "html" || item.format === "wasm" || item.format === "component") {
     return new Uint8Array(await readFile(entry));
   }
 
