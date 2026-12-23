@@ -122,6 +122,10 @@ async function install(input: Invocation) {
     throw new UsageError(`${id} is not an app`);
   }
 
+  if (entry.format !== "component") {
+    throw new UsageError(`${id}: an app is a component, not ${entry.format}`);
+  }
+
   const asked = requested(entry);
   const question = `${entry.id} ${entry.version} asks for:\n${(await describe(input, asked)) || "  nothing\n"}Install? [y/N] `;
 
@@ -166,9 +170,22 @@ async function remove(input: Invocation) {
 
   await context.fs.remove(path);
   await context.fs.remove(archivePath(path));
-  await context.fs.remove(modulePath(path));
+
+  if ((await context.fs.stat(modulePath(path))) !== missing) {
+    await context.fs.remove(modulePath(path));
+  }
 
   context.stdout.write(`Removed ${argument(1)}\n`);
+}
+
+async function listing(input: Invocation, id: string, text: string) {
+  try {
+    const { entry, grants } = parseApp(text);
+
+    return `${entry.id} ${entry.version}: ${(entry.commands ?? []).join(", ")}\n${await describe(input, grants)}\n`;
+  } catch {
+    return `${id}: installed before components, run pkgm remove ${id} and install it again\n`;
+  }
 }
 
 async function list(input: Invocation) {
@@ -182,17 +199,10 @@ async function list(input: Invocation) {
   const listed = await context.fs.list(folder);
   const records = listed.filter(({ name }) => name.endsWith(".json"));
 
-  const texts = await Promise.all(
-    records.map(async ({ name }) => decode(await context.fs.read(`${folder}/${name}`))),
-  );
+  for (const { name } of records) {
+    const text = decode(await context.fs.read(`${folder}/${name}`));
 
-  for (const text of texts) {
-    const { entry, grants } = parseApp(text);
-    const granted = await describe(input, grants);
-
-    context.stdout.write(
-      `${entry.id} ${entry.version}: ${(entry.commands ?? []).join(", ")}\n${granted}\n`,
-    );
+    context.stdout.write(await listing(input, name.slice(0, -".json".length), text));
   }
 }
 

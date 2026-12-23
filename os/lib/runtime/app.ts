@@ -102,7 +102,7 @@ async function service(context: ProgramContext, request: z.infer<typeof serviceC
 
   return {
     tag: "json",
-    val: JSON.stringify(result),
+    val: result === undefined ? "null" : JSON.stringify(result),
   };
 }
 
