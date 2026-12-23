@@ -160,8 +160,9 @@ restored.
 
 The browser desktop supports terminal commands, installed apps and `reset`, which discards the visitor's changes. Internal page links navigate within the CV workspace while the desktop stays running. The browser test covers this flow and session reload in Chromium and WebKit.
 
-The compositor runs on the main thread: it calls the pure wm package directly, reads `/etc/wm.toml` and
-`~/.config/wm.toml` (`wm reload` applies them), and owns windows, focus, workspaces and keys; a `[bind]` entry maps a
+The compositor runs on the main thread: it calls the pure wm package directly, whose built-in
+`packages/wm/wm.toml` holds every default; `/etc/wm.toml` and `~/.config/wm.toml` hold only changes (`wm reload`
+applies them), and owns windows, focus, workspaces and keys; a `[bind]` entry maps a
 key to `focus`, `workspace`, `close`, `exec` (start a program with no window) or `open` (start it in a window). It
 starts programs and saves the desk through the kernel. `window@1` (open and reload) is answered by the platform for
 `open` and `wm reload`. The kernel hands each terminal program's streams to the page, where the terminal view
