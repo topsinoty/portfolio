@@ -2,16 +2,16 @@
   "kind": "build",
   "packages": [
     {
-      "entry": "build/index.js",
-      "format": "js-module",
+      "entry": "build/package.wasm",
+      "format": "component",
       "id": "core",
       "provides": [
         "core@1"
       ],
-      "sha256": "664d688e93a85d29c968a84c2b70e6054fa1be1ab7cd24064a79b81dfa077cbc",
-      "size": 145898,
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-core@0.8.4/package.zip",
-      "version": "0.8.4"
+      "sha256": "ae837534841e04b567aee2cca1703e6d2aec788d2e613f49b927d3cd2c8cc794",
+      "size": 95717,
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-core@0.9.0/package.zip",
+      "version": "0.9.0"
     },
     {
       "entry": "build/index.js",
@@ -24,10 +24,10 @@
       "requires": [
         "core@1"
       ],
-      "sha256": "7f3907e146194f4aff5ae9230fc15a8832d91d4f93bb6698653b40edc837f58d",
-      "size": 415188,
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-kernel@0.15.0/package.zip",
-      "version": "0.15.0"
+      "sha256": "69ffc2d407cbd929970be4486e419618dc75f497800fae6a860915f3b25d203b",
+      "size": 382508,
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-kernel@0.15.1/package.zip",
+      "version": "0.15.1"
     },
     {
       "commands": [
@@ -42,10 +42,10 @@
       "requires": [
         "core@1"
       ],
-      "sha256": "6b11bb4a5d461a396180bae1847018150fd9454b894a5814ea8de2467366123a",
-      "size": 495150,
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-pkgm@0.17.0/package.zip",
-      "version": "0.17.0"
+      "sha256": "c54448d2acecb823e558712cc3b96a6a68dc6129b55e7174f04f02e1561650e7",
+      "size": 431999,
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-pkgm@0.17.1/package.zip",
+      "version": "0.17.1"
     },
     {
       "entry": "build/package.wasm",
