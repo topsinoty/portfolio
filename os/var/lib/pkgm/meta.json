@@ -53,8 +53,8 @@
       "requires": [
         "core@1"
       ],
-      "sha256": "b0d88e7c6b1dd418c7d6cf62f68befeaec616de6666d8c21622e36a8e9fe3abf",
-      "size": 495206,
+      "sha256": "49ba570d22ebb3030793d7eb346a5fb394bef76539c79f2b2cf3e843ea31c085",
+      "size": 495229,
       "url": "https://github.com/topsinoty/portfolio/releases/download/package-pkgm@0.17.0/package.zip",
       "version": "0.17.0"
     },
@@ -77,8 +77,8 @@
       "commands": [
         "sh"
       ],
-      "entry": "build/index.js",
-      "format": "js-module",
+      "entry": "build/package.wasm",
+      "format": "component",
       "id": "shell",
       "memory": "8MB",
       "provides": [
@@ -88,13 +88,13 @@
       "requires": [
         "core@1"
       ],
-      "sha256": "673c859fd147d5a04affa73d9a2278c40512d10834051b0266c2777d85dc0e8a",
-      "size": 364585,
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-shell@0.9.5/package.zip",
+      "sha256": "2db3fdf6ab2ab23b385ab0432943b3523f668c3a08ae9c473dbbd095de7de257",
+      "size": 228449,
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-shell@0.10.0/package.zip",
       "uses": [
         "workspace@1"
       ],
-      "version": "0.9.5"
+      "version": "0.10.0"
     },
     {
       "entry": "build/index.js",
