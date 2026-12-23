@@ -74,8 +74,10 @@ The client is fully trusted. The site Worker only serves bytes; no system logic 
 | Site hosting                    | Hosting Worker                    | `os/boot/node/site-worker`                                                                               |
 | Shared helpers                  | Linked into every artifact        | `packages/core`                                                                                          |
 
-Each package's `provides` and `requires` in `package.toml` form the dependency graph. Interface definitions live in
-`os/share/interfaces/{name}@{major}.toml`. Imports never point upward: the kernel knows nothing above it, and the
+Each package's `provides` and `requires` in `package.toml` form the dependency graph. An interface is a WIT file,
+`os/share/interfaces/{name}@{major}.wit`, beside a TOML that holds what WIT cannot say: access, description and port
+methods. Every package is a WebAssembly component; pkgm checks its exports and imports against the WIT at lock and at
+install, and transpiles it to a module with jco, the same code in Node and in the browser. Imports never point upward: the kernel knows nothing above it, and the
 site build knows only snapshots. Cargo dependencies enforce this, and `config/boundaries.ts` keeps host code on `@packages/<name>`.
 Host code compiles against the contract's types, so a package can live in its own repo. `[sources]` in
 `os/etc/packages.toml` names where it comes from and which version to follow; `pnpm lock` pins one release and
@@ -113,7 +115,8 @@ owns the behaviour, through a port.
 Rust packages own system and application state, decisions, and algorithms behind `topsi_core::Package`. TypeScript
 owns platform access and routing: DOM, browser storage, message ports, Workers, Fetch, and Node filesystem calls. A
 TypeScript driver sends contract messages to the Rust owner and turns its effects into platform actions. Contract
-data stays independent of either language in interface TOML, JSON Schema, and package messages. Do not keep a second
+data stays independent of either language in interface WIT, interface TOML and package messages; any language that
+builds a component can provide a package. Do not keep a second
 TypeScript implementation of a Rust package's rules.
 
 ## Information and ownership

@@ -31,7 +31,8 @@ To present a CV that stands on its own, and to let anyone run and change the sys
 - **Host:** The Worker that runs one process.
 - **Process:** A running program, with a process ID, isolated in its own host Worker and reachable only by messages.
 - **Port:** A message channel the kernel hands to a process. Holding a port is the right to use what it reaches.
-- **Interface:** A named, versioned set of methods and events, `name@major`, offered through ports.
+- **Interface:** A named, versioned contract, `name@major`: the WIT types a package exports, and the methods and
+  events offered through ports.
 - **Loader:** The firmware part that finds a program's artifact by path and hash, verifies it and starts it in a host.
 - **Watchdog:** The firmware part that detects a kernel or host that stopped answering or went over its memory
   budget, and stops it. The kernel runs the same watch for every other host. Settings: `/etc/watchdog.toml`.

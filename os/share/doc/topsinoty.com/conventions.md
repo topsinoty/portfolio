@@ -40,11 +40,13 @@ How code, types, dependencies, docs and commits are written here. Lint enforces 
 
 ## Packages
 
-- A package holds no TypeScript. Its only exports are `create(config)` and `restore(state)`, returning an instance
-  with `step(message) -> effects` and `save()`; `pnpm check` refuses `.ts` under `packages/`.
-- Messages and effects are tagged by key: `{ "read": { … } }`, or a bare string for a variant without data.
-- Host code is typed against a package's contract, `os/share/interfaces/types/<name>.d.ts`, never its build.
-  `pnpm contracts` writes it from the package's Rust exports and `pnpm check` refuses a stale one. At run time
+- A package is a WebAssembly component and holds no TypeScript; `pnpm check` refuses `.ts` under `packages/`. It
+  exports the interface it provides, `os/share/interfaces/{name}@{major}.wit`, whose `instance` resource has
+  `create`, `restore`, `step(message) -> effects` and `save`.
+- In TypeScript, messages and effects are `{ tag, val }`, with kebab-case tags as jco generates them.
+- Host code is typed against a package's contract, `os/share/interfaces/types/<name>/`, never its build.
+  `pnpm contracts` generates it from the WIT with jco and `pnpm check` refuses a stale one. Rust packages generate
+  their bindings from the same WIT with wit-bindgen and export through `topsi_core::component!`. At run time
   `@packages/<name>` loads `packages/<name>/build`, or for a package kept in its own repo the copy that every project
   command installs into `node_modules/@packages/<name>` through pkgm, from the release that `pnpm lock` pinned.
 - A `[sources]` entry in `os/etc/packages.toml` is keyed by package id: `id = "<url>"` follows the latest release,
@@ -52,13 +54,14 @@ How code, types, dependencies, docs and commits are written here. Lint enforces 
   version; any other URL must serve `<url>/<version>/release.json` and `<url>/latest/release.json`. List a sourced
   package in `boot` or `build` by id alone. `os/var/lib/pkgm/meta.json` is generated; never edit it.
 - Import a package only as `@packages/<name>`. Its host adapter lives in `os/` and reaches it through
-  `~/lib/runtime/package` (`ask`, `answer`, `collect`). Import distro modules from the OS root, for example
+  `~/lib/runtime/package` (`findTagged`). Import distro modules from the OS root, for example
   `~/lib/command` and `~/bin`. Runtime paths such as `/bin/pkgm.ts` are filesystem paths.
-- A package's exports match `os/share/interfaces/{name}@{major}.toml`. `pnpm check:packages` checks them and
-  rejects undeclared dependencies.
+- A package's exports match its interface WIT, and it imports only interfaces it declares in `requires` or
+  `uses`. The checker (`packages/checker`) refuses a mismatch at `pnpm check:packages` and at `pkgm install`.
+  The interface TOML keeps what WIT cannot say: access, description and port methods.
 - A release is one archive, `package.zip` (its `package.toml` plus files), and `release.json`: `id`, `version`,
-  `url`, `sha256` and `size`. The entry is a built, plain ES module; the OS never
-  compiles it. It checks only the hash and the contract; where a package is hosted and how it is built is its
+  `url`, `sha256` and `size`. The entry is a built component; the OS transpiles it to
+  a module at install and never compiles its source. It checks only the hash and the contract; where a package is hosted and how it is built is its
   publisher's business.
 - Lock changes follow `runbooks/lock-packages.md`.
 

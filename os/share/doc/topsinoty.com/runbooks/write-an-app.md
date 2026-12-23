@@ -5,7 +5,9 @@ the system knowing it exists.
 
 **When.** Building a program that lives outside this repo, such as a picker or an editor.
 
-**Prerequisites.** A package that builds to one ES module, in its own repo, with a place to publish release files.
+**Prerequisites.** A package that builds to one WebAssembly component exporting `topsi:app/app@1.0.0`
+(`os/share/interfaces/app@1.wit`), in its own repo, with a place to publish release files. Any language that builds a
+component works; `test/fixtures/hello-rust` is a worked example in Rust.
 
 **Steps.**
 
@@ -14,8 +16,8 @@ the system knowing it exists.
    ```toml
    id = 'hello'
    version = '1.0.0'
-   format = 'js-module'
-   entry = 'index.js'
+   format = 'component'
+   entry = 'build/package.wasm'
    provides = ['app@1']
    requires = []
    commands = ['hello']
@@ -28,28 +30,29 @@ the system knowing it exists.
    the interfaces it calls; add `display@1` only if it needs a window. The visitor sees all three before installing.
    The app gets only those paths and declared interfaces; interfaces whose access is `open` need no grant.
 
-2. Export `create(config)` and `restore(state)` from the entry. Each returns an object with `step(message)`, which
-   returns a list of effects. A wasm build must export these exact names.
+2. Implement the `instance` resource of `app@1`: `create`, `restore(state)`, `step(message)` returning a list of
+   effects, and `save()`. The WIT file is the contract; generate bindings from it with your language's tool.
 
-   | Message in                      | When                                              |
-   | ------------------------------- | ------------------------------------------------- |
-   | `{ init: { args, cwd } }`       | Once, after start                                 |
-   | `{ stdin: { data } }`           | The visitor typed                                 |
-   | `{ resize: { columns, rows } }` | The terminal or window changed size               |
-   | `{ result: { id, value } }`     | A call answered; `error` replaces `value` on fail |
-   | `"stop"`                        | Ctrl+C                                            |
+   | Message in       | When                                                  |
+   | ---------------- | ----------------------------------------------------- |
+   | `init(init)`     | Once, after start, with `args` and `cwd`              |
+   | `stdin(string)`  | The visitor typed                                     |
+   | `resize(size)`   | The terminal or window changed size                   |
+   | `result(answer)` | A call or file request answered, by `id`, or an error |
+   | `stop`           | Ctrl+C                                                |
 
-   | Effect out                                  | Does                                                     |
-   | ------------------------------------------- | -------------------------------------------------------- |
-   | `{ write: { text } }`                       | Writes text, with terminal escapes, to the grid          |
-   | `{ call: { id, interface, method, args } }` | Calls a granted interface; answered by `result`          |
-   | `{ fs: { id, op, path, value } }`           | A file operation on a granted path; answered by `result` |
-   | `{ exit: { code } }`                        | Ends the app                                             |
+   | Effect out           | Does                                                     |
+   | -------------------- | -------------------------------------------------------- |
+   | `write(string)`      | Writes text, with terminal escapes, to the grid          |
+   | `call(service-call)` | Calls a granted interface; answered by `result`          |
+   | `fs(file-request)`   | A file operation on a granted path; answered by `result` |
+   | `exit(s32)`          | Ends the app                                             |
 
-   `op` is `read` (answers bytes), `write` (`value` is text or bytes), `list`, `stat`, `mkdir` or `remove`. Paths are
-   absolute; the terminal is a text grid, so an app draws by writing text with terminal escapes.
+   `op` is `read` (answers bytes), `write`, `list`, `stat`, `mkdir` or `remove`. Paths are absolute; the terminal is
+   a text grid, so an app draws by writing text with terminal escapes. The component may import only the interfaces
+   it declares; pkgm refuses any other import and any export that does not match the WIT, naming the field.
 
-3. Zip `package.toml` and the entry, and publish the zip with a `release.json` next to it:
+3. Zip `package.toml` and the component, and publish the zip with a `release.json` next to it:
 
    ```json
    { "id": "hello", "version": "1.0.0", "url": "https://…/hello.zip", "size": 767, "sha256": "…" }
