@@ -1,25 +1,27 @@
 import type { Command, Binding } from "~/lib/command";
 import * as distro from "~/bin";
+import * as helpers from "~/libexec";
+
+function directory(path: string, commands: Readonly<Record<string, Command>>) {
+  return new Map(
+    Object.values(commands).map(({ spec, run }): [Binding, Command] => [
+      {
+        ...spec,
+        path: `${path}/${spec.name}.ts`,
+        package: "distro",
+      },
+      {
+        spec,
+        run,
+      },
+    ]),
+  );
+}
 
 export function distroCommands() {
-  const entries = new Map<Binding, Command>();
+  return directory("/bin", distro);
+}
 
-  function directory(path: string, commands: Readonly<Record<string, Command>>) {
-    for (const command of Object.values(commands)) {
-      const { spec } = command;
-
-      entries.set(
-        {
-          ...spec,
-          path: `${path}/${spec.name}.ts`,
-          package: "distro",
-        },
-        command,
-      );
-    }
-  }
-
-  directory("/bin", distro);
-
-  return entries;
+export function distroPrograms() {
+  return directory("/libexec", helpers);
 }

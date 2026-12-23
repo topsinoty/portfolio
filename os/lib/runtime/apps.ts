@@ -3,6 +3,7 @@ import { parseMetadata } from "~/lib/runtime/pkgm";
 
 export const appHost = "/lib/runtime/app.ts";
 export const appsDirectory = "~/.local/state/apps";
+export const installer = "/libexec/pkgm-install.ts";
 
 const names = z.array(z.string());
 

@@ -1,141 +1,21 @@
-import * as z from "zod/mini";
-import { createCommand, UsageError, type Invocation } from "~/lib/command";
-import { call } from "~/lib/program";
-import { decode, encode, fingerprint } from "~/lib/runtime/core";
+import { createCommand, UsageError, type Execute, type Invocation } from "~/lib/command";
+import { decode } from "~/lib/runtime/core";
 import { describe, directory } from "~/lib/commands/apps";
 import { missing } from "~/lib/runtime/filesystem/missing";
-import { sourceAddress } from "~/lib/runtime/pkgm";
-import { fetchPackage, runnable, type PackageIO } from "~/lib/runtime/install";
-import { transpiler, transpilerFiles, transpilerFolder } from "~/lib/runtime/transpile";
 import {
   appsDirectory,
   archivePath,
+  installer,
   modulePath,
   parseApp,
   recordPath,
-  requested,
 } from "~/lib/runtime/apps";
 
-const downloaded = z.object({
-  status: z.int(),
-  body: z.instanceof(Uint8Array),
-});
+async function install({ context, argument }: Invocation) {
+  const { pid } = await context.sys.spawn(installer, [argument(1), argument(2)]);
+  const { code } = await context.sys.wait(pid);
 
-async function download({ context }: Invocation, url: string) {
-  const { status, body } = downloaded.parse(await call(context, "packages@1", "download", { url }));
-
-  return new Response(body, { status });
-}
-
-async function isAccepted({ context }: Invocation, question: string) {
-  const line = { text: "" };
-  const answered = Promise.withResolvers<string>();
-
-  context.stdout.write(question);
-
-  const cancel = context.stdin.onData((data) => {
-    context.stdout.write(data);
-    line.text += data;
-
-    if (line.text.includes("\r") || line.text.includes("\n")) {
-      answered.resolve(line.text);
-    }
-  });
-
-  const text = await answered.promise;
-
-  cancel();
-  context.stdout.write("\n");
-
-  return text.trim().toLowerCase().startsWith("y");
-}
-
-async function witSources({ context }: Invocation) {
-  const folder = "/share/interfaces";
-  const entries = await context.fs.list(folder);
-
-  return Promise.all(
-    entries
-      .filter(({ name }) => name.endsWith(".wit"))
-      .map(async ({ name }): Promise<[string, string]> => [
-        name,
-        decode(await context.fs.read(`${folder}/${name}`)),
-      ]),
-  );
-}
-
-async function loadTranspiler({ context }: Invocation) {
-  context.stdout.write("Preparing the installer\n");
-
-  const files = await Promise.all(
-    transpilerFiles.map(async (name): Promise<[string, Uint8Array<ArrayBuffer>]> => [
-      name,
-      new Uint8Array(await context.fs.read(`${transpilerFolder}/${name}`)),
-    ]),
-  );
-
-  return transpiler(new Map(files));
-}
-
-async function install(input: Invocation) {
-  const { context, argument } = input;
-  const id = argument(1);
-  const source = argument(2);
-  const address = sourceAddress(source);
-
-  if (address === undefined) {
-    throw new UsageError(`No release found at ${source}`);
-  }
-
-  const io: PackageIO = {
-    download: async (url) => download(input, url),
-    definition: async (name) => decode(await context.fs.read(`/share/interfaces/${name}.toml`)),
-    interfaces: async () => witSources(input),
-    transpiler: async () => loadTranspiler(input),
-  };
-
-  const { entry, archive } = await fetchPackage(id, source, address, io);
-
-  if (!entry.provides.includes("app@1")) {
-    throw new UsageError(`${id} is not an app`);
-  }
-
-  if (entry.format !== "component") {
-    throw new UsageError(`${id}: an app is a component, not ${entry.format}`);
-  }
-
-  const asked = requested(entry);
-  const question = `${entry.id} ${entry.version} asks for:\n${(await describe(input, asked)) || "  nothing\n"}Install? [y/N] `;
-
-  if (!(await isAccepted(input, question))) {
-    throw new UsageError("Not installed");
-  }
-
-  context.stdout.write(`Preparing ${entry.id}\n`);
-
-  const module = await runnable(entry, archive, io);
-  const folder = directory(input);
-  const path = recordPath(folder, entry.id);
-
-  const record = encode(
-    JSON.stringify({
-      entry,
-      module: await fingerprint(module),
-      granted: asked,
-    }),
-  );
-
-  if ((await context.fs.stat(folder)) === missing) {
-    await context.fs.mkdir(folder);
-  }
-
-  await context.fs.write(archivePath(path), archive);
-  await context.fs.write(modulePath(path), module);
-  await context.fs.write(path, record);
-
-  context.stdout.write(
-    `Installed ${entry.id} ${entry.version}: run ${(entry.commands ?? []).join(", ")}\n`,
-  );
+  return code;
 }
 
 async function remove(input: Invocation) {
@@ -184,7 +64,7 @@ async function list(input: Invocation) {
   }
 }
 
-const actions = new Map([
+const actions = new Map<string, Execute>([
   ["install", install],
   ["remove", remove],
   ["list", list],
@@ -194,7 +74,7 @@ export const { spec, run } = createCommand(
   {
     grants: {
       write: [appsDirectory],
-      uses: ["packages@1"],
+      canSpawn: true,
     },
     name: "pkgm",
     description: "Install, remove and list apps",
@@ -217,6 +97,6 @@ export const { spec, run } = createCommand(
       throw new UsageError(`Unknown subcommand ${input.argument(0)}`);
     }
 
-    await action(input);
+    return action(input);
   },
 );

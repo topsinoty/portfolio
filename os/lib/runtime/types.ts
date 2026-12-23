@@ -18,6 +18,7 @@ export type Distro = Readonly<{
   watchdog: string;
   packages: ReadonlyArray<CatalogEntry>;
   commands: ReadonlyArray<Binding>;
+  programs: ReadonlyArray<Binding>;
   services: Readonly<Record<string, string>>;
   terminals: boolean;
   definition: (name: string) => Definition;

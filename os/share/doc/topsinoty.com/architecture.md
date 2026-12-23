@@ -58,21 +58,21 @@ The client is fully trusted. The site Worker only serves bytes; no system logic 
 
 ## Where each part lives
 
-| Part                            | Layer                             | Source                                                                                             |
-| ------------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Boot, drivers, loader, watchdog | Firmware                          | `os/boot`; the display draws only, in `os/boot/display`                                            |
-| Kernel                          | Kernel                            | `packages/kernel`                                                                                  |
-| Filesystem, overlay, storage    | Kernel                            | `packages/kernel/src/files` run by `os/lib/runtime/kernel/files.ts`, stores in `os/boot/workspace` |
-| Windows, workspaces, keys       | Compositor, in firmware           | `packages/wm` run by `os/boot/compositor.ts`, configured by `wm.toml`                              |
-| Terminal                        | Terminal view, in firmware        | `packages/tty` in `os/boot/display/terminal.ts`, `os/boot/transcripts.ts`                          |
-| Shell and prompt                | Program                           | `packages/shell`                                                                                   |
-| Commands                        | Program, one file each            | `os/bin`                                                                                           |
-| Installed apps                  | Program, through one host         | `os/bin/pkgm.ts`, `os/lib/runtime/app.ts`, `os/lib/runtime/kernel/apps.ts`                         |
-| Site build                      | Build tooling                     | `packages/site-build`, `os/lib/site`, `os/boot/node/build.ts`                                      |
-| Release assembly and manifests  | Build tooling and the site Worker | `packages/release`                                                                                 |
-| Package checks and linker       | Build tooling and loader          | `packages/pkgm`                                                                                    |
-| Site hosting                    | Hosting Worker                    | `os/boot/node/site-worker`                                                                         |
-| Shared helpers                  | Linked into every artifact        | `packages/core`                                                                                    |
+| Part                            | Layer                             | Source                                                                                                   |
+| ------------------------------- | --------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Boot, drivers, loader, watchdog | Firmware                          | `os/boot`; the display draws only, in `os/boot/display`                                                  |
+| Kernel                          | Kernel                            | `packages/kernel`                                                                                        |
+| Filesystem, overlay, storage    | Kernel                            | `packages/kernel/src/files` run by `os/lib/runtime/kernel/files.ts`, stores in `os/boot/workspace`       |
+| Windows, workspaces, keys       | Compositor, in firmware           | `packages/wm` run by `os/boot/compositor.ts`, configured by `wm.toml`                                    |
+| Terminal                        | Terminal view, in firmware        | `packages/tty` in `os/boot/display/terminal.ts`, `os/boot/transcripts.ts`                                |
+| Shell and prompt                | Program                           | `packages/shell`                                                                                         |
+| Commands                        | Program, one file each            | `os/bin`                                                                                                 |
+| Installed apps                  | Program, through one host         | `os/bin/pkgm.ts`, `os/libexec/pkgm-install.ts`, `os/lib/runtime/app.ts`, `os/lib/runtime/kernel/apps.ts` |
+| Site build                      | Build tooling                     | `packages/site-build`, `os/lib/site`, `os/boot/node/build.ts`                                            |
+| Release assembly and manifests  | Build tooling and the site Worker | `packages/release`                                                                                       |
+| Package checks and linker       | Build tooling and loader          | `packages/pkgm`                                                                                          |
+| Site hosting                    | Hosting Worker                    | `os/boot/node/site-worker`                                                                               |
+| Shared helpers                  | Linked into every artifact        | `packages/core`                                                                                          |
 
 Each package's `provides` and `requires` in `package.toml` form the dependency graph. Interface definitions live in
 `os/share/interfaces/{name}@{major}.toml`. Imports never point upward: the kernel knows nothing above it, and the

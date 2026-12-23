@@ -1,6 +1,6 @@
 import { decode, type Files } from "~/lib/runtime/core";
 import { install, archiveOnly, parseDefinition, type Lock } from "~/lib/runtime/pkgm";
-import { distroCommands } from "~/lib/commands";
+import { distroCommands, distroPrograms } from "~/lib/commands";
 import { implemented, makePlan, runtimeRoot } from "~/lib/runtime/distro";
 import { kernelCalls } from "~/lib/runtime/router";
 import { browserServices } from "~/boot/platform";
@@ -25,6 +25,7 @@ export async function installation(lock: Lock, archive: Files, os: Files) {
 
   const plan = makePlan({
     commands,
+    programs: distroPrograms().keys().toArray(),
     terminals: !isBuild,
     watchdog: source("/etc/watchdog.toml"),
     packages: lock.packages,

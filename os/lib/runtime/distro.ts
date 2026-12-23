@@ -37,11 +37,13 @@ export function makePlan(input: Distro) {
   const byService = Map.groupBy(Object.entries(input.services), ([call]) => split(call).name);
   const offered = new Set(byService.keys());
 
-  const usable = input.commands.filter(({ grants }) =>
-    (grants?.uses ?? []).every((name) => offered.has(name)),
-  );
+  function isUsable({ grants }: Distro["commands"][number]) {
+    return (grants?.uses ?? []).every((name) => offered.has(name));
+  }
 
-  const commands = usable.map((item) => ({
+  const usable = input.commands.filter((item) => isUsable(item));
+
+  const commands = [...usable, ...input.programs.filter((item) => isUsable(item))].map((item) => ({
     ...commandDefinition(item, shell.version),
     path: item.path,
     policy: policyFor(item.name),
