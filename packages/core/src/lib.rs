@@ -144,9 +144,33 @@ macro_rules! component {
             fn save(&self) {}
         });
     };
+    ($package:ty, $($interface:ident)::+, in $component:ty) => {
+        $crate::component!(@implement $package, $($interface)::+, $component, {
+            fn create(
+                config: <$package as $crate::Package>::Config,
+            ) -> Result<$($interface)::+::Instance, String> {
+                Self::wrap(<$package as $crate::Package>::new(config))
+            }
+        }, {
+            fn restore(
+                state: <$package as $crate::Package>::State,
+            ) -> Result<$($interface)::+::Instance, String> {
+                Self::wrap(<$package as $crate::Package>::restore(state))
+            }
+
+            fn save(&self) -> <$package as $crate::Package>::State {
+                <$package as $crate::Package>::save(&self.0.borrow())
+            }
+        });
+    };
     (@export $package:ty, $($interface:ident)::+, { $($create:tt)* }, { $($state:tt)* }) => {
         struct Component;
 
+        $crate::component!(@implement $package, $($interface)::+, Component, { $($create)* }, { $($state)* });
+
+        export!(Component);
+    };
+    (@implement $package:ty, $($interface:ident)::+, $component:ty, { $($create:tt)* }, { $($state:tt)* }) => {
         struct Instance(::core::cell::RefCell<$package>);
 
         impl Instance {
@@ -161,7 +185,7 @@ macro_rules! component {
             }
         }
 
-        impl $($interface)::+::Guest for Component {
+        impl $($interface)::+::Guest for $component {
             type Instance = Instance;
         }
 
@@ -178,7 +202,5 @@ macro_rules! component {
                     .map_err(|error| error.to_string())
             }
         }
-
-        export!(Component);
     };
 }
