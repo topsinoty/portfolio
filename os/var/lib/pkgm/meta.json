@@ -121,14 +121,14 @@
       "requires": [
         "core@1"
       ],
-      "sha256": "f618147940915dc4cef5fd331b0a8539e365b7014c5aa906fb1d9468ba655cdf",
-      "size": 48338,
+      "sha256": "1d88f2208ae0839e34b5e4e131245d448b97dfa9a584e57f2301579a6ada2582",
+      "size": 48325,
       "url": "https://github.com/topsinoty/portfolio/releases/download/package-tty@0.7.0/package.zip",
       "version": "0.7.0"
     },
     {
-      "entry": "build/index.js",
-      "format": "js-module",
+      "entry": "build/package.wasm",
+      "format": "component",
       "id": "web-editor",
       "memory": "16MB",
       "provides": [
@@ -137,10 +137,10 @@
       "requires": [
         "core@1"
       ],
-      "sha256": "87b7be0243610da67a65f2b1c2e7d6deaebd77c0b976a6d015211af48a75aac4",
-      "size": 168834,
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-web-editor@0.3.5/package.zip",
-      "version": "0.3.5"
+      "sha256": "4fcf3397140bffc08cf0772e927a56dbfeab9d52ec1e8a8ab0974139a6ddb610",
+      "size": 25802,
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-web-editor@0.4.0/package.zip",
+      "version": "0.4.0"
     },
     {
       "entry": "build/package.wasm",
@@ -149,8 +149,8 @@
       "provides": [
         "window@1"
       ],
-      "sha256": "3e1fc19de99c82655950419ba9a2db1c5f46530323a6b25118ebb285b454b957",
-      "size": 126788,
+      "sha256": "414553542234c2bb3c351982f180ed34f790e1cba9ff55cf8a02b953397abbb1",
+      "size": 126688,
       "url": "https://github.com/topsinoty/portfolio/releases/download/package-wm@0.7.0/package.zip",
       "version": "0.7.0"
     }
