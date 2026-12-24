@@ -69,11 +69,11 @@
       "requires": [
         "core@1"
       ],
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-shell@0.10.0/shell.wasm",
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-shell@0.11.0/shell.wasm",
       "uses": [
         "workspace@1"
       ],
-      "version": "0.10.0"
+      "version": "0.11.0"
     },
     {
       "entry": "build/package.wasm",
