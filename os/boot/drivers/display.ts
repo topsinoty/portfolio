@@ -61,8 +61,8 @@ export function displayServer(parts: DisplayParts) {
     const kernel = await parts.kernel;
 
     transcripts.resolve(await Transcripts.open(kernel));
-    const first = await kernel.call("snapshot");
-    const client = link<FileClient>(await kernel.call("files"));
+    const first = await kernel.remote.snapshot();
+    const client = link<FileClient>(await kernel.remote.files());
     const files = remoteFiles(() => client, first.storage);
 
     parts.undo.push(() => {
@@ -93,7 +93,7 @@ export function displayServer(parts: DisplayParts) {
       windows: compositor.windows,
       release: parts.release,
       page: pageParts(),
-      commands: async () => kernel.call("commands"),
+      commands: async () => kernel.remote.commands(),
       exit: parts.exit,
     });
 

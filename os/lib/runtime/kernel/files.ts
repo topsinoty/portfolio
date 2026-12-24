@@ -15,12 +15,12 @@ export async function mountFiles(
   home: string,
   changed: (status: FsStatus) => void,
 ) {
-  const { index, status, changes, manifest } = await storage.call("mount");
+  const { index, status, changes, manifest } = await storage.remote.mount();
 
   const base: Base = {
     index,
     directories: [home],
-    read: async (path) => storage.call("read", path),
+    read: async (path) => storage.remote.read(path),
   };
 
   let free = status.freeBytes;
@@ -30,7 +30,7 @@ export async function mountFiles(
     changes,
     freeBytes: () => free,
     async persist(expected, revision, items) {
-      free = await storage.call("save", expected, revision, items);
+      free = await storage.remote.save(expected, revision, items);
     },
   });
 

@@ -1,3 +1,4 @@
+import type * as Comlink from "comlink";
 import type { core } from "@packages/core";
 
 export type Fault = core.Fault;
@@ -20,10 +21,7 @@ export type API<T> = { [K in keyof T]: Method };
 
 export type Link<Remote extends API<Remote>> = Readonly<{
   signal: AbortSignal;
-  call<K extends keyof Remote & string>(
-    method: K,
-    ...parameters: Parameters<Remote[K]>
-  ): Promise<Awaited<ReturnType<Remote[K]>>>;
+  remote: Comlink.Remote<Remote>;
   send<K extends keyof Remote & string>(method: K, ...parameters: Parameters<Remote[K]>): void;
   expose<T extends API<T>>(handlers: T): void;
   close(): void;

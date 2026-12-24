@@ -1,158 +1,104 @@
-import { type Method, type API, type Link, messageOf } from "~/lib/runtime/core";
+import * as Comlink from "comlink";
+import type { API, Link, Method } from "~/lib/runtime/core";
 
-function transfers(values: ReadonlyArray<unknown>) {
-  return values.filter((value) => value instanceof MessagePort);
+function marked(value: unknown) {
+  return value instanceof MessagePort ? Comlink.transfer(value, [value]) : value;
 }
 
-function response<T>(port: MessagePort, signal: AbortSignal) {
-  type Response = { ok: true; value: T } | { ok: false; error: string };
-  const { promise, resolve, reject } = Promise.withResolvers<T>();
+function answer(action: Method) {
+  return async (...parameters: Array<never>) =>
+    marked(await Reflect.apply(action, undefined, parameters));
+}
 
-  function cancel() {
-    port.close();
+async function settle(task: unknown, signal: AbortSignal) {
+  const { promise, reject } = Promise.withResolvers<never>();
+
+  const cancel = () => {
     reject(new Error("CANCELLED"));
-  }
+  };
 
   signal.addEventListener("abort", cancel, { once: true });
 
-  port.addEventListener("message", ({ data }: MessageEvent<Response>) => {
+  try {
+    return await Promise.race([task, promise]);
+  } finally {
     signal.removeEventListener("abort", cancel);
-    port.close();
-
-    if (data.ok) {
-      resolve(data.value);
-    } else {
-      reject(new Error(data.error));
-    }
-  });
-
-  port.addEventListener("messageerror", cancel);
-  port.start();
-
-  return promise;
+  }
 }
 
 export function link<Remote extends API<Remote>>(port: MessagePort): Link<Remote> {
-  type Request = Readonly<{
-    version: number;
-    method: string;
-    args: Array<unknown>;
-    reply?: MessagePort;
-  }>;
   const lifetime = new AbortController();
   const { signal } = lifetime;
-  const methods = new Map<string, Method>();
+  const wrapped = Comlink.wrap<Remote>(port);
+  const methods: Record<string | symbol, Method> = {};
 
-  function close() {
+  function end() {
     if (signal.aborted) {
       return;
     }
 
     lifetime.abort();
-    methods.clear();
     port.close();
   }
 
-  async function receive(request: Request) {
-    const { method, args, reply } = request;
+  async function invoke(name: string, parameters: Array<unknown>) {
+    signal.throwIfAborted();
 
-    try {
-      const action = methods.get(method);
+    const action: unknown = Reflect.get(wrapped, name);
 
-      if (!action || request.version !== 1 || !Array.isArray(args)) {
-        throw new Error("INVALID_REQUEST");
-      }
-
-      const value: unknown = await Reflect.apply(action, undefined, args);
-
-      reply?.postMessage(
-        {
-          ok: true,
-          value,
-        },
-        transfers([value]),
-      );
-    } catch (error) {
-      if (reply) {
-        reply.postMessage({
-          ok: false,
-          error: messageOf(error),
-        });
-      } else {
-        close();
-      }
-    } finally {
-      reply?.close();
+    if (typeof action !== "function") {
+      throw new TypeError("INVALID_REQUEST");
     }
+
+    for (const value of parameters) {
+      marked(value);
+    }
+
+    return settle(Reflect.apply(action, undefined, parameters), signal);
   }
 
-  port.addEventListener("close", close);
-  port.addEventListener("messageerror", close);
-
-  port.addEventListener("message", ({ data }: MessageEvent<Request>) => {
-    if (data.method === "" && data.version === 1) {
-      close();
-
-      return;
-    }
-
-    void receive(data);
+  const remote = new Proxy(wrapped, {
+    get(target, name) {
+      return typeof name !== "string" || name === "then"
+        ? Reflect.get(target, name)
+        : async (...parameters: Array<unknown>) => invoke(name, parameters);
+    },
   });
 
-  port.start();
+  methods[Comlink.finalizer] = end;
+  port.addEventListener("close", end);
+  Comlink.expose(methods, port);
 
   return {
     signal,
+    remote,
     expose(handlers) {
       for (const key in handlers) {
         if (Object.hasOwn(handlers, key)) {
-          methods.set(key, handlers[key]);
+          methods[key] = answer(handlers[key]);
         }
       }
     },
     send(method, ...parameters) {
-      if (!signal.aborted) {
-        port.postMessage(
-          {
-            method,
-            version: 1,
-            args: parameters,
-          },
-          transfers(parameters),
-        );
+      if (signal.aborted) {
+        return;
       }
-    },
-    async call<K extends keyof Remote & string>(
-      method: K,
-      ...parameters: Parameters<Remote[K]>
-    ): Promise<Awaited<ReturnType<Remote[K]>>> {
-      signal.throwIfAborted();
-      const { port1, port2 } = new MessageChannel();
 
-      port.postMessage(
-        {
-          method,
-          version: 1,
-          args: parameters,
-          reply: port2,
-        },
-        [port2, ...transfers(parameters)],
-      );
-
-      return response<Awaited<ReturnType<Remote[K]>>>(port1, signal);
+      void (async () => {
+        try {
+          await invoke(method, parameters);
+        } catch {
+          end();
+        }
+      })();
     },
     close() {
       if (signal.aborted) {
         return;
       }
 
-      port.postMessage({
-        version: 1,
-        method: "",
-        args: [],
-      });
-
-      close();
+      wrapped[Comlink.releaseProxy]();
+      end();
     },
   };
 }

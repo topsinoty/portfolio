@@ -22,7 +22,7 @@ const kernelHandlers = new Map<string, (ports: Ports) => unknown>(
 );
 
 export function createRouter(plan: Plan, ports: Ports) {
-  const sessions = new Set<Link<Pick<ShellHandle, "bind">>>();
+  const sessions = new Set<Link<Pick<ShellHandle, "setBindings">>>();
   const { platform } = ports;
 
   function windowOf(pid: number) {
@@ -39,7 +39,7 @@ export function createRouter(plan: Plan, ports: Ports) {
   function connect(item: Installed, process: Launch) {
     const { port1, port2 } = new MessageChannel();
 
-    const channel = link(port1);
+    const channel = link<Pick<ShellHandle, "setBindings">>(port1);
 
     const { signal } = process;
 
@@ -68,7 +68,7 @@ export function createRouter(plan: Plan, ports: Ports) {
   async function forward(provider: string, key: string, input: unknown) {
     const driver = await ports.driver(provider);
 
-    return driver.call(key, input);
+    return driver.remote[key]?.(input);
   }
 
   const providers = plan.services.map(({ methods, ...spec }) =>
@@ -101,7 +101,7 @@ export function createRouter(plan: Plan, ports: Ports) {
       windowOf(pid) === undefined ? undefined : terminals.streams(pid),
     rebind() {
       for (const session of sessions) {
-        session.send("bind", plan.commands);
+        session.send("setBindings", plan.commands);
       }
     },
   };

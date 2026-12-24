@@ -3,7 +3,7 @@ import type { Cancel, Initial, ProgramContext, SystemCalls } from "~/lib/runtime
 
 async function isRunning(channel: Link<SystemCalls>, pid: number) {
   try {
-    return await channel.call("running", pid);
+    return await channel.remote.running(pid);
   } catch {
     return false;
   }
@@ -15,15 +15,14 @@ export function control(channel: Link<SystemCalls>, initial: Initial) {
 
   const sys: ProgramContext["sys"] = {
     async chdir(path) {
-      cwd = await channel.call("chdir", path);
+      cwd = await channel.remote.chdir(path);
     },
     async spawn(name, parameters, options = {}) {
       const { signal } = options;
 
       signal?.throwIfAborted();
 
-      const pid = await channel.call(
-        "spawn",
+      const pid = await channel.remote.spawn(
         name,
         parameters,
         options.cwd ?? cwd,
@@ -54,13 +53,13 @@ export function control(channel: Link<SystemCalls>, initial: Initial) {
     },
     async wait(pid) {
       try {
-        return await channel.call("wait", pid);
+        return await channel.remote.wait(pid);
       } finally {
         jobs.get(pid)?.();
         jobs.delete(pid);
       }
     },
-    kill: (pid) => channel.call("kill", pid),
+    kill: (pid) => channel.remote.kill(pid),
   };
 
   return {

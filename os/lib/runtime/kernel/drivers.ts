@@ -10,7 +10,7 @@ export function driverLinks(platform: Link<Platform>) {
   const opened = new Map<string, Promise<Link<Driver>>>();
 
   async function open(name: string) {
-    return link<Driver>(await platform.call("driver", name, 1));
+    return link<Driver>(await platform.remote.driver(name, 1));
   }
 
   return (name: string) => {

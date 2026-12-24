@@ -83,7 +83,7 @@ export function serveProgram(port: MessagePort, program: Program) {
         exit(code) {
           channel.send("exit", code);
         },
-        request: async (name, reason) => capability(await channel.call("request", name, reason)),
+        request: async (name, reason) => capability(await channel.remote.request(name, reason)),
       };
 
       await program.start(context);

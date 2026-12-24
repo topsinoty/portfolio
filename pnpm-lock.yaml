@@ -196,6 +196,9 @@ importers:
       '@bytecodealliance/preview2-shim':
         specifier: 0.32.4
         version: 0.32.4
+      comlink:
+        specifier: 4.4.2
+        version: 4.4.2
       es-module-lexer:
         specifier: 3.0.6
         version: 3.0.6
@@ -1564,6 +1567,9 @@ packages:
 
   colord@2.14.1:
     resolution: {integrity: sha512-oAnRdUZtIoONz9y5JZEM/Ogg4m/eYIvpCvzFZIFOPfraLqVYTmevf61yeIhcLq/9EXztGOwF4O36pCu143BqGw==}
+
+  comlink@4.4.2:
+    resolution: {integrity: sha512-OxGdvBmJuNKSCMO4NTl1L47VRp6xn2wG4F/2hYzB6tiCb709otOxtEYCSvK80PtjODfXXZu8ds+Nw5kVCjqd2g==}
 
   commander@15.1.0:
     resolution: {integrity: sha512-cgnQ88TRrWcC7pVq46RzJVRMktu3W2RcbnoidnfBsl1bmDCBwJS/udcIZpKoCrbAYYaCqsz1yZCVIgbIaU3ddQ==}
@@ -3226,6 +3232,8 @@ snapshots:
   color-name@1.1.4: {}
 
   colord@2.14.1: {}
+
+  comlink@4.4.2: {}
 
   commander@15.1.0: {}
 

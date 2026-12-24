@@ -24,7 +24,7 @@ export async function runLine(root: string, line: string, output: Output): Promi
   });
 
   try {
-    const { code } = await machine.kernel.call("run", "sh", [line]);
+    const { code } = await machine.kernel.remote.run("sh", [line]);
 
     return code;
   } finally {

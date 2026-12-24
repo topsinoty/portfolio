@@ -40,26 +40,25 @@ export function remoteFiles(connection: () => Link<FileMethods>, initial: FsStat
     try {
       return await result;
     } finally {
-      update(await connection().call("status"));
+      update(await connection().remote.status());
     }
   }
 
   const fs: FileSystem = {
-    read: (path) => connection().call("read", path),
-    stat: (path) => connection().call("stat", path),
-    list: (path) => connection().call("list", path),
-    paths: (at) => connection().call("paths", at),
-    commit: (at, edits) => changed(connection().call("commit", at, edits)),
-    write: (path, value) => changed(connection().call("write", path, value)),
-    remove: (path) => changed(connection().call("remove", path)),
-    mkdir: (path) => changed(connection().call("mkdir", path)),
-    rename: (from, to) => changed(connection().call("rename", from, to)),
+    read: (path) => connection().remote.read(path),
+    stat: (path) => connection().remote.stat(path),
+    list: (path) => connection().remote.list(path),
+    paths: (at) => connection().remote.paths(at),
+    commit: (at, edits) => changed(connection().remote.commit(at, edits)),
+    write: (path, value) => changed(connection().remote.write(path, value)),
+    remove: (path) => changed(connection().remote.remove(path)),
+    mkdir: (path) => changed(connection().remote.mkdir(path)),
+    rename: (from, to) => changed(connection().remote.rename(from, to)),
     status: () => latest,
     async snapshot(at = latest.revision, include = () => true) {
       const keys = await fs.paths(at);
 
-      const entries = await connection().call(
-        "entries",
+      const entries = await connection().remote.entries(
         at,
         new Set(keys.filter((path) => include(path))),
       );

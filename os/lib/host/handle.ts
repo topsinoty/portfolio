@@ -13,7 +13,7 @@ export function capability(port: MessagePort): Handle {
   });
 
   return {
-    call: (method, parameters) => channel.call("call", method, parameters),
+    call: (method, parameters) => channel.remote.call(method, parameters),
     on(event, listener) {
       lastId += 1;
       const id = lastId;

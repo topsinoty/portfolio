@@ -7,7 +7,7 @@ import { Desk } from "~/boot/desk";
 import { readSources } from "~/lib/runtime/filesystem/sources";
 
 export async function createCompositor(kernel: Link<Control>, system: System, fs: FileSystem) {
-  const layout = await kernel.call("layout");
+  const layout = await kernel.remote.layout();
   const wm = manager.Instance.create({ home: layout.userHome });
   const changed = listeners<[]>();
   const measured = Promise.withResolvers<undefined>();
@@ -34,7 +34,7 @@ export async function createCompositor(kernel: Link<Control>, system: System, fs
     }
 
     if (effect.tag === "stop") {
-      void kernel.call("kill", effect.val);
+      void kernel.remote.kill(effect.val);
     }
   }
 
@@ -66,7 +66,7 @@ export async function createCompositor(kernel: Link<Control>, system: System, fs
   }
 
   async function exec(program: string, parameters: ReadonlyArray<string>) {
-    await kernel.call("ready", await kernel.call("spawn", program, parameters, {}));
+    await kernel.remote.ready(await kernel.remote.spawn(program, parameters, {}));
   }
 
   async function key(name: string) {

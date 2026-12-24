@@ -37,10 +37,10 @@ export class Hosts implements HostMethods {
     const host = this.#lookup(key);
     const image = await this.#driver.load(path);
 
-    await host.call("start", pid, image, process, services);
+    await host.remote.start(pid, image, process, services);
   };
 
-  readonly ping = async (key: string) => this.#lookup(key).call("ping");
+  readonly ping = async (key: string) => this.#lookup(key).remote.ping();
 
   readonly release = (key: string, pid: number) => {
     this.#active.get(key)?.link.send("release", pid);

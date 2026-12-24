@@ -62,14 +62,14 @@ export class Desk {
       args: [...parameters],
     };
 
-    const pid = await this.#kernel.call("spawn", program, parameters, {
+    const pid = await this.#kernel.remote.spawn(program, parameters, {
       window: launch.key,
       ...(saved && { cwd: saved.cwd }),
     });
 
     this.#place(pid, launch, saved);
 
-    if (!(await this.#kernel.call("ready", pid))) {
+    if (!(await this.#kernel.remote.ready(pid))) {
       this.exited(pid);
       throw new Error(`Could not start ${program}`);
     }
@@ -79,7 +79,7 @@ export class Desk {
 
   readonly restore = async () => {
     try {
-      const saved = savedDesk.safeParse(await this.#kernel.call("readState", "wm"));
+      const saved = savedDesk.safeParse(await this.#kernel.remote.readState("wm"));
 
       if (saved.success) {
         const windows = saved.data.windows.toSorted((a, b) => a.z - b.z);
@@ -126,7 +126,7 @@ export class Desk {
         : [];
     });
 
-    await this.#kernel.call("writeState", "wm", {
+    await this.#kernel.remote.writeState("wm", {
       workspace: this.#wm.state().workspace,
       windows,
     });

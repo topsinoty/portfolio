@@ -9,13 +9,13 @@ export function start(port: MessagePort, services: MessagePort) {
 
   serveProgram(port, {
     async start(context) {
-      const commands = await session.call("commands");
+      const commands = await session.remote.commands();
 
       shell = shellProgram({
         interactive: true,
         commands: () => commands,
         connected(_pid, handle) {
-          session.expose<Pick<ShellHandle, "bind">>({ bind: handle.bind });
+          session.expose<Pick<ShellHandle, "setBindings">>({ setBindings: handle.setBindings });
         },
       });
 

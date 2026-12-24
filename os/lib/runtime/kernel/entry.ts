@@ -23,7 +23,7 @@ async function boot(plan: Plan, platform: Link<Platform>) {
   const installed = new Map(plan.programs.map((item) => [item.name, item]));
   const commands = [...plan.commands];
   const starting = new Map<number, Promise<boolean>>();
-  const storage = link<Storage>(await platform.call("driver", "storage", 1));
+  const storage = link<Storage>(await platform.remote.driver("storage", 1));
   const layout = resolveLayout(plan.layout);
   const driver = driverLinks(platform);
 
@@ -64,7 +64,7 @@ async function boot(plan: Plan, platform: Link<Platform>) {
           release: files.workspace().baseRelease,
           changes: () => files.unsaved().changes,
           reset: files.reset,
-          choose: async (...parameters) => display.call("choose", ...parameters),
+          choose: async (...parameters) => display.remote["choose"]?.(...parameters),
         });
       },
     },
@@ -84,12 +84,12 @@ async function boot(plan: Plan, platform: Link<Platform>) {
       platform.send("open", key);
 
       return {
-        ping: () => platform.call("ping", key),
+        ping: () => platform.remote.ping(key),
         async start(process) {
           const item = lookup(process.registration.name);
           const services = router.connect(item, process);
 
-          await platform.call("launch", key, process.pid, item.path, process.port, services);
+          await platform.remote.launch(key, process.pid, item.path, process.port, services);
         },
         release(pid) {
           platform.send("release", key, pid);
@@ -183,7 +183,7 @@ async function boot(plan: Plan, platform: Link<Platform>) {
 
       const display = await driver("display");
 
-      await display.call("start");
+      await display.remote["start"]?.();
       kernel.log("Display started");
     },
     log(lines: ReadonlyArray<string>) {

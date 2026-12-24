@@ -63,7 +63,7 @@ export async function powerOn(
 
   try {
     await hosts.launch(key, 1, plan.kernel.path, process.port2, services.port2);
-    await kernel.call("boot", plan);
+    await kernel.remote.boot(plan);
   } catch (error) {
     stop();
     throw error;
@@ -75,7 +75,7 @@ export async function powerOn(
     async shutdown() {
       if (!isClosed) {
         try {
-          await kernel.call("shutdown");
+          await kernel.remote.shutdown();
         } finally {
           stop();
         }

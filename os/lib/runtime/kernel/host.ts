@@ -70,7 +70,7 @@ export function portHost(launch: (request: Launch) => Promise<() => void>) {
 
           processes.add(channel);
 
-          await channel.call("start", {
+          await channel.remote.start({
             pid,
             parentPid,
             args,
@@ -84,7 +84,7 @@ export function portHost(launch: (request: Launch) => Promise<() => void>) {
 
           try {
             if (lease.release && !channel.signal.aborted) {
-              await channel.call("stop", reason);
+              await channel.remote.stop(reason);
             }
           } finally {
             dispose();

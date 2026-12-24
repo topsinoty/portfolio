@@ -11,7 +11,7 @@ const none: Transcript = {
 
 export class Transcripts {
   static async open(kernel: Link<Control>) {
-    const saved = transcripts.safeParse(await kernel.call("readState", "tty"));
+    const saved = transcripts.safeParse(await kernel.remote.readState("tty"));
 
     return new Transcripts(kernel, saved.success ? saved.data : {});
   }
@@ -67,8 +67,7 @@ export class Transcripts {
   async #save() {
     this.#isSaving = false;
 
-    await this.#kernel.call(
-      "writeState",
+    await this.#kernel.remote.writeState(
       "tty",
       Object.fromEntries(this.#store.save().transcript?.entries ?? []),
     );

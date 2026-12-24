@@ -81,7 +81,7 @@ export async function startMachine({ root, log, run, settings, exit }: MachinePa
 
   return {
     plan: runtime.plan,
-    log: async () => machine.kernel.call("log", log.lines()),
+    log: async () => machine.kernel.remote.log(log.lines()),
     shutdown: async () => machine.shutdown(),
   };
 }

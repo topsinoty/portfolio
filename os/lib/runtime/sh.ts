@@ -13,7 +13,7 @@ export type ShellHandle = Readonly<{
   complete(line: string, cursor: number): Promise<ReadonlyArray<Candidate>>;
   suggest(prefix: string): string;
   interrupt(): void;
-  bind(bindings: ReadonlyArray<Binding>): void;
+  setBindings(bindings: ReadonlyArray<Binding>): void;
 }>;
 
 export type ShellOptions = Readonly<{
@@ -179,7 +179,7 @@ function connect(context: ProgramContext, options: ShellOptions) {
     interrupt() {
       step({ tag: "interrupt" });
     },
-    bind(list) {
+    setBindings(list) {
       step({
         tag: "bind",
         val: bindings(list),
