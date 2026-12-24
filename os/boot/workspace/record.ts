@@ -42,6 +42,10 @@ const changeSchema = z.union([
   }),
 ]);
 
+function isSame(left: Uint8Array, right: Uint8Array) {
+  return left.length === right.length && left.every((byte, place) => byte === right[place]);
+}
+
 type Saved = Map<string, Readonly<{ value: Uint8Array; blob: string }>>;
 
 const stateSchema = z.strictObject({
@@ -121,7 +125,7 @@ async function save(
   for (const change of changes) {
     if (change.type === "write") {
       const known = saved.get(change.path);
-      const blob = known?.value === change.value ? known.blob : id();
+      const blob = known && isSame(known.value, change.value) ? known.blob : id();
 
       if (blob !== known?.blob) {
         await store.write(blob, change.value);
