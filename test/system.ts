@@ -58,9 +58,13 @@ async function useApp(page: Page, fixture: string) {
 
   const journal = await page.locator(focusedTty).innerText();
 
-  const order = ["Read the file index", "Kernel up with", "Display started", "Ready"].map((line) =>
-    journal.indexOf(line),
-  );
+  const order = [
+    "/lib/runtime/kernel/entry.ts: ",
+    "Read the file index",
+    "Kernel up with",
+    "Display started",
+    "Ready",
+  ].map((line) => journal.indexOf(line));
 
   assert.deepEqual(
     order.toSorted((left, right) => left - right),

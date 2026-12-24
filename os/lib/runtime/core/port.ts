@@ -1,5 +1,6 @@
 import * as Comlink from "comlink";
 import type { API, Link, Method } from "~/lib/runtime/core";
+import { guarded } from "~/lib/runtime/core/guard";
 
 function marked(value: unknown) {
   return value instanceof MessagePort ? Comlink.transfer(value, [value]) : value;
@@ -69,15 +70,7 @@ export function link<Remote extends API<Remote>>(port: MessagePort): Link<Remote
   methods[Comlink.finalizer] = end;
   port.addEventListener("close", end);
 
-  Comlink.expose(
-    new Proxy(methods, {
-      get: (target, name) => (Object.hasOwn(target, name) ? Reflect.get(target, name) : undefined),
-      set: () => false,
-      defineProperty: () => false,
-      deleteProperty: () => false,
-    }),
-    port,
-  );
+  Comlink.expose(methods, guarded(port, methods));
 
   return {
     signal,

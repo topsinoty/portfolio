@@ -13,6 +13,7 @@ export class BootLog {
   readonly #screen = new JournalScreen();
   readonly #journal: Array<JournalEntry> = [];
   readonly #waiting: Array<string> = [];
+  readonly #unechoed: Array<JournalEntry> = [];
   #current: Array<JournalEntry> = [];
   #kernel: Link<Control> | undefined;
   #isOpen = true;
@@ -37,6 +38,12 @@ export class BootLog {
       return;
     }
 
+    const at = this.#unechoed.findIndex(({ text }) => text === line);
+
+    if (at !== -1) {
+      this.#unechoed.splice(at, 1);
+    }
+
     this.#journal.push({ text: line });
     this.#draw();
   };
@@ -47,7 +54,7 @@ export class BootLog {
   }
 
   #draw() {
-    this.#screen.entries = [...this.#journal, ...this.#current];
+    this.#screen.entries = [...this.#journal, ...this.#unechoed, ...this.#current];
   }
 
   connect(kernel: Link<Control>) {
@@ -59,7 +66,16 @@ export class BootLog {
     this.#isOpen = false;
   }
 
-  note(line: string) {
+  note(line: string, state?: JournalEntry["state"]) {
+    this.#unechoed.push(
+      state === undefined
+        ? { text: line }
+        : {
+            text: line,
+            state,
+          },
+    );
+
     if (this.#kernel) {
       this.#kernel.send("log", [line]);
     } else {
@@ -87,16 +103,8 @@ export class BootLog {
       this.#current = [];
       this.note(`${label}: ${facts.filter(Boolean).join(", ")}`);
     } catch (error) {
-      const line = `${label} failed: ${messageOf(error)}`;
-
-      this.#current = [
-        {
-          text: line,
-          state: "failed",
-        },
-      ];
-
-      this.note(line);
+      this.#current = [];
+      this.note(`${label} failed: ${messageOf(error)}`, "failed");
       throw error;
     } finally {
       this.#draw();
