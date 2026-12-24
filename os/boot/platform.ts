@@ -1,8 +1,7 @@
 import * as z from "zod/mini";
 import type { Running } from "~/boot/types";
 import { implemented } from "~/lib/runtime/distro";
-
-const download = z.object({ url: z.string() });
+import { network } from "~/boot/drivers/network";
 
 const opening = z.object({
   program: z.string(),
@@ -31,21 +30,18 @@ const calls = {
   async "window@1.reload"({ run }: Call) {
     return ready(run.machine).compositor.reload();
   },
-  async "packages@1.download"({ parameters }: Call) {
-    const { url } = download.parse(parameters);
-    const response = await fetch(`/_relay?url=${encodeURIComponent(url)}`);
-
-    return {
-      status: response.status,
-      body: new Uint8Array(await response.arrayBuffer()),
-    };
-  },
   async "session@1.reset"({ run }: Call) {
     return ready(run.host).reset();
   },
 };
 
-const handlers = new Map(Object.entries(calls));
+const handlers = new Map<string, (call: Call) => Promise<unknown>>([
+  ...Object.entries(calls),
+  ...Object.entries(network).map(([key, handle]): [string, (call: Call) => Promise<unknown>] => [
+    key,
+    async ({ parameters }) => handle(parameters),
+  ]),
+]);
 
 export const browserServices = implemented(calls, "platform");
 

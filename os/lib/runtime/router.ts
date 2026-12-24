@@ -70,7 +70,7 @@ export function createRouter(plan: Plan, ports: Ports) {
         return answer(ports);
       }
 
-      if (provider !== "platform") {
+      if (provider === "kernel") {
         throw new Error("UNAVAILABLE");
       }
 

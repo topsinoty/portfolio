@@ -4,6 +4,7 @@ import * as bin from "~/bin";
 import { implemented, makePlan, runtimeRoot } from "~/lib/runtime/distro";
 import { kernelCalls } from "~/lib/runtime/router";
 import { browserServices } from "~/boot/platform";
+import { networkServices } from "~/boot/drivers/network";
 import { appHost } from "~/lib/runtime/apps";
 import { compiler } from "@tools/executables";
 
@@ -30,7 +31,10 @@ export async function installation(lock: Lock, archive: Files, os: Files) {
     packages: lock.packages,
     services: {
       ...implemented(kernelCalls, "kernel"),
-      ...(!isBuild && browserServices),
+      ...(!isBuild && {
+        ...browserServices,
+        ...networkServices,
+      }),
     },
     definition: (name) => parseDefinition(name, source(`/share/interfaces/${name}.toml`)),
   });
