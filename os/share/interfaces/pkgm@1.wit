@@ -43,11 +43,9 @@ interface pkgm {
     read: option<list<string>>,
     write: option<list<string>>,
     url: string,
-    size: u32,
-    sha256: string,
   }
 
-  record release { id: string, version: string, url: string, size: u32, sha256: string }
+  record release { id: string, version: string, url: string }
 
   record source-spec { url: string, version: string }
 

@@ -1,1 +1,1 @@
-export type { ReleaseOptions, SourceIdentity } from "~/lib/runtime/release";
+export type { SourceIdentity } from "~/lib/runtime/release";

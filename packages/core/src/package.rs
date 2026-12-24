@@ -118,49 +118,6 @@ impl Package for Core {
             M::BufferLines => E::Lines {
                 value: self.lines.clone(),
             },
-            M::CheckFingerprint {
-                actual_hash,
-                expected_hash,
-                actual_size,
-                expected_size,
-            } => {
-                if actual_size != expected_size {
-                    E::Failed {
-                        error: "SIZE_MISMATCH".into(),
-                    }
-                } else if actual_hash != expected_hash {
-                    E::Failed {
-                        error: "HASH_MISMATCH".into(),
-                    }
-                } else {
-                    E::Flag { value: true }
-                }
-            }
-            M::CheckLimit {
-                current,
-                chunk,
-                maximum,
-            } => {
-                let values = [current, chunk, maximum];
-                if values.iter().any(|value| {
-                    !value.is_finite()
-                        || value.fract() != 0.0
-                        || *value < 0.0
-                        || *value > 9_007_199_254_740_991.0
-                }) {
-                    E::Failed {
-                        error: "INVALID_LIMIT".into(),
-                    }
-                } else if current + chunk > maximum {
-                    E::Failed {
-                        error: "SIZE_LIMIT".into(),
-                    }
-                } else {
-                    E::Size {
-                        value: current + chunk,
-                    }
-                }
-            }
             M::Watch { command } => {
                 return Ok(self
                     .watchers

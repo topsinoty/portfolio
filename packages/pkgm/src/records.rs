@@ -96,8 +96,6 @@ impl From<CatalogEntry> for wit::CatalogEntry {
             read: item.read,
             write: item.write,
             url: archive.url,
-            size: archive.size,
-            sha256: archive.sha256,
         }
     }
 }
@@ -114,8 +112,6 @@ impl From<Release> for wit::Release {
             id,
             version,
             url: archive.url,
-            size: archive.size,
-            sha256: archive.sha256,
         }
     }
 }
@@ -127,8 +123,6 @@ impl From<wit::Release> for Release {
             version: item.version,
             archive: Archive {
                 url: item.url,
-                size: item.size,
-                sha256: item.sha256,
             },
         }
     }

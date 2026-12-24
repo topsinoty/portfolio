@@ -1,5 +1,6 @@
 import { runtimeSchema } from "~/boot/schema";
-import { checked, decode, type Fingerprint, type Link } from "~/lib/runtime/core";
+import { decode, type Link } from "~/lib/runtime/core";
+import { moduleUrl } from "~/lib/runtime/executable";
 import { link } from "~/lib/runtime/core/port";
 import { createCompositor } from "~/boot/compositor";
 import { createTranscripts } from "~/boot/transcripts";
@@ -35,10 +36,8 @@ function pageDriver(storage: Storage) {
   };
 }
 
-declare const runtimeFingerprint: Fingerprint;
-
 async function readRuntime(root: string, fetchBytes: MachineParts["fetchBytes"]) {
-  const bytes = await checked(await fetchBytes(`${root}/_runtime.json`), runtimeFingerprint);
+  const bytes = await fetchBytes(`${root}/_runtime.json`);
 
   return runtimeSchema.parse(JSON.parse(decode(bytes)));
 }
@@ -75,12 +74,12 @@ export async function startMachine(parts: MachineParts) {
     failed: parts.failed,
     output: parts.report,
     load: createLoader(runtime.archive, {
-      read: async ({ sha256 }) => fetchBytes(`${root}/_modules/${sha256}`),
+      read: async ({ label }) => fetchBytes(`${root}${moduleUrl(label)}`),
       report: parts.log.artifact,
       file: async (path) => files.fs.read(path),
     }),
     open(name, port, failed) {
-      const worker = new Worker(`${root}/_hosts/${runtime.host}.js`, {
+      const worker = new Worker(`${root}/_hosts/host.js`, {
         type: "module",
         name,
       });

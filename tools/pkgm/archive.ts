@@ -5,13 +5,13 @@ import { preparePackages } from "@tools/pkgm/pins";
 export async function releasePackage(tag: string) {
   const { archive, packages } = await preparePackages();
   const item = packages.find((entry) => `package-${packageKey(entry)}` === tag);
-  const bytes = item && archive.get(item.sha256);
+  const bytes = item && archive.get(item.id);
 
   if (!item || !bytes) {
     throw new Error("Expected package-<id>@<exact version>");
   }
 
-  const { id, version, url, sha256, size } = item;
+  const { id, version, url } = item;
 
   return new Map([
     ["/package.zip", bytes],
@@ -21,8 +21,6 @@ export async function releasePackage(tag: string) {
         id,
         version,
         url,
-        sha256,
-        size,
       }),
     ],
   ]);

@@ -1,24 +1,19 @@
-import { readChecked } from "~/lib/runtime/core";
-import type { Base } from "~/lib/runtime/filesystem";
-import type { RemoteFile } from "~/boot/workspace/types";
+import { readResponse } from "~/lib/runtime/core";
+import type { Base, IndexedFile } from "~/lib/runtime/filesystem";
 
 export function httpBase(
-  files: ReadonlyArray<RemoteFile>,
+  files: ReadonlyArray<IndexedFile>,
   fetchFile: (path: string) => Promise<Response>,
 ): Base {
-  const records = new Map(files.map((file) => [file.path, { ...file }]));
+  const paths = new Set(files.map((file) => file.path));
   const cache = new Map<string, Promise<Uint8Array>>();
 
   async function load(path: string): Promise<Uint8Array> {
-    const record = records.get(path);
-
-    if (!record) {
+    if (!paths.has(path)) {
       throw new Error("NOT_FOUND");
     }
 
-    const response = await fetchFile(path);
-
-    return readChecked(response, record);
+    return readResponse(await fetchFile(path));
   }
 
   return {

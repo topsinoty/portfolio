@@ -1,6 +1,5 @@
 import * as z from "zod/mini";
-import { canonicalBytes, contentType, decode, encode, sha256 } from "~/lib/runtime/core";
-import { verifyManifest } from "~/lib/runtime/release";
+import { canonicalBytes, contentType, decode, encode } from "~/lib/runtime/core";
 import { relay } from "@tools/site-worker/relay";
 
 export type ReleaseStore = Readonly<{
@@ -14,25 +13,9 @@ export type SiteWorker = Readonly<{
   current: () => Promise<string | undefined>;
 }>;
 
-const hash = z.string().check(z.length(64));
-
 const pointerSchema = z.object({
-  releaseId: hash,
-  manifest: z.string(),
-  sha256: hash,
-});
-
-const fileSchema = z.object({
-  path: z.string(),
-  size: z.int(),
-  sha256: hash,
-});
-
-const manifestSchema = z.object({
-  releaseId: hash,
-  commit: z.string(),
-  sourceDateEpoch: z.int(),
-  files: z.array(fileSchema),
+  releaseId: z.string(),
+  published: z.array(z.string()),
 });
 
 const plainText = contentType("txt");
@@ -140,10 +123,6 @@ export function createSiteWorker(store: ReleaseStore): SiteWorker {
 
     const kind = workerKind(stored);
 
-    if (kind === "host" && !stored.endsWith(`/${await sha256(bytes)}.js`)) {
-      return missing(path);
-    }
-
     return respond(200, bytes, {
       ...(kind && { "Content-Security-Policy": workerPolicies[kind] }),
       "Content-Type": contentType(filePath(stored)),
@@ -152,48 +131,46 @@ export function createSiteWorker(store: ReleaseStore): SiteWorker {
     });
   }
 
-  async function verified(releaseId: string) {
-    const root = `${releasePrefix}${releaseId}`;
-    const manifestBytes = await store.read(`${root}/manifest.json`);
+  async function publish(releaseId: string) {
+    const live = await pointer();
+    const published = live?.published ?? [];
 
-    if (!manifestBytes) {
-      throw new Error("RELEASE_NOT_FOUND");
+    if (published.includes(releaseId)) {
+      throw new Error(`RELEASE_EXISTS: ${releaseId}`);
     }
 
-    const manifest = parsed(manifestBytes, manifestSchema);
+    if (!(await store.read(`${releasePrefix}${releaseId}/manifest.json`))) {
+      throw new Error(`RELEASE_NOT_FOUND: ${releaseId}`);
+    }
 
-    const files = new Map<string, Uint8Array>();
-
-    await Promise.all(
-      manifest.files.map(async (file) => {
-        const bytes = await store.read(root + file.path);
-
-        if (bytes) {
-          files.set(file.path, bytes);
-        }
+    await store.write(
+      pointerPath,
+      canonicalBytes({
+        releaseId,
+        published: [...published, releaseId],
       }),
     );
-
-    const result = verifyManifest(files, manifest);
-
-    if (manifest.releaseId !== releaseId || !result.ok) {
-      throw new Error("RELEASE_VERIFY_FAILED");
-    }
-
-    return {
-      releaseId,
-      manifest: `${root}/manifest.json`,
-      sha256: await sha256(manifestBytes),
-    };
   }
 
-  async function point(releaseId: string) {
-    await store.write(pointerPath, canonicalBytes(await verified(releaseId)));
+  async function rollback(releaseId: string) {
+    const live = await pointer();
+
+    if (!live?.published.includes(releaseId)) {
+      throw new Error(`RELEASE_NOT_PUBLISHED: ${releaseId}`);
+    }
+
+    await store.write(
+      pointerPath,
+      canonicalBytes({
+        releaseId,
+        published: live.published,
+      }),
+    );
   }
 
   return {
-    publish: point,
-    rollback: point,
+    publish,
+    rollback,
     async current() {
       const live = await pointer();
 

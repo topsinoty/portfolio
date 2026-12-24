@@ -33,21 +33,6 @@ fn message(value: wit::Message) -> CoreMessage {
         W::FormatLog(wit::FormatLog { level, fields }) => M::FormatLog { level, fields },
         W::BufferWrite(wit::LogRecord { level, message }) => M::BufferWrite { level, message },
         W::BufferLines => M::BufferLines,
-        W::CheckFingerprint(check) => M::CheckFingerprint {
-            actual_hash: check.actual_hash,
-            expected_hash: check.expected_hash,
-            actual_size: check.actual_size,
-            expected_size: check.expected_size,
-        },
-        W::CheckLimit(wit::CheckLimit {
-            current,
-            chunk,
-            maximum,
-        }) => M::CheckLimit {
-            current,
-            chunk,
-            maximum,
-        },
         W::Watch(command) => M::Watch {
             command: command.into(),
         },
@@ -79,7 +64,6 @@ fn effect(value: CoreEffect) -> wit::Effect {
         }),
         E::LogRecord { level, message } => W::LogRecord(wit::LogRecord { level, message }),
         E::Lines { value } => W::Lines(value),
-        E::Size { value } => W::Size(value),
         E::Failed { error } => W::Failed(error),
         E::Watch { effect } => W::Watch(effect.into()),
     }

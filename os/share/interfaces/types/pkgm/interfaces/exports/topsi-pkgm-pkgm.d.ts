@@ -44,15 +44,11 @@ export interface CatalogEntry {
   read?: Array<string>,
   write?: Array<string>,
   url: string,
-  size: number,
-  sha256: string,
 }
 export interface Release {
   id: string,
   version: string,
   url: string,
-  size: number,
-  sha256: string,
 }
 export interface SourceSpec {
   url: string,

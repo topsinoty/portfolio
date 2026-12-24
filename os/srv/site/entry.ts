@@ -80,8 +80,6 @@ document.addEventListener("click", (event) => {
   print();
 });
 
-declare const bootIntegrity: string;
-
 function isEntry(value: unknown): value is SystemEntry {
   return (
     typeof value === "object" &&
@@ -96,7 +94,6 @@ async function firmware(release: string): Promise<SystemEntry> {
   const { promise, resolve, reject } = Promise.withResolvers<undefined>();
 
   script.src = `/releases/${encodeURIComponent(release)}/boot.js`;
-  script.integrity = bootIntegrity;
   script.type = "module";
 
   script.addEventListener(
@@ -110,7 +107,7 @@ async function firmware(release: string): Promise<SystemEntry> {
   script.addEventListener(
     "error",
     () => {
-      reject(new Error("Boot integrity check failed"));
+      reject(new Error("The boot script failed to load"));
     },
     { once: true },
   );

@@ -1,4 +1,4 @@
-use crate::validator::{address, entry, hex, identifier, major, memory, pair, scope, version};
+use crate::validator::{address, entry, identifier, major, memory, pair, scope, version};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -77,13 +77,11 @@ pub struct CatalogEntry {
 #[serde(deny_unknown_fields)]
 pub struct Archive {
     pub url: String,
-    pub size: u32,
-    pub sha256: String,
 }
 
 impl Archive {
     pub fn valid(&self) -> bool {
-        address(&self.url) && (1..=32_000_000).contains(&self.size) && hex(&self.sha256, 64)
+        address(&self.url)
     }
 }
 

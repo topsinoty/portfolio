@@ -84,13 +84,6 @@ pub fn definition(value: &Value) -> bool {
         && contract == format!("{name}@{major_part}")
 }
 
-pub fn hex(value: &str, length: usize) -> bool {
-    value.len() == length
-        && value
-            .bytes()
-            .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase())
-}
-
 #[cfg(test)]
 mod tests {
     use super::scope;

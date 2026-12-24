@@ -112,18 +112,7 @@ export interface LogRecord {
   level: string,
   message: string,
 }
-export interface CheckFingerprint {
-  actualHash: string,
-  expectedHash: string,
-  actualSize: number,
-  expectedSize: number,
-}
-export interface CheckLimit {
-  current: number,
-  chunk: number,
-  maximum: number,
-}
-export type Message = MessageNormalize | MessageIsFilePath | MessageExpandHome | MessageParentOf | MessageNameOf | MessageIsWithin | MessageComparePaths | MessageCompareNames | MessageCanonicalize | MessageTerminal | MessageControlKey | MessageIsDigits | MessageContentType | MessageFormatLog | MessageBufferWrite | MessageBufferLines | MessageCheckFingerprint | MessageCheckLimit | MessageWatch;
+export type Message = MessageNormalize | MessageIsFilePath | MessageExpandHome | MessageParentOf | MessageNameOf | MessageIsWithin | MessageComparePaths | MessageCompareNames | MessageCanonicalize | MessageTerminal | MessageControlKey | MessageIsDigits | MessageContentType | MessageFormatLog | MessageBufferWrite | MessageBufferLines | MessageWatch;
 export interface MessageNormalize {
   tag: 'normalize',
   val: Normalize,
@@ -186,14 +175,6 @@ export interface MessageBufferWrite {
 export interface MessageBufferLines {
   tag: 'buffer-lines',
 }
-export interface MessageCheckFingerprint {
-  tag: 'check-fingerprint',
-  val: CheckFingerprint,
-}
-export interface MessageCheckLimit {
-  tag: 'check-limit',
-  val: CheckLimit,
-}
 export interface MessageWatch {
   tag: 'watch',
   val: WatchCommand,
@@ -214,7 +195,7 @@ export interface TerminalConstants {
   backspaceKey: string,
   cursorKeys: CursorKeys,
 }
-export type Effect = EffectPath | EffectFlag | EffectCompared | EffectCanonicalized | EffectTerminalConstants | EffectLogRecord | EffectLines | EffectSize | EffectFailed | EffectWatch;
+export type Effect = EffectPath | EffectFlag | EffectCompared | EffectCanonicalized | EffectTerminalConstants | EffectLogRecord | EffectLines | EffectFailed | EffectWatch;
 export interface EffectPath {
   tag: 'path',
   val: string,
@@ -242,10 +223,6 @@ export interface EffectLogRecord {
 export interface EffectLines {
   tag: 'lines',
   val: Array<string>,
-}
-export interface EffectSize {
-  tag: 'size',
-  val: number,
 }
 export interface EffectFailed {
   tag: 'failed',

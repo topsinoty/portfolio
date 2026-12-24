@@ -141,9 +141,8 @@ The code still differs from this document in these ways:
   CLI.
 - Interfaces: `os/boot/platform.ts` answers `window@1`, `packages@1` and `session@1` from one table of strings.
   `os/boot/session.ts` is the reset dialog under the name "session".
-- Packages: install takes `id source`, fetches a zip and checks size and SHA-256. `bin/pkgm` spawns
-  `libexec/pkgm-install`. `os/boot/installed.ts` reads pkgm's records in the loader. Releases, locks, the runtime
-  plan and modules carry `{size, sha256}` fingerprints and byte limits.
+- Packages: install takes `id source` and fetches a zip. `bin/pkgm` spawns `libexec/pkgm-install`.
+  `os/boot/installed.ts` reads pkgm's records in the loader.
 - Programs: `os/lib/command/program.ts` mixes error types, path expansion, error wording, the program adapter and
   kernel registration. `os/lib/commands` is a second registry.
 - Display: parts are hand-built DOM functions, not Lit components.

@@ -1,6 +1,6 @@
 import { manifestSchema, indexSchema } from "~/boot/schema";
 import type { BootLog, BootSettings, Running } from "~/boot/types";
-import { checked, decode } from "~/lib/runtime/core";
+import { decode } from "~/lib/runtime/core";
 import { createDisplay } from "~/boot/display/display";
 import { openWorkspace } from "~/boot/workspace/browser";
 import { httpBase } from "~/boot/workspace/http";
@@ -32,16 +32,10 @@ function need<T>(value: T | undefined, name: string): T {
   return value;
 }
 
-async function checkManifest(root: string, release: string, run: Running) {
+async function readIndex(root: string, run: Running) {
   const manifestBytes = await fetchBytes(`${root}/manifest.json`);
   const manifest = manifestSchema.parse(JSON.parse(decode(manifestBytes)));
-  const entry = manifest.files.find((file) => file.path === "/_os/index.json");
-
-  if (!entry || manifest.releaseId !== release) {
-    throw new Error("The release manifest does not match this page");
-  }
-
-  const indexBytes = await checked(await fetchBytes(`${root}/_os/index.json`), entry);
+  const indexBytes = await fetchBytes(`${root}/_os/index.json`);
 
   run.manifest = manifest;
   run.index = indexSchema.parse(JSON.parse(decode(indexBytes)));
@@ -224,9 +218,7 @@ export async function boot(settings: BootSettings): Promise<void> {
   const run: Running = { undo: [] };
 
   try {
-    await log.step("Check the pinned manifest", async () =>
-      checkManifest(root, settings.release, run),
-    );
+    await log.step("Read the file index", async () => readIndex(root, run));
 
     await log.step("Choose storage and mount the tree", async () =>
       mountStorage(root, settings.release, run),

@@ -63,21 +63,6 @@ pub enum CoreMessage {
         message: String,
     },
     BufferLines,
-    CheckFingerprint {
-        #[serde(rename = "actualHash")]
-        actual_hash: String,
-        #[serde(rename = "expectedHash")]
-        expected_hash: String,
-        #[serde(rename = "actualSize")]
-        actual_size: f64,
-        #[serde(rename = "expectedSize")]
-        expected_size: f64,
-    },
-    CheckLimit {
-        current: f64,
-        chunk: f64,
-        maximum: f64,
-    },
     Watch {
         command: WatchCommand,
     },
@@ -93,7 +78,6 @@ pub enum CoreEffect {
     TerminalConstants { value: Box<TerminalConstants> },
     LogRecord { level: String, message: String },
     Lines { value: Vec<String> },
-    Size { value: f64 },
     Failed { error: String },
     Watch { effect: WatchEffect },
 }

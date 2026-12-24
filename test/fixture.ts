@@ -1,7 +1,7 @@
 import { once } from "node:events";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
-import { encode, sha256 } from "~/lib/runtime/core";
+import { encode } from "~/lib/runtime/core";
 import type { Page } from "playwright";
 import { pack } from "~/lib/runtime/packages";
 import { terminalText, type } from "./browsers.ts";
@@ -23,8 +23,6 @@ export async function serveFixture() {
       id: "hello",
       version: "1.0.0",
       url: `${fixtureOrigin}/hello.zip`,
-      size: archive.byteLength,
-      sha256: await sha256(archive),
     }),
   );
 

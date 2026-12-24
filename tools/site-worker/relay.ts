@@ -1,12 +1,10 @@
-import { contentType, messageOf, readLimited } from "~/lib/runtime/core";
-
-const limit = 32_000_000;
+import { contentType, messageOf, readResponse } from "~/lib/runtime/core";
 
 async function download(address: string) {
   try {
     return {
       status: 200,
-      body: await readLimited(await fetch(address), limit),
+      body: await readResponse(await fetch(address)),
     };
   } catch (error) {
     return {

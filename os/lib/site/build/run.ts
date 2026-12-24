@@ -1,6 +1,16 @@
 import { site } from "@packages/site-build";
 import type { Files, Plain } from "~/lib/runtime/core";
-import { profilesOf, type Profiles } from "~/lib/runtime/release";
+
+export type Profiles = "all" | ReadonlyArray<string>;
+
+function profilesOf(profiles: Profiles): site.BuildOptions["profiles"] {
+  return profiles === "all"
+    ? { tag: "all" }
+    : {
+        tag: "only",
+        val: [...profiles],
+      };
+}
 
 export type BuildOptions = Omit<Plain<site.BuildOptions>, "profiles"> &
   Readonly<{ profiles: Profiles }>;

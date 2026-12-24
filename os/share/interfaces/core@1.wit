@@ -130,15 +130,6 @@ interface core {
 
   record log-record { level: string, message: string }
 
-  record check-fingerprint {
-    actual-hash: string,
-    expected-hash: string,
-    actual-size: f64,
-    expected-size: f64,
-  }
-
-  record check-limit { current: f64, chunk: f64, maximum: f64 }
-
   variant message {
     normalize(normalize),
     is-file-path(string),
@@ -156,8 +147,6 @@ interface core {
     format-log(format-log),
     buffer-write(log-record),
     buffer-lines,
-    check-fingerprint(check-fingerprint),
-    check-limit(check-limit),
     watch(watch-command),
   }
 
@@ -187,7 +176,6 @@ interface core {
     terminal-constants(terminal-constants),
     log-record(log-record),
     lines(list<string>),
-    size(f64),
     failed(string),
     watch(watch-effect),
   }

@@ -1,10 +1,14 @@
-import type { Fingerprint, Pulse } from "~/lib/runtime/core";
+import type { Pulse } from "~/lib/runtime/core";
 
-export type ModuleFile = Fingerprint &
-  Readonly<{
-    label: string;
-    imports: ReadonlyArray<string>;
-  }>;
+export type ModuleFile = Readonly<{
+  label: string;
+  size: number;
+  imports: ReadonlyArray<string>;
+}>;
+
+export function moduleUrl(label: string) {
+  return `/_modules${label}`;
+}
 
 export type Executable = Readonly<{
   entry: string;

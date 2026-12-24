@@ -16,7 +16,6 @@ export const grantsSchema = z.object({
 const record = z.object({
   entry: z.unknown(),
   module: z.object({
-    sha256: z.string(),
     size: z.int(),
   }),
   granted: grantsSchema,

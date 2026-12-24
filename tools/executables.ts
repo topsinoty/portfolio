@@ -13,42 +13,34 @@ export function compiler() {
   const external = ["@packages/*"];
   const services = new Map<string, string>();
 
-  async function compile(
-    label: string,
-    bytes: Uint8Array,
-    dependencies: ReadonlyMap<string, string>,
-  ) {
-    const { encoded, imports: found, ...info } = await compileModule(bytes, dependencies);
+  function compile(label: string, bytes: Uint8Array, dependencies: ReadonlyMap<string, string>) {
+    const { encoded, imports: found, size } = compileModule(bytes, dependencies);
 
-    records.set(info.sha256, encoded);
+    records.set(label, encoded);
 
-    const existing = modules.get(info.sha256);
+    modules.set(label, {
+      label,
+      size,
+      imports: found,
+    });
 
-    if (!existing || comparePaths(label, existing.label) < 0) {
-      modules.set(info.sha256, {
-        ...info,
-        label,
-        imports: found,
-      });
-    }
-
-    return info.sha256;
+    return label;
   }
 
   async function library(lock: Lock, artifacts: Files) {
     for (const item of lock.packages) {
-      const bytes = artifacts.get(item.sha256);
+      const bytes = artifacts.get(item.id);
 
       if (!bytes) {
         throw new Error(`MISSING_PACKAGE: ${item.id}`);
       }
 
-      const hash = await compile(item.id, await runnable(item, bytes, nodeIO), services);
+      const label = compile(`/packages/${item.id}`, await runnable(item, bytes, nodeIO), services);
 
-      imports.set(`@packages/${item.id}`, hash);
+      imports.set(`@packages/${item.id}`, label);
 
       for (const name of item.provides) {
-        services.set(`topsi:${name}`, hash);
+        services.set(`topsi:${name}`, label);
       }
     }
 
@@ -71,16 +63,16 @@ export function compiler() {
     library,
     records,
     async program(path: string, adapter?: string) {
-      const hash = await entry(path);
+      const label = await entry(path);
 
       targets.set(
         path,
         adapter
           ? {
               entry: adapter,
-              target: hash,
+              target: label,
             }
-          : { entry: hash },
+          : { entry: label },
       );
     },
     archive(): Archive {
@@ -88,7 +80,7 @@ export function compiler() {
         modules: modules
           .values()
           .toArray()
-          .toSorted((a, b) => comparePaths(a.sha256, b.sha256)),
+          .toSorted((a, b) => comparePaths(a.label, b.label)),
         paths: Object.fromEntries(targets),
         services: Object.fromEntries(services),
       };

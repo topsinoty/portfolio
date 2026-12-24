@@ -14,11 +14,6 @@ type Flat<Value> = Value extends bigint
 
 export type Plain<T> = { readonly [Key in keyof T]: Flat<T[Key]> };
 
-export type Fingerprint = Readonly<{
-  size: number;
-  sha256: string;
-}>;
-
 export type Level = "info" | "warn" | "error";
 
 export type LogRecord = Readonly<{

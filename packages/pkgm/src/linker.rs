@@ -17,7 +17,7 @@ struct Executable {
 
 #[derive(Deserialize)]
 struct ModuleFile {
-    sha256: String,
+    label: String,
     imports: Vec<String>,
 }
 
@@ -37,7 +37,7 @@ pub fn module_plan(text: &str) -> Result<String, String> {
     let available: BTreeMap<_, _> = request
         .modules
         .iter()
-        .map(|item| (item.sha256.as_str(), item))
+        .map(|item| (item.label.as_str(), item))
         .collect();
     let mut keys = Vec::new();
     let mut pending = BTreeMap::new();

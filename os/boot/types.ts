@@ -11,10 +11,9 @@ import type { manifestSchema, indexSchema } from "~/boot/schema";
 import type { Platform } from "~/lib/runtime/ports";
 import type { HostMethods, Image, ModuleFile } from "~/lib/runtime/executable";
 import type { createHosts } from "~/boot/hosts";
-import type { Fingerprint } from "~/lib/runtime/core";
 
 export type Source = Readonly<{
-  read(file: Fingerprint): Promise<Uint8Array>;
+  read(file: ModuleFile): Promise<Uint8Array>;
   report(file: ModuleFile, load: () => Promise<string>): Promise<string>;
   file(path: string): Promise<Uint8Array>;
 }>;

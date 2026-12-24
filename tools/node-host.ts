@@ -24,8 +24,8 @@ export async function nodeHost(system: Installed, input: Inputs) {
   const { storage } = readOnly(input);
 
   const load = createLoader(system.archive, {
-    read({ sha256 }) {
-      const record = system.records.get(sha256);
+    read({ label }) {
+      const record = system.records.get(label);
 
       if (!record) {
         throw new Error("NOT_FOUND");

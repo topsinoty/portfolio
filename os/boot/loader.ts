@@ -1,7 +1,7 @@
 import { executable } from "~/boot/schema";
 import * as z from "zod/mini";
 import type { Source } from "~/boot/types";
-import { checked, decode } from "~/lib/runtime/core";
+import { decode } from "~/lib/runtime/core";
 import { linkModule } from "~/lib/runtime/compile";
 import { pkgm } from "~/lib/runtime/pkgm";
 import type { Archive, ModuleFile, Image } from "~/lib/runtime/executable";
@@ -30,11 +30,11 @@ function dataUrl(text: string) {
 }
 
 export function createLoader(archive: Archive, source: Source) {
-  const available = new Map(archive.modules.map((item) => [item.sha256, item]));
+  const available = new Map(archive.modules.map((item) => [item.label, item]));
   const urls = new Map<string, Promise<string>>();
 
   async function read(item: ModuleFile) {
-    return decode(await checked(await source.read(item), item));
+    return decode(await source.read(item));
   }
 
   function url(key: string, linking: ReadonlySet<string>): Promise<string> {
@@ -110,7 +110,7 @@ export function createLoader(archive: Archive, source: Source) {
       installedModule(path, {
         file: source.file,
         services: archive.services,
-        url: async (hash) => url(hash, new Set()),
+        url: async (label) => url(label, new Set()),
       }),
     ]);
 

@@ -16,7 +16,6 @@ import {
   viewport,
 } from "./browsers.ts";
 import { installHello, serveFixture } from "./fixture.ts";
-import { refusesTamperedBoot, refusesTamperedFile } from "./tamper.ts";
 
 const reports = "build/reports/";
 const enterButton = "#enter-system";
@@ -152,10 +151,6 @@ const fixture = await serveFixture();
 try {
   await forBrowsers(async (browser) => {
     await visit(browser, fixture.source);
-    await refusesTamperedBoot(browser, "/_os/index.json");
-    await refusesTamperedBoot(browser, "/_runtime.json");
-    await refusesTamperedFile(browser, fixture.source);
-    logger.info(browser.browserType().name(), "refused a tampered index, runtime plan and file");
   });
 } finally {
   await fixture.close();

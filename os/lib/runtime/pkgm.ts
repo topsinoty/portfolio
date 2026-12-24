@@ -1,7 +1,7 @@
 import { pkgm as native } from "@packages/pkgm";
 import { parse as parseToml } from "smol-toml";
 import * as z from "zod/mini";
-import { checked, readChecked, type Files } from "~/lib/runtime/core";
+import { readResponse, type Files } from "~/lib/runtime/core";
 import { findTagged } from "~/lib/runtime/package";
 
 export type CatalogEntry = native.CatalogEntry;
@@ -186,13 +186,9 @@ export async function install(
 
   const artifacts = await Promise.all(
     lock.packages.map(async (item): Promise<[string, Uint8Array]> => {
-      const archived = archive.get(item.sha256);
+      const bytes = archive.get(item.id) ?? (await readResponse(await source.download(item)));
 
-      const bytes = archived
-        ? await checked(archived, item)
-        : await readChecked(await source.download(item), item);
-
-      return [item.sha256, bytes];
+      return [item.id, bytes];
     }),
   );
 

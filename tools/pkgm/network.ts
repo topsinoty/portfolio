@@ -1,5 +1,4 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { checked } from "~/lib/runtime/core";
 import { install, type ArtifactSource, type CatalogEntry, type Lock } from "~/lib/runtime/pkgm";
 import { runnable } from "~/lib/runtime/install";
 import { nodeTranspiler } from "@tools/pkgm/transpiler";
@@ -19,9 +18,7 @@ export async function download(address: string): Promise<Response> {
 const network: ArtifactSource = {
   async download(item) {
     try {
-      return new Response(
-        await checked(await readFile(`${installed}/${item.id}/package.zip`), item),
-      );
+      return new Response(await readFile(`${installed}/${item.id}/package.zip`));
     } catch {
       return download(item.url);
     }
@@ -36,14 +33,14 @@ export async function installPackages(
   for (const lock of locks) {
     const { artifacts } = await install(lock, archive, network);
 
-    for (const [hash, bytes] of artifacts) {
-      archive.set(hash, bytes);
+    for (const [id, bytes] of artifacts) {
+      archive.set(id, bytes);
     }
   }
 
   await Promise.all(
     external.map(async (item) => {
-      const bytes = archive.get(item.sha256);
+      const bytes = archive.get(item.id);
 
       if (!bytes) {
         return;

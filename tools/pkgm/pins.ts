@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { parse, stringify } from "smol-toml";
-import { canonicalBytes, comparePaths, decode, encode, fingerprint } from "~/lib/runtime/core";
+import { canonicalBytes, comparePaths, decode, encode } from "~/lib/runtime/core";
 import {
   packageKey,
   parseMeta,
@@ -27,13 +27,12 @@ function pinBytes(value: unknown) {
   return encode(`${JSON.stringify(sorted, undefined, 2)}\n`);
 }
 
-export async function publishedEntry(item: Descriptor, bytes: Uint8Array): Promise<CatalogEntry> {
+export function publishedEntry(item: Descriptor): CatalogEntry {
   const tag = `package-${packageKey(item)}`;
 
   return {
     ...item,
     url: `https://github.com/${repository}/releases/download/${tag}/package.zip`,
-    ...(await fingerprint(bytes)),
   };
 }
 
@@ -77,7 +76,7 @@ async function sources(wanted: Packages, resolution: Resolution) {
   const external = fetched.map(({ entry }) => entry);
 
   const archive = new Map(
-    fetched.flatMap((item) => ("archive" in item ? [[item.entry.sha256, item.archive]] : [])),
+    fetched.flatMap((item) => ("archive" in item ? [[item.entry.id, item.archive]] : [])),
   );
 
   const compiled = await Promise.all(
@@ -86,9 +85,9 @@ async function sources(wanted: Packages, resolution: Resolution) {
       const files = new Map([[item.entry, await compilePackage(item)]]);
       const bytes = pack(files.set("package.toml", manifest));
 
-      const entry = await publishedEntry(item, bytes);
+      const entry = publishedEntry(item);
 
-      archive.set(entry.sha256, bytes);
+      archive.set(entry.id, bytes);
 
       return entry;
     }),

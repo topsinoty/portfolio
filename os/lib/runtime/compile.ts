@@ -1,5 +1,5 @@
 import { parse as parseModule } from "es-module-lexer/js";
-import { decode, encode, fingerprint } from "~/lib/runtime/core";
+import { decode, encode } from "~/lib/runtime/core";
 import { pkgm } from "~/lib/runtime/pkgm";
 
 export function linkModule(source: string, addresses: ReadonlyMap<string, string>): string {
@@ -25,7 +25,7 @@ export function linkModule(source: string, addresses: ReadonlyMap<string, string
   );
 }
 
-export async function compileModule(bytes: Uint8Array, dependencies: ReadonlyMap<string, string>) {
+export function compileModule(bytes: Uint8Array, dependencies: ReadonlyMap<string, string>) {
   const source = decode(bytes);
   const [found] = parseModule(source);
   const encoded = encode(linkModule(source, dependencies));
@@ -33,8 +33,8 @@ export async function compileModule(bytes: Uint8Array, dependencies: ReadonlyMap
   const imports = new Set(found.flatMap((item) => dependencies.get(item.specifier ?? "") ?? []));
 
   return {
-    ...(await fingerprint(encoded)),
     encoded,
+    size: encoded.byteLength,
     imports: [...imports],
   };
 }

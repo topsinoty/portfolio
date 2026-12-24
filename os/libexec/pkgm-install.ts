@@ -1,7 +1,7 @@
 import * as z from "zod/mini";
 import { createCommand, UsageError, type Invocation } from "~/lib/command";
 import { call } from "~/lib/program";
-import { decode, encode, fingerprint } from "~/lib/runtime/core";
+import { decode, encode } from "~/lib/runtime/core";
 import { describe, directory } from "~/lib/commands/apps";
 import { missing } from "~/lib/runtime/filesystem/missing";
 import { sourceAddress } from "~/lib/runtime/pkgm";
@@ -108,7 +108,7 @@ async function install(input: Invocation) {
   const record = encode(
     JSON.stringify({
       entry,
-      module: await fingerprint(module),
+      module: { size: module.byteLength },
       granted: asked,
     }),
   );

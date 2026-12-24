@@ -8,7 +8,7 @@ import type {
 } from "~/boot/workspace/types";
 import * as z from "zod/mini";
 import type { StoredChange } from "~/lib/runtime/filesystem";
-import { canonicalBytes, checked, decode, fingerprint } from "~/lib/runtime/core";
+import { canonicalBytes, decode } from "~/lib/runtime/core";
 import { head } from "~/boot/workspace/stores";
 
 function isHex(value: string): boolean {
@@ -21,11 +21,9 @@ function isHex(value: string): boolean {
   return true;
 }
 
-const hash = z.string().check(z.length(64), z.refine(isHex));
-
 export const recordSchema = z.strictObject({
   id: z.uuid(),
-  baseRelease: hash,
+  baseRelease: z.string(),
   baseCommit: z.string().check(z.length(40), z.refine(isHex)),
   revision: natural,
   createdAt: natural,
@@ -36,14 +34,15 @@ const changeSchema = z.union([
   z.strictObject({
     type: z.literal("write"),
     path: z.string(),
-    size: natural,
-    sha256: hash,
+    blob: z.string(),
   }),
   z.strictObject({
     type: z.enum(["mkdir", "remove"]),
     path: z.string(),
   }),
 ]);
+
+type Saved = Map<string, Readonly<{ value: Uint8Array; blob: string }>>;
 
 const stateSchema = z.strictObject({
   record: recordSchema,
@@ -74,7 +73,7 @@ async function restore(store: Store, platform: StoragePlatform) {
   }
 
   const state = stateSchema.parse(JSON.parse(decode(bytes)));
-  const present = new Set<string>();
+  const saved: Saved = new Map();
 
   const changes = await Promise.all(
     state.changes.map(async (change): Promise<StoredChange> => {
@@ -82,15 +81,18 @@ async function restore(store: Store, platform: StoragePlatform) {
         return change;
       }
 
-      const data = await store.read(change.sha256);
+      const data = await store.read(change.blob);
 
       if (!data) {
         throw new Error(`Missing saved bytes for ${change.path}`);
       }
 
-      const value = await checked(data, change);
+      const value = new Uint8Array(data);
 
-      present.add(change.sha256);
+      saved.set(change.path, {
+        value,
+        blob: change.blob,
+      });
 
       return {
         value,
@@ -102,7 +104,7 @@ async function restore(store: Store, platform: StoragePlatform) {
 
   return {
     changes,
-    present,
+    blobs: saved,
     record: state.record,
   };
 }
@@ -111,23 +113,29 @@ async function save(
   store: Store,
   record: WorkspaceRecord,
   changes: ReadonlyArray<StoredChange>,
-  present: Set<string>,
+  saved: Saved,
+  id: () => string,
 ) {
   const index: Array<z.infer<typeof changeSchema>> = [];
 
   for (const change of changes) {
     if (change.type === "write") {
-      const info = await fingerprint(change.value);
+      const known = saved.get(change.path);
+      const blob = known?.value === change.value ? known.blob : id();
 
-      if (!present.has(info.sha256)) {
-        await store.write(info.sha256, change.value);
-        present.add(info.sha256);
+      if (blob !== known?.blob) {
+        await store.write(blob, change.value);
+
+        saved.set(change.path, {
+          value: change.value,
+          blob,
+        });
       }
 
       index.push({
         type: "write",
         path: change.path,
-        ...info,
+        blob,
       });
     } else {
       index.push(change);
@@ -184,10 +192,10 @@ async function persistent(
   }
 
   let record = saved?.record ?? createRecord(base, platform);
-  const present = saved?.present ?? new Set<string>();
+  const blobs: Saved = saved?.blobs ?? new Map();
 
   if (!saved) {
-    await save(store, record, [], present);
+    await save(store, record, [], blobs, () => platform.id());
   }
 
   if (release) {
@@ -235,7 +243,7 @@ async function persistent(
     isSaving = true;
 
     try {
-      await save(store, next, changes, present);
+      await save(store, next, changes, blobs, () => platform.id());
       record = next;
       free = await platform.freeBytes();
     } finally {

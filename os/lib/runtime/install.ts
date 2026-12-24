@@ -1,5 +1,5 @@
 import { check } from "@packages/checker";
-import { decode, encode, fileOf, readChecked, readLimited, type Files } from "~/lib/runtime/core";
+import { decode, encode, fileOf, readResponse, type Files } from "~/lib/runtime/core";
 import { catalog, describe, entryOf, unpack } from "~/lib/runtime/packages";
 import { componentModule, type Transpiler } from "~/lib/runtime/transpile";
 import { acceptRelease, type Descriptor, type Source } from "~/lib/runtime/pkgm";
@@ -9,8 +9,6 @@ export interface PackageIO {
   interfaces(): Promise<Array<[string, string]>>;
   transpiler(): Promise<Transpiler>;
 }
-
-const recordLimit = 65_536;
 
 export async function checkPackage(item: Descriptor, files: Files, io: PackageIO): Promise<void> {
   const request = {
@@ -31,9 +29,9 @@ export async function checkPackage(item: Descriptor, files: Files, io: PackageIO
 }
 
 export async function fetchPackage(id: string, source: Source, address: string, io: PackageIO) {
-  const text = decode(await readLimited(await io.download(address), recordLimit));
+  const text = decode(await readResponse(await io.download(address)));
   const release = acceptRelease(id, source, text);
-  const archive = await readChecked(await io.download(release.url), release);
+  const archive = await readResponse(await io.download(release.url));
   const files = unpack(archive);
   const entry = catalog(release, describe(files));
 

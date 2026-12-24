@@ -126,16 +126,14 @@ mod tests {
 
     #[test]
     fn accepts() {
-        let hash = "a".repeat(64);
-        let record = format!(
-            r#"{{"id":"picker","version":"1.0.0","url":"https://x.example/p.zip","sha256":"{hash}","size":3}}"#
-        );
+        let record =
+            r#"{"id":"picker","version":"1.0.0","url":"https://x.example/p.zip"}"#.to_owned();
         let release = accept("picker", &spec("https://x.example", "latest"), &record).unwrap();
-        let legacy = record.replace(r#""size":3"#, r#""size":3,"repo":"a/b","commit":"c""#);
+        let legacy = record.replace(r#"p.zip""#, r#"p.zip","repo":"a/b","commit":"c""#);
         assert!(accept("picker", &spec("https://x.example", "latest"), &legacy).is_ok());
         assert!(accept("other", &spec("https://x.example", "latest"), &record).is_err());
         assert!(accept("picker", &spec("https://x.example", "2.0.0"), &record).is_err());
-        let extra = record.replace(r#""size":3"#, r#""size":3,"entry":"x""#);
+        let extra = record.replace(r#"p.zip""#, r#"p.zip","entry":"x""#);
         assert!(accept("picker", &spec("https://x.example", "latest"), &extra).is_err());
         let plain = record.replace("https://x.example", "http://x.example");
         assert!(accept("picker", &spec("https://x.example", "latest"), &plain).is_ok());
