@@ -1,165 +1,148 @@
-import type { BarActions, Bar, BarParts, BarSources } from "~/boot/display/types";
+import { LitElement, html } from "lit";
+import type { manager } from "@packages/wm";
+import type { FsStatus } from "~/lib/runtime/filesystem";
+import type { BarActions, System } from "~/boot/display/types";
 
 const spaceNames = ["CV", "source"];
-const pressed = "aria-pressed";
-const ariaLabel = "aria-label";
 
-function button(text: string, label: string, action: () => void) {
-  const element = document.createElement("button");
+type Snapshot = ReturnType<System["snapshot"]>;
 
-  element.type = "button";
-  element.textContent = text;
-  element.setAttribute(ariaLabel, label);
-  element.addEventListener("click", action);
+export class TaskBar extends LitElement {
+  static override readonly properties = {
+    desk: { attribute: false },
+    snapshot: { attribute: false },
+    status: { attribute: false },
+    release: { attribute: false },
+    canFullscreen: { attribute: false },
+    actions: { attribute: false },
+  };
 
-  return element;
-}
+  declare desk: manager.Desk;
+  declare snapshot: Snapshot;
+  declare status: FsStatus;
+  declare release: string;
+  declare canFullscreen: boolean;
+  declare actions: BarActions;
 
-function row(list: HTMLElement, term: string, value: string) {
-  const name = document.createElement("dt");
-  const detail = document.createElement("dd");
-
-  name.textContent = term;
-  detail.textContent = value;
-  list.append(name, detail);
-}
-
-function renderSpaces(parts: BarParts, sources: BarSources) {
-  const buttons = spaceNames.map((name, index) => {
+  #space(name: string, index: number) {
     const space = index + 1;
 
-    const element = button(String(space), `Workspace ${String(space)}, ${name}`, () => {
-      sources.wm.send({
-        tag: "switch-workspace",
-        val: space,
-      });
-    });
+    const message: manager.Message = {
+      tag: "switch-workspace",
+      val: space,
+    };
 
-    element.setAttribute(pressed, String(sources.wm.desk().workspace === space));
+    return html`<button
+      type="button"
+      aria-label=${`Workspace ${String(space)}, ${name}`}
+      aria-pressed=${String(this.desk.workspace === space)}
+      @click=${() => {
+        this.actions.send(message);
+      }}
+    >
+      ${String(space)}
+    </button>`;
+  }
 
-    return element;
-  });
+  #tab(window: manager.WindowInfo) {
+    const isFocused = this.desk.focused === window.id;
 
-  parts.spaces.replaceChildren(...buttons);
-}
-
-function renderTabs(parts: BarParts, sources: BarSources) {
-  const { wm } = sources;
-
-  const items = wm.desk().windows.map((window) => {
-    const item = document.createElement("li");
-    const isFocused = wm.desk().focused === window.id;
-
-    const element = button(
-      window.title,
-      `${window.title}, workspace ${String(window.workspace)}`,
-      () => {
-        wm.send(
-          isFocused
-            ? {
-                tag: "set-state",
-                val: {
-                  id: window.id,
-                  state: "minimized",
-                },
-              }
-            : {
-                tag: "focus",
-                val: window.id,
-              },
-        );
+    const minimize: manager.Message = {
+      tag: "set-state",
+      val: {
+        id: window.id,
+        state: "minimized",
       },
-    );
+    };
 
-    element.setAttribute(pressed, String(isFocused));
-    element.dataset["state"] = window.state;
-    item.append(element);
+    const focus: manager.Message = {
+      tag: "focus",
+      val: window.id,
+    };
 
-    return item;
-  });
-
-  parts.tabs.replaceChildren(...items);
-}
-
-function renderDetails(parts: BarParts, sources: BarSources) {
-  const { system, release, status } = sources;
-  const list = document.createElement("dl");
-  const fs = status();
-  const state = system.snapshot();
-  const running = state.processes.map((item) => `${item.name} (${String(item.pid)})`);
-  const devices = state.devices.filter((item) => item.pids.length > 0).map((item) => item.name);
-
-  row(list, "Release", release);
-  row(list, "Storage", fs.label ?? "");
-  row(list, "Saved revision", String(fs.revision));
-  row(list, "Processes", running.join(", ") || "None");
-  row(list, "Devices in use", devices.join(", ") || "None");
-  parts.details.replaceChildren(list);
-}
-
-export function mountBar(host: HTMLElement, sources: BarSources, actions: BarActions): Bar {
-  const spaces = document.createElement("div");
-  const tabs = document.createElement("ul");
-  const storage = document.createElement("span");
-  const panel = document.createElement("details");
-  const summary = document.createElement("summary");
-  const details = document.createElement("div");
-  const release = document.createElement("span");
-  const full = button("Full screen", "Full screen", actions.fullscreen);
-
-  spaces.className = "workspaces";
-  spaces.setAttribute("role", "group");
-  spaces.setAttribute(ariaLabel, "Workspaces");
-  tabs.className = "window-tabs";
-  tabs.setAttribute(ariaLabel, "Windows");
-  storage.className = "bar-fact";
-  release.className = "bar-fact";
-  release.textContent = sources.release.slice(0, 8);
-  release.title = `Release ${sources.release}`;
-  summary.textContent = "Details";
-  panel.className = "system-details";
-  panel.append(summary, details);
-
-  const terminal = button("Terminal", "Open a terminal", actions.terminal);
-  const exit = button("Exit system", "Exit system", actions.exit);
-
-  terminal.setAttribute("aria-keyshortcuts", "Alt+Enter");
-  exit.className = "bar-button exit-system";
-
-  for (const item of [terminal, full]) {
-    item.className = "bar-button";
+    return html`<li>
+      <button
+        type="button"
+        aria-label=${`${window.title}, workspace ${String(window.workspace)}`}
+        aria-pressed=${String(isFocused)}
+        data-state=${window.state}
+        @click=${() => {
+          this.actions.send(isFocused ? minimize : focus);
+        }}
+      >
+        ${window.title}
+      </button>
+    </li>`;
   }
 
-  host.append(spaces, tabs, terminal, storage, release, panel, full, exit);
+  #details() {
+    const { processes, devices } = this.snapshot;
+    const running = processes.map((item) => `${item.name} (${String(item.pid)})`);
+    const used = devices.filter((item) => item.pids.length > 0).map((item) => item.name);
 
-  const parts = {
-    spaces,
-    tabs,
-    storage,
-    details,
-    full,
-  };
+    const rows = [
+      ["Release", this.release],
+      ["Storage", this.status.label ?? ""],
+      ["Saved revision", String(this.status.revision)],
+      ["Processes", running.join(", ") || "None"],
+      ["Devices in use", used.join(", ") || "None"],
+    ];
 
-  function render() {
-    renderSpaces(parts, sources);
-    renderTabs(parts, sources);
-    storage.textContent = sources.status().label ?? "";
-    full.hidden = document.fullscreenElement !== null || !document.fullscreenEnabled;
-
-    if (panel.open) {
-      renderDetails(parts, sources);
-    }
+    return html`<dl>
+      ${rows.map(
+        ([term, value]) =>
+          html`<dt>${term}</dt>
+            <dd>${value}</dd>`,
+      )}
+    </dl>`;
   }
 
-  panel.addEventListener("toggle", render);
-  document.addEventListener("fullscreenchange", render);
-  render();
+  override createRenderRoot() {
+    return this;
+  }
 
-  return {
-    render,
-    dispose() {
-      document.removeEventListener("fullscreenchange", render);
-      host.replaceChildren();
-    },
-  };
+  override render() {
+    const { actions } = this;
+
+    return html`<div class="workspaces" role="group" aria-label="Workspaces">
+        ${spaceNames.map((name, index) => this.#space(name, index))}
+      </div>
+      <ul class="window-tabs" aria-label="Windows">
+        ${this.desk.windows.map((window) => this.#tab(window))}
+      </ul>
+      <button
+        type="button"
+        class="bar-button"
+        aria-label="Open a terminal"
+        aria-keyshortcuts="Alt+Enter"
+        @click=${actions.terminal}
+      >
+        Terminal
+      </button>
+      <span class="bar-fact">${this.status.label ?? ""}</span>
+      <span class="bar-fact" title=${`Release ${this.release}`}>${this.release.slice(0, 8)}</span>
+      <details class="system-details">
+        <summary>Details</summary>
+        <div>${this.#details()}</div>
+      </details>
+      <button
+        type="button"
+        class="bar-button"
+        aria-label="Full screen"
+        ?hidden=${!this.canFullscreen}
+        @click=${actions.fullscreen}
+      >
+        Full screen
+      </button>
+      <button
+        type="button"
+        class="bar-button exit-system"
+        aria-label="Exit system"
+        @click=${actions.exit}
+      >
+        Exit system
+      </button>`;
+  }
 }
+
+customElements.define("task-bar", TaskBar);

@@ -1,6 +1,6 @@
 import type { Display, DisplayOptions, Shared } from "~/boot/display/types";
 import { mountWindows } from "~/boot/display/frames";
-import { mountBar } from "~/boot/display/bar";
+import { TaskBar } from "~/boot/display/bar";
 import { choose, download } from "~/boot/display/dialog";
 import { exitWhenIdle, requestExit } from "~/boot/display/exit";
 import { shortcuts } from "~/boot/display/keys";
@@ -80,20 +80,29 @@ export function createDisplay(options: DisplayOptions): Display {
     terminals: new Map(),
   };
 
-  const bar = mountBar(
-    page.tasks,
-    {
-      wm,
-      system,
-      release: options.release,
-      status: () => fs.status(),
+  const bar = new TaskBar();
+
+  bar.release = options.release;
+
+  bar.actions = {
+    send: (message) => {
+      wm.send(message);
     },
-    {
-      terminal: attempt(shared, openTerminal),
-      exit: attempt(shared, requestExit),
-      fullscreen: () => void document.documentElement.requestFullscreen().catch(() => undefined),
-    },
-  );
+    terminal: attempt(shared, openTerminal),
+    exit: attempt(shared, requestExit),
+    fullscreen: () => void document.documentElement.requestFullscreen().catch(() => undefined),
+  };
+
+  function drawBar() {
+    bar.desk = wm.desk();
+    bar.snapshot = system.snapshot();
+    bar.status = fs.status();
+    bar.canFullscreen = document.fullscreenElement === null && document.fullscreenEnabled;
+  }
+
+  drawBar();
+  page.tasks.append(bar);
+  document.addEventListener("fullscreenchange", drawBar);
 
   function showSpace() {
     const { workspace, page: pinned } = wm.desk();
@@ -126,13 +135,13 @@ export function createDisplay(options: DisplayOptions): Display {
     keepFocus(shared);
     showSpace();
     refit();
-    bar.render();
+    drawBar();
   });
 
   const stopKernel = system.subscribe(() => {
     shared.windows.refresh();
     forget(shared);
-    bar.render();
+    drawBar();
   });
 
   const keys = shortcuts(shared);
@@ -167,7 +176,8 @@ export function createDisplay(options: DisplayOptions): Display {
 
       shared.opened.clear();
       shared.windows.dispose();
-      bar.dispose();
+      document.removeEventListener("fullscreenchange", drawBar);
+      bar.remove();
       page.main.hidden = false;
 
       for (const part of [layer, space, narrow, live]) {

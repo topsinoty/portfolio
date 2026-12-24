@@ -3,7 +3,7 @@ import type { choose, download } from "~/boot/display/dialog";
 import type { Kernel } from "~/lib/runtime/kernel";
 import type { TerminalDisplay, Transcript } from "~/boot/display/terminal";
 
-import type { FileSystem, FsStatus } from "~/lib/runtime/filesystem";
+import type { FileSystem } from "~/lib/runtime/filesystem";
 import type { Binding } from "~/lib/command";
 
 export type Windows = Readonly<{
@@ -37,32 +37,13 @@ export type Drag = Readonly<{
 }>;
 
 export type BarActions = Readonly<{
+  send: (message: manager.Message) => void;
   terminal: () => void;
   exit: () => void;
   fullscreen: () => void;
 }>;
 
-export interface Bar {
-  render(): void;
-  dispose(): void;
-}
-
-export type BarParts = Readonly<{
-  spaces: HTMLElement;
-  tabs: HTMLElement;
-  storage: HTMLElement;
-  details: HTMLElement;
-  full: HTMLButtonElement;
-}>;
-
 export type System = Pick<Kernel, "snapshot" | "subscribe">;
-
-export type BarSources = Readonly<{
-  wm: Windows;
-  system: Pick<System, "snapshot">;
-  release: string;
-  status: () => FsStatus;
-}>;
 
 export type Choice<T extends string> = Readonly<{
   value: T;
