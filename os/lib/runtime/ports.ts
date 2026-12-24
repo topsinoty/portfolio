@@ -10,7 +10,6 @@ export interface Platform extends HostMethods {
   driver(name: string, pid: number): MessagePort;
   terminal(pid: number, window: string | undefined, port: MessagePort): void;
   output(text: string): void;
-  call(service: string, method: string, parameters: unknown, pid: number): unknown;
   changed(event: SystemEvent, frame: Frame): void;
   failed(message: string): void;
   report(message: string): void;

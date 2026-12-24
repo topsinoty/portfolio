@@ -82,8 +82,15 @@ export async function mountFiles(
     overlay.reset(expected, ignored),
   );
 
+  const unsaved = () => ({
+    revision: overlay.status().revision,
+    changes: overlay.changes(),
+  });
+
   return {
     fs,
+    unsaved,
+    reset,
     workspace: () => ({
       ...overlay.status(),
       baseRelease: manifest.releaseId,
@@ -94,10 +101,7 @@ export async function mountFiles(
 
       link(port1).expose({
         ...fileMethods(fs),
-        changes: () => ({
-          revision: overlay.status().revision,
-          changes: overlay.changes(),
-        }),
+        changes: unsaved,
         reset,
       });
 

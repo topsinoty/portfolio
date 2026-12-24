@@ -4,13 +4,13 @@ import { decode } from "~/lib/runtime/core";
 import { createDisplay } from "~/boot/display/display";
 import { openWorkspace } from "~/boot/workspace/browser";
 import { httpBase } from "~/boot/workspace/http";
-import { platformCall } from "~/boot/platform";
 import { startMachine } from "~/boot/browser";
 import { browserVolume } from "~/boot/drivers/storage";
 import { createBootLog } from "~/boot/log";
-import { browserHost } from "~/boot/session";
+import { displayDriver } from "~/boot/drivers/display";
 
 const manifestName = "The manifest";
+const machineName = "The machine";
 
 const state = { isRunning: false };
 
@@ -65,9 +65,6 @@ async function mountStorage(root: string, release: string, run: Running, log: Bo
   });
 
   const base = httpBase(index, async (path) => fetch(`${root}/_os${path}`));
-  const listed = new Set(index.map((file) => file.path));
-
-  run.readBase = async (path) => (listed.has(path) ? base.read(path) : undefined);
 
   run.volume = browserVolume({
     base,
@@ -91,7 +88,10 @@ async function startSystem(root: string, run: Running, log: BootLog) {
     storage,
     fetchBytes,
     status: status(),
-    call: async (service, method, parameters) => platformCall(run, service, method, parameters),
+    display: displayDriver({
+      display: () => need(run.display, "The display"),
+      reload: async () => need(run.machine, machineName).compositor.reload(),
+    }),
     report(text) {
       run.display?.announce(text);
     },
@@ -171,7 +171,7 @@ async function exitSystem(run: Running, settings: BootSettings) {
 }
 
 async function attachDesktop(run: Running, settings: BootSettings) {
-  const machine = need(run.machine, "The machine");
+  const machine = need(run.machine, machineName);
   const { fs } = machine;
   const link = await loadStyles();
 
@@ -197,21 +197,6 @@ async function attachDesktop(run: Running, settings: BootSettings) {
 
   machine.attach(display);
 
-  const manifest = need(run.manifest, manifestName);
-
-  const { stateDir } = await machine.layout();
-
-  run.host = browserHost({
-    stateDir,
-    display,
-    fs,
-    changes: machine.changes,
-    reset: machine.reset,
-    readBase: need(run.readBase, "The base files"),
-    release: manifest.releaseId,
-    commit: manifest.commit,
-  });
-
   return {};
 }
 
@@ -235,7 +220,7 @@ export async function boot(settings: BootSettings): Promise<void> {
     await log.step("Start the kernel and servers", async () => startSystem(root, run, log));
     await log.step("Attach the desktop to the page", async () => attachDesktop(run, settings));
     await log.step("Ready", () => Promise.resolve({}));
-    await need(run.machine, "The machine").log();
+    await need(run.machine, machineName).log();
   } catch (error) {
     await exitSystem(run, settings);
     throw error;

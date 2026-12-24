@@ -2,8 +2,8 @@ import { decode, type Files } from "~/lib/runtime/core";
 import { install, archiveOnly, parseDefinition, type Lock } from "~/lib/runtime/pkgm";
 import * as bin from "~/bin";
 import { implemented, makePlan, runtimeRoot } from "~/lib/runtime/distro";
-import { kernelCalls } from "~/lib/runtime/router";
-import { browserServices } from "~/boot/platform";
+import { kernelCalls, sessionCalls } from "~/lib/runtime/router";
+import { displayServices } from "~/boot/drivers/display";
 import { networkServices } from "~/boot/drivers/network";
 import { appHost } from "~/lib/runtime/apps";
 import { compiler } from "@tools/executables";
@@ -32,7 +32,8 @@ export async function installation(lock: Lock, archive: Files, os: Files) {
     services: {
       ...implemented(kernelCalls, "kernel"),
       ...(!isBuild && {
-        ...browserServices,
+        ...implemented(sessionCalls, "kernel"),
+        ...displayServices,
         ...networkServices,
       }),
     },

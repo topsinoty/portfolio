@@ -14,7 +14,7 @@ export async function powerOn(plan: Plan, drivers: Drivers) {
   const kernel = link<Control>(process.port1);
   const platform = link(services.port1);
   const key = "kernel";
-  const { driver, terminal, output, changed, call, failed, report, schedule } = drivers;
+  const { driver, terminal, output, changed, failed, report, schedule } = drivers;
   let isClosed = false;
 
   platform.expose<Platform>({
@@ -23,7 +23,6 @@ export async function powerOn(plan: Plan, drivers: Drivers) {
     terminal,
     output,
     changed,
-    call,
     failed,
     report,
   });

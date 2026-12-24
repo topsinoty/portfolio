@@ -10,12 +10,14 @@ import type { SystemEvent } from "~/lib/runtime/kernel";
 import type { FileClient, Frame, Platform } from "~/lib/runtime/ports";
 import type { Storage } from "~/lib/runtime/storage";
 import { createLoader } from "~/boot/loader";
-import { pageDriver } from "~/boot/drivers/storage";
+import { drivers, type DriverTable } from "~/boot/drivers";
+import { network } from "~/boot/drivers/network";
 import { powerOn } from "~/boot/machine";
 import type { BootLog } from "~/boot/types";
 
-export type MachineParts = Pick<Platform, "call" | "report" | "failed"> &
+export type MachineParts = Pick<Platform, "report" | "failed"> &
   Readonly<{
+    display: DriverTable[string];
     root: string;
     status: FsStatus;
     storage: Storage;
@@ -48,7 +50,11 @@ export async function startMachine(parts: MachineParts) {
   const transcripts = Promise.withResolvers<Awaited<ReturnType<typeof createTranscripts>>>();
 
   const machine = await powerOn(runtime.plan, {
-    driver: pageDriver(parts.storage),
+    driver: drivers({
+      network,
+      storage: parts.storage,
+      display: parts.display,
+    }),
     terminal(pid, window, port) {
       void (async () => {
         const [screen, transcript] = await Promise.all([display.promise, transcripts.promise]);
@@ -56,7 +62,6 @@ export async function startMachine(parts: MachineParts) {
         await screen.showTerminal(pid, port, transcript(window));
       })();
     },
-    call: parts.call,
     report: parts.report,
     failed: parts.failed,
     output: parts.report,

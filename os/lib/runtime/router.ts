@@ -10,7 +10,16 @@ export const kernelCalls = {
   "workspace@1.status": (ports: Ports) => ports.files.workspace(),
 };
 
-const kernelHandlers = new Map(Object.entries(kernelCalls));
+export const sessionCalls = {
+  "session@1.reset": async (ports: Ports) => ports.reset(),
+};
+
+const kernelHandlers = new Map<string, (ports: Ports) => unknown>(
+  Object.entries({
+    ...kernelCalls,
+    ...sessionCalls,
+  }),
+);
 
 export function createRouter(plan: Plan, ports: Ports) {
   const sessions = new Set<Link<Pick<ShellHandle, "bind">>>();
@@ -56,8 +65,14 @@ export function createRouter(plan: Plan, ports: Ports) {
     return port2;
   }
 
+  async function forward(provider: string, key: string, input: unknown) {
+    const driver = await ports.driver(provider);
+
+    return driver.call(key, input);
+  }
+
   const providers = plan.services.map(({ methods, ...spec }) =>
-    service(spec, (method, input, client): unknown => {
+    service(spec, (method, input): unknown => {
       const { provider, name } = spec;
 
       if (!methods.includes(method)) {
@@ -74,7 +89,7 @@ export function createRouter(plan: Plan, ports: Ports) {
         throw new Error("UNAVAILABLE");
       }
 
-      return platform.call("call", name, method, input, client.pid);
+      return forward(provider, `${name}.${method}`, input);
     }),
   );
 

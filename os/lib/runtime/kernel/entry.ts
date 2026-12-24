@@ -16,6 +16,8 @@ import { mountFiles } from "~/lib/runtime/kernel/files";
 import { createApps } from "~/lib/runtime/kernel/apps";
 import { resolveLayout } from "~/lib/runtime/kernel/client";
 import type { Storage } from "~/lib/runtime/storage";
+import { driverLinks } from "~/lib/runtime/kernel/drivers";
+import { resetWorkspace } from "~/lib/runtime/kernel/reset";
 
 async function boot(plan: Plan, platform: Link<Platform>) {
   const installed = new Map(plan.programs.map((item) => [item.name, item]));
@@ -23,6 +25,7 @@ async function boot(plan: Plan, platform: Link<Platform>) {
   const starting = new Map<number, Promise<boolean>>();
   const storage = link<Storage>(await platform.call("driver", "storage", 1));
   const layout = resolveLayout(plan.layout);
+  const driver = driverLinks(platform);
 
   const files = await mountFiles(storage, layout.userHome, (next) => {
     hosts.revision(next);
@@ -48,10 +51,22 @@ async function boot(plan: Plan, platform: Link<Platform>) {
       commands,
     },
     {
-      kernel: (): Kernel => kernel,
       files,
       state,
       platform,
+      driver,
+      kernel: (): Kernel => kernel,
+      async reset() {
+        const display = await driver("display");
+
+        return resetWorkspace({
+          stateDir: layout.stateDir,
+          release: files.workspace().baseRelease,
+          changes: () => files.unsaved().changes,
+          reset: files.reset,
+          choose: async (...parameters) => display.call("choose", ...parameters),
+        });
+      },
     },
   );
 

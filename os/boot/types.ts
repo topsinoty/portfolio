@@ -1,7 +1,5 @@
 import type * as z from "zod/mini";
-import type { StoredChange, FileSystem } from "~/lib/runtime/filesystem";
 import type { Schedule } from "~/lib/runtime/kernel";
-import type { browserHost } from "~/boot/session";
 import type { browserVolume } from "~/boot/drivers/storage";
 import type { startMachine } from "~/boot/browser";
 
@@ -41,17 +39,6 @@ export type Done = Readonly<{
   detail?: string;
 }>;
 
-export type SessionParts = Readonly<{
-  stateDir: string;
-  display: Display;
-  changes: () => Promise<Readonly<{ revision: number; changes: ReadonlyArray<StoredChange> }>>;
-  reset: (expected: ReadonlyArray<StoredChange>, ignored: string) => Promise<number>;
-  readBase: (path: string) => Promise<Uint8Array | undefined>;
-  release: string;
-  commit: string;
-  fs: FileSystem;
-}>;
-
 export type BootSettings = Readonly<{
   release: string;
   status: HTMLElement;
@@ -70,6 +57,4 @@ export interface Running {
   volume?: ReturnType<typeof browserVolume>;
   machine?: Awaited<ReturnType<typeof startMachine>>;
   display?: Display;
-  host?: ReturnType<typeof browserHost>;
-  readBase?: (path: string) => Promise<Uint8Array | undefined>;
 }

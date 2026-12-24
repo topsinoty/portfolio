@@ -1,9 +1,9 @@
 import type { Installed, Inputs } from "@tools/types";
 import { Worker, MessagePort as NodePort } from "node:worker_threads";
-import { link } from "~/lib/runtime/core/port";
 import { readOnly } from "@tools/storage";
 import { createLoader } from "~/boot/loader";
 import { powerOn } from "~/boot/machine";
+import { drivers } from "~/boot/drivers";
 
 function open(name: string, port: MessagePort, failed: () => void) {
   if (!(port instanceof NodePort)) {
@@ -58,19 +58,6 @@ export async function nodeHost(system: Installed, input: Inputs) {
     terminal() {
       throw new Error("UNAVAILABLE");
     },
-    driver(name) {
-      if (name !== "storage") {
-        throw new Error("UNAVAILABLE");
-      }
-
-      const { port1, port2 } = new MessageChannel();
-
-      link(port1).expose(storage);
-
-      return port2;
-    },
-    call(): unknown {
-      throw new Error("UNAVAILABLE");
-    },
+    driver: drivers({ storage }),
   });
 }

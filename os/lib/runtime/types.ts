@@ -3,6 +3,7 @@ import type { Kernel } from "~/lib/runtime/kernel";
 import type { Link } from "~/lib/runtime/core";
 import type { Platform } from "~/lib/runtime/ports";
 import type { mountFiles } from "~/lib/runtime/kernel/files";
+import type { Driver } from "~/lib/runtime/kernel/drivers";
 
 import type { Command } from "~/lib/command";
 import type { CatalogEntry, Definition } from "~/lib/runtime/pkgm";
@@ -43,6 +44,8 @@ export type Ports = Readonly<{
   platform: Link<Platform>;
   files: Pick<Awaited<ReturnType<typeof mountFiles>>, "workspace">;
   state: ReturnType<typeof createStateStore>;
+  driver: (name: string) => Promise<Link<Driver>>;
+  reset: () => Promise<unknown>;
 }>;
 
 export type Placement = z.infer<typeof placement>;

@@ -140,9 +140,6 @@ The code still differs from this document in these ways:
 - Boot: `os/boot/boot.ts` and `os/boot/browser.ts` do the bootloader's job plus storage, services and desktop
   wiring. `os/boot/log.ts` draws its own boot list and holds the boot lines until it hands them to the journal at
   Ready, so nothing streams the journal during boot.
-- Interfaces: `os/boot/platform.ts` answers `window@1` and `session@1` from one table of strings, and the page
-  side dispatches the network driver's `packages@1` through the same table.
-  `os/boot/session.ts` is the reset dialog under the name "session".
 - Display: parts are hand-built DOM functions, not Lit components.
 - Layout: the installed-commands folder (`~/.local/bin`) is not a named place yet; `os/lib/runtime/kernel/apps.ts`
   and `PATH` in `os/etc/shell.toml` write it out, and wm builds its own `~/.config/wm.toml`.
