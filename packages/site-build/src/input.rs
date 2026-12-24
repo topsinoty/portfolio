@@ -73,18 +73,8 @@ impl Input {
         if !is_path(&format!("/{}", options.release_id)) || options.release_id.contains('/') {
             return Err(Failure::new(Code::Path, "/", "Invalid release ID"));
         }
-        if files.len() > 2000 {
-            return Err(Failure::new(Code::Limit, "/", "Too many input files"));
-        }
-        let mut size = 0;
-        for (path, bytes) in &files {
-            if !is_path(path) {
-                return Err(Failure::new(Code::Path, path, "Invalid file path"));
-            }
-            size += bytes.len();
-            if bytes.len() > 2_000_000 || size > 32_000_000 {
-                return Err(Failure::new(Code::Limit, path, "Input size limit exceeded"));
-            }
+        if let Some(path) = files.keys().find(|path| !is_path(path)) {
+            return Err(Failure::new(Code::Path, path, "Invalid file path"));
         }
         Ok((Self { files }, options))
     }

@@ -9,10 +9,6 @@ export function serveHost(port: MessagePort, heap: () => number | undefined) {
 
   channel.expose<Host>({
     async start(pid, image, process, services) {
-      if (live.has(pid)) {
-        throw new Error("DUPLICATE_PROCESS");
-      }
-
       live.set(pid, image.size);
 
       try {

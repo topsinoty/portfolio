@@ -147,5 +147,3 @@ The code still differs from this document in these ways:
   kernel registration. `os/lib/commands` is a second registry.
 - Display: parts are hand-built DOM functions, not Lit components.
 - Layout: `/home/visitor` and `~/.local/state` are written out in several files.
-- Guards against the visitor's own client are still in the code: the origin check in `os/boot/host.ts`, the
-  duplicate-process and duplicate-host guards, download size limits, and the bound on permission-prompt text.

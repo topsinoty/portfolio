@@ -24,10 +24,7 @@ fn limit(value: &Value, key: &str) -> Option<usize> {
         .and_then(|number| usize::try_from(number).ok())
 }
 
-fn check(schema: &Value, value: &Value, path: &str, depth: usize) -> Result<(), Failure> {
-    if depth > 12 {
-        return Err(invalid(path, "Schema nesting limit exceeded"));
-    }
+fn check(schema: &Value, value: &Value, path: &str) -> Result<(), Failure> {
     let rule = schema
         .as_object()
         .ok_or_else(|| invalid(path, "Invalid schema"))?;
@@ -99,7 +96,7 @@ fn check(schema: &Value, value: &Value, path: &str, depth: usize) -> Result<(), 
         }
         if let Some(item_schema) = schema.get("items") {
             for item in items {
-                check(item_schema, item, path, depth + 1)?;
+                check(item_schema, item, path)?;
             }
         }
     }
@@ -114,7 +111,7 @@ fn check(schema: &Value, value: &Value, path: &str, depth: usize) -> Result<(), 
         let properties = schema.get("properties").and_then(Value::as_object);
         for (name, field) in fields {
             if let Some(child) = properties.and_then(|rules| rules.get(name)) {
-                check(child, field, path, depth + 1)?;
+                check(child, field, path)?;
             } else if schema.get("additionalProperties") == Some(&Value::Bool(false)) {
                 return Err(invalid(path, format!("Unknown field {name}")));
             }
@@ -125,7 +122,7 @@ fn check(schema: &Value, value: &Value, path: &str, depth: usize) -> Result<(), 
 
 pub fn validate(input: &Input, kind: &str, path: &str, value: Value) -> Result<Value, Failure> {
     let schema = input.json(&format!("/srv/site/schema/{kind}.json"))?;
-    check(&schema, &value, path, 0)?;
+    check(&schema, &value, path)?;
     rules::check(kind, &value, path)?;
     Ok(value)
 }

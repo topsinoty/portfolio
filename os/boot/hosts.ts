@@ -31,10 +31,6 @@ export function createHosts(driver: Driver) {
 
   const methods: HostMethods = {
     open(key: string) {
-      if (active.has(key)) {
-        throw new Error("DUPLICATE_HOST");
-      }
-
       const { port1, port2 } = new MessageChannel();
       const channel = link<Host>(port1);
 

@@ -121,9 +121,7 @@ impl From<wit::Release> for Release {
         Self {
             id: item.id,
             version: item.version,
-            archive: Archive {
-                url: item.url,
-            },
+            archive: Archive { url: item.url },
         }
     }
 }

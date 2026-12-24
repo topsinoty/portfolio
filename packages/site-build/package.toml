@@ -1,5 +1,5 @@
 id = 'site-build'
-version = '0.7.0'
+version = '0.8.0'
 format = 'component'
 entry = 'build/package.wasm'
 provides = ['site@1']

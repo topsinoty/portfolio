@@ -158,11 +158,7 @@ impl Package for Machine {
                 activated,
             } => {
                 let (id, ask) = self.reserve(pid, name, focused, activated)?;
-                Effect::Reserved {
-                    id,
-                    ask,
-                    reason: reason.chars().take(240).collect(),
-                }
+                Effect::Reserved { id, ask, reason }
             }
             Message::Deny { id } => {
                 self.deny(id);

@@ -5,33 +5,10 @@ use crate::{
 };
 use liquid::ParserBuilder;
 use liquid::partials::{EagerCompiler, InMemorySource};
-use liquid_lib::stdlib::{CaseBlock, CommentBlock, Escape, IfBlock, UnlessBlock};
+use liquid_lib::stdlib::{
+    CaseBlock, CommentBlock, Escape, ForBlock, IfBlock, IncludeTag, UnlessBlock,
+};
 use std::collections::BTreeMap;
-use std::io::{self, Write};
-
-const LIMIT: usize = 20_000_000;
-
-struct Bounded {
-    bytes: Vec<u8>,
-    remaining: usize,
-    exceeded: bool,
-}
-
-impl Write for Bounded {
-    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-        if bytes.len() > self.remaining {
-            self.exceeded = true;
-            return Err(io::Error::other("Output limit exceeded"));
-        }
-        self.bytes.extend_from_slice(bytes);
-        self.remaining -= bytes.len();
-        Ok(bytes.len())
-    }
-
-    fn flush(&mut self) -> io::Result<()> {
-        Ok(())
-    }
-}
 
 fn includes(source: &str, path: &str) -> Result<Vec<String>, Failure> {
     let mut names = Vec::new();
@@ -78,12 +55,18 @@ fn height(
     heights: &mut BTreeMap<String, usize>,
 ) -> Result<usize, Failure> {
     let path = format!("{TEMPLATE_ROOT}{name}");
-    let limit = || Failure::new(Code::Limit, &path, "Include depth limit exceeded");
+    let cycle = || {
+        Failure::new(
+            Code::Template,
+            &path,
+            "Templates include each other in a loop",
+        )
+    };
     if let Some(known) = heights.get(name) {
         return Ok(*known);
     }
     if active.iter().any(|item| item == name) {
-        return Err(limit());
+        return Err(cycle());
     }
     let source = templates
         .get(name)
@@ -94,9 +77,6 @@ fn height(
         deepest = deepest.max(height(templates, &next, active, heights)?);
     }
     active.pop();
-    if deepest >= 10 {
-        return Err(limit());
-    }
     heights.insert(name.to_owned(), deepest + 1);
     Ok(deepest + 1)
 }
@@ -147,8 +127,8 @@ fn renderer(templates: &BTreeMap<String, String>, base: &str) -> Result<liquid::
     }
     ParserBuilder::new()
         .partials(partials)
-        .tag(crate::bounded::ChargedInclude)
-        .block(crate::bounded::LoopBlock)
+        .tag(IncludeTag)
+        .block(ForBlock)
         .block(CaseBlock)
         .block(IfBlock)
         .block(UnlessBlock)
@@ -204,20 +184,10 @@ pub(crate) fn compile(
 pub(crate) fn output(
     template: &liquid::Template,
     values: &liquid::Object,
-    remaining: usize,
     route: &str,
 ) -> Result<String, Failure> {
-    let mut writer = Bounded {
-        bytes: Vec::new(),
-        remaining,
-        exceeded: false,
-    };
-    let rendered = template.render_to(&mut writer, values);
-    if writer.exceeded {
-        return Err(Failure::new(Code::Limit, route, "Output exceeds 20 MB"));
-    }
-    rendered.map_err(|error| Failure::new(Code::Template, route, error.to_string()))?;
-    String::from_utf8(writer.bytes)
+    template
+        .render(values)
         .map_err(|error| Failure::new(Code::Template, route, error.to_string()))
 }
 
@@ -230,12 +200,11 @@ pub fn site(
     let documents = pages::all(&model)?;
     let template = compile(&input.templates()?, &options.base, "layout.liquid")?;
     let mut files = BTreeMap::new();
-    let mut size = 0;
     for page in &documents {
         let data = context::for_page(&input, &options, &model, page)?;
         let values = liquid::to_object(&data)
             .map_err(|error| Failure::new(Code::Template, &page.route, error.to_string()))?;
-        let html = output(&template, &values, LIMIT - size, &page.route)?;
+        let html = output(&template, &values, &page.route)?;
         if options.base == "/" && html.contains("TODO") {
             return Err(Failure::new(Code::Todo, &page.route, "Unfinished page"));
         }
@@ -245,19 +214,13 @@ pub fn site(
             .collect::<Vec<_>>()
             .join("\n")
             .into_bytes();
-        size += bytes.len();
         files.insert(format!("{}index.html", page.route), bytes);
     }
     let xml = sitemap(&documents, &options.origin, &options.base)?.into_bytes();
-    size += xml.len();
     files.insert("/sitemap.xml".to_owned(), xml);
     for path in input.under("/srv/site/assets/", "") {
         let bytes = input.bytes(&path)?.to_vec();
-        size += bytes.len();
         files.insert(path["/srv/site".len()..].to_owned(), bytes);
-    }
-    if size > LIMIT {
-        return Err(Failure::new(Code::Limit, "/", "Output exceeds 20 MB"));
     }
     Ok(files)
 }

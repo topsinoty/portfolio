@@ -14,7 +14,7 @@ interface site {
 
   record build-request { files: list<tuple<string, list<u8>>>, options: build-options }
 
-  enum code { parse, schema, ref, fact, template, missing, profile, path, limit, todo }
+  enum code { parse, schema, ref, fact, template, missing, profile, path, todo }
 
   enum severity { error, warning }
 

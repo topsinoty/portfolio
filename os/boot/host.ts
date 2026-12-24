@@ -22,7 +22,7 @@ addEventListener(
   (event: MessageEvent<unknown>) => {
     const [port] = event.ports;
 
-    if (port && (event.origin === "" || event.origin === location.origin)) {
+    if (port) {
       serveHost(port, heap);
     }
   },

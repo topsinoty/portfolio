@@ -31,11 +31,9 @@ export interface BuildRequest {
  * 
  * ## `"path"`
  * 
- * ## `"limit"`
- * 
  * ## `"todo"`
  */
-export type Code = "parse" | "schema" | "ref" | "fact" | "template" | "missing" | "profile" | "path" | "limit" | "todo";
+export type Code = "parse" | "schema" | "ref" | "fact" | "template" | "missing" | "profile" | "path" | "todo";
 /**
  * # Variants
  * 

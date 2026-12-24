@@ -1,4 +1,3 @@
-mod bounded;
 mod context;
 mod filters;
 mod input;
@@ -40,7 +39,6 @@ pub enum Code {
     Missing,
     Profile,
     Path,
-    Limit,
     Todo,
 }
 
@@ -55,7 +53,6 @@ impl From<Code> for wit::Code {
             Code::Missing => Self::Missing,
             Code::Profile => Self::Profile,
             Code::Path => Self::Path,
-            Code::Limit => Self::Limit,
             Code::Todo => Self::Todo,
         }
     }
