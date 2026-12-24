@@ -3,10 +3,7 @@ import type { KernelMachine } from "~/lib/runtime/kernel/client";
 import { missing, type Edit, type FileSystem } from "~/lib/runtime/filesystem";
 import { liveFiles } from "~/lib/runtime/kernel/virtual";
 
-export function createMounts(
-  machine: KernelMachine,
-  { logs, fs: root, bootLog: boot, virtual }: MountPorts,
-) {
+export function createMounts(machine: KernelMachine, { fs: root, virtual }: MountPorts) {
   const custom = new Map<string, FileSystem>();
 
   const snapshot = () => {
@@ -42,7 +39,7 @@ export function createMounts(
       const { prefix, path, generated } = machine.resolve(pid, key, false);
 
       if (generated) {
-        const generatedFiles = machine.virtualFiles(logs.lines(), boot);
+        const generatedFiles = machine.virtualFiles();
 
         return {
           adapter: liveFiles(generatedFiles.files, generatedFiles.directories, virtual),

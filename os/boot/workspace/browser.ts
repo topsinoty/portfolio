@@ -1,5 +1,3 @@
-import type { Logger } from "~/lib/runtime/core";
-import { createLogBuffer } from "~/lib/runtime/core/log";
 import { hasSavedStore, rememberStore, selectStore, writerLock } from "~/boot/workspace/stores";
 import { connectWorkspace } from "~/boot/workspace/record";
 import type { WorkspaceBase, StoragePlatform } from "~/boot/workspace/types";
@@ -14,13 +12,13 @@ async function freeBytes(): Promise<number | undefined> {
   }
 }
 
-export function browserStorage(logger: Logger): StoragePlatform {
+export function browserStorage(note: (line: string) => void): StoragePlatform {
   return {
     hasSavedStore,
     rememberStore,
     writerLock,
     freeBytes,
-    selectStore: () => selectStore(logger),
+    selectStore: async () => selectStore(note),
     now: Date.now,
     id: () => crypto.randomUUID(),
     canLock: () => "locks" in navigator,
@@ -34,6 +32,6 @@ export function browserStorage(logger: Logger): StoragePlatform {
   };
 }
 
-export function openWorkspace(base: WorkspaceBase, logger: Logger = createLogBuffer().logger) {
-  return connectWorkspace(base, browserStorage(logger));
+export function openWorkspace(base: WorkspaceBase, note: (line: string) => void) {
+  return connectWorkspace(base, browserStorage(note));
 }

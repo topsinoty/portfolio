@@ -6,9 +6,8 @@ wit_bindgen::generate!({
 });
 
 use crate::Package;
-use crate::contract::{CoreConfig, CoreEffect, CoreMessage, CoreState};
+use crate::contract::{CoreEffect, CoreMessage, CoreState};
 use crate::package::Core;
-use crate::wit::{count, size};
 pub use exports::topsi::core::core as wit;
 
 pub struct CorePackage(Core);
@@ -30,9 +29,6 @@ fn message(value: wit::Message) -> CoreMessage {
         W::ControlKey(letter) => M::ControlKey { letter },
         W::IsDigits(value) => M::IsDigits { value },
         W::ContentType(path) => M::ContentType { path },
-        W::FormatLog(wit::FormatLog { level, fields }) => M::FormatLog { level, fields },
-        W::BufferWrite(wit::LogRecord { level, message }) => M::BufferWrite { level, message },
-        W::BufferLines => M::BufferLines,
         W::Watch(command) => M::Watch {
             command: command.into(),
         },
@@ -62,25 +58,20 @@ fn effect(value: CoreEffect) -> wit::Effect {
                 forward_delete: value.cursor_keys.forward_delete,
             },
         }),
-        E::LogRecord { level, message } => W::LogRecord(wit::LogRecord { level, message }),
-        E::Lines { value } => W::Lines(value),
         E::Failed { error } => W::Failed(error),
         E::Watch { effect } => W::Watch(effect.into()),
     }
 }
 
 impl Package for CorePackage {
-    type Config = wit::Config;
+    type Config = ();
     type Message = wit::Message;
     type Effect = wit::Effect;
     type State = wit::State;
     type Error = std::convert::Infallible;
 
-    fn new(config: wit::Config) -> Result<Self, Self::Error> {
-        Core::new(CoreConfig {
-            capacity: config.capacity.map(size),
-        })
-        .map(Self)
+    fn new((): ()) -> Result<Self, Self::Error> {
+        Core::new(()).map(Self)
     }
 
     fn step(&mut self, value: wit::Message) -> Result<Vec<wit::Effect>, Self::Error> {
@@ -95,20 +86,16 @@ impl Package for CorePackage {
     fn save(&self) -> wit::State {
         let state = self.0.save();
         wit::State {
-            capacity: count(state.capacity),
-            lines: state.lines,
             watchers: state.watchers.into_iter().map(Into::into).collect(),
         }
     }
 
     fn restore(state: wit::State) -> Result<Self, Self::Error> {
         Core::restore(CoreState {
-            capacity: size(state.capacity),
-            lines: state.lines,
             watchers: state.watchers.into_iter().map(Into::into).collect(),
         })
         .map(Self)
     }
 }
 
-crate::component!(CorePackage, exports::topsi::core::core);
+crate::component!(CorePackage, exports::topsi::core::core, without config);

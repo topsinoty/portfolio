@@ -26,6 +26,7 @@ pub fn message(value: wit::Message) -> Message {
     match value {
         W::Available => Message::Available,
         W::Layout => Message::Layout,
+        W::Journal(line) => Message::Journal { line },
         W::Spawn(spawn) => Message::Spawn {
             executable: spawn.executable.into(),
             start: spawn.start.into(),
@@ -99,7 +100,7 @@ pub fn message(value: wit::Message) -> Message {
             path: list.path,
             entries: list.entries.into_iter().map(Into::into).collect(),
         },
-        W::VirtualFiles(wit::VirtualSources { logs, boot }) => Message::VirtualFiles { logs, boot },
+        W::VirtualFiles => Message::VirtualFiles,
         W::Snapshot(snapshot) => Message::Snapshot {
             root_backend: snapshot.root_backend,
             root_read_only: snapshot.root_read_only,
@@ -117,6 +118,7 @@ pub fn effect(value: Effect) -> wit::Effect {
     match value {
         Effect::Available => W::Available,
         Effect::Layout { layout } => W::Layout(layout.into()),
+        Effect::Journaled { sequence } => W::Journaled(sequence),
         Effect::Spawned { details } => W::Spawned(details.into()),
         Effect::Processes { items } => W::Processes(items.into_iter().map(Into::into).collect()),
         Effect::Ready { changed } => W::Ready(changed),

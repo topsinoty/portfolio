@@ -16,6 +16,9 @@ export function createBootLog(status: HTMLElement): BootLog {
 
   return {
     lines: () => lines,
+    note(line) {
+      lines.push(line);
+    },
     async artifact(file, load) {
       const start = performance.now();
 

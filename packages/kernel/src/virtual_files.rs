@@ -8,11 +8,7 @@ pub struct VirtualFile {
     pub bytes: Vec<u8>,
 }
 
-pub fn collect(
-    machine: &Machine,
-    logs: &[String],
-    boot: &[String],
-) -> Result<(Vec<VirtualFile>, Vec<String>)> {
+pub fn collect(machine: &Machine) -> Result<(Vec<VirtualFile>, Vec<String>)> {
     let mut files = Vec::new();
     for process in machine.ps() {
         let prefix = format!("/proc/{}/", process.info.pid);
@@ -71,16 +67,71 @@ pub fn collect(
     });
     files.push(VirtualFile {
         path: "/var/log/system.log".to_string(),
-        bytes: logs.join("\n").into_bytes(),
+        bytes: machine.journal_text().into_bytes(),
     });
-    if !boot.is_empty() {
-        files.push(VirtualFile {
-            path: "/var/log/boot.log".to_string(),
-            bytes: boot.join("\n").into_bytes(),
-        });
-    }
     Ok((
         files,
         vec!["/sys/interfaces".to_string(), "/proc".to_string()],
     ))
+}
+
+impl Machine {
+    fn journal_text(&self) -> String {
+        self.journal
+            .iter()
+            .map(|(_, line)| line.as_str())
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::Machine;
+    use crate::contract::{Config, LayoutConfig, Message};
+    use crate::effect::Effect;
+    use topsi_core::Package;
+
+    fn machine() -> Machine {
+        <Machine as Package>::new(Config {
+            layout: LayoutConfig {
+                root: "/".into(),
+                config_dir: "~/.config".into(),
+                state_dir: "~/.local/state".into(),
+                apps_dir: "~/.local/state/apps".into(),
+                user: "visitor".into(),
+            },
+            version: "1".into(),
+            now: 0.0,
+        })
+        .unwrap_or_else(|error| panic!("{error}"))
+    }
+
+    fn write(machine: &mut Machine, line: &str) -> u32 {
+        let effects = machine
+            .step(Message::Journal { line: line.into() })
+            .unwrap_or_else(|error| panic!("{error}"));
+        match effects.first() {
+            Some(Effect::Journaled { sequence }) => *sequence,
+            _ => panic!("expected a journal sequence"),
+        }
+    }
+
+    #[test]
+    fn journal_numbers_lines_and_keeps_the_newest() {
+        let mut machine = machine();
+        assert_eq!(write(&mut machine, "first"), 1);
+        assert_eq!(write(&mut machine, "second"), 2);
+        for index in 0..crate::JOURNAL_LINES {
+            write(&mut machine, &format!("line {index}"));
+        }
+        let (files, _) = super::collect(&machine).unwrap_or_else(|error| panic!("{error}"));
+        let log = files
+            .iter()
+            .find(|file| file.path == "/var/log/system.log")
+            .map(|file| String::from_utf8_lossy(&file.bytes).into_owned())
+            .unwrap_or_default();
+        assert!(!log.contains("second"));
+        assert!(log.ends_with(&format!("line {}", crate::JOURNAL_LINES - 1)));
+    }
 }

@@ -1,6 +1,6 @@
 import type { Database, Store } from "~/boot/workspace/types";
 import { openDB } from "idb";
-import { decode, encode, messageOf, type Logger } from "~/lib/runtime/core";
+import { decode, encode, messageOf } from "~/lib/runtime/core";
 
 const namespace = "topsinoty-workspace-v1";
 
@@ -61,7 +61,7 @@ async function privateFolder(): Promise<Store> {
   };
 }
 
-export async function selectStore(logger: Logger): Promise<Store | undefined> {
+export async function selectStore(note: (line: string) => void): Promise<Store | undefined> {
   let backend: string | undefined;
 
   try {
@@ -82,10 +82,13 @@ export async function selectStore(logger: Logger): Promise<Store | undefined> {
     throw new Error("Unrecognized saved storage.");
   }
 
-  return (await probe(privateFolder, logger)) ?? probe(database, logger);
+  return (await probe(privateFolder, note)) ?? probe(database, note);
 }
 
-async function probe(open: () => Promise<Store>, logger: Logger): Promise<Store | undefined> {
+async function probe(
+  open: () => Promise<Store>,
+  note: (line: string) => void,
+): Promise<Store | undefined> {
   let store: Store | undefined;
 
   try {
@@ -103,7 +106,7 @@ async function probe(open: () => Promise<Store>, logger: Logger): Promise<Store 
       return store;
     }
   } catch (error) {
-    logger.warn("Storage unavailable", messageOf(error));
+    note(`Storage unavailable: ${messageOf(error)}`);
   }
 
   store?.close();

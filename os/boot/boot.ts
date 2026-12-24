@@ -46,14 +46,19 @@ async function readIndex(root: string, run: Running) {
   };
 }
 
-async function mountStorage(root: string, release: string, run: Running) {
+async function mountStorage(root: string, release: string, run: Running, log: BootLog) {
   const manifest = need(run.manifest, manifestName);
   const index = need(run.index, "The file index");
 
-  const workspace = await openWorkspace({
-    baseRelease: release,
-    baseCommit: manifest.commit,
-  });
+  const workspace = await openWorkspace(
+    {
+      baseRelease: release,
+      baseCommit: manifest.commit,
+    },
+    (line) => {
+      log.note(line);
+    },
+  );
 
   run.undo.push(() => {
     workspace.close();
@@ -224,7 +229,7 @@ export async function boot(settings: BootSettings): Promise<void> {
     await log.step("Read the file index", async () => readIndex(root, run));
 
     await log.step("Choose storage and mount the tree", async () =>
-      mountStorage(root, settings.release, run),
+      mountStorage(root, settings.release, run, log),
     );
 
     await log.step("Start the kernel and servers", async () => startSystem(root, run, log));

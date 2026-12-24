@@ -138,8 +138,8 @@ of a package's rules.
 The code still differs from this document in these ways:
 
 - Boot: `os/boot/boot.ts` and `os/boot/browser.ts` do the bootloader's job plus storage, services and desktop
-  wiring. `os/boot/log.ts` draws its own boot list. There is no journal yet: `createLogger` serves only the Node
-  CLI.
+  wiring. `os/boot/log.ts` draws its own boot list and holds the boot lines until it hands them to the journal at
+  Ready, so nothing streams the journal during boot.
 - Interfaces: `os/boot/platform.ts` answers `window@1`, `packages@1` and `session@1` from one table of strings.
   `os/boot/session.ts` is the reset dialog under the name "session".
 - Packages: install takes `id source` and fetches a zip. `bin/pkgm` spawns `libexec/pkgm-install`.

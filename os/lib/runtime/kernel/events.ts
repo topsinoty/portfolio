@@ -1,7 +1,6 @@
-import type { Logger } from "~/lib/runtime/core";
-import type { SystemEvent } from "~/lib/runtime/kernel/types";
+import type { Journal, SystemEvent } from "~/lib/runtime/kernel/types";
 
-export function createEvents(logger: Logger) {
+export function createEvents(journal: Journal) {
   const listeners = new Set<(event: SystemEvent) => void>();
   const pending: Array<SystemEvent> = [];
   let isDispatching = false;
@@ -20,7 +19,7 @@ export function createEvents(logger: Logger) {
         try {
           listener(item);
         } catch {
-          logger.warn("A state listener failed.");
+          journal("A state listener failed.");
         }
       }
     }

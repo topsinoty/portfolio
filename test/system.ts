@@ -53,7 +53,7 @@ async function useTerminal(page: Page) {
 
 async function useApp(page: Page, fixture: string) {
   await installHello(page, fixture);
-  await type(page, "hello read /var/log/boot.log");
+  await type(page, "hello read /var/log/system.log");
   await terminalText(page, "Ready");
   await type(page, "hello save");
   await terminalText(page, "saved");

@@ -181,8 +181,6 @@ interface os {
 
   record entries { path: string, entries: list<directory-entry> }
 
-  record virtual-sources { logs: list<string>, boot: list<string> }
-
   record snapshot { root-backend: string, root-read-only: bool, custom: list<custom-mount> }
 
   record resolve-edits { pid: u32, edits: list<edit> }
@@ -190,6 +188,7 @@ interface os {
   variant message {
     available,
     layout,
+    journal(string),
     spawn(spawn),
     ps,
     ready(u32),
@@ -224,7 +223,7 @@ interface os {
     close(u32),
     stat(stat),
     %list(entries),
-    virtual-files(virtual-sources),
+    virtual-files,
     snapshot(snapshot),
     resolve-edits(resolve-edits),
   }
@@ -242,6 +241,7 @@ interface os {
   variant effect {
     available,
     layout(layout),
+    journaled(u32),
     spawned(details),
     processes(list<process>),
     ready(bool),

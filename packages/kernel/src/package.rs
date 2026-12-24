@@ -17,6 +17,7 @@ impl Package for Machine {
         Ok(Self {
             processes: Processes::new(config.version, config.now),
             layout: config.layout.resolve().map_err(str::to_string)?,
+            journal: Default::default(),
             mounts: Default::default(),
             services: services::Services::default(),
             sequence: 0,
@@ -30,6 +31,18 @@ impl Package for Machine {
             Message::Available => {
                 self.available().map_err(str::to_string)?;
                 Effect::Available
+            }
+            Message::Journal { line } => {
+                let sequence = self
+                    .journal
+                    .back()
+                    .map_or(1, |(last, _)| last.wrapping_add(1));
+                self.journal.push_back((sequence, line));
+                if self.journal.len() > crate::JOURNAL_LINES {
+                    self.journal.pop_front();
+                }
+                notes.push((K::Log, 1, None));
+                Effect::Journaled { sequence }
             }
             Message::Layout => Effect::Layout {
                 layout: self.layout.clone(),
@@ -192,8 +205,8 @@ impl Package for Machine {
             Message::List { path, entries } => Effect::Entries {
                 entries: self.list(&path, entries)?,
             },
-            Message::VirtualFiles { logs, boot } => {
-                let (files, directories) = crate::virtual_files::collect(self, &logs, &boot)?;
+            Message::VirtualFiles => {
+                let (files, directories) = crate::virtual_files::collect(self)?;
                 Effect::VirtualFiles { files, directories }
             }
             Message::Snapshot {
@@ -229,6 +242,7 @@ impl Package for Machine {
         Ok(Self {
             processes: state.processes,
             layout: state.layout,
+            journal: Default::default(),
             mounts: contract::restored_mounts(state.mounts),
             services: state.services,
             sequence: state.sequence,

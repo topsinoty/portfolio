@@ -14,13 +14,17 @@ import { createResources } from "~/lib/runtime/kernel/resources";
 import { createEvents } from "~/lib/runtime/kernel/events";
 
 export function kernelCore(options: KernelPorts): Kernel {
-  const { logs, host } = options;
-  const { logger } = logs;
-  const events = createEvents(logger);
+  const { host } = options;
+
+  function journal(line: string) {
+    machine.journal(line);
+  }
+
+  const events = createEvents(journal);
   const { machine, register, launch } = createPrograms(options, events.publish);
   const active = new Map<number, Runtime>();
   const retained = new Map<number, Cancel>();
-  const resources = createResources(machine, logger, options.permission);
+  const resources = createResources(machine, journal, options.permission);
 
   const table = createMounts(machine, options);
   let shutdown: Promise<void> | undefined;
@@ -95,7 +99,6 @@ export function kernelCore(options: KernelPorts): Kernel {
           options,
           host,
           exited,
-          logger,
           sys: {
             spawn: (program, values, settings) =>
               Promise.try(spawn, program, values, settings, pid),
@@ -155,8 +158,7 @@ export function kernelCore(options: KernelPorts): Kernel {
     ps: () => machine.ps(),
     subscribe: (listener) => events.subscribe(listener),
     log(text) {
-      logger.info(text);
-      machine.log();
+      journal(text);
     },
     mount(path, adapter) {
       table.mount(path, adapter);

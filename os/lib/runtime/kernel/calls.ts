@@ -165,17 +165,7 @@ export function resourceCalls({ run, call }: Port) {
         },
         "entries",
       ).val,
-    virtualFiles: (logs: ReadonlyArray<string>, boot: ReadonlyArray<string>) =>
-      call(
-        {
-          tag: "virtual-files",
-          val: {
-            logs: [...logs],
-            boot: [...boot],
-          },
-        },
-        "virtual-files",
-      ).val,
+    virtualFiles: () => call({ tag: "virtual-files" }, "virtual-files").val,
     snapshot: (
       rootBackend: string,
       isRootReadOnly: boolean,

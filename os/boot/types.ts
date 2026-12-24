@@ -33,6 +33,7 @@ export interface BootLog {
   step(label: string, run: () => Promise<Done>): Promise<void>;
   artifact: Source["report"];
   lines(): ReadonlyArray<string>;
+  note(line: string): void;
 }
 
 export type Done = Readonly<{

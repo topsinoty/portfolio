@@ -1,6 +1,6 @@
 import type { os as Native } from "@packages/kernel";
 import type { KernelMachine } from "~/lib/runtime/kernel/client";
-import type { Pulse, WatchPolicy, Fault, Logger, Files, LogBuffer } from "~/lib/runtime/core";
+import type { Pulse, WatchPolicy, Fault, Files } from "~/lib/runtime/core";
 
 import type { FileSystem, FsStatus } from "~/lib/runtime/filesystem";
 
@@ -91,6 +91,8 @@ export type Registration = Readonly<
       create?(): Program;
     }
 >;
+export type Journal = (line: string) => void;
+
 export type Schedule = (run: Cancel, delay: number) => Cancel;
 
 export type ProcessPolicy = Readonly<{
@@ -103,12 +105,10 @@ export type ProcessPolicy = Readonly<{
 
 export type KernelPorts = ProcessPolicy &
   Readonly<{
-    logs: LogBuffer;
     programs: ReadonlyArray<Registration>;
     providers: ReadonlyArray<Provider>;
     permission?: Permission;
     fs: FileSystem;
-    bootLog: ReadonlyArray<string>;
     version: string;
     virtual: (files: Files, directories: ReadonlyArray<string>) => FileSystem;
     retainMs: number;
@@ -172,8 +172,7 @@ export type Launch = Pick<ProgramContext, "pid" | "signal"> &
     fail: Failure;
   }>;
 
-export type MountPorts = Pick<KernelPorts, "fs" | "logs"> &
-  Pick<KernelPorts, "bootLog" | "virtual">;
+export type MountPorts = Pick<KernelPorts, "fs"> & Pick<KernelPorts, "virtual">;
 
 export type Runtime = Readonly<{
   ready: Promise<boolean>;
@@ -184,7 +183,6 @@ export type Runtime = Readonly<{
 
 export type Services = Readonly<{
   machine: KernelMachine;
-  logger: Logger;
   options: ProcessPolicy;
   host: ProgramHost;
   sys: Omit<Sys, "chdir">;

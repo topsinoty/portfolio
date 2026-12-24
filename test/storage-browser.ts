@@ -32,7 +32,7 @@ function button(label: string, action: () => Promise<string>) {
 }
 
 async function run() {
-  const workspace = await openWorkspace(release);
+  const workspace = await openWorkspace(release, () => undefined);
   const fs = createOverlay(memoryBase(new Map()), workspace.options);
   const { backend, revision, readOnly, reason } = fs.status();
   const text = (await fs.stat(file)) === missing ? "" : decode(await fs.read(file));

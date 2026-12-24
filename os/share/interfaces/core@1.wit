@@ -89,11 +89,9 @@ interface types {
 interface core {
   use types.{fault, watch-policy, pulse};
 
-  record config { capacity: option<u32> }
-
   record watch-state { id: u32, policy: watch-policy, token: u32, deadline: bool }
 
-  record state { capacity: u32, lines: list<string>, watchers: list<watch-state> }
+  record state { watchers: list<watch-state> }
 
   record start { id: u32, policy: watch-policy }
 
@@ -126,10 +124,6 @@ interface core {
 
   record pair { left: string, right: string }
 
-  record format-log { level: string, fields: list<string> }
-
-  record log-record { level: string, message: string }
-
   variant message {
     normalize(normalize),
     is-file-path(string),
@@ -144,9 +138,6 @@ interface core {
     control-key(string),
     is-digits(string),
     content-type(string),
-    format-log(format-log),
-    buffer-write(log-record),
-    buffer-lines,
     watch(watch-command),
   }
 
@@ -174,14 +165,12 @@ interface core {
     compared(s32),
     canonicalized(string),
     terminal-constants(terminal-constants),
-    log-record(log-record),
-    lines(list<string>),
     failed(string),
     watch(watch-effect),
   }
 
   resource instance {
-    create: static func(config: config) -> result<instance, string>;
+    create: static func() -> result<instance, string>;
     restore: static func(state: state) -> result<instance, string>;
     step: func(message: message) -> result<list<effect>, string>;
     save: func() -> state;

@@ -1,4 +1,3 @@
-import { createLogBuffer } from "~/lib/runtime/core/log";
 import { createFs, createOverlay, memoryBase } from "~/lib/runtime/filesystem";
 import { localProgramHost } from "~/lib/runtime/kernel/host";
 import { kernelCore } from "~/lib/runtime/kernel/kernel";
@@ -14,10 +13,8 @@ export const schedule: Schedule = (run, delay) => {
 
 export function createKernel(options: KernelOptions & Pick<KernelPorts, "layout">) {
   return kernelCore({
-    logs: createLogBuffer(),
     programs: [],
     providers: [],
-    bootLog: [],
     clock: Date.now,
     schedule,
     readyMs: 10_000,

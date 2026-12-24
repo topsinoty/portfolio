@@ -6,7 +6,7 @@ mod contract;
 pub mod edit;
 pub mod journal;
 mod package;
-pub use contract::{CoreConfig, CoreEffect, CoreMessage, CoreState, CursorKeys, TerminalConstants};
+pub use contract::{CoreEffect, CoreMessage, CoreState, CursorKeys, TerminalConstants};
 pub use package::Core;
 pub mod paths;
 mod rules;

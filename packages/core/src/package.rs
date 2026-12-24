@@ -1,26 +1,20 @@
 use crate::Package;
-use crate::contract::{
-    CoreConfig, CoreEffect, CoreMessage, CoreState, CursorKeys, TerminalConstants,
-};
+use crate::contract::{CoreEffect, CoreMessage, CoreState, CursorKeys, TerminalConstants};
 use serde_json::Value;
 
 pub struct Core {
-    capacity: usize,
-    lines: Vec<String>,
     watchers: crate::watch::Watchers,
 }
 
 impl Package for Core {
-    type Config = CoreConfig;
+    type Config = ();
     type Message = CoreMessage;
     type Effect = CoreEffect;
     type State = CoreState;
     type Error = std::convert::Infallible;
 
-    fn new(config: Self::Config) -> Result<Self, Self::Error> {
+    fn new((): Self::Config) -> Result<Self, Self::Error> {
         Ok(Self {
-            capacity: config.capacity.unwrap_or(1_000),
-            lines: Vec::new(),
             watchers: crate::watch::Watchers::default(),
         })
     }
@@ -100,24 +94,6 @@ impl Package for Core {
             M::ContentType { path } => E::Path {
                 value: crate::rules::content_type(&path).into(),
             },
-            M::FormatLog { level, fields } => E::LogRecord {
-                level,
-                message: fields.join(" "),
-            },
-            M::BufferWrite { level, message } => {
-                if self.capacity > 0 {
-                    self.lines.push(format!("[{level}] {message}"));
-                    if self.lines.len() > self.capacity {
-                        self.lines.remove(0);
-                    }
-                }
-                E::Lines {
-                    value: self.lines.clone(),
-                }
-            }
-            M::BufferLines => E::Lines {
-                value: self.lines.clone(),
-            },
             M::Watch { command } => {
                 return Ok(self
                     .watchers
@@ -132,15 +108,11 @@ impl Package for Core {
 
     fn save(&self) -> Self::State {
         CoreState {
-            capacity: self.capacity,
-            lines: self.lines.clone(),
             watchers: self.watchers.save(),
         }
     }
     fn restore(state: Self::State) -> Result<Self, Self::Error> {
         Ok(Self {
-            capacity: state.capacity,
-            lines: state.lines,
             watchers: crate::watch::Watchers::restore(state.watchers),
         })
     }

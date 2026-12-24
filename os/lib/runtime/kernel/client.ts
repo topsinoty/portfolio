@@ -115,15 +115,14 @@ function processCalls({ run, call }: Port) {
         },
         "watch-policy",
       ).val,
-    log: () => {
-      run({
-        tag: "event",
-        val: {
-          kind: "log",
-          pid: 1,
+    journal: (line: string) =>
+      call(
+        {
+          tag: "journal",
+          val: line,
         },
-      });
-    },
+        "journaled",
+      ).val,
     sequence: () => call({ tag: "sequence" }, "sequence").val,
     kill: (caller: number, pid: number) => {
       run({

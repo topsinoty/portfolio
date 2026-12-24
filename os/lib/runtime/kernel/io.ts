@@ -1,5 +1,4 @@
-import type { Logger } from "~/lib/runtime/core";
-import type { Cancel, Input, Schedule } from "~/lib/runtime/kernel/types";
+import type { Cancel, Input, Journal, Schedule } from "~/lib/runtime/kernel/types";
 
 export const noop = () => undefined;
 
@@ -15,12 +14,12 @@ export const empty: Input = {
 
 export const silent = { write: () => undefined };
 
-export function cancelAll(items: Set<Cancel>, logger: Logger) {
+export function cancelAll(items: Set<Cancel>, journal: Journal) {
   for (const cancel of items) {
     try {
       cancel();
     } catch {
-      logger.warn("A process subscription could not be revoked.");
+      journal("A process subscription could not be revoked.");
     }
   }
 

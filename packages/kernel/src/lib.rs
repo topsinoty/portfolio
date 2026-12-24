@@ -14,6 +14,7 @@ mod services;
 mod virtual_files;
 mod watchdog;
 
+const JOURNAL_LINES: usize = 1000;
 const DENIED: &str = "PERMISSION_DENIED";
 type Result<T> = std::result::Result<T, &'static str>;
 
@@ -22,6 +23,7 @@ use process::Processes;
 pub struct Machine {
     processes: Processes,
     layout: contract::Layout,
+    journal: std::collections::VecDeque<(u32, String)>,
     mounts: std::collections::BTreeSet<String>,
     services: services::Services,
     sequence: u32,

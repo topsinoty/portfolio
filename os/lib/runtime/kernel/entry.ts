@@ -20,7 +20,6 @@ import type { Storage } from "~/lib/runtime/storage";
 async function boot(plan: Plan, platform: Link<Platform>) {
   const installed = new Map(plan.programs.map((item) => [item.name, item]));
   const commands = [...plan.commands];
-  const log: Array<string> = [];
   const starting = new Map<number, Promise<boolean>>();
   const storage = link<Storage>(await platform.call("driver", "storage", 1));
   const layout = resolveLayout(plan.layout);
@@ -100,7 +99,6 @@ async function boot(plan: Plan, platform: Link<Platform>) {
   const kernel: Kernel = createKernel({
     version: plan.kernel.version,
     layout: plan.layout,
-    bootLog: log,
     fs: files.fs,
     host: hosts.host,
     providers: router.providers,
@@ -162,7 +160,9 @@ async function boot(plan: Plan, platform: Link<Platform>) {
     layout: () => layout,
     commands: () => commands,
     log(lines: ReadonlyArray<string>) {
-      log.splice(0, log.length, ...lines);
+      for (const line of lines) {
+        kernel.log(line);
+      }
     },
     files: () => files.client(),
     async run(name: string, parameters: ReadonlyArray<string>) {

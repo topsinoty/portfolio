@@ -3,8 +3,8 @@ import { findTagged } from "~/lib/runtime/package";
 
 type Effect = wit.Effect;
 
-export function createCore(config: wit.Config = {}) {
-  return wit.Instance.create(config);
+export function createCore() {
+  return wit.Instance.create();
 }
 
 const shared = createCore();

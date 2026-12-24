@@ -89,6 +89,9 @@ pub struct MachineState {
 pub enum Message {
     Available,
     Layout,
+    Journal {
+        line: String,
+    },
     Spawn {
         executable: Executable,
         start: Start,
@@ -214,10 +217,7 @@ pub enum Message {
         path: String,
         entries: Vec<DirectoryEntry>,
     },
-    VirtualFiles {
-        logs: Vec<String>,
-        boot: Vec<String>,
-    },
+    VirtualFiles,
     Snapshot {
         #[serde(rename = "rootBackend")]
         root_backend: String,

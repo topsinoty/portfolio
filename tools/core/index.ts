@@ -1,10 +1,13 @@
-import { createLogger } from "~/lib/runtime/core/log";
+import type { Writable } from "node:stream";
 
-export const logger = createLogger({
-  write({ level, message }) {
-    const output = level === "info" ? process.stdout : process.stderr;
+function writer(output: Writable) {
+  return (...fields: ReadonlyArray<string | number>) => {
+    output.write(`${fields.join(" ")}\n`);
+  };
+}
 
-    output.write(`${message}\n`);
-  },
-});
+export const logger = {
+  info: writer(process.stdout),
+  warn: writer(process.stderr),
+};
 export * from "@tools/core/git";

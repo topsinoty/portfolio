@@ -3,13 +3,6 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct CoreConfig {
-    #[serde(default)]
-    pub capacity: Option<usize>,
-}
-
-#[derive(Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub enum CoreMessage {
     Normalize {
         input: String,
@@ -54,15 +47,6 @@ pub enum CoreMessage {
     ContentType {
         path: String,
     },
-    FormatLog {
-        level: String,
-        fields: Vec<String>,
-    },
-    BufferWrite {
-        level: String,
-        message: String,
-    },
-    BufferLines,
     Watch {
         command: WatchCommand,
     },
@@ -76,8 +60,6 @@ pub enum CoreEffect {
     Compared { value: i32 },
     Canonicalized { value: String },
     TerminalConstants { value: Box<TerminalConstants> },
-    LogRecord { level: String, message: String },
-    Lines { value: Vec<String> },
     Failed { error: String },
     Watch { effect: WatchEffect },
 }
@@ -106,7 +88,5 @@ pub struct CursorKeys {
 
 #[derive(Serialize, Deserialize)]
 pub struct CoreState {
-    pub capacity: usize,
-    pub lines: Vec<String>,
     pub watchers: Vec<WatchState>,
 }

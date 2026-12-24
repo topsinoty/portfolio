@@ -2,9 +2,6 @@
 export type Fault = import('../topsi-core-types.js').Fault;
 export type WatchPolicy = import('../topsi-core-types.js').WatchPolicy;
 export type Pulse = import('../topsi-core-types.js').Pulse;
-export interface Config {
-  capacity?: number,
-}
 export interface WatchState {
   id: number,
   policy: WatchPolicy,
@@ -12,8 +9,6 @@ export interface WatchState {
   deadline: boolean,
 }
 export interface State {
-  capacity: number,
-  lines: Array<string>,
   watchers: Array<WatchState>,
 }
 export interface Start {
@@ -104,15 +99,7 @@ export interface Pair {
   left: string,
   right: string,
 }
-export interface FormatLog {
-  level: string,
-  fields: Array<string>,
-}
-export interface LogRecord {
-  level: string,
-  message: string,
-}
-export type Message = MessageNormalize | MessageIsFilePath | MessageExpandHome | MessageParentOf | MessageNameOf | MessageIsWithin | MessageComparePaths | MessageCompareNames | MessageCanonicalize | MessageTerminal | MessageControlKey | MessageIsDigits | MessageContentType | MessageFormatLog | MessageBufferWrite | MessageBufferLines | MessageWatch;
+export type Message = MessageNormalize | MessageIsFilePath | MessageExpandHome | MessageParentOf | MessageNameOf | MessageIsWithin | MessageComparePaths | MessageCompareNames | MessageCanonicalize | MessageTerminal | MessageControlKey | MessageIsDigits | MessageContentType | MessageWatch;
 export interface MessageNormalize {
   tag: 'normalize',
   val: Normalize,
@@ -164,17 +151,6 @@ export interface MessageContentType {
   tag: 'content-type',
   val: string,
 }
-export interface MessageFormatLog {
-  tag: 'format-log',
-  val: FormatLog,
-}
-export interface MessageBufferWrite {
-  tag: 'buffer-write',
-  val: LogRecord,
-}
-export interface MessageBufferLines {
-  tag: 'buffer-lines',
-}
 export interface MessageWatch {
   tag: 'watch',
   val: WatchCommand,
@@ -195,7 +171,7 @@ export interface TerminalConstants {
   backspaceKey: string,
   cursorKeys: CursorKeys,
 }
-export type Effect = EffectPath | EffectFlag | EffectCompared | EffectCanonicalized | EffectTerminalConstants | EffectLogRecord | EffectLines | EffectFailed | EffectWatch;
+export type Effect = EffectPath | EffectFlag | EffectCompared | EffectCanonicalized | EffectTerminalConstants | EffectFailed | EffectWatch;
 export interface EffectPath {
   tag: 'path',
   val: string,
@@ -215,14 +191,6 @@ export interface EffectCanonicalized {
 export interface EffectTerminalConstants {
   tag: 'terminal-constants',
   val: TerminalConstants,
-}
-export interface EffectLogRecord {
-  tag: 'log-record',
-  val: LogRecord,
-}
-export interface EffectLines {
-  tag: 'lines',
-  val: Array<string>,
 }
 export interface EffectFailed {
   tag: 'failed',
@@ -245,7 +213,7 @@ export class Instance implements Disposable {
   /**
   * @throws {Error & { payload: string }} The error of the result, as the `payload` of the thrown error.
   */
-  static create(config: Config): Instance;
+  static create(): Instance;
   /**
   * @throws {Error & { payload: string }} The error of the result, as the `payload` of the thrown error.
   */

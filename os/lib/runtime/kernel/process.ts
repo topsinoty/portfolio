@@ -43,11 +43,11 @@ export function createProcess(launch: ProcessStart, services: Services): Runtime
     try {
       program.terminate?.();
     } catch {
-      services.logger.warn("Host release failed.");
+      services.machine.journal("Host release failed.");
     }
 
-    cancelAll(timers, services.logger);
-    cancelAll(subscriptions, services.logger);
+    cancelAll(timers, services.machine.journal);
+    cancelAll(subscriptions, services.machine.journal);
 
     services.exited(outcome);
     result.resolve(outcome);
