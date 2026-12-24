@@ -30,9 +30,9 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
 - **R4.11** All system logic MUST run in the client; hosting Workers MUST only serve files. — _unverified_
 - **R4.12** Boot MUST run as bootloader, kernel init and display server, in that order: the bootloader MUST only
   load and start the kernel, and kernel init MUST start the drivers and the display server. — `test/system.ts`
-  (order; bootloader scope _unverified_)
+  (order), `config/boundaries.ts` (bootloader scope)
 - **R4.13** Only the display server MUST touch the page; display components MUST render only from the properties
-  it gives them. — `eslint.config.ts` (page access; rendering only from properties _unverified_)
+  it gives them. — `eslint.config.ts` (page access and no reactive state)
 - **R4.14** Every part MUST log to the kernel's journal, and during boot the display server MUST stream it on a
   black screen. — `test/system.ts`
 

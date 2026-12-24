@@ -49,6 +49,13 @@ const enabled = [
   "radix",
 ];
 
+const bans = [
+  "TSAsExpression",
+  "TSTypeAssertion",
+  "Literal[regex]",
+  'NewExpression[callee.name="RegExp"]',
+];
+
 export default defineConfig(
   {
     ignores: [
@@ -108,13 +115,7 @@ export default defineConfig(
       "@typescript-eslint/consistent-type-assertions": ["error", { assertionStyle: "never" }],
       "@typescript-eslint/ban-ts-comment": ["error", { "ts-expect-error": true }],
       "@typescript-eslint/switch-exhaustiveness-check": "error",
-      "no-restricted-syntax": [
-        "error",
-        "TSAsExpression",
-        "TSTypeAssertion",
-        "Literal[regex]",
-        'NewExpression[callee.name="RegExp"]',
-      ],
+      "no-restricted-syntax": ["error", ...bans],
       "no-console": "error",
       curly: ["error", "all"],
       eqeqeq: ["error", "always"],
@@ -130,6 +131,19 @@ export default defineConfig(
         "error",
         { name: "document", message: "Only the display server touches the page." },
         { name: "window", message: "Only the display server touches the page." },
+      ],
+    },
+  },
+  {
+    files: ["os/boot/display/**/*.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...bans,
+        {
+          selector: 'Property[key.name="state"] > Literal[value=true]',
+          message: "Components render from the properties the display server gives them.",
+        },
       ],
     },
   },
