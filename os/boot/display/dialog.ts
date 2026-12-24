@@ -1,4 +1,39 @@
+import { LitElement, html } from "lit";
 import type { Choice } from "~/boot/display/types";
+
+export class ChoiceDialog extends LitElement {
+  static override readonly properties = {
+    message: { attribute: false },
+    details: { attribute: false },
+    choices: { attribute: false },
+  };
+
+  declare message: string;
+  declare details: ReadonlyArray<string>;
+  declare choices: ReadonlyArray<Choice<string>>;
+
+  override createRenderRoot() {
+    return this;
+  }
+
+  override render() {
+    return html`<dialog class="exit-dialog">
+      <p>${this.message}</p>
+      ${
+        this.details.length > 0
+          ? html`<ul class="dialog-list">
+              ${this.details.map((detail) => html`<li>${detail}</li>`)}
+            </ul>`
+          : ""
+      }
+      <form method="dialog">
+        ${this.choices.map((choice) => html`<button value=${choice.value}>${choice.label}</button>`)}
+      </form>
+    </dialog>`;
+  }
+}
+
+customElements.define("choice-dialog", ChoiceDialog);
 
 export async function choose<T extends string>(
   message: string,
@@ -6,47 +41,27 @@ export async function choose<T extends string>(
   choices: ReadonlyArray<Choice<T>>,
   fallback: T,
 ): Promise<T> {
-  const dialog = document.createElement("dialog");
-  const text = document.createElement("p");
-  const form = document.createElement("form");
+  const element = new ChoiceDialog();
 
-  dialog.className = "exit-dialog";
-  form.method = "dialog";
-  text.textContent = message;
-  dialog.append(text);
+  element.message = message;
+  element.details = details;
+  element.choices = choices;
+  document.body.append(element);
+  await element.updateComplete;
 
-  if (details.length > 0) {
-    const list = document.createElement("ul");
-
-    list.className = "dialog-list";
-
-    for (const detail of details) {
-      const item = document.createElement("li");
-
-      item.textContent = detail;
-      list.append(item);
-    }
-
-    dialog.append(list);
-  }
-
-  for (const choice of choices) {
-    const button = document.createElement("button");
-
-    button.value = choice.value;
-    button.textContent = choice.label;
-    form.append(button);
-  }
-
-  dialog.append(form);
-  document.body.append(dialog);
-
+  const dialog = element.querySelector("dialog");
   const { promise, resolve } = Promise.withResolvers<T>();
+
+  if (!dialog) {
+    element.remove();
+
+    return fallback;
+  }
 
   dialog.addEventListener("close", () => {
     const picked = choices.find((choice) => choice.value === dialog.returnValue);
 
-    dialog.remove();
+    element.remove();
     resolve(picked?.value ?? fallback);
   });
 

@@ -228,6 +228,10 @@
   font-weight: 650;
 }
 
+choice-dialog {
+  display: contents;
+}
+
 #tasks {
   display: flex;
   align-items: center;
