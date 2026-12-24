@@ -71,7 +71,7 @@ export default defineConfig(
       "import-x/resolver-next": [
         imports.createNodeResolver({
           extensions: [".ts", ".mjs", ".cjs", ".js", ".json", ".node"],
-          tsconfig: "auto",
+          tsconfig: { configFile: `${import.meta.dirname}/tsconfig.json` },
         }),
       ],
     },
