@@ -25,7 +25,6 @@ const reports = "build/reports/";
 const enterButton = "#enter-system";
 const runningSystem = "html[data-system=running]";
 const cv = "#workspace";
-const journalScreen = "journal-screen";
 const origin = testOrigins.site;
 
 const source = sourceSchema.parse(await json(process.stdin));
@@ -46,10 +45,10 @@ async function watchJournalScreen(page: Page) {
     screens.push(text);
   });
 
-  await page.addInitScript((key) => {
+  await page.addInitScript(() => {
     const observer = new MutationObserver((records) => {
       for (const { target } of records) {
-        const screen = target.parentElement?.closest(key);
+        const screen = target.parentElement?.closest("journal-screen");
 
         if (screen?.textContent) {
           globalThis.showJournal(screen.textContent);
@@ -58,7 +57,7 @@ async function watchJournalScreen(page: Page) {
     });
 
     observer.observe(document, { childList: true, subtree: true, characterData: true });
-  }, journalScreen);
+  });
 
   return screens;
 }
@@ -67,8 +66,7 @@ function streamedJournal(screens: ReadonlyArray<string>) {
   const screen = screens.find((text) => text.includes("Ready")) ?? "";
   const kernel = screen.indexOf("Kernel up with");
 
-  assert.notEqual(kernel, -1, screen);
-  assert.ok(kernel < screen.indexOf("Ready"), screen);
+  assert.ok(kernel !== -1 && kernel < screen.indexOf("Ready"), screen);
 }
 
 async function useSiteLinks(page: Page) {

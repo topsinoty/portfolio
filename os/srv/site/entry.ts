@@ -134,8 +134,6 @@ async function fullscreen(shouldEnter: boolean): Promise<void> {
       await root.requestFullscreen();
     } else if (document.fullscreenElement) {
       await document.exitFullscreen();
-    } else {
-      return;
     }
   } catch {
     return;
