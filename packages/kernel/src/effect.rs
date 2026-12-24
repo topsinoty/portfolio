@@ -40,7 +40,7 @@ pub enum Effect {
         sequence: u32,
     },
     Layout {
-        layout: crate::contract::Layout,
+        layout: crate::layout::Layout,
     },
     Spawned {
         details: Details,

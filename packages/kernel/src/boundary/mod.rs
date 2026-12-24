@@ -90,7 +90,7 @@ mod tests {
     #[test]
     fn machine_state_survives_the_interface() {
         let mut machine = <Machine as Package>::new(Config {
-            layout: crate::contract::LayoutConfig {
+            layout: crate::layout::LayoutConfig {
                 root: "/".into(),
                 config_dir: "~/.config".into(),
                 state_dir: "~/.local/state".into(),

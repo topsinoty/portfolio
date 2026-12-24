@@ -9,7 +9,7 @@ fn info(value: Option<types::FileInfo>) -> Option<topsi_core::system::FileInfo> 
 
 pub fn config(value: wit::Config) -> Config {
     Config {
-        layout: crate::contract::LayoutConfig {
+        layout: crate::layout::LayoutConfig {
             root: value.layout.root,
             config_dir: value.layout.config_dir,
             state_dir: value.layout.state_dir,

@@ -88,8 +88,9 @@ impl Machine {
 #[cfg(test)]
 mod tests {
     use crate::Machine;
-    use crate::contract::{Config, LayoutConfig, Message};
+    use crate::contract::{Config, Message};
     use crate::effect::Effect;
+    use crate::layout::LayoutConfig;
     use topsi_core::Package;
 
     fn machine() -> Machine {

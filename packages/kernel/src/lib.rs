@@ -3,6 +3,7 @@ mod contract;
 mod control;
 mod effect;
 pub mod files;
+mod layout;
 pub use effect::{EventKind, SystemEvent};
 mod leases;
 mod model;
@@ -22,7 +23,7 @@ use process::Processes;
 
 pub struct Machine {
     processes: Processes,
-    layout: contract::Layout,
+    layout: layout::Layout,
     journal: std::collections::VecDeque<(u32, String)>,
     mounts: std::collections::BTreeSet<String>,
     services: services::Services,

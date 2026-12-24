@@ -81,8 +81,8 @@ pub fn restored(value: wit::MachineState) -> MachineState {
     }
 }
 
-impl From<crate::contract::Layout> for wit::Layout {
-    fn from(value: crate::contract::Layout) -> Self {
+impl From<crate::layout::Layout> for wit::Layout {
+    fn from(value: crate::layout::Layout) -> Self {
         Self {
             root: value.root,
             config_dir: value.config_dir,
@@ -93,7 +93,7 @@ impl From<crate::contract::Layout> for wit::Layout {
     }
 }
 
-impl From<wit::Layout> for crate::contract::Layout {
+impl From<wit::Layout> for crate::layout::Layout {
     fn from(value: wit::Layout) -> Self {
         Self {
             root: value.root,
