@@ -2,7 +2,6 @@
   "kind": "build",
   "packages": [
     {
-      "entry": "build/package.wasm",
       "format": "component",
       "id": "core",
       "provides": [
@@ -12,7 +11,6 @@
       "version": "0.11.0"
     },
     {
-      "entry": "build/package.wasm",
       "format": "component",
       "id": "kernel",
       "provides": [
@@ -22,14 +20,13 @@
       "requires": [
         "core@1"
       ],
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-kernel@0.19.0/kernel.wasm",
-      "version": "0.19.0"
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-kernel@0.20.0/kernel.wasm",
+      "version": "0.20.0"
     },
     {
       "commands": [
         "pkgm"
       ],
-      "entry": "build/package.wasm",
       "format": "component",
       "id": "pkgm",
       "provides": [
@@ -38,11 +35,10 @@
       "requires": [
         "core@1"
       ],
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-pkgm@0.23.0/pkgm.wasm",
-      "version": "0.23.0"
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-pkgm@0.24.0/pkgm.wasm",
+      "version": "0.24.0"
     },
     {
-      "entry": "build/package.wasm",
       "format": "component",
       "id": "release",
       "provides": [
@@ -58,7 +54,6 @@
       "commands": [
         "sh"
       ],
-      "entry": "build/package.wasm",
       "format": "component",
       "id": "shell",
       "memory": "8MB",
@@ -69,14 +64,13 @@
       "requires": [
         "core@1"
       ],
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-shell@0.11.0/shell.wasm",
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-shell@0.12.0/shell.wasm",
       "uses": [
         "workspace@1"
       ],
-      "version": "0.11.0"
+      "version": "0.12.0"
     },
     {
-      "entry": "build/package.wasm",
       "format": "component",
       "id": "site-build",
       "provides": [
