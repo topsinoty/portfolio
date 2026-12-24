@@ -18,6 +18,7 @@ export function kernelCore(options: KernelPorts): Kernel {
 
   function journal(line: string) {
     machine.journal(line);
+    options.journaled?.(line);
   }
 
   const events = createEvents(journal);

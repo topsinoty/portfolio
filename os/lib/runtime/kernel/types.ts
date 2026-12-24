@@ -113,6 +113,7 @@ export type KernelPorts = ProcessPolicy &
     virtual: (files: Files, directories: ReadonlyArray<string>) => FileSystem;
     retainMs: number;
     flush?: () => Promise<void>;
+    journaled?: (line: string) => void;
     host: ProgramHost;
   }>;
 export type KernelOptions = Partial<KernelPorts>;

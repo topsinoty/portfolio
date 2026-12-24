@@ -50,6 +50,7 @@ export async function startMachine({ root, log, run, settings, exit }: MachinePa
       report: display.announce,
       failed: display.announce,
       output: display.announce,
+      journal: log.journaled,
       load: new Loader(runtime.archive, {
         read: async ({ label }) => fetchBytes(`${root}${moduleUrl(label)}`),
         report: log.artifact,
@@ -76,12 +77,14 @@ export async function startMachine({ root, log, run, settings, exit }: MachinePa
         };
       },
     },
-    kernel.resolve,
+    (linked) => {
+      kernel.resolve(linked);
+      log.connect(linked);
+    },
   );
 
   return {
     plan: runtime.plan,
-    log: async () => machine.kernel.remote.log(log.lines()),
     shutdown: async () => machine.shutdown(),
   };
 }

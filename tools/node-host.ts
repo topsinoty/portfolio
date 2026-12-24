@@ -51,6 +51,7 @@ export async function nodeHost(system: Installed, input: Inputs) {
       input.write(text);
     },
     changed: () => undefined,
+    journal: () => undefined,
     failed: (message) => {
       input.write(message);
     },

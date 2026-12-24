@@ -17,7 +17,7 @@ export async function powerOn(
   const kernel = link<Control>(process.port1);
   const platform = link(services.port1);
   const key = "kernel";
-  const { driver, terminal, output, changed, failed, report, schedule } = drivers;
+  const { driver, terminal, output, changed, failed, report, journal, schedule } = drivers;
   let isClosed = false;
 
   linked(kernel);
@@ -34,6 +34,7 @@ export async function powerOn(
     changed,
     failed,
     report,
+    journal,
   });
 
   hosts.open(key);

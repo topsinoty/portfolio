@@ -50,7 +50,7 @@ export async function boot(settings: BootSettings): Promise<void> {
       Promise.resolve({ detail: `${String(machine.plan.commands.length)} commands` }),
     );
 
-    await machine.log();
+    log.finish();
   } catch (error) {
     await exit();
     throw error;

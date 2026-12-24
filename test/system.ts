@@ -55,6 +55,20 @@ async function useApp(page: Page, fixture: string) {
   await installHello(page, fixture);
   await type(page, "hello read /var/log/system.log");
   await terminalText(page, "Ready");
+
+  const journal = await page.locator(focusedTty).innerText();
+
+  const order = ["Read the file index", "Kernel up with", "Display started", "Ready"].map((line) =>
+    journal.indexOf(line),
+  );
+
+  assert.deepEqual(
+    order.toSorted((left, right) => left - right),
+    order,
+    journal,
+  );
+
+  assert.ok(!order.includes(-1), journal);
   await type(page, "hello save");
   await terminalText(page, "saved");
   await page.keyboard.type("q");

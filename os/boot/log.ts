@@ -1,5 +1,6 @@
 import type { Done, Source } from "~/boot/types";
-import { messageOf } from "~/lib/runtime/core";
+import { messageOf, type Link } from "~/lib/runtime/core";
+import type { Control } from "~/lib/runtime/ports";
 import { JournalScreen, type JournalEntry } from "~/boot/display/journal";
 
 function size(bytes: number) {
@@ -10,7 +11,11 @@ function size(bytes: number) {
 
 export class BootLog {
   readonly #screen = new JournalScreen();
-  readonly #entries: Array<JournalEntry> = [];
+  readonly #journal: Array<JournalEntry> = [];
+  readonly #waiting: Array<string> = [];
+  #current: Array<JournalEntry> = [];
+  #kernel: Link<Control> | undefined;
+  #isOpen = true;
 
   readonly artifact: Source["report"] = async (file, load) => {
     const start = performance.now();
@@ -27,55 +32,74 @@ export class BootLog {
     }
   };
 
+  readonly journaled = (line: string) => {
+    if (!this.#isOpen) {
+      return;
+    }
+
+    this.#journal.push({ text: line });
+    this.#draw();
+  };
+
   constructor(status: HTMLElement) {
     this.#screen.entries = [];
     status.append(this.#screen);
   }
 
-  #show(entry: JournalEntry, place = this.#entries.length) {
-    this.#entries[place] = entry;
-    this.#screen.entries = [...this.#entries];
+  #draw() {
+    this.#screen.entries = [...this.#journal, ...this.#current];
   }
 
-  lines(): ReadonlyArray<string> {
-    return this.#entries.filter(({ state }) => state !== "running").map(({ text }) => text);
+  connect(kernel: Link<Control>) {
+    this.#kernel = kernel;
+    kernel.send("log", this.#waiting.splice(0));
+  }
+
+  finish() {
+    this.#isOpen = false;
   }
 
   note(line: string) {
-    this.#show({ text: line });
+    if (this.#kernel) {
+      this.#kernel.send("log", [line]);
+    } else {
+      this.#waiting.push(line);
+    }
   }
 
   async step(label: string, run: () => Promise<Done>) {
     const started = performance.now();
-    const place = this.#entries.length;
 
-    this.#show({
-      text: `${label}…`,
-      state: "running",
-    });
+    this.#current = [
+      {
+        text: `${label}…`,
+        state: "running",
+      },
+    ];
+
+    this.#draw();
 
     try {
       const done = await run();
       const elapsed = `${String(Math.round(performance.now() - started))} ms`;
       const facts = [done.detail, done.bytes === undefined ? undefined : size(done.bytes), elapsed];
 
-      this.#show(
-        {
-          text: `${label}: ${facts.filter(Boolean).join(", ")}`,
-          state: "done",
-        },
-        place,
-      );
+      this.#current = [];
+      this.note(`${label}: ${facts.filter(Boolean).join(", ")}`);
     } catch (error) {
-      this.#show(
+      const line = `${label} failed: ${messageOf(error)}`;
+
+      this.#current = [
         {
-          text: `${label} failed: ${messageOf(error)}`,
+          text: line,
           state: "failed",
         },
-        place,
-      );
+      ];
 
+      this.note(line);
       throw error;
+    } finally {
+      this.#draw();
     }
   }
 }

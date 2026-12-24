@@ -35,7 +35,7 @@ export class TaskBar extends LitElement {
     return html`<button
       type="button"
       aria-label=${`Workspace ${String(space)}, ${name}`}
-      aria-pressed=${String(this.desk.workspace === space)}
+      aria-pressed=${this.desk.workspace === space}
       @click=${() => {
         this.actions.send(message);
       }}
@@ -64,7 +64,7 @@ export class TaskBar extends LitElement {
       <button
         type="button"
         aria-label=${`${window.title}, workspace ${String(window.workspace)}`}
-        aria-pressed=${String(isFocused)}
+        aria-pressed=${isFocused}
         data-state=${window.state}
         @click=${() => {
           this.actions.send(isFocused ? minimize : focus);

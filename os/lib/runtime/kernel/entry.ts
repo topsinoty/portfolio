@@ -19,7 +19,11 @@ import type { Storage } from "~/lib/runtime/storage";
 import { driverLinks } from "~/lib/runtime/kernel/drivers";
 import { resetWorkspace } from "~/lib/runtime/kernel/reset";
 
-async function boot(plan: Plan, platform: Link<Platform>) {
+async function boot(
+  plan: Plan,
+  platform: Link<Platform>,
+  attach: (log: (line: string) => void) => void,
+) {
   const installed = new Map(plan.programs.map((item) => [item.name, item]));
   const commands = [...plan.commands];
   const starting = new Map<number, Promise<boolean>>();
@@ -116,6 +120,9 @@ async function boot(plan: Plan, platform: Link<Platform>) {
     layout: plan.layout,
     fs: files.fs,
     host: hosts.host,
+    journaled: (line) => {
+      platform.send("journal", line);
+    },
     providers: router.providers,
     programs: plan.programs.map((item) => ({
       ...item,
@@ -157,6 +164,10 @@ async function boot(plan: Plan, platform: Link<Platform>) {
     },
   });
 
+  attach((line) => {
+    kernel.log(line);
+  });
+
   await apps.sync();
 
   function snapshot() {
@@ -185,11 +196,6 @@ async function boot(plan: Plan, platform: Link<Platform>) {
 
       await display.remote["start"]?.();
       kernel.log("Display started");
-    },
-    log(lines: ReadonlyArray<string>) {
-      for (const line of lines) {
-        kernel.log(line);
-      }
     },
     files: () => files.client(),
     async run(name: string, parameters: ReadonlyArray<string>) {
@@ -236,7 +242,17 @@ async function boot(plan: Plan, platform: Link<Platform>) {
 export function start(port: MessagePort, services: MessagePort) {
   const platform = link<Platform>(services);
   const control = link(port);
+  const early: Array<string> = [];
   let system: Awaited<ReturnType<typeof boot>> | undefined;
+  let write: ((line: string) => void) | undefined;
+
+  function attach(log: (line: string) => void) {
+    write = log;
+
+    for (const line of early.splice(0)) {
+      log(line);
+    }
+  }
 
   function active() {
     if (!system) {
@@ -252,11 +268,17 @@ export function start(port: MessagePort, services: MessagePort) {
         throw new Error("ALREADY_RUNNING");
       }
 
-      system = await boot(plan, platform);
+      system = await boot(plan, platform, attach);
       await system.start();
     },
     log(lines) {
-      active().log(lines);
+      for (const line of lines) {
+        if (write) {
+          write(line);
+        } else {
+          early.push(line);
+        }
+      }
     },
     snapshot: () => active().snapshot(),
     run: (name, parameters) => active().run(name, parameters),

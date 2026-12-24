@@ -13,6 +13,7 @@ export interface Platform extends HostMethods {
   changed(event: SystemEvent, frame: Frame): void;
   failed(message: string): void;
   report(message: string): void;
+  journal(line: string): void;
 }
 
 export interface Control {
