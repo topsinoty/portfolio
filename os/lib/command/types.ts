@@ -16,7 +16,7 @@ export type Binding = CommandSpec & Pick<ShellBinding, "package" | "path">;
 
 type Positionals = Readonly<{ parameters?: ReadonlyArray<string>; args?: boolean }>;
 
-export type Options = Omit<CommandSpec, "usage" | "subcommands" | "flags"> &
+export type Options = Omit<CommandSpec, "usage" | "subcommands"> &
   Positionals &
   Readonly<{
     subcommands?: Readonly<Record<string, Positionals & Readonly<{ description: string }>>>;

@@ -9,7 +9,6 @@ export const bindings = z.array(
     description: z.string(),
     usage: z.string(),
     package: z.string(),
-    flags: z._default(descriptions, {}),
     subcommands: z._default(descriptions, {}),
   }),
 );

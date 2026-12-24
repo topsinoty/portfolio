@@ -23,7 +23,7 @@ export type ShellOptions = Readonly<{
 }>;
 
 function bound(binding: Binding): shell.Binding {
-  const { name, description, usage, path, flags, subcommands, sources = [] } = binding;
+  const { name, description, usage, path, subcommands, sources = [] } = binding;
 
   return {
     name,
@@ -31,7 +31,6 @@ function bound(binding: Binding): shell.Binding {
     usage,
     path,
     package: binding.package,
-    ...(flags && { flags: Object.entries(flags) }),
     ...(subcommands && { subcommands: Object.entries(subcommands) }),
     sources: [...sources],
   };

@@ -8,7 +8,6 @@ export interface Binding {
   usage: string,
   "package": string,
   path: string,
-  flags?: Array<[string, string]>,
   subcommands?: Array<[string, string]>,
   sources: Array<string>,
 }

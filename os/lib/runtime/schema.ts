@@ -21,7 +21,6 @@ export const command = z.object({
   path: word,
   usage: word,
   description: word,
-  flags: map,
   subcommands: map,
   sources: z.exactOptional(sources),
 });

@@ -9,7 +9,6 @@ interface shell {
     usage: string,
     %package: string,
     path: string,
-    %flags: option<list<tuple<string, string>>>,
     subcommands: option<list<tuple<string, string>>>,
     sources: list<string>,
   }
