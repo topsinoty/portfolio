@@ -15,6 +15,18 @@ const entries = packages.map((name) => ({
 export const boundaries: Linter.Config = {
   files: ["**/*.ts"],
   rules: {
-    "import-x/no-restricted-paths": ["error", { zones: entries }],
+    "import-x/no-restricted-paths": [
+      "error",
+      {
+        zones: [
+          ...entries,
+          {
+            target: "./os/boot/loader.ts",
+            from: "./os/lib/runtime/apps.ts",
+            message: "The loader reads module files by path; pkgm owns the install records",
+          },
+        ],
+      },
+    ],
   },
 };

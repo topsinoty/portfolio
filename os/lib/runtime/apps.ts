@@ -3,7 +3,6 @@ import { parseDefinition, pkgm, type CatalogEntry } from "~/lib/runtime/pkgm";
 import { decode } from "~/lib/runtime/core";
 import type { FileSystem } from "~/lib/runtime/filesystem/types";
 
-export const appHost = "/lib/runtime/app.ts";
 export const appsDirectory = "APPS_DIR";
 
 export type AppGrants = native.Grants;

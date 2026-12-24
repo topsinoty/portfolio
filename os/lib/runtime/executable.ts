@@ -6,6 +6,8 @@ export type ModuleFile = Readonly<{
   imports: ReadonlyArray<string>;
 }>;
 
+export const appHost = "/lib/runtime/app.ts";
+
 export function moduleUrl(label: string) {
   return `/_modules${label}`;
 }

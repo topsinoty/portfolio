@@ -4,9 +4,8 @@ import type { Source } from "~/boot/types";
 import { decode } from "~/lib/runtime/core";
 import { linkModule } from "~/lib/runtime/compile";
 import { pkgm } from "~/lib/runtime/pkgm";
-import type { Archive, ModuleFile, Image } from "~/lib/runtime/executable";
+import { appHost, type Archive, type ModuleFile, type Image } from "~/lib/runtime/executable";
 import { parse as parseModule } from "es-module-lexer/js";
-import { appHost, modulePath } from "~/lib/runtime/apps";
 
 const planSchema = z.object({
   executable,
@@ -42,7 +41,7 @@ export class Loader {
 
     const [host, bytes] = await Promise.all([
       this.#archived(appHost),
-      this.#source.file(modulePath(path)),
+      this.#source.file(path),
     ]);
 
     const text = decode(bytes);

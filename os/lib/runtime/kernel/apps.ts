@@ -1,7 +1,7 @@
 import { decode, expandHome, messageOf } from "~/lib/runtime/core";
 import type { FileSystem } from "~/lib/runtime/filesystem";
 import { missing } from "~/lib/runtime/filesystem/missing";
-import { readApp } from "~/lib/runtime/apps";
+import { modulePath, readApp } from "~/lib/runtime/apps";
 import type { os } from "@packages/kernel";
 import { watchPolicy } from "~/lib/runtime/policy";
 import type { Installed, Plan } from "~/lib/runtime/types";
@@ -53,7 +53,7 @@ export function createApps(ports: AppPorts) {
       return ports.register(
         {
           ...granted,
-          path,
+          path: modulePath(path),
           name: command,
           package: entry.id,
           version: entry.version,

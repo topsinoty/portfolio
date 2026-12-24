@@ -5,7 +5,7 @@ import { implemented, makePlan, runtimeRoot } from "~/lib/runtime/distro";
 import { kernelCalls, sessionCalls } from "~/lib/runtime/router";
 import { displayServices } from "~/boot/drivers/display";
 import { networkServices } from "~/boot/drivers/network";
-import { appHost } from "~/lib/runtime/apps";
+import { appHost } from "~/lib/runtime/executable";
 import { compiler } from "@tools/executables";
 
 export async function installation(lock: Lock, archive: Files, os: Files) {
