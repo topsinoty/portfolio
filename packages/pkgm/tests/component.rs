@@ -1,7 +1,7 @@
 #[cfg(test)]
 mod component {
     use std::fs;
-    use topsi_checker::component::{check, interfaces};
+    use topsi_pkgm::component::{check, interfaces};
     use wit_component::{ComponentEncoder, StringEncoding, dummy_module, embed_component_metadata};
     use wit_parser::{ManglingAndAbi, Resolve};
 

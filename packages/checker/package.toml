@@ -1,7 +1,0 @@
-id = 'checker'
-version = '0.1.0'
-format = 'component'
-provides = ['check@1']
-requires = []
-uses = []
-commands = []

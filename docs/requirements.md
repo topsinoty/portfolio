@@ -63,7 +63,7 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
   stale selections. — `packages/pkgm/test/lock.test.ts`
 - **R10.3** pkgm MUST NOT run package code while locking. — `packages/pkgm/test/lock.test.ts`
 - **R10.4** A package's exports MUST match its interface WIT, and it MUST import only interfaces it declares. —
-  `pnpm check:packages`, `packages/checker/tests/component.rs`
+  `pnpm check:packages`, `packages/pkgm/tests/component.rs`
 - **R10.6** A stub MUST be versioned `0.0.1` and never fake output. — `pnpm check:packages`
 - **R10.7** `pkgm install <url>` MUST be the only install path: it MUST read only the `release.json` at `<url>`
   (the package fields inline and the wasm URL) and MUST check the component against its contract. —

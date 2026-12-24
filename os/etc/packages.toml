@@ -1,17 +1,9 @@
-boot = [
-  'kernel@0.20.0',
-  'shell@0.12.0',
-  'tty@0.7.0',
-  'wm@0.8.0',
-  'core@0.11.0',
-  'pkgm@0.24.0',
-  'checker@0.1.0'
-]
+boot = ['kernel@0.20.0', 'shell@0.12.0', 'tty@0.7.0', 'wm@0.8.0', 'core@0.11.0', 'pkgm@0.25.0']
 build = [
   'kernel@0.20.0',
   'shell@0.12.0',
   'core@0.11.0',
   'site-build@0.8.0',
   'release@0.6.0',
-  'pkgm@0.24.0'
+  'pkgm@0.25.0'
 ]

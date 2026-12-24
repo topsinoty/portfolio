@@ -890,17 +890,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
 
 [[package]]
-name = "topsi-checker"
-version = "0.0.0"
-dependencies = [
- "semver",
- "toml",
- "wit-bindgen",
- "wit-component",
- "wit-parser",
-]
-
-[[package]]
 name = "topsi-core"
 version = "0.0.0"
 dependencies = [
@@ -939,9 +928,12 @@ dependencies = [
  "semver",
  "serde",
  "serde_json",
+ "toml",
  "topsi-core",
  "url",
  "wit-bindgen",
+ "wit-component",
+ "wit-parser",
 ]
 
 [[package]]

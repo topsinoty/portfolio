@@ -1,4 +1,6 @@
 mod boundary;
+mod compare;
+pub mod component;
 mod definition;
 mod installed;
 mod linker;

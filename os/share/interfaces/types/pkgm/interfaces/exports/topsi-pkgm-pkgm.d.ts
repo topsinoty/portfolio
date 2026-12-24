@@ -144,7 +144,14 @@ export interface Describe {
   granted: Grants,
   interfaces: Array<[string, string]>,
 }
-export type Message = MessageResolve | MessageParse | MessageVerifyLock | MessagePackageKey | MessageLink | MessageModulePlan | MessageSourceAddress | MessageAcceptRelease | MessageAppRecord | MessageReadApp | MessageDescribe;
+export interface Check {
+  id: string,
+  bytes: Uint8Array,
+  interfaces: Array<[string, string]>,
+  provides: Array<string>,
+  granted: Array<string>,
+}
+export type Message = MessageResolve | MessageParse | MessageVerifyLock | MessagePackageKey | MessageLink | MessageModulePlan | MessageSourceAddress | MessageAcceptRelease | MessageAppRecord | MessageReadApp | MessageDescribe | MessageCheck;
 export interface MessageResolve {
   tag: 'resolve',
   val: string,
@@ -189,7 +196,11 @@ export interface MessageDescribe {
   tag: 'describe',
   val: Describe,
 }
-export type Effect = EffectResolved | EffectParsed | EffectPackageKey | EffectLinked | EffectFailed | EffectModulePlan | EffectSourceAddress | EffectAppRecord | EffectApp | EffectDescribed;
+export interface MessageCheck {
+  tag: 'check',
+  val: Check,
+}
+export type Effect = EffectResolved | EffectParsed | EffectPackageKey | EffectLinked | EffectFailed | EffectModulePlan | EffectSourceAddress | EffectAppRecord | EffectApp | EffectDescribed | EffectChecked;
 export interface EffectResolved {
   tag: 'resolved',
   val: string,
@@ -229,6 +240,9 @@ export interface EffectApp {
 export interface EffectDescribed {
   tag: 'described',
   val: string,
+}
+export interface EffectChecked {
+  tag: 'checked',
 }
 
 export class Instance implements Disposable {

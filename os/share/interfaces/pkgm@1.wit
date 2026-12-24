@@ -83,6 +83,14 @@ interface pkgm {
 
   record describe { granted: grants, interfaces: list<tuple<string, string>> }
 
+  record check {
+    id: string,
+    bytes: list<u8>,
+    interfaces: list<tuple<string, string>>,
+    provides: list<string>,
+    granted: list<string>,
+  }
+
   variant message {
     resolve(string),
     parse(parse),
@@ -95,6 +103,7 @@ interface pkgm {
     app-record(string),
     read-app(string),
     describe(describe),
+    check(check),
   }
 
   variant effect {
@@ -108,6 +117,7 @@ interface pkgm {
     app-record(string),
     app(app),
     described(string),
+    checked,
   }
 
   resource instance {

@@ -1,4 +1,5 @@
 import os
+import shutil
 import tomllib
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -24,12 +25,17 @@ def contracts():
 
 
 def write():
-    for path, text in contracts().items():
+    types = contracts()
+    shutil.rmtree(TYPES, ignore_errors=True)
+    for path, text in types.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
 
 
 def verify():
-    stale = sorted(str(path) for path, text in contracts().items() if not path.exists() or path.read_text() != text)
+    types = contracts()
+    extra = {path for path in TYPES.rglob("*.d.ts") if path not in types}
+    stale = sorted(str(path) for path, text in types.items() if not path.exists() or path.read_text() != text)
+    stale += sorted(str(path) for path in extra)
     if stale:
         raise ValueError("Package types differ from their contract, run pnpm contracts: " + ", ".join(stale))

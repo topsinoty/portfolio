@@ -2,7 +2,7 @@
 mod interfaces {
     use std::fs;
     use std::path::{Path, PathBuf};
-    use topsi_checker::component::interfaces;
+    use topsi_pkgm::component::interfaces;
     use wit_parser::UnresolvedPackageGroup;
 
     const INTERFACES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../os/share/interfaces");

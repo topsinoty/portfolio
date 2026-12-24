@@ -1,7 +1,7 @@
 use crate::metadata::{self, Lock, Metadata};
 use crate::source::Source;
 use crate::wit::{self, Effect, Message};
-use crate::{installed, linker, resolver, source};
+use crate::{component, installed, linker, resolver, source};
 
 pub fn answer(message: Message) -> Result<Effect, String> {
     Ok(match message {
@@ -28,6 +28,22 @@ pub fn answer(message: Message) -> Result<Effect, String> {
             granted,
             interfaces,
         }) => Effect::Described(installed::describe(&granted, &interfaces)?),
+        Message::Check(wit::Check {
+            id,
+            bytes,
+            interfaces,
+            provides,
+            granted,
+        }) => {
+            component::check(
+                &bytes,
+                &component::interfaces(&interfaces)?,
+                &provides,
+                &granted,
+            )
+            .map_err(|reason| format!("{id}: {reason}"))?;
+            Effect::Checked
+        }
         Message::AcceptRelease(wit::AcceptRelease { id, source, record }) => {
             let entry = source::accept(id.as_deref(), &Source::from(source).spec(), &record)?;
             Effect::Parsed(Metadata::CatalogEntry(entry).into())

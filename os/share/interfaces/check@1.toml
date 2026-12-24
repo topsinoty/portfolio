@@ -1,4 +1,0 @@
-name = 'check'
-version = '1.0'
-access = 'system'
-description = 'Check a component against the interfaces it provides'

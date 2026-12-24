@@ -1,4 +1,3 @@
-import { check } from "@packages/checker";
 import * as z from "zod/mini";
 import { decode, encode, readResponse } from "~/lib/runtime/core";
 import { call, type ProgramContext } from "~/lib/host";
@@ -9,7 +8,7 @@ import {
   transpilerFolder,
   type Transpiler,
 } from "~/lib/runtime/transpile";
-import { acceptRelease, type Descriptor, type Source } from "~/lib/runtime/pkgm";
+import { acceptRelease, pkgm, type Descriptor, type Source } from "~/lib/runtime/pkgm";
 
 export interface PackageIO {
   download(address: string): Promise<Response>;
@@ -23,17 +22,14 @@ export async function checkPackage(
   io: PackageIO,
 ): Promise<void> {
   const request = {
+    id: item.id,
     bytes: wasm,
     interfaces: await io.interfaces(),
     provides: [...item.provides],
     granted: [...(item.requires ?? []), ...(item.uses ?? [])],
   };
 
-  const [effect] = check.Instance.create().step({ tag: "check", val: request });
-
-  if (effect?.tag !== "checked") {
-    throw new Error(`${item.id}: ${effect?.tag === "refused" ? effect.val : "NOT_CHECKED"}`);
-  }
+  pkgm({ tag: "check", val: request }, "checked");
 }
 
 export async function fetchPackage(source: Source, address: string, io: PackageIO, id?: string) {

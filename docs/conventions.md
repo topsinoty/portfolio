@@ -73,7 +73,7 @@ RFC 2119. Lint enforces what it can (`eslint.config.ts`, `config/boundaries.ts`,
 - Import a package only as `@packages/<name>`. Its host adapter lives in `os/` with its owner. Import distro modules
   from the OS root, for example `~/lib/command`. Runtime paths such as `/bin/pkgm.ts` are filesystem paths.
 - A package's exports MUST match its interface WIT, and it MUST import only interfaces it declares in `requires` or
-  `uses`. The checker refuses a mismatch at `pnpm check:packages` and at `pkgm install`. The interface TOML keeps
+  `uses`. pkgm refuses a mismatch at `pnpm check:packages` and at `pkgm install`. The interface TOML keeps
   what WIT cannot say: access, description and port methods.
 - **Release format.** A release is one `release.json`: the package.toml fields inline (`id`, `version`, `format`,
   `provides`, `requires`, `commands`, `read`, `write`, `uses`) plus `wasm`, the URL of the built component. There is

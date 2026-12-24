@@ -19,10 +19,13 @@ export interface ArtifactSource {
 
 const instance = native.Instance.create();
 
+type Value<Tag extends native.Effect["tag"]> =
+  Extract<native.Effect, { tag: Tag }> extends { val: infer Carried } ? Carried : undefined;
+
 export function pkgm<Tag extends native.Effect["tag"]>(
   message: native.Message,
   tag: Tag,
-): Extract<native.Effect, { tag: Tag }>["val"];
+): Value<Tag>;
 
 export function pkgm(message: native.Message, tag: native.Effect["tag"]) {
   const effects = instance.step(message);
@@ -32,7 +35,9 @@ export function pkgm(message: native.Message, tag: native.Effect["tag"]) {
     throw new Error(failed.val);
   }
 
-  return findTagged(effects, tag).val;
+  const found = findTagged(effects, tag);
+
+  return "val" in found ? found.val : undefined;
 }
 
 function tagged(source: Source): native.Source {
