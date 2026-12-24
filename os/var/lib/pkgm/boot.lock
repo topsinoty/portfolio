@@ -8,7 +8,7 @@
       "provides": [
         "check@1"
       ],
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-checker@0.1.0/package.zip",
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-checker@0.1.0/checker.wasm",
       "version": "0.1.0"
     },
     {
@@ -18,7 +18,7 @@
       "provides": [
         "core@1"
       ],
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-core@0.11.0/package.zip",
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-core@0.11.0/core.wasm",
       "version": "0.11.0"
     },
     {
@@ -32,7 +32,7 @@
       "requires": [
         "core@1"
       ],
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-kernel@0.19.0/package.zip",
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-kernel@0.19.0/kernel.wasm",
       "version": "0.19.0"
     },
     {
@@ -48,8 +48,8 @@
       "requires": [
         "core@1"
       ],
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-pkgm@0.20.0/package.zip",
-      "version": "0.20.0"
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-pkgm@0.21.0/pkgm.wasm",
+      "version": "0.21.0"
     },
     {
       "commands": [
@@ -66,7 +66,7 @@
       "requires": [
         "core@1"
       ],
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-shell@0.10.0/package.zip",
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-shell@0.10.0/shell.wasm",
       "uses": [
         "workspace@1"
       ],
@@ -82,7 +82,7 @@
       "requires": [
         "core@1"
       ],
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-tty@0.7.0/package.zip",
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-tty@0.7.0/tty.wasm",
       "version": "0.7.0"
     },
     {
@@ -92,7 +92,7 @@
       "provides": [
         "window@1"
       ],
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-wm@0.7.0/package.zip",
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-wm@0.7.0/wm.wasm",
       "version": "0.7.0"
     }
   ],
