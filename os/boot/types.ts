@@ -1,9 +1,6 @@
 import type * as z from "zod/mini";
 import type { Schedule } from "~/lib/runtime/kernel";
-import type { browserVolume } from "~/boot/drivers/storage";
-import type { startMachine } from "~/boot/browser";
 
-import type { Display } from "~/boot/display/types";
 import type { manifestSchema, indexSchema } from "~/boot/schema";
 
 import type { Platform } from "~/lib/runtime/ports";
@@ -50,11 +47,6 @@ export type Manifest = z.infer<typeof manifestSchema>;
 
 export type Index = z.infer<typeof indexSchema>;
 
-export interface Running {
-  readonly undo: Array<() => Promise<void> | void>;
-  manifest?: Manifest;
-  index?: Index;
-  volume?: ReturnType<typeof browserVolume>;
-  machine?: Awaited<ReturnType<typeof startMachine>>;
-  display?: Display;
-}
+export type Running = Readonly<{
+  undo: Array<() => Promise<void> | void>;
+}>;

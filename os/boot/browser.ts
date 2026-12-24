@@ -1,141 +1,87 @@
 import { runtimeSchema } from "~/boot/schema";
 import { decode, type Link } from "~/lib/runtime/core";
 import { moduleUrl } from "~/lib/runtime/executable";
-import { link } from "~/lib/runtime/core/port";
-import { createCompositor } from "~/boot/compositor";
-import { createTranscripts } from "~/boot/transcripts";
-import type { Display, System } from "~/boot/display/types";
-import { remoteFiles, type FsStatus, type StoredChange } from "~/lib/runtime/filesystem";
-import type { SystemEvent } from "~/lib/runtime/kernel";
-import type { FileClient, Frame, Platform } from "~/lib/runtime/ports";
-import type { Storage } from "~/lib/runtime/storage";
+import type { Control } from "~/lib/runtime/ports";
 import { createLoader } from "~/boot/loader";
-import { drivers, type DriverTable } from "~/boot/drivers";
-import { network } from "~/boot/drivers/network";
 import { powerOn } from "~/boot/machine";
-import type { BootLog } from "~/boot/types";
+import type { BootLog, BootSettings, Running } from "~/boot/types";
+import { drivers } from "~/boot/drivers";
+import { fetchBytes, network } from "~/boot/drivers/network";
+import { storageDriver } from "~/boot/drivers/storage";
+import { displayServer } from "~/boot/drivers/display";
 
-export type MachineParts = Pick<Platform, "report" | "failed"> &
-  Readonly<{
-    display: DriverTable[string];
-    root: string;
-    status: FsStatus;
-    storage: Storage;
-    log: BootLog;
-    fetchBytes: (url: string) => Promise<Uint8Array>;
-  }>;
+export type MachineParts = Readonly<{
+  root: string;
+  log: BootLog;
+  run: Running;
+  settings: BootSettings;
+  exit: () => Promise<void>;
+}>;
 
-async function readRuntime(root: string, fetchBytes: MachineParts["fetchBytes"]) {
+export async function startMachine({ root, log, run, settings, exit }: MachineParts) {
   const bytes = await fetchBytes(`${root}/_runtime.json`);
+  const runtime = runtimeSchema.parse(JSON.parse(decode(bytes)));
+  const kernel = Promise.withResolvers<Link<Control>>();
 
-  return runtimeSchema.parse(JSON.parse(decode(bytes)));
-}
-
-export async function startMachine(parts: MachineParts) {
-  const { root, fetchBytes, status } = parts;
-  const runtime = await readRuntime(root, fetchBytes);
-  const display = Promise.withResolvers<Display>();
-  const listeners = new Set<(event: SystemEvent) => void>();
-  let frame: Frame | undefined;
-  const connection: { client?: Link<FileClient> } = {};
-
-  const files = remoteFiles(() => {
-    if (!connection.client) {
-      throw new Error("UNAVAILABLE");
-    }
-
-    return connection.client;
-  }, status);
-
-  const transcripts = Promise.withResolvers<Awaited<ReturnType<typeof createTranscripts>>>();
-
-  const machine = await powerOn(runtime.plan, {
-    driver: drivers({
-      network,
-      storage: parts.storage,
-      display: parts.display,
-    }),
-    terminal(pid, window, port) {
-      void (async () => {
-        const [screen, transcript] = await Promise.all([display.promise, transcripts.promise]);
-
-        await screen.showTerminal(pid, port, transcript(window));
-      })();
-    },
-    report: parts.report,
-    failed: parts.failed,
-    output: parts.report,
-    load: createLoader(runtime.archive, {
-      read: async ({ label }) => fetchBytes(`${root}${moduleUrl(label)}`),
-      report: parts.log.artifact,
-      file: async (path) => files.fs.read(path),
-    }),
-    open(name, port, failed) {
-      const worker = new Worker(`${root}/_hosts/host.js`, {
-        type: "module",
-        name,
-      });
-
-      worker.addEventListener("error", failed);
-      worker.postMessage(port, [port]);
-
-      return () => {
-        worker.terminate();
-      };
-    },
-    schedule(run, delay) {
-      const timer = setTimeout(run, delay);
-
-      return () => {
-        clearTimeout(timer);
-      };
-    },
-    changed(event, next) {
-      frame = next;
-      files.update(next.storage);
-
-      for (const listener of listeners) {
-        listener(event);
-      }
-    },
+  const display = displayServer({
+    exit,
+    kernel: kernel.promise,
+    undo: run.undo,
+    release: settings.release,
   });
 
-  transcripts.resolve(await createTranscripts(machine.kernel));
-  const first = await machine.kernel.call("snapshot");
-  const connected = link<FileClient>(await machine.kernel.call("files"));
+  const storage = storageDriver({
+    root,
+    log,
+    release: settings.release,
+    undo: run.undo,
+  });
 
-  connection.client = connected;
-  files.update(first.storage);
+  const machine = await powerOn(
+    runtime.plan,
+    {
+      driver: drivers({
+        storage,
+        network,
+        display: display.driver,
+      }),
+      terminal: display.terminal,
+      changed: display.changed,
+      report: display.announce,
+      failed: display.announce,
+      output: display.announce,
+      load: createLoader(runtime.archive, {
+        read: async ({ label }) => fetchBytes(`${root}${moduleUrl(label)}`),
+        report: log.artifact,
+        file: display.file,
+      }),
+      open(name, port, failed) {
+        const worker = new Worker(`${root}/_hosts/host.js`, {
+          type: "module",
+          name,
+        });
 
-  const system: System = {
-    snapshot: () => (frame ?? first).state,
-    subscribe(listener) {
-      listeners.add(listener);
+        worker.addEventListener("error", failed);
+        worker.postMessage(port, [port]);
 
-      return () => {
-        listeners.delete(listener);
-      };
+        return () => {
+          worker.terminate();
+        };
+      },
+      schedule(task, delay) {
+        const timer = setTimeout(task, delay);
+
+        return () => {
+          clearTimeout(timer);
+        };
+      },
     },
-  };
-
-  const compositor = await createCompositor(machine.kernel, system, files.fs);
+    kernel.resolve,
+  );
 
   return {
-    system,
-    compositor,
-    windows: compositor.windows,
     plan: runtime.plan,
-    commands: async () => machine.kernel.call("commands"),
-    layout: async () => machine.kernel.call("layout"),
-    fs: files.fs,
-    attach: display.resolve,
-    log: async () => machine.kernel.call("log", parts.log.lines()),
-    changes: async () => connected.call("changes"),
-    reset: (expected: ReadonlyArray<StoredChange>, ignored: string) =>
-      connected.call("reset", expected, ignored),
-    async shutdown() {
-      connected.close();
-      await machine.shutdown();
-    },
+    log: async () => machine.kernel.call("log", log.lines()),
+    shutdown: async () => machine.shutdown(),
   };
 }

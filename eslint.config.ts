@@ -257,10 +257,6 @@ export default defineConfig(
     },
   },
   {
-    files: ["os/boot/session.ts", "os/boot/boot.ts"],
-    rules: { "max-lines": "off" },
-  },
-  {
     files: ["**/*.{js,jsx,tsx,cjs,mjs,mts,cts}"],
     rules: {
       "no-restricted-syntax": [

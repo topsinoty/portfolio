@@ -174,6 +174,18 @@ async function boot(plan: Plan, platform: Link<Platform>) {
     snapshot,
     layout: () => layout,
     commands: () => commands,
+    async start() {
+      kernel.log(`Kernel up with ${String(plan.programs.length)} programs and storage mounted`);
+
+      if (plan.services.every(({ provider }) => provider !== "display")) {
+        return;
+      }
+
+      const display = await driver("display");
+
+      await display.call("start");
+      kernel.log("Display started");
+    },
     log(lines: ReadonlyArray<string>) {
       for (const line of lines) {
         kernel.log(line);
@@ -241,6 +253,7 @@ export function start(port: MessagePort, services: MessagePort) {
       }
 
       system = await boot(plan, platform);
+      await system.start();
     },
     log(lines) {
       active().log(lines);

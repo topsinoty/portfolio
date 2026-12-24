@@ -1,36 +1,142 @@
 import * as z from "zod/mini";
+import type { Link } from "~/lib/runtime/core";
+import { link } from "~/lib/runtime/core/port";
 import { implemented } from "~/lib/runtime/distro";
-import type { Display } from "~/boot/display/types";
+import { remoteFiles, type RemoteFiles } from "~/lib/runtime/filesystem";
+import type { SystemEvent } from "~/lib/runtime/kernel";
+import type { Control, FileClient, Frame } from "~/lib/runtime/ports";
+import type { Display, System } from "~/boot/display/types";
+import { createDisplay } from "~/boot/display/display";
+import { loadStyles, pageParts } from "~/boot/display/page";
+import { createCompositor } from "~/boot/compositor";
+import { createTranscripts } from "~/boot/transcripts";
+import type { Running } from "~/boot/types";
 
 const opening = z.object({
   program: z.string(),
   args: z.array(z.string()),
 });
 
-type Screen = Readonly<{
-  display: () => Display;
+type Started = Readonly<{
+  display: Display;
+  files: RemoteFiles;
   reload: () => Promise<unknown>;
 }>;
 
 const windowCalls = {
-  async "window@1.open"(screen: Screen, parameters: unknown) {
+  async "window@1.open"(started: Started, parameters: unknown) {
     const { program, args } = opening.parse(parameters);
 
-    return screen.display().open(program, args);
+    return started.display.open(program, args);
   },
-  async "window@1.reload"(screen: Screen) {
-    return screen.reload();
+  async "window@1.reload"(started: Started) {
+    return started.reload();
   },
 };
 
 export const displayServices = implemented(windowCalls, "display");
 
-export function displayDriver(screen: Screen) {
+export type DisplayParts = Readonly<{
+  kernel: Promise<Link<Control>>;
+  undo: Running["undo"];
+  release: string;
+  exit: () => Promise<void>;
+}>;
+
+export function displayServer(parts: DisplayParts) {
+  const listeners = new Set<(event: SystemEvent) => void>();
+  const transcripts = Promise.withResolvers<Awaited<ReturnType<typeof createTranscripts>>>();
+  const screen = Promise.withResolvers<Display>();
+  const state: { frame?: Frame; started?: Started } = {};
+
+  function started() {
+    if (!state.started) {
+      throw new Error("UNAVAILABLE");
+    }
+
+    return state.started;
+  }
+
+  async function start() {
+    const kernel = await parts.kernel;
+
+    transcripts.resolve(await createTranscripts(kernel));
+    const first = await kernel.call("snapshot");
+    const client = link<FileClient>(await kernel.call("files"));
+    const files = remoteFiles(() => client, first.storage);
+
+    parts.undo.push(() => {
+      client.close();
+    });
+
+    const system: System = {
+      snapshot: () => (state.frame ?? first).state,
+      subscribe(listener) {
+        listeners.add(listener);
+
+        return () => {
+          listeners.delete(listener);
+        };
+      },
+    };
+
+    const compositor = await createCompositor(kernel, system, files.fs);
+    const styles = await loadStyles();
+
+    parts.undo.push(() => {
+      styles.remove();
+    });
+
+    const display = createDisplay({
+      system,
+      fs: files.fs,
+      windows: compositor.windows,
+      release: parts.release,
+      page: pageParts(),
+      commands: async () => kernel.call("commands"),
+      exit: parts.exit,
+    });
+
+    parts.undo.push(() => {
+      display.dispose();
+    });
+
+    state.started = {
+      display,
+      files,
+      reload: async () => compositor.reload(),
+    };
+
+    screen.resolve(display);
+  }
+
   return {
-    "window@1.open": async (parameters: unknown) =>
-      windowCalls["window@1.open"](screen, parameters),
-    "window@1.reload": async () => windowCalls["window@1.reload"](screen),
-    choose: async (...parameters: Parameters<Display["choose"]>) =>
-      screen.display().choose(...parameters),
+    driver: {
+      start,
+      "window@1.open": async (parameters: unknown) =>
+        windowCalls["window@1.open"](started(), parameters),
+      "window@1.reload": async () => windowCalls["window@1.reload"](started()),
+      choose: async (...parameters: Parameters<Display["choose"]>) =>
+        started().display.choose(...parameters),
+    },
+    announce: (text: string) => {
+      state.started?.display.announce(text);
+    },
+    file: async (path: string) => started().files.fs.read(path),
+    terminal: (pid: number, window: string | undefined, port: MessagePort) => {
+      void (async () => {
+        const [display, transcript] = await Promise.all([screen.promise, transcripts.promise]);
+
+        await display.showTerminal(pid, port, transcript(window));
+      })();
+    },
+    changed: (event: SystemEvent, next: Frame) => {
+      state.frame = next;
+      state.started?.files.update(next.storage);
+
+      for (const listener of listeners) {
+        listener(event);
+      }
+    },
   };
 }

@@ -1,12 +1,16 @@
 import type { Drivers } from "~/boot/types";
-import type { Fault } from "~/lib/runtime/core";
+import type { Fault, Link } from "~/lib/runtime/core";
 import { link } from "~/lib/runtime/core/port";
 import { watch } from "~/lib/runtime/core/watch";
 import type { Control, Platform } from "~/lib/runtime/ports";
 import type { Plan } from "~/lib/runtime/types";
 import { createHosts } from "~/boot/drivers/hosts";
 
-export async function powerOn(plan: Plan, drivers: Drivers) {
+export async function powerOn(
+  plan: Plan,
+  drivers: Drivers,
+  linked: (kernel: Link<Control>) => void = () => undefined,
+) {
   const hosts = createHosts(drivers);
   const { methods } = hosts;
   const process = new MessageChannel();
@@ -16,6 +20,8 @@ export async function powerOn(plan: Plan, drivers: Drivers) {
   const key = "kernel";
   const { driver, terminal, output, changed, failed, report, schedule } = drivers;
   let isClosed = false;
+
+  linked(kernel);
 
   platform.expose<Platform>({
     ...methods,

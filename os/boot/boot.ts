@@ -1,154 +1,8 @@
-import { manifestSchema, indexSchema } from "~/boot/schema";
-import type { BootLog, BootSettings, Running } from "~/boot/types";
-import { decode } from "~/lib/runtime/core";
-import { createDisplay } from "~/boot/display/display";
-import { openWorkspace } from "~/boot/workspace/browser";
-import { httpBase } from "~/boot/workspace/http";
+import type { BootSettings, Running } from "~/boot/types";
 import { startMachine } from "~/boot/browser";
-import { browserVolume } from "~/boot/drivers/storage";
 import { createBootLog } from "~/boot/log";
-import { displayDriver } from "~/boot/drivers/display";
-
-const manifestName = "The manifest";
-const machineName = "The machine";
 
 const state = { isRunning: false };
-
-async function fetchBytes(url: string) {
-  const response = await fetch(url, { cache: "no-cache" });
-
-  if (!response.ok) {
-    throw new Error(`${url} returned ${String(response.status)}`);
-  }
-
-  return new Uint8Array(await response.arrayBuffer());
-}
-
-function need<T>(value: T | undefined, name: string): T {
-  if (value === undefined) {
-    throw new Error(`${name} is not ready`);
-  }
-
-  return value;
-}
-
-async function readIndex(root: string, run: Running) {
-  const manifestBytes = await fetchBytes(`${root}/manifest.json`);
-  const manifest = manifestSchema.parse(JSON.parse(decode(manifestBytes)));
-  const indexBytes = await fetchBytes(`${root}/_os/index.json`);
-
-  run.manifest = manifest;
-  run.index = indexSchema.parse(JSON.parse(decode(indexBytes)));
-
-  return {
-    bytes: manifestBytes.byteLength + indexBytes.byteLength,
-    detail: `${String(run.index.length)} files listed`,
-  };
-}
-
-async function mountStorage(root: string, release: string, run: Running, log: BootLog) {
-  const manifest = need(run.manifest, manifestName);
-  const index = need(run.index, "The file index");
-
-  const workspace = await openWorkspace(
-    {
-      baseRelease: release,
-      baseCommit: manifest.commit,
-    },
-    (line) => {
-      log.note(line);
-    },
-  );
-
-  run.undo.push(() => {
-    workspace.close();
-  });
-
-  const base = httpBase(index, async (path) => fetch(`${root}/_os${path}`));
-
-  run.volume = browserVolume({
-    base,
-    workspace,
-    manifest,
-  });
-
-  const status = run.volume.status();
-
-  return {
-    detail: status.readOnly ? `${status.backend}, read only` : status.backend,
-  };
-}
-
-async function startSystem(root: string, run: Running, log: BootLog) {
-  const { storage, status } = need(run.volume, "Storage");
-
-  const machine = await startMachine({
-    root,
-    log,
-    storage,
-    fetchBytes,
-    status: status(),
-    display: displayDriver({
-      display: () => need(run.display, "The display"),
-      reload: async () => need(run.machine, machineName).compositor.reload(),
-    }),
-    report(text) {
-      run.display?.announce(text);
-    },
-    failed(text) {
-      run.display?.announce(text);
-    },
-  });
-
-  run.machine = machine;
-  run.undo.push(async () => machine.shutdown());
-
-  return {
-    detail: `${String(machine.plan.commands.length)} commands`,
-  };
-}
-
-async function loadStyles() {
-  const page = document.querySelector<HTMLLinkElement>('link[href*="wm/page.css"]');
-  const link = document.createElement("link");
-  const { promise, resolve, reject } = Promise.withResolvers<undefined>();
-
-  link.rel = "stylesheet";
-  link.href = new URL("display.css", page?.href ?? location.href).href;
-
-  link.addEventListener("load", () => {
-    resolve(undefined);
-  });
-
-  link.addEventListener("error", () => {
-    reject(new Error("The display styles could not load"));
-  });
-
-  document.head.append(link);
-  await promise;
-
-  return link;
-}
-
-function pageParts() {
-  const main = document.querySelector("#workspace");
-  const bar = document.querySelector("#bar");
-  const tasks = document.querySelector("#tasks");
-
-  if (!(
-    main instanceof HTMLElement &&
-    bar instanceof HTMLElement &&
-    tasks instanceof HTMLElement
-  )) {
-    throw new TypeError("This page has no workspace to attach to");
-  }
-
-  return {
-    main,
-    bar,
-    tasks,
-  };
-}
 
 async function exitSystem(run: Running, settings: BootSettings) {
   for (const undo of run.undo.toReversed()) {
@@ -170,36 +24,6 @@ async function exitSystem(run: Running, settings: BootSettings) {
   settings.button.focus();
 }
 
-async function attachDesktop(run: Running, settings: BootSettings) {
-  const machine = need(run.machine, machineName);
-  const { fs } = machine;
-  const link = await loadStyles();
-
-  run.undo.push(() => {
-    link.remove();
-  });
-
-  const display = createDisplay({
-    fs,
-    system: machine.system,
-    windows: machine.windows,
-    release: settings.release,
-    page: pageParts(),
-    commands: machine.commands,
-    exit: async () => exitSystem(run, settings),
-  });
-
-  run.display = display;
-
-  run.undo.push(() => {
-    display.dispose();
-  });
-
-  machine.attach(display);
-
-  return {};
-}
-
 export async function boot(settings: BootSettings): Promise<void> {
   if (state.isRunning) {
     return;
@@ -209,20 +33,26 @@ export async function boot(settings: BootSettings): Promise<void> {
   const root = `/releases/${encodeURIComponent(settings.release)}`;
   const log = createBootLog(settings.status);
   const run: Running = { undo: [] };
+  const exit = async () => exitSystem(run, settings);
 
   try {
-    await log.step("Read the file index", async () => readIndex(root, run));
+    const machine = await startMachine({
+      root,
+      log,
+      run,
+      settings,
+      exit,
+    });
 
-    await log.step("Choose storage and mount the tree", async () =>
-      mountStorage(root, settings.release, run, log),
+    run.undo.push(machine.shutdown);
+
+    await log.step("Ready", () =>
+      Promise.resolve({ detail: `${String(machine.plan.commands.length)} commands` }),
     );
 
-    await log.step("Start the kernel and servers", async () => startSystem(root, run, log));
-    await log.step("Attach the desktop to the page", async () => attachDesktop(run, settings));
-    await log.step("Ready", () => Promise.resolve({}));
-    await need(run.machine, machineName).log();
+    await machine.log();
   } catch (error) {
-    await exitSystem(run, settings);
+    await exit();
     throw error;
   }
 }
