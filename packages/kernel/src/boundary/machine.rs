@@ -9,7 +9,13 @@ fn info(value: Option<types::FileInfo>) -> Option<topsi_core::system::FileInfo> 
 
 pub fn config(value: wit::Config) -> Config {
     Config {
-        home: value.home,
+        layout: crate::contract::LayoutConfig {
+            root: value.layout.root,
+            config_dir: value.layout.config_dir,
+            state_dir: value.layout.state_dir,
+            apps_dir: value.layout.apps_dir,
+            user: value.layout.user,
+        },
         version: value.version,
         now: value.now,
     }
@@ -19,6 +25,7 @@ pub fn message(value: wit::Message) -> Message {
     use wit::Message as W;
     match value {
         W::Available => Message::Available,
+        W::Layout => Message::Layout,
         W::Spawn(spawn) => Message::Spawn {
             executable: spawn.executable.into(),
             start: spawn.start.into(),
@@ -109,6 +116,7 @@ pub fn effect(value: Effect) -> wit::Effect {
     use wit::Effect as W;
     match value {
         Effect::Available => W::Available,
+        Effect::Layout { layout } => W::Layout(layout.into()),
         Effect::Spawned { details } => W::Spawned(details.into()),
         Effect::Processes { items } => W::Processes(items.into_iter().map(Into::into).collect()),
         Effect::Ready { changed } => W::Ready(changed),

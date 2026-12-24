@@ -28,6 +28,7 @@ export async function installation(lock: Lock, archive: Files, os: Files) {
     programs: distroPrograms().keys().toArray(),
     terminals: !isBuild,
     watchdog: source("/etc/watchdog.toml"),
+    layout: source("/etc/layout.toml"),
     packages: lock.packages,
     services: {
       ...implemented(kernelCalls, "kernel"),

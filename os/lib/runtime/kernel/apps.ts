@@ -1,7 +1,8 @@
 import { decode, expandHome, messageOf } from "~/lib/runtime/core";
 import type { FileSystem } from "~/lib/runtime/filesystem";
 import { missing } from "~/lib/runtime/filesystem/missing";
-import { appsDirectory, parseApp } from "~/lib/runtime/apps";
+import { parseApp } from "~/lib/runtime/apps";
+import type { os } from "@packages/kernel";
 import { watchPolicy } from "~/lib/runtime/policy";
 import type { Installed, Plan } from "~/lib/runtime/types";
 
@@ -9,15 +10,16 @@ type Binding = Plan["commands"][number];
 
 export type AppPorts = Readonly<{
   fs: () => FileSystem;
-  home: string;
+  layout: os.Layout;
+  config: os.LayoutConfig;
   register(program: Installed, binding: Binding): () => void;
   changed(): void;
   log(text: string): void;
 }>;
 
 export function createApps(ports: AppPorts) {
-  const directory = expandHome(appsDirectory, ports.home);
-  const commandDirectory = expandHome("~/.local/bin", ports.home);
+  const directory = ports.layout.appsDir;
+  const commandDirectory = expandHome("~/.local/bin", ports.layout.userHome);
   const active = new Map<string, Readonly<{ text: string; stop: () => void }>>();
   const queue = { last: Promise.resolve() };
 
@@ -82,7 +84,11 @@ export function createApps(ports: AppPorts) {
   async function sync() {
     const wanted = await records();
     const stale = [...active].filter(([path, { text }]) => wanted.get(path) !== text);
-    const policyFor = watchPolicy(decode(await ports.fs().read("/etc/watchdog.toml")));
+
+    const policyFor = watchPolicy(
+      decode(await ports.fs().read("/etc/watchdog.toml")),
+      ports.config,
+    );
 
     for (const [path, current] of stale) {
       current.stop();

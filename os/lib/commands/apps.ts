@@ -1,10 +1,10 @@
 import type { Invocation } from "~/lib/command";
-import { decode, expandHome } from "~/lib/runtime/core";
+import { decode } from "~/lib/runtime/core";
 import { parseDefinition } from "~/lib/runtime/pkgm";
-import { appsDirectory, type AppGrants } from "~/lib/runtime/apps";
+import type { AppGrants } from "~/lib/runtime/apps";
 
 export function directory({ context }: Invocation) {
-  return expandHome(appsDirectory, context.env["HOME"] ?? "/");
+  return context.env["APPS_DIR"] ?? "/";
 }
 
 async function meaning({ context }: Invocation, name: string) {

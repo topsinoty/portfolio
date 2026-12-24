@@ -2,7 +2,7 @@ import * as z from "zod/mini";
 import { parseMetadata } from "~/lib/runtime/pkgm";
 
 export const appHost = "/lib/runtime/app.ts";
-export const appsDirectory = "~/.local/state/apps";
+export const appsDirectory = "APPS_DIR";
 export const installer = "/libexec/pkgm-install.ts";
 
 const names = z.array(z.string());

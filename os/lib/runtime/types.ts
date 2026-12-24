@@ -16,6 +16,7 @@ export type Installed = Plan["programs"][number];
 
 export type Distro = Readonly<{
   watchdog: string;
+  layout: string;
   packages: ReadonlyArray<CatalogEntry>;
   commands: ReadonlyArray<Binding>;
   programs: ReadonlyArray<Binding>;

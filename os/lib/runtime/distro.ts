@@ -3,6 +3,28 @@ import { shellDefinition } from "~/lib/runtime/sh";
 import { commandDefinition } from "~/lib/command";
 import { watchPolicy } from "~/lib/runtime/policy";
 import { plan } from "~/lib/runtime/plan";
+import { parse as parseToml } from "smol-toml";
+import * as z from "zod/mini";
+
+const layoutFile = z.object({
+  root: z.string(),
+  user: z.string(),
+  config_dir: z.string(),
+  state_dir: z.string(),
+  apps_dir: z.string(),
+});
+
+function layoutOf(text: string) {
+  const file = layoutFile.parse(parseToml(text));
+
+  return {
+    root: file.root,
+    user: file.user,
+    configDir: file.config_dir,
+    stateDir: file.state_dir,
+    appsDir: file.apps_dir,
+  };
+}
 
 export function implemented(calls: Readonly<Record<string, unknown>>, provider: string) {
   return Object.fromEntries(Object.keys(calls).map((call) => [call, provider]));
@@ -20,7 +42,8 @@ function split(call: string) {
 export const runtimeRoot = "/lib/runtime";
 
 export function makePlan(input: Distro) {
-  const policyFor = watchPolicy(input.watchdog);
+  const layout = layoutOf(input.layout);
+  const policyFor = watchPolicy(input.watchdog, layout);
   const packages = new Map(input.packages.map((item) => [item.id, item]));
 
   function descriptor(id: string) {
@@ -90,5 +113,6 @@ export function makePlan(input: Distro) {
       },
     ],
     services,
+    layout,
   });
 }

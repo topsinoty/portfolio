@@ -1,8 +1,5 @@
 import type { SessionParts } from "~/boot/types";
 
-const home = "/home/visitor";
-const kept = `${home}/.local/state/`;
-
 function done(output: string) {
   return {
     code: 0,
@@ -20,6 +17,7 @@ function failed(error: string) {
 async function resetWorkspace(parts: SessionParts) {
   type ResetChoice = "discard" | "cancel";
   const initial = await parts.changes();
+  const kept = `${parts.stateDir}/`;
 
   const all = initial.changes.filter(
     ({ path }) => !path.startsWith(kept) && !kept.startsWith(`${path}/`),

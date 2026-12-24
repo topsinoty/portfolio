@@ -94,7 +94,7 @@ export type Registration = Readonly<
 export type Schedule = (run: Cancel, delay: number) => Cancel;
 
 export type ProcessPolicy = Readonly<{
-  home: string;
+  layout: Native.LayoutConfig;
   readyMs: number;
   stopMs: number;
   schedule: Schedule;
@@ -172,7 +172,7 @@ export type Launch = Pick<ProgramContext, "pid" | "signal"> &
     fail: Failure;
   }>;
 
-export type MountPorts = Pick<KernelPorts, "fs" | "logs" | "home"> &
+export type MountPorts = Pick<KernelPorts, "fs" | "logs"> &
   Pick<KernelPorts, "bootLog" | "virtual">;
 
 export type Runtime = Readonly<{

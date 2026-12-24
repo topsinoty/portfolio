@@ -22,6 +22,7 @@ export type Command = Readonly<{
 }>;
 
 type Subject = Readonly<{
+  home: string;
   name: string;
   usage: string;
   args: ReadonlyArray<string>;
@@ -39,11 +40,12 @@ const explanations = new Map<string, (target: string, subject: Subject) => strin
   ["NOT_FOUND", (target) => `${target} does not exist.`],
   [
     "PERMISSION_DENIED",
-    (target) => `${target} cannot be changed here. Your own files live in /home/visitor and /srv.`,
+    (target, { home }) =>
+      `${target} cannot be changed here. Your own files live in ${home} and /srv.`,
   ],
   [
     "READ_ONLY",
-    (target) => `${target} is read-only. Your own files live in /home/visitor and /srv.`,
+    (target, { home }) => `${target} is read-only. Your own files live in ${home} and /srv.`,
   ],
   ["IS_DIRECTORY", (target) => `${target} is a folder.`],
   ["NOT_DIRECTORY", (target) => `${target} is a file, not a folder.`],
@@ -93,6 +95,7 @@ export function commandProgram(command: Command): Program {
       } catch (error) {
         context.stderr.write(
           `${describeFailure(error, {
+            home: context.env["HOME"] ?? "/",
             name: spec.name,
             usage: spec.usage,
             args: context.args,

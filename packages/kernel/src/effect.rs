@@ -36,6 +36,9 @@ pub struct SystemEvent {
 #[serde(rename_all = "camelCase")]
 pub enum Effect {
     Available,
+    Layout {
+        layout: crate::contract::Layout,
+    },
     Spawned {
         details: Details,
     },

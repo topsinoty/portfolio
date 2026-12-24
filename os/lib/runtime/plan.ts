@@ -28,6 +28,13 @@ export const plan = z.object({
     path: word,
     policy,
   }),
+  layout: z.object({
+    root: word,
+    configDir: word,
+    stateDir: word,
+    appsDir: word,
+    user: word,
+  }),
   commands: z.array(command),
   programs: z.array(program),
   services: z.array(service),

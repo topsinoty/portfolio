@@ -16,7 +16,7 @@ impl Package for Machine {
     fn new(config: Config) -> Result<Self, Self::Error> {
         Ok(Self {
             processes: Processes::new(config.version, config.now),
-            home: config.home,
+            layout: config.layout.resolve().map_err(str::to_string)?,
             mounts: Default::default(),
             services: services::Services::default(),
             sequence: 0,
@@ -31,6 +31,9 @@ impl Package for Machine {
                 self.available().map_err(str::to_string)?;
                 Effect::Available
             }
+            Message::Layout => Effect::Layout {
+                layout: self.layout.clone(),
+            },
             Message::Spawn {
                 executable,
                 mut start,
@@ -214,7 +217,7 @@ impl Package for Machine {
     fn save(&self) -> MachineState {
         MachineState {
             processes: self.processes.clone(),
-            home: self.home.clone(),
+            layout: self.layout.clone(),
             mounts: contract::save_mounts(&self.mounts),
             services: self.services.clone(),
             sequence: self.sequence,
@@ -225,7 +228,7 @@ impl Package for Machine {
     fn restore(state: MachineState) -> Result<Self, Self::Error> {
         Ok(Self {
             processes: state.processes,
-            home: state.home,
+            layout: state.layout,
             mounts: contract::restored_mounts(state.mounts),
             services: state.services,
             sequence: state.sequence,

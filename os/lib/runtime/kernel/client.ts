@@ -1,3 +1,4 @@
+import { noop } from "~/lib/runtime/kernel/io";
 import { os } from "@packages/kernel";
 import { flatten, resourceCalls, type Port } from "~/lib/runtime/kernel/calls";
 import { findTagged } from "~/lib/runtime/package";
@@ -27,13 +28,13 @@ function grantsOf(grants: Registered): os.Grants {
 }
 
 export function kernelMachine(
-  home: string,
+  layout: os.LayoutConfig,
   version: string,
   now: number,
   publish: (event: os.SystemEvent) => void,
 ) {
   const instance = os.Instance.create({
-    home,
+    layout,
     version,
     now,
   });
@@ -70,6 +71,7 @@ function processCalls({ run, call }: Port) {
     available: () => {
       run({ tag: "available" });
     },
+    layout: () => call({ tag: "layout" }, "layout").val,
     spawn: (registration: Registered, start: Launch, time: number) =>
       call(
         {
@@ -232,4 +234,9 @@ function processCalls({ run, call }: Port) {
 }
 
 export type KernelMachine = ReturnType<typeof kernelMachine>;
+
+export function resolveLayout(config: os.LayoutConfig) {
+  return kernelMachine(config, "", 0, noop).layout();
+}
+
 export type Revoked = ReturnType<KernelMachine["withdraw"]>;

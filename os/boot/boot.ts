@@ -194,7 +194,10 @@ async function attachDesktop(run: Running, settings: BootSettings) {
 
   const manifest = need(run.manifest, manifestName);
 
+  const { stateDir } = await machine.layout();
+
   run.host = browserHost({
+    stateDir,
     display,
     fs,
     changes: machine.changes,

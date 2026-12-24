@@ -120,11 +120,27 @@ interface os {
     mounts: list<mount-record>,
   }
 
-  record config { home: string, version: string, now: f64 }
+  record layout-config {
+    root: string,
+    config-dir: string,
+    state-dir: string,
+    apps-dir: string,
+    user: string,
+  }
+
+  record layout {
+    root: string,
+    config-dir: string,
+    state-dir: string,
+    apps-dir: string,
+    user-home: string,
+  }
+
+  record config { layout: layout-config, version: string, now: f64 }
 
   record machine-state {
     processes: processes,
-    home: string,
+    layout: layout,
     mounts: list<string>,
     services: services,
     sequence: u32,
@@ -173,6 +189,7 @@ interface os {
 
   variant message {
     available,
+    layout,
     spawn(spawn),
     ps,
     ready(u32),
@@ -224,6 +241,7 @@ interface os {
 
   variant effect {
     available,
+    layout(layout),
     spawned(details),
     processes(list<process>),
     ready(bool),

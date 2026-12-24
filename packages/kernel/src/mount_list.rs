@@ -74,7 +74,7 @@ impl Machine {
             devices,
             interfaces,
             mounts: collect(
-                self.home.clone(),
+                self.layout.user_home.clone(),
                 root_backend,
                 root_read_only,
                 custom,

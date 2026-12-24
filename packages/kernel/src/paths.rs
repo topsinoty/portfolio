@@ -88,12 +88,12 @@ impl Machine {
         };
         let grants = &task.grants;
         let roots = if write { &grants.write } else { &grants.read };
-        roots.iter().any(|root| {
-            if root == "~" || root.starts_with("~/") {
-                within(path, &format!("{}{}", self.home, &root[1..]))
-            } else {
-                within(path, root)
+        roots.iter().any(|root| match self.layout.place(root) {
+            Some(place) => within(path, place),
+            None if root == "~" || root.starts_with("~/") => {
+                within(path, &format!("{}{}", self.layout.user_home, &root[1..]))
             }
+            None => within(path, root),
         })
     }
 
@@ -111,7 +111,11 @@ impl Machine {
     }
 
     pub fn mount_paths(&self) -> Vec<String> {
-        let mut paths = vec!["/".to_string(), self.home.clone(), "/src".to_string()];
+        let mut paths = vec![
+            "/".to_string(),
+            self.layout.user_home.clone(),
+            "/src".to_string(),
+        ];
         paths.extend(self.generated());
         paths.extend(self.mounts.iter().cloned());
         paths
@@ -161,7 +165,7 @@ impl Machine {
         let path = path.as_str();
         if write
             && (generated(path)
-                || within(&self.home, path)
+                || within(&self.layout.user_home, path)
                 || within("/src", path)
                 || GENERATED.iter().any(|root| within(root, path))
                 || self.mounts.iter().any(|root| within(root, path)))

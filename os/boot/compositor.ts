@@ -7,7 +7,8 @@ import { createDesk } from "~/boot/desk";
 import { readSources } from "~/lib/runtime/filesystem/sources";
 
 export async function createCompositor(kernel: Link<Control>, system: System, fs: FileSystem) {
-  const wm = manager.Instance.create({ home: await kernel.call("home") });
+  const layout = await kernel.call("layout");
+  const wm = manager.Instance.create({ home: layout.userHome });
   const changed = listeners<[]>();
   const measured = Promise.withResolvers<undefined>();
 

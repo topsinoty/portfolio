@@ -134,6 +134,7 @@ export async function startMachine(parts: MachineParts) {
     windows: compositor.windows,
     plan: runtime.plan,
     commands: async () => machine.kernel.call("commands"),
+    layout: async () => machine.kernel.call("layout"),
     fs: files.fs,
     attach: display.resolve,
     log: async () => machine.kernel.call("log", parts.log.lines()),

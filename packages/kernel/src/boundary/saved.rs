@@ -21,7 +21,7 @@ pub fn state(value: MachineState) -> wit::MachineState {
                 .collect(),
             last_pid: processes.last_pid,
         },
-        home: value.home,
+        layout: value.layout.into(),
         mounts: value.mounts,
         services: wit::Services {
             registry: services
@@ -60,7 +60,7 @@ pub fn restored(value: wit::MachineState) -> MachineState {
                 .collect(),
             last_pid: processes.last_pid,
         },
-        home: value.home,
+        layout: value.layout.into(),
         mounts: value.mounts,
         services: Services {
             registry: services
@@ -78,5 +78,29 @@ pub fn restored(value: wit::MachineState) -> MachineState {
         },
         sequence: value.sequence,
         programs: value.programs,
+    }
+}
+
+impl From<crate::contract::Layout> for wit::Layout {
+    fn from(value: crate::contract::Layout) -> Self {
+        Self {
+            root: value.root,
+            config_dir: value.config_dir,
+            state_dir: value.state_dir,
+            apps_dir: value.apps_dir,
+            user_home: value.user_home,
+        }
+    }
+}
+
+impl From<wit::Layout> for crate::contract::Layout {
+    fn from(value: wit::Layout) -> Self {
+        Self {
+            root: value.root,
+            config_dir: value.config_dir,
+            state_dir: value.state_dir,
+            apps_dir: value.apps_dir,
+            user_home: value.user_home,
+        }
     }
 }

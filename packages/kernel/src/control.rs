@@ -25,7 +25,9 @@ impl Machine {
         if !self.programs.contains(&executable.name) {
             return Err("NOT_FOUND");
         }
-        start.cwd = Some(normalize(start.cwd.as_deref().unwrap_or(&self.home))?);
+        start.cwd = Some(normalize(
+            start.cwd.as_deref().unwrap_or(&self.layout.user_home),
+        )?);
         let pid = self.processes.spawn(executable, start)?;
         Ok(self.processes.task(pid)?.info.clone())
     }

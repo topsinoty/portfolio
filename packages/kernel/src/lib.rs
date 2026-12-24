@@ -21,24 +21,11 @@ use process::Processes;
 
 pub struct Machine {
     processes: Processes,
-    home: String,
+    layout: contract::Layout,
     mounts: std::collections::BTreeSet<String>,
     services: services::Services,
     sequence: u32,
     programs: std::collections::BTreeSet<String>,
-}
-
-impl Machine {
-    pub fn new(home: String, version: String, now: f64) -> Self {
-        Self {
-            processes: Processes::new(version, now),
-            home,
-            mounts: std::collections::BTreeSet::new(),
-            services: services::Services::default(),
-            sequence: 0,
-            programs: std::collections::BTreeSet::new(),
-        }
-    }
 }
 
 wit_bindgen::generate!({

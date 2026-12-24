@@ -204,14 +204,28 @@ export interface SystemState {
   devices: Array<Device>,
   mounts: Array<MountRecord>,
 }
+export interface LayoutConfig {
+  root: string,
+  configDir: string,
+  stateDir: string,
+  appsDir: string,
+  user: string,
+}
+export interface Layout {
+  root: string,
+  configDir: string,
+  stateDir: string,
+  appsDir: string,
+  userHome: string,
+}
 export interface Config {
-  home: string,
+  layout: LayoutConfig,
   version: string,
   now: number,
 }
 export interface MachineState {
   processes: Processes,
-  home: string,
+  layout: Layout,
   mounts: Array<string>,
   services: Services,
   sequence: number,
@@ -307,9 +321,12 @@ export interface ResolveEdits {
   pid: number,
   edits: Array<Edit>,
 }
-export type Message = MessageAvailable | MessageSpawn | MessagePs | MessageReady | MessageTimeout | MessageWatchPolicy | MessageEvent | MessageSequence | MessageKill | MessageStop | MessageWait | MessageComplete | MessageForget | MessageTimers | MessageMeasure | MessageCwd | MessageLocate | MessageChdir | MessageRegister | MessageUnregister | MessageGenerated | MessageMount | MessageVisible | MessageResolve | MessageProvide | MessageWithdraw | MessageRelease | MessageReserve | MessageDeny | MessageConfirm | MessageActivate | MessageValid | MessageClose | MessageStat | MessageList | MessageVirtualFiles | MessageSnapshot | MessageResolveEdits;
+export type Message = MessageAvailable | MessageLayout | MessageSpawn | MessagePs | MessageReady | MessageTimeout | MessageWatchPolicy | MessageEvent | MessageSequence | MessageKill | MessageStop | MessageWait | MessageComplete | MessageForget | MessageTimers | MessageMeasure | MessageCwd | MessageLocate | MessageChdir | MessageRegister | MessageUnregister | MessageGenerated | MessageMount | MessageVisible | MessageResolve | MessageProvide | MessageWithdraw | MessageRelease | MessageReserve | MessageDeny | MessageConfirm | MessageActivate | MessageValid | MessageClose | MessageStat | MessageList | MessageVirtualFiles | MessageSnapshot | MessageResolveEdits;
 export interface MessageAvailable {
   tag: 'available',
+}
+export interface MessageLayout {
+  tag: 'layout',
 }
 export interface MessageSpawn {
   tag: 'spawn',
@@ -477,9 +494,13 @@ export interface ResolvedEdits {
   prefix: string,
   edits: Array<Edit>,
 }
-export type Effect = EffectAvailable | EffectSpawned | EffectProcesses | EffectReady | EffectTimedOut | EffectWatchPolicy | EffectEvent | EffectSequence | EffectKilled | EffectStopped | EffectWaited | EffectCompleted | EffectForgotten | EffectTimers | EffectMeasured | EffectCwd | EffectLocated | EffectChangedDirectory | EffectRegistered | EffectUnregistered | EffectGenerated | EffectMounted | EffectVisible | EffectResolved | EffectProvided | EffectRevoked | EffectReserved | EffectDenied | EffectConfirmed | EffectActivated | EffectValid | EffectClosed | EffectInfo | EffectEntries | EffectVirtualFiles | EffectSnapshot | EffectResolvedEdits;
+export type Effect = EffectAvailable | EffectLayout | EffectSpawned | EffectProcesses | EffectReady | EffectTimedOut | EffectWatchPolicy | EffectEvent | EffectSequence | EffectKilled | EffectStopped | EffectWaited | EffectCompleted | EffectForgotten | EffectTimers | EffectMeasured | EffectCwd | EffectLocated | EffectChangedDirectory | EffectRegistered | EffectUnregistered | EffectGenerated | EffectMounted | EffectVisible | EffectResolved | EffectProvided | EffectRevoked | EffectReserved | EffectDenied | EffectConfirmed | EffectActivated | EffectValid | EffectClosed | EffectInfo | EffectEntries | EffectVirtualFiles | EffectSnapshot | EffectResolvedEdits;
 export interface EffectAvailable {
   tag: 'available',
+}
+export interface EffectLayout {
+  tag: 'layout',
+  val: Layout,
 }
 export interface EffectSpawned {
   tag: 'spawned',

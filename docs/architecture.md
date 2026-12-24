@@ -86,7 +86,8 @@ part of the session through the kernel.
 ## Filesystem layout
 
 The kernel names the places: `ROOT`, `CONFIG_DIR`, `STATE_DIR`, `APPS_DIR`, and `USER_HOME`, computed from the user.
-It hands them to every process through its contract. No other code writes these paths out; it asks for the name.
+It hands them to every process as environment variables (`ROOT`, `HOME`, `CONFIG_DIR`, `STATE_DIR`,
+`APPS_DIR`), and a grant may name a place instead of a path. No other code writes these paths out; it asks for the name.
 Defaults sit in `/etc/*.toml` and the visitor overrides them in `CONFIG_DIR`.
 
 ## Packages and installing
@@ -146,4 +147,5 @@ The code still differs from this document in these ways:
 - Programs: `os/lib/command/program.ts` mixes error types, path expansion, error wording, the program adapter and
   kernel registration. `os/lib/commands` is a second registry.
 - Display: parts are hand-built DOM functions, not Lit components.
-- Layout: `/home/visitor` and `~/.local/state` are written out in several files.
+- Layout: the installed-commands folder (`~/.local/bin`) is not a named place yet; `os/lib/runtime/kernel/apps.ts`
+  and `PATH` in `os/etc/shell.toml` write it out, and wm builds its own `~/.config/wm.toml`.

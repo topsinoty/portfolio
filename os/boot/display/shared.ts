@@ -1,8 +1,6 @@
 import { messageOf } from "~/lib/runtime/core";
 import type { Shared } from "~/boot/display/types";
 
-export const home = "/home/visitor";
-
 export function activeElement(): Element | undefined {
   return document.activeElement ?? undefined;
 }

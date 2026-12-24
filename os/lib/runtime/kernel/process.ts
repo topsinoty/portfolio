@@ -35,7 +35,7 @@ export function createProcess(launch: ProcessStart, services: Services): Runtime
   const subscriptions = new Set<Cancel>();
   const fs = services.scope(pid, signal);
   let cancelDeadline: Cancel = noop;
-  const { home } = services.options;
+  const layout = services.machine.layout();
 
   async function cleanup(outcome: ExitResult) {
     await bounded(() => program.stop(outcome.reason), stopMs, schedule);
@@ -122,7 +122,11 @@ export function createProcess(launch: ProcessStart, services: Services): Runtime
       return machine.cwd(pid);
     },
     env: {
-      HOME: home,
+      ROOT: layout.root,
+      HOME: layout.userHome,
+      CONFIG_DIR: layout.configDir,
+      STATE_DIR: layout.stateDir,
+      APPS_DIR: layout.appsDir,
       ...options.env,
     },
     stdin: channels(streams.stdin ?? empty, subscriptions, signal),

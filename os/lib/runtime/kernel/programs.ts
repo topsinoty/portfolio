@@ -7,7 +7,7 @@ import type {
 import { kernelMachine } from "~/lib/runtime/kernel/client";
 
 export function createPrograms(options: KernelPorts, publish: (event: SystemEvent) => void) {
-  const machine = kernelMachine(options.home, options.version, options.clock(), publish);
+  const machine = kernelMachine(options.layout, options.version, options.clock(), publish);
   const registry = new Map<string, Registration>();
 
   function register(program: Registration) {

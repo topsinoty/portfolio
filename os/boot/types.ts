@@ -41,6 +41,7 @@ export type Done = Readonly<{
 }>;
 
 export type SessionParts = Readonly<{
+  stateDir: string;
   display: Display;
   changes: () => Promise<Readonly<{ revision: number; changes: ReadonlyArray<StoredChange> }>>;
   reset: (expected: ReadonlyArray<StoredChange>, ignored: string) => Promise<number>;

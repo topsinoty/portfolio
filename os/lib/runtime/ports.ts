@@ -1,3 +1,4 @@
+import type { os } from "@packages/kernel";
 import type { SystemEvent, SystemState, ExitResult, SpawnOptions } from "~/lib/runtime/kernel";
 import type { FileMethods, FsStatus, StoredChange } from "~/lib/runtime/filesystem";
 import type { HostMethods } from "~/lib/runtime/executable";
@@ -27,7 +28,7 @@ export interface Control {
   ): number;
   ready(pid: number): Promise<boolean>;
   kill(pid: number): Promise<ExitResult>;
-  home(): string;
+  layout(): os.Layout;
   readState(key: string): Promise<unknown>;
   writeState(key: string, value: unknown): Promise<void>;
   files(): MessagePort;

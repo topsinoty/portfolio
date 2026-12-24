@@ -100,7 +100,7 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
 - **R13.3** Storage MUST fall back from OPFS to IndexedDB to memory, and say so. — `test/storage.ts`
 - **R13.4** Only one tab MUST write at a time; the second opens read-only and says why. — `test/storage.ts`
 - **R13.5** The kernel MUST own the filesystem layout (`ROOT`, `CONFIG_DIR`, `STATE_DIR`, `APPS_DIR`, `USER_HOME`)
-  and hand it to every process; no other code MUST write those paths out. — _unverified_
+  and hand it to every process; no other code MUST write those paths out. — `packages/kernel/src/contract.rs`
 
 ## 14. Shell
 

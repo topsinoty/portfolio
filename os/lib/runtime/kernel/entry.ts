@@ -1,8 +1,7 @@
-import { expandHome, type Link } from "~/lib/runtime/core";
+import type { Link } from "~/lib/runtime/core";
 import { link } from "~/lib/runtime/core/port";
 import {
   createKernel,
-  defaultHome,
   schedule,
   supervise,
   type Kernel,
@@ -15,9 +14,8 @@ import { createRouter } from "~/lib/runtime/router";
 import { createStateStore } from "~/lib/runtime/state";
 import { mountFiles } from "~/lib/runtime/kernel/files";
 import { createApps } from "~/lib/runtime/kernel/apps";
+import { resolveLayout } from "~/lib/runtime/kernel/client";
 import type { Storage } from "~/lib/runtime/storage";
-
-const statePath = "~/.local/state/system.json";
 
 async function boot(plan: Plan, platform: Link<Platform>) {
   const installed = new Map(plan.programs.map((item) => [item.name, item]));
@@ -25,14 +23,15 @@ async function boot(plan: Plan, platform: Link<Platform>) {
   const log: Array<string> = [];
   const starting = new Map<number, Promise<boolean>>();
   const storage = link<Storage>(await platform.call("driver", "storage", 1));
+  const layout = resolveLayout(plan.layout);
 
-  const files = await mountFiles(storage, defaultHome, (next) => {
+  const files = await mountFiles(storage, layout.userHome, (next) => {
     hosts.revision(next);
     void apps.sync();
     kernel.log(`Workspace revision ${String(next.revision)}`);
   });
 
-  const state = createStateStore(() => files.fs, expandHome(statePath, defaultHome));
+  const state = createStateStore(() => files.fs, `${layout.stateDir}/system.json`);
 
   function lookup(name: string) {
     const item = installed.get(name);
@@ -100,6 +99,7 @@ async function boot(plan: Plan, platform: Link<Platform>) {
 
   const kernel: Kernel = createKernel({
     version: plan.kernel.version,
+    layout: plan.layout,
     bootLog: log,
     fs: files.fs,
     host: hosts.host,
@@ -112,8 +112,9 @@ async function boot(plan: Plan, platform: Link<Platform>) {
   });
 
   const apps = createApps({
+    layout,
     fs: () => files.fs,
-    home: defaultHome,
+    config: plan.layout,
     register(program, binding) {
       installed.set(program.name, program);
       commands.push(binding);
@@ -158,6 +159,7 @@ async function boot(plan: Plan, platform: Link<Platform>) {
 
   return {
     snapshot,
+    layout: () => layout,
     commands: () => commands,
     log(lines: ReadonlyArray<string>) {
       log.splice(0, log.length, ...lines);
@@ -233,7 +235,7 @@ export function start(port: MessagePort, services: MessagePort) {
     spawn: (name, parameters, options) => active().spawn(name, parameters, options),
     ready: async (pid) => active().ready(pid),
     kill: async (pid) => active().kill(pid),
-    home: () => defaultHome,
+    layout: () => active().layout(),
     readState: async (key) => active().readState(key),
     writeState: async (key, value) => active().writeState(key, value),
     files: () => active().files(),
