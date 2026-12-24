@@ -32,7 +32,7 @@ export async function boot(settings: BootSettings): Promise<void> {
       Promise.resolve({ detail: `${String(machine.plan.commands.length)} commands` }),
     );
 
-    machine.log.finish();
+    machine.journal.finish();
   } catch (error) {
     await exit();
     throw error;

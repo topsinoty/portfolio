@@ -1,7 +1,7 @@
 import type { Done, Source } from "~/boot/types";
 import { messageOf, type Link } from "~/lib/runtime/core";
 import type { Control } from "~/lib/runtime/ports";
-import type { JournalEntry } from "~/boot/display/journal";
+import type { Journal, JournalEntry } from "~/boot/display/journal";
 
 function size(bytes: number) {
   return bytes >= 1024 * 1024
@@ -10,13 +10,9 @@ function size(bytes: number) {
 }
 
 export class BootLog {
-  readonly #show: (entries: ReadonlyArray<JournalEntry>) => void;
-  readonly #journal: Array<JournalEntry> = [];
+  readonly #screen: Pick<Journal, "pending" | "running">;
   readonly #waiting: Array<string> = [];
-  readonly #unechoed: Array<JournalEntry> = [];
-  #current: Array<JournalEntry> = [];
   #kernel: Link<Control> | undefined;
-  #isOpen = true;
 
   readonly artifact: Source["report"] = async (file, load) => {
     const start = performance.now();
@@ -33,27 +29,8 @@ export class BootLog {
     }
   };
 
-  readonly journaled = (line: string) => {
-    if (!this.#isOpen) {
-      return;
-    }
-
-    const at = this.#unechoed.findIndex(({ text }) => text === line);
-
-    if (at !== -1) {
-      this.#unechoed.splice(at, 1);
-    }
-
-    this.#journal.push({ text: line });
-    this.#draw();
-  };
-
-  constructor(show: (entries: ReadonlyArray<JournalEntry>) => void) {
-    this.#show = show;
-  }
-
-  #draw() {
-    this.#show([...this.#journal, ...this.#unechoed, ...this.#current]);
+  constructor(screen: Pick<Journal, "pending" | "running">) {
+    this.#screen = screen;
   }
 
   connect(kernel: Link<Control>) {
@@ -61,12 +38,8 @@ export class BootLog {
     kernel.send("log", this.#waiting.splice(0));
   }
 
-  finish() {
-    this.#isOpen = false;
-  }
-
   note(line: string, state?: JournalEntry["state"]) {
-    this.#unechoed.push(state === undefined ? { text: line } : { text: line, state });
+    this.#screen.pending(state === undefined ? { text: line } : { text: line, state });
 
     if (this.#kernel) {
       this.#kernel.send("log", [line]);
@@ -78,23 +51,19 @@ export class BootLog {
   async step(label: string, run: () => Promise<Done>) {
     const started = performance.now();
 
-    this.#current = [{ text: `${label}…`, state: "running" }];
-
-    this.#draw();
+    this.#screen.running(label);
 
     try {
       const done = await run();
       const elapsed = `${String(Math.round(performance.now() - started))} ms`;
       const facts = [done.detail, done.bytes === undefined ? undefined : size(done.bytes), elapsed];
 
-      this.#current = [];
+      this.#screen.running();
       this.note(`${label}: ${facts.filter(Boolean).join(", ")}`);
     } catch (error) {
-      this.#current = [];
+      this.#screen.running();
       this.note(`${label} failed: ${messageOf(error)}`, "failed");
       throw error;
-    } finally {
-      this.#draw();
     }
   }
 }

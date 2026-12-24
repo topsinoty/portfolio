@@ -38,7 +38,7 @@ export async function startMachine({ root, run, settings, exit }: MachineParts) 
       report: display.announce,
       failed: display.announce,
       output: display.announce,
-      journal: log.journaled,
+      journal: display.journal.journaled,
       load: new Loader(runtime.archive, {
         read: async ({ label }) => fetchBytes(`${root}${moduleUrl(label)}`),
         report: log.artifact,
@@ -68,5 +68,10 @@ export async function startMachine({ root, run, settings, exit }: MachineParts) 
     },
   );
 
-  return { log, plan: runtime.plan, shutdown: async () => machine.shutdown() };
+  return {
+    log,
+    journal: display.journal,
+    plan: runtime.plan,
+    shutdown: async () => machine.shutdown(),
+  };
 }

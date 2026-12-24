@@ -8,7 +8,7 @@ import type { Control, FileClient, Frame } from "~/lib/runtime/ports";
 import type { Display, System } from "~/boot/display/types";
 import { createDisplay } from "~/boot/display/display";
 import { loadStyles, pageParts } from "~/boot/display/page";
-import { JournalScreen, type JournalEntry } from "~/boot/display/journal";
+import { showJournal } from "~/boot/display/journal";
 import { createCompositor } from "~/boot/compositor";
 import { Transcripts } from "~/boot/transcripts";
 import type { BootSettings, Running } from "~/boot/types";
@@ -42,10 +42,7 @@ export function displayServer(parts: DisplayParts) {
   const transcripts = Promise.withResolvers<Transcripts>();
   const screen = Promise.withResolvers<Display>();
   const state: { frame?: Frame; started?: Started } = {};
-  const journal = new JournalScreen();
-
-  journal.entries = [];
-  parts.settings.status.append(journal);
+  const journal = showJournal(parts.settings.status);
 
   parts.undo.push(async () => {
     if (document.fullscreenElement) {
@@ -117,9 +114,7 @@ export function displayServer(parts: DisplayParts) {
   }
 
   return {
-    journal: (entries: ReadonlyArray<JournalEntry>) => {
-      journal.entries = entries;
-    },
+    journal,
     driver: {
       start,
       "window@1.open": async (parameters: unknown) =>
