@@ -1,17 +1,5 @@
 [
-  {
-    "id": "offline",
-    "caption": "Runs in a browser",
-    "project": "browser-os"
-  },
-  {
-    "id": "print",
-    "caption": "Available on paper",
-    "project": "portfolio"
-  },
-  {
-    "id": "sound",
-    "caption": "Works without a microphone",
-    "project": "tap-tempo"
-  }
+  { "id": "offline", "caption": "Runs in a browser", "project": "browser-os" },
+  { "id": "print", "caption": "Available on paper", "project": "portfolio" },
+  { "id": "sound", "caption": "Works without a microphone", "project": "tap-tempo" }
 ]

@@ -4,9 +4,7 @@ import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { Files } from "~/lib/runtime/core";
 import { createSiteWorker, type ReleaseStore } from "@tools/site-worker/worker";
 
-export const localOrigins: OriginMap = {
-  site: "http://127.0.0.1:4390",
-};
+export const localOrigins: OriginMap = { site: "http://127.0.0.1:4390" };
 
 async function requestOf(message: IncomingMessage, origin: string): Promise<Request> {
   const headers = new Headers();
@@ -64,12 +62,7 @@ export async function startOrigins(
   const active = names.flatMap((name) => {
     const handler = handlers[name];
 
-    return handler
-      ? {
-          origin: new URL(origins[name]),
-          handler,
-        }
-      : [];
+    return handler ? { origin: new URL(origins[name]), handler } : [];
   });
 
   const servers = await Promise.all(
@@ -100,8 +93,5 @@ export async function startOrigins(
 export function localServices(distro: Files) {
   const site = createSiteWorker(filesStore(distro));
 
-  return {
-    site,
-    handlers: { site: site.fetch },
-  };
+  return { site, handlers: { site: site.fetch } };
 }

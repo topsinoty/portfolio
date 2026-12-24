@@ -49,18 +49,11 @@ export class Desk {
 
     this.#launches.delete(window.id);
 
-    this.#wm.step({
-      tag: "remove",
-      val: window.id,
-    });
+    this.#wm.step({ tag: "remove", val: window.id });
   };
 
   readonly open = async (program: string, parameters: ReadonlyArray<string>, saved?: Placement) => {
-    const launch = {
-      program,
-      key: saved?.key ?? crypto.randomUUID(),
-      args: [...parameters],
-    };
+    const launch = { program, key: saved?.key ?? crypto.randomUUID(), args: [...parameters] };
 
     const pid = await this.#kernel.remote.spawn(program, parameters, {
       window: launch.key,
@@ -88,10 +81,7 @@ export class Desk {
           await this.#reopen(item);
         }
 
-        this.#wm.step({
-          tag: "switch-workspace",
-          val: saved.data.workspace,
-        });
+        this.#wm.step({ tag: "switch-workspace", val: saved.data.workspace });
       }
     } finally {
       this.#isRestored = true;
@@ -113,23 +103,10 @@ export class Desk {
       const { title, workspace, rect, state, z } = item;
       const cwd = cwds.get(item.pid) ?? "~";
 
-      return launch
-        ? {
-            ...launch,
-            title,
-            workspace,
-            rect,
-            state,
-            z,
-            cwd,
-          }
-        : [];
+      return launch ? { ...launch, title, workspace, rect, state, z, cwd } : [];
     });
 
-    await this.#kernel.remote.writeState("wm", {
-      workspace: this.#wm.state().workspace,
-      windows,
-    });
+    await this.#kernel.remote.writeState("wm", { workspace: this.#wm.state().workspace, windows });
   }
 
   #place(pid: number, launch: Launch, saved?: Placement) {
@@ -154,13 +131,7 @@ export class Desk {
     this.#launches.set(id, launch);
 
     if (saved && saved.state !== "normal") {
-      this.#wm.step({
-        tag: "set-state",
-        val: {
-          id,
-          state: saved.state,
-        },
-      });
+      this.#wm.step({ tag: "set-state", val: { id, state: saved.state } });
     }
   }
 

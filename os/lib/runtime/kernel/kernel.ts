@@ -88,13 +88,7 @@ export function kernelCore(options: KernelPorts): Kernel {
 
     try {
       const task = createProcess(
-        {
-          registration,
-          pid,
-          parentPid,
-          args: [...parameters],
-          options: input,
-        },
+        { registration, pid, parentPid, args: [...parameters], options: input },
         {
           machine,
           options,
@@ -122,10 +116,7 @@ export function kernelCore(options: KernelPorts): Kernel {
       active.set(pid, task);
       task.start();
 
-      return {
-        pid,
-        ready: task.ready,
-      };
+      return { pid, ready: task.ready };
     } catch (error) {
       exited(machine.stop(pid, "crash").outcome);
       throw error;

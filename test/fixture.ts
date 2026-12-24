@@ -13,12 +13,7 @@ const folder = "test/fixtures/hello-rust";
 export async function serveFixture() {
   const descriptor = parse(await readFile(`${folder}/package.toml`, "utf8"));
 
-  const release = encode(
-    JSON.stringify({
-      ...descriptor,
-      wasm: `${fixtureOrigin}/hello.wasm`,
-    }),
-  );
+  const release = encode(JSON.stringify({ ...descriptor, wasm: `${fixtureOrigin}/hello.wasm` }));
 
   const files = new Map([
     ["/release.json", release],

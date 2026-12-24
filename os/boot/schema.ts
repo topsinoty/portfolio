@@ -16,28 +16,16 @@ export const manifestSchema = z.object({
 });
 
 export const indexSchema = z.array(
-  z.object({
-    path: z.string(),
-    size: natural,
-    kind: kinds,
-    blob,
-  }),
+  z.object({ path: z.string(), size: natural, kind: kinds, blob }),
 );
 
 export const name = z.string();
 
 export const strings = z.array(z.string());
 
-export const moduleFile = z.object({
-  label: z.string(),
-  size: natural,
-  imports: strings,
-});
+export const moduleFile = z.object({ label: z.string(), size: natural, imports: strings });
 
-export const executable = z.object({
-  entry: z.string(),
-  target: z.exactOptional(z.string()),
-});
+export const executable = z.object({ entry: z.string(), target: z.exactOptional(z.string()) });
 
 export const archive = z.object({
   modules: z.array(moduleFile),
@@ -45,7 +33,4 @@ export const archive = z.object({
   services: z.record(z.string(), z.string()),
 });
 
-export const runtimeSchema = z.object({
-  plan,
-  archive,
-});
+export const runtimeSchema = z.object({ plan, archive });

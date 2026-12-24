@@ -1,9 +1,7 @@
 import { LitElement, html } from "lit";
 
 export class CvWorkspace extends LitElement {
-  static override readonly properties = {
-    content: { attribute: false },
-  };
+  static override readonly properties = { content: { attribute: false } };
 
   declare content: ReadonlyArray<Node>;
 

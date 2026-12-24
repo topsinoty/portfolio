@@ -1,14 +1,9 @@
 import { LitElement, html } from "lit";
 
-export type JournalEntry = Readonly<{
-  text: string;
-  state?: "running" | "done" | "failed";
-}>;
+export type JournalEntry = Readonly<{ text: string; state?: "running" | "done" | "failed" }>;
 
 export class JournalScreen extends LitElement {
-  static override readonly properties = {
-    entries: { attribute: false },
-  };
+  static override readonly properties = { entries: { attribute: false } };
 
   declare entries: ReadonlyArray<JournalEntry>;
 

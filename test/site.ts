@@ -34,10 +34,12 @@ const checked = new Set([
 await mkdir(reports, { recursive: true });
 
 async function inspectLayout(page: Page) {
-  const result = await page.locator("#workspace").evaluate((main) => ({
-    overflow: main.scrollWidth - main.clientWidth,
-    heading: main.querySelector("h1")?.textContent.trim(),
-  }));
+  const result = await page
+    .locator("#workspace")
+    .evaluate((main) => ({
+      overflow: main.scrollWidth - main.clientWidth,
+      heading: main.querySelector("h1")?.textContent.trim(),
+    }));
 
   assert.ok(result.heading, page.url());
   assert.ok(result.overflow <= 1, `${page.url()} horizontal overflow ${String(result.overflow)}`);
@@ -90,10 +92,7 @@ function watch(page: Page, problems: Array<string>) {
 
 async function visit(browser: Browser, width: number, isEnabled: boolean) {
   const context = await browser.newContext({
-    viewport: {
-      width,
-      height: width < 700 ? 844 : 900,
-    },
+    viewport: { width, height: width < 700 ? 844 : 900 },
     javaScriptEnabled: isEnabled,
     colorScheme: "light",
     reducedMotion: "reduce",

@@ -20,15 +20,7 @@ export function keyMove(
     return undefined;
   }
 
-  return event.shiftKey
-    ? {
-        w: rect.w + dx,
-        h: rect.h + dy,
-      }
-    : {
-        x: rect.x + dx,
-        y: rect.y + dy,
-      };
+  return event.shiftKey ? { w: rect.w + dx, h: rect.h + dy } : { x: rect.x + dx, y: rect.y + dy };
 }
 
 export function dragged(drag: Drag, event: PointerEvent): Partial<manager.Rect> {
@@ -36,14 +28,8 @@ export function dragged(drag: Drag, event: PointerEvent): Partial<manager.Rect> 
   const dy = event.clientY - drag.startY;
 
   return drag.mode === "move"
-    ? {
-        x: drag.rect.x + dx,
-        y: drag.rect.y + dy,
-      }
-    : {
-        w: drag.rect.w + dx,
-        h: drag.rect.h + dy,
-      };
+    ? { x: drag.rect.x + dx, y: drag.rect.y + dy }
+    : { w: drag.rect.w + dx, h: drag.rect.h + dy };
 }
 
 export class Drags {
@@ -81,13 +67,7 @@ export class Drags {
     const { drag } = this.#pointer;
 
     if (drag) {
-      this.#send({
-        tag: "move",
-        val: {
-          id: drag.id,
-          rect: dragged(drag, event),
-        },
-      });
+      this.#send({ tag: "move", val: { id: drag.id, rect: dragged(drag, event) } });
     }
   }
 }

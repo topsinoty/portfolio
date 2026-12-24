@@ -11,10 +11,7 @@ export type StopReason = Native.Reason;
 export type EventKind = Native.EventKind;
 export type Access = Native.Access;
 export type ExitResult = Readonly<Native.Exit>;
-export type Ticket = Readonly<{
-  pid: number;
-  ready: Promise<boolean>;
-}>;
+export type Ticket = Readonly<{ pid: number; ready: Promise<boolean> }>;
 export type Process = Readonly<ReturnType<KernelMachine["ps"]>[number]>;
 export type InterfaceState = Readonly<Omit<Native.InterfaceState, "device">>;
 export type Device = Readonly<Native.Device>;
@@ -45,11 +42,7 @@ export interface Input {
   onResize(listener: (columns: number, rows: number) => void): Cancel;
   onInterrupt(listener: Cancel): Cancel;
 }
-export type Streams = Readonly<{
-  stdin: Input;
-  stdout: Output;
-  stderr: Output;
-}>;
+export type Streams = Readonly<{ stdin: Input; stdout: Output; stderr: Output }>;
 export type SpawnOptions = Partial<Streams> &
   Readonly<{
     cwd?: string;
@@ -62,10 +55,7 @@ export interface Sys extends Pick<Kernel, "wait" | "kill"> {
   chdir(path: string): Promise<void>;
 }
 export type ProcessInfo = Pick<Process, "pid" | "parentPid" | "args"> &
-  Readonly<{
-    cwd: string;
-    env: Record<string, string>;
-  }>;
+  Readonly<{ cwd: string; env: Record<string, string> }>;
 export type ProgramContext = Streams &
   ProcessInfo &
   Readonly<{
@@ -143,10 +133,7 @@ export interface Calls {
   cancel(id: number): void;
 }
 
-export type Initial = ProcessInfo &
-  Readonly<{
-    status: FsStatus;
-  }>;
+export type Initial = ProcessInfo & Readonly<{ status: FsStatus }>;
 
 export interface ProcessMethods {
   start(initial: Initial): Promise<void>;
@@ -167,11 +154,7 @@ export interface ProgramHost {
 export type Failure = Parameters<ProgramHost["create"]>[1];
 
 export type Launch = Pick<ProgramContext, "pid" | "signal"> &
-  Readonly<{
-    registration: Registration;
-    port: MessagePort;
-    fail: Failure;
-  }>;
+  Readonly<{ registration: Registration; port: MessagePort; fail: Failure }>;
 
 export type MountPorts = Pick<KernelPorts, "fs"> & Pick<KernelPorts, "virtual">;
 
@@ -195,10 +178,7 @@ export type Services = Readonly<{
 }>;
 
 export type ProcessStart = Pick<ProgramContext, "pid" | "parentPid" | "args"> &
-  Readonly<{
-    registration: Registration;
-    options: SpawnOptions;
-  }>;
+  Readonly<{ registration: Registration; options: SpawnOptions }>;
 
 export type Action = (method: string, parameters: unknown, client: Client) => unknown;
 
@@ -209,10 +189,7 @@ export interface HostDriver {
   terminate(): void;
 }
 
-export type Placement = WatchPolicy &
-  Readonly<{
-    key: string;
-  }>;
+export type Placement = WatchPolicy & Readonly<{ key: string }>;
 
 export type HostPorts = Readonly<{
   place(process: Launch): Placement;

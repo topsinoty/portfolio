@@ -20,16 +20,11 @@ export type Driver = Readonly<{
 
 export type Drivers = Omit<Platform, keyof HostMethods> &
   ConstructorParameters<typeof Hosts>[0] &
-  Readonly<{
-    schedule: Schedule;
-  }>;
+  Readonly<{ schedule: Schedule }>;
 
 export type { BootLog } from "~/boot/log";
 
-export type Done = Readonly<{
-  bytes?: number;
-  detail?: string;
-}>;
+export type Done = Readonly<{ bytes?: number; detail?: string }>;
 
 export type BootSettings = Readonly<{
   release: string;
@@ -42,6 +37,4 @@ export type Manifest = z.infer<typeof manifestSchema>;
 
 export type Index = z.infer<typeof indexSchema>;
 
-export type Running = Readonly<{
-  undo: Array<() => Promise<void> | void>;
-}>;
+export type Running = Readonly<{ undo: Array<() => Promise<void> | void> }>;

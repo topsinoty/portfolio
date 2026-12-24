@@ -8,10 +8,7 @@ export function memoryBase(files: Files, directories: ReadonlyArray<string> = []
   for (const [path, value] of files) {
     data.set(path, new Uint8Array(value));
 
-    index.push({
-      path,
-      size: value.byteLength,
-    });
+    index.push({ path, size: value.byteLength });
   }
 
   return {

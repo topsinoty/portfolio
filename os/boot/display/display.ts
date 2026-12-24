@@ -28,13 +28,7 @@ export function createDisplay(options: DisplayOptions): Display {
   };
 
   const area = new ResizeObserver(() => {
-    wm.send({
-      tag: "resize",
-      val: {
-        width: layer.clientWidth,
-        height: layer.clientHeight,
-      },
-    });
+    wm.send({ tag: "resize", val: { width: layer.clientWidth, height: layer.clientHeight } });
   });
 
   area.observe(layer);

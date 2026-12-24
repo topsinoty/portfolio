@@ -24,13 +24,7 @@ export class WindowLayer extends LitElement {
   declare send: (message: manager.Message) => void;
 
   #state(window: manager.WindowInfo, state: manager.WindowState) {
-    this.send({
-      tag: "set-state",
-      val: {
-        id: window.id,
-        state,
-      },
-    });
+    this.send({ tag: "set-state", val: { id: window.id, state } });
   }
 
   #toggle(window: manager.WindowInfo) {
@@ -39,10 +33,7 @@ export class WindowLayer extends LitElement {
 
   #press(window: manager.WindowInfo, event: PointerEvent) {
     if (this.desk.focused !== window.id) {
-      this.send({
-        tag: "focus",
-        val: window.id,
-      });
+      this.send({ tag: "focus", val: window.id });
     }
 
     if (event.altKey) {
@@ -59,13 +50,7 @@ export class WindowLayer extends LitElement {
 
     event.preventDefault();
 
-    this.send({
-      tag: "move",
-      val: {
-        id: window.id,
-        rect: change,
-      },
-    });
+    this.send({ tag: "move", val: { id: window.id, rect: change } });
   }
 
   #frame(window: manager.WindowInfo, isListed: boolean) {
@@ -88,10 +73,7 @@ export class WindowLayer extends LitElement {
         focused: window.id === this.desk.focused,
         maximized: isMaximized,
       })}
-      style=${styleMap({
-        zIndex: String(window.z + 10),
-        ...place,
-      })}
+      style=${styleMap({ zIndex: String(window.z + 10), ...place })}
       data-pid=${String(window.pid)}
       aria-label=${title}
       ?hidden=${!isListed || isAway}
@@ -146,10 +128,7 @@ export class WindowLayer extends LitElement {
             type="button"
             aria-label=${`Close ${title}`}
             @click=${() => {
-              this.send({
-                tag: "close",
-                val: window.id,
-              });
+              this.send({ tag: "close", val: window.id });
             }}
           >
             ×

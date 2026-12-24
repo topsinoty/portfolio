@@ -13,10 +13,7 @@ export const { spec, run } = new Command(
   async ({ context, parameters }) => {
     const [program = "", ...rest] = parameters;
 
-    await call(context, "window@1", "open", {
-      program,
-      args: rest,
-    });
+    await call(context, "window@1", "open", { program, args: rest });
 
     return 0;
   },

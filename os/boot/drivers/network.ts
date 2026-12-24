@@ -18,10 +18,7 @@ export const network = {
     const { url } = download.parse(parameters);
     const response = await fetch(`/_relay?url=${encodeURIComponent(url)}`);
 
-    return {
-      status: response.status,
-      body: new Uint8Array(await response.arrayBuffer()),
-    };
+    return { status: response.status, body: new Uint8Array(await response.arrayBuffer()) };
   },
 };
 

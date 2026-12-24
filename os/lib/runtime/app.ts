@@ -29,35 +29,20 @@ const file = z.strictObject({
   value: z.optional(z.instanceof(Uint8Array)),
 });
 
-const writeEffect = z.strictObject({
-  tag: z.literal("write"),
-  val: z.string(),
-});
+const writeEffect = z.strictObject({ tag: z.literal("write"), val: z.string() });
 
-const exitEffect = z.strictObject({
-  tag: z.literal("exit"),
-  val: z.int(),
-});
+const exitEffect = z.strictObject({ tag: z.literal("exit"), val: z.int() });
 
-const callEffect = z.strictObject({
-  tag: z.literal("call"),
-  val: serviceCall,
-});
+const callEffect = z.strictObject({ tag: z.literal("call"), val: serviceCall });
 
-const fsEffect = z.strictObject({
-  tag: z.literal("fs"),
-  val: file,
-});
+const fsEffect = z.strictObject({ tag: z.literal("fs"), val: file });
 
 const appEffects = z.array(z.union([writeEffect, exitEffect, callEffect, fsEffect]));
 
 async function perform({ fs }: ProgramContext, { op, path, value }: z.infer<typeof file>) {
   switch (op) {
     case "read": {
-      return {
-        tag: "bytes",
-        val: await fs.read(path),
-      };
+      return { tag: "bytes", val: await fs.read(path) };
     }
 
     case "write": {
@@ -67,19 +52,13 @@ async function perform({ fs }: ProgramContext, { op, path, value }: z.infer<type
     }
 
     case "list": {
-      return {
-        tag: "entries",
-        val: await fs.list(path),
-      };
+      return { tag: "entries", val: await fs.list(path) };
     }
 
     case "stat": {
       const info = await fs.stat(path);
 
-      return {
-        tag: "info",
-        val: info === missing ? undefined : info,
-      };
+      return { tag: "info", val: info === missing ? undefined : info };
     }
 
     case "mkdir": {
@@ -100,10 +79,7 @@ async function service(context: ProgramContext, request: z.infer<typeof serviceC
   const parameters: unknown = JSON.parse(request.args);
   const result = await call(context, request.interface, request.method, parameters);
 
-  return {
-    tag: "json",
-    val: result === undefined ? "null" : JSON.stringify(result),
-  };
+  return { tag: "json", val: result === undefined ? "null" : JSON.stringify(result) };
 }
 
 function connect(context: ProgramContext, create: () => unknown) {
@@ -111,27 +87,9 @@ function connect(context: ProgramContext, create: () => unknown) {
 
   async function answer(id: number, work: () => Promise<unknown>) {
     try {
-      step({
-        tag: "result",
-        val: {
-          id,
-          outcome: {
-            tag: "value",
-            val: await work(),
-          },
-        },
-      });
+      step({ tag: "result", val: { id, outcome: { tag: "value", val: await work() } } });
     } catch (error) {
-      step({
-        tag: "result",
-        val: {
-          id,
-          outcome: {
-            tag: "error",
-            val: messageOf(error),
-          },
-        },
-      });
+      step({ tag: "result", val: { id, outcome: { tag: "error", val: messageOf(error) } } });
     }
   }
 
@@ -182,20 +140,11 @@ function appProgram(create: () => unknown): Program {
       session.step = step;
 
       context.stdin.onData((data) => {
-        step({
-          tag: "stdin",
-          val: data,
-        });
+        step({ tag: "stdin", val: data });
       });
 
       context.stdin.onResize((columns, rows) => {
-        step({
-          tag: "resize",
-          val: {
-            columns,
-            rows,
-          },
-        });
+        step({ tag: "resize", val: { columns, rows } });
       });
 
       context.stdin.onInterrupt(() => {
@@ -204,13 +153,7 @@ function appProgram(create: () => unknown): Program {
 
       context.ready();
 
-      step({
-        tag: "init",
-        val: {
-          args: [...context.args],
-          cwd: context.cwd,
-        },
-      });
+      step({ tag: "init", val: { args: [...context.args], cwd: context.cwd } });
     },
     stop() {
       session.step?.({ tag: "stop" });

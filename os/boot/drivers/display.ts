@@ -13,16 +13,9 @@ import { createCompositor } from "~/boot/compositor";
 import { Transcripts } from "~/boot/transcripts";
 import type { BootSettings, Running } from "~/boot/types";
 
-const opening = z.object({
-  program: z.string(),
-  args: z.array(z.string()),
-});
+const opening = z.object({ program: z.string(), args: z.array(z.string()) });
 
-type Started = Readonly<{
-  display: Display;
-  files: RemoteFiles;
-  reload: () => Promise<unknown>;
-}>;
+type Started = Readonly<{ display: Display; files: RemoteFiles; reload: () => Promise<unknown> }>;
 
 const windowCalls = {
   async "window@1.open"(started: Started, parameters: unknown) {
@@ -118,11 +111,7 @@ export function displayServer(parts: DisplayParts) {
       display.dispose();
     });
 
-    state.started = {
-      display,
-      files,
-      reload: async () => compositor.reload(),
-    };
+    state.started = { display, files, reload: async () => compositor.reload() };
 
     screen.resolve(display);
   }

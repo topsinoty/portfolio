@@ -1,10 +1,5 @@
 export type Handler = (request: Request) => Promise<Response>;
 
-export type OriginMap = Readonly<{
-  site: string;
-}>;
+export type OriginMap = Readonly<{ site: string }>;
 
-export type Running = Readonly<{
-  origins: OriginMap;
-  close: () => Promise<void>;
-}>;
+export type Running = Readonly<{ origins: OriginMap; close: () => Promise<void> }>;

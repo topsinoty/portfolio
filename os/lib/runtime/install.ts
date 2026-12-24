@@ -29,10 +29,7 @@ export async function checkPackage(
     granted: [...(item.requires ?? []), ...(item.uses ?? [])],
   };
 
-  const [effect] = check.Instance.create().step({
-    tag: "check",
-    val: request,
-  });
+  const [effect] = check.Instance.create().step({ tag: "check", val: request });
 
   if (effect?.tag !== "checked") {
     throw new Error(`${item.id}: ${effect?.tag === "refused" ? effect.val : "NOT_CHECKED"}`);
@@ -46,10 +43,7 @@ export async function fetchPackage(source: Source, address: string, io: PackageI
 
   await checkPackage(entry, wasm, io);
 
-  return {
-    entry,
-    wasm,
-  };
+  return { entry, wasm };
 }
 
 export async function runnable(
@@ -59,10 +53,7 @@ export async function runnable(
   return encode(componentModule(await io.transpiler(), wasm));
 }
 
-const downloaded = z.object({
-  status: z.int(),
-  body: z.instanceof(Uint8Array),
-});
+const downloaded = z.object({ status: z.int(), body: z.instanceof(Uint8Array) });
 
 export function contextIO(context: ProgramContext): PackageIO {
   const folder = "/share/interfaces";

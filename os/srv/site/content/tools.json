@@ -1,42 +1,10 @@
 [
-  {
-    "id": "typescript",
-    "title": "TypeScript",
-    "group": "Languages"
-  },
-  {
-    "id": "html",
-    "title": "HTML",
-    "group": "Languages"
-  },
-  {
-    "id": "css",
-    "title": "CSS",
-    "group": "Languages"
-  },
-  {
-    "id": "web-apis",
-    "title": "Web APIs",
-    "group": "Platform"
-  },
-  {
-    "id": "esbuild",
-    "title": "esbuild",
-    "group": "Build tools"
-  },
-  {
-    "id": "liquid",
-    "title": "LiquidJS",
-    "group": "Build tools"
-  },
-  {
-    "id": "markdown",
-    "title": "Markdown",
-    "group": "Publishing"
-  },
-  {
-    "id": "svg",
-    "title": "SVG",
-    "group": "Graphics"
-  }
+  { "id": "typescript", "title": "TypeScript", "group": "Languages" },
+  { "id": "html", "title": "HTML", "group": "Languages" },
+  { "id": "css", "title": "CSS", "group": "Languages" },
+  { "id": "web-apis", "title": "Web APIs", "group": "Platform" },
+  { "id": "esbuild", "title": "esbuild", "group": "Build tools" },
+  { "id": "liquid", "title": "LiquidJS", "group": "Build tools" },
+  { "id": "markdown", "title": "Markdown", "group": "Publishing" },
+  { "id": "svg", "title": "SVG", "group": "Graphics" }
 ]

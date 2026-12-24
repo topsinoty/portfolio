@@ -24,12 +24,7 @@ export async function boot(settings: BootSettings): Promise<void> {
   const exit = async () => exitSystem(run, settings);
 
   try {
-    const machine = await startMachine({
-      root,
-      run,
-      settings,
-      exit,
-    });
+    const machine = await startMachine({ root, run, settings, exit });
 
     run.undo.push(machine.shutdown);
 

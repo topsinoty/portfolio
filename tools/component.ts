@@ -26,10 +26,7 @@ switch (action) {
 
   case "types": {
     const types = tools.generateTypes("index", {
-      wit: {
-        tag: "binary",
-        val: await readFile(path),
-      },
+      wit: { tag: "binary", val: await readFile(path) },
     });
 
     await emit(new Map(types.map(([name, bytes]) => [`/${name}`, bytes])));

@@ -12,12 +12,7 @@ export async function createCompositor(kernel: Link<Control>, system: System, fs
   const changed = listeners<[]>();
   const measured = Promise.withResolvers<undefined>();
 
-  const initial = wm
-    .step({
-      tag: "settings",
-      val: [],
-    })
-    .find((effect) => effect.tag === "render");
+  const initial = wm.step({ tag: "settings", val: [] }).find((effect) => effect.tag === "render");
 
   if (!initial) {
     throw new Error("The window manager did not draw a desk");
@@ -48,19 +43,15 @@ export async function createCompositor(kernel: Link<Control>, system: System, fs
     return effects;
   }
 
-  const desk = new Desk(kernel, system, {
-    state: () => state.desk,
-    step,
-  });
+  const desk = new Desk(kernel, system, { state: () => state.desk, step });
 
   async function reload() {
     const read = step({ tag: "load" }).find((effect) => effect.tag === "read");
     const sources = await readSources(fs, read?.val ?? []);
 
-    const result = step({
-      tag: "settings",
-      val: sources,
-    }).find((effect) => effect.tag === "problems");
+    const result = step({ tag: "settings", val: sources }).find(
+      (effect) => effect.tag === "problems",
+    );
 
     return { problem: result?.val[0] };
   }
@@ -70,10 +61,7 @@ export async function createCompositor(kernel: Link<Control>, system: System, fs
   }
 
   async function key(name: string) {
-    const effects = step({
-      tag: "key",
-      val: name,
-    });
+    const effects = step({ tag: "key", val: name });
 
     await Promise.all([
       ...effects
@@ -121,9 +109,5 @@ export async function createCompositor(kernel: Link<Control>, system: System, fs
 
   void restore();
 
-  return {
-    windows,
-    reload,
-    open: desk.open,
-  };
+  return { windows, reload, open: desk.open };
 }

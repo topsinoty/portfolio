@@ -6,10 +6,7 @@ import { decode, encode, messageOf } from "~/lib/runtime/core";
 const parameters = new URLSearchParams(location.search);
 const digit = parameters.get("release") ?? "a";
 
-const release = {
-  baseRelease: digit.repeat(64),
-  baseCommit: digit.repeat(40),
-};
+const release = { baseRelease: digit.repeat(64), baseCommit: digit.repeat(40) };
 
 const file = "/home/visitor/notes.txt";
 

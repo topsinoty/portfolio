@@ -128,10 +128,7 @@ export async function writerLock(): Promise<(() => void) | undefined> {
 
   const request = navigator.locks.request(
     namespace,
-    {
-      ifAvailable: true,
-      mode: "exclusive",
-    },
+    { ifAvailable: true, mode: "exclusive" },
     async (lock) => {
       ready.resolve(Boolean(lock));
 

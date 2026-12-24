@@ -11,9 +11,7 @@ export type Packages = native.Packages;
 export type Lock = native.Lock;
 export type Source = native.Source["val"];
 
-export type Installation = Readonly<{
-  artifacts: Files;
-}>;
+export type Installation = Readonly<{ artifacts: Files }>;
 
 export interface ArtifactSource {
   download(item: CatalogEntry): Promise<Response>;
@@ -38,25 +36,14 @@ export function pkgm(message: native.Message, tag: native.Effect["tag"]) {
 }
 
 function tagged(source: Source): native.Source {
-  return typeof source === "string"
-    ? {
-        tag: "url",
-        val: source,
-      }
-    : {
-        tag: "spec",
-        val: source,
-      };
+  return typeof source === "string" ? { tag: "url", val: source } : { tag: "spec", val: source };
 }
 
 export function sourceAddress(source: Source, pinned?: string): string | undefined {
   return pkgm(
     {
       tag: "source-address",
-      val: {
-        source: tagged(source),
-        ...(pinned !== undefined && { pinned }),
-      },
+      val: { source: tagged(source), ...(pinned !== undefined && { pinned }) },
     },
     "source-address",
   );
@@ -75,11 +62,7 @@ export function acceptRelease(source: Source, record: string, id?: string): Cata
   const item = pkgm(
     {
       tag: "accept-release",
-      val: {
-        record,
-        source: tagged(source),
-        ...(id !== undefined && { id }),
-      },
+      val: { record, source: tagged(source), ...(id !== undefined && { id }) },
     },
     "parsed",
   );
@@ -88,16 +71,7 @@ export function acceptRelease(source: Source, record: string, id?: string): Cata
 }
 
 export function parseMetadata<Kind extends native.MetadataKind>(kind: Kind, value: unknown) {
-  const item = pkgm(
-    {
-      tag: "parse",
-      val: {
-        kind,
-        value: JSON.stringify(value),
-      },
-    },
-    "parsed",
-  );
+  const item = pkgm({ tag: "parse", val: { kind, value: JSON.stringify(value) } }, "parsed");
 
   return metadata(item, kind);
 }
@@ -109,16 +83,7 @@ export function parseMeta(value: unknown): Array<CatalogEntry> {
 }
 
 export function packageKey({ id, version }: Pick<CatalogEntry, "id" | "version">): string {
-  return pkgm(
-    {
-      tag: "package-key",
-      val: {
-        id,
-        version,
-      },
-    },
-    "package-key",
-  );
+  return pkgm({ tag: "package-key", val: { id, version } }, "package-key");
 }
 
 export function resolveLock(
@@ -134,35 +99,15 @@ export function resolveLock(
   const request = JSON.stringify({
     kind,
     catalog,
-    packages: {
-      ...packages,
-      sources: Object.fromEntries(sources),
-    },
+    packages: { ...packages, sources: Object.fromEntries(sources) },
   });
 
-  return parseMetadata(
-    "lock",
-    JSON.parse(
-      pkgm(
-        {
-          tag: "resolve",
-          val: request,
-        },
-        "resolved",
-      ),
-    ),
-  );
+  return parseMetadata("lock", JSON.parse(pkgm({ tag: "resolve", val: request }, "resolved")));
 }
 
 export function verifyLock(bytes: Uint8Array, expected: Lock): Lock {
   const item = pkgm(
-    {
-      tag: "verify-lock",
-      val: {
-        expected: JSON.stringify(expected),
-        bytes,
-      },
-    },
+    { tag: "verify-lock", val: { expected: JSON.stringify(expected), bytes } },
     "parsed",
   );
 
@@ -170,10 +115,7 @@ export function verifyLock(bytes: Uint8Array, expected: Lock): Lock {
 }
 
 export function parseDefinition(contract: string, text: string) {
-  return parseMetadata("definition", {
-    contract,
-    spec: parseToml(text),
-  });
+  return parseMetadata("definition", { contract, spec: parseToml(text) });
 }
 
 export async function install(

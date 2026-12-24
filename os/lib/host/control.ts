@@ -46,10 +46,7 @@ export function control(channel: Link<SystemCalls>, initial: Initial) {
         }
       }
 
-      return {
-        pid,
-        ready: isRunning(channel, pid),
-      };
+      return { pid, ready: isRunning(channel, pid) };
     },
     async wait(pid) {
       try {
@@ -62,8 +59,5 @@ export function control(channel: Link<SystemCalls>, initial: Initial) {
     kill: (pid) => channel.remote.kill(pid),
   };
 
-  return {
-    sys,
-    cwd: () => cwd,
-  };
+  return { sys, cwd: () => cwd };
 }

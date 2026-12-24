@@ -11,11 +11,7 @@ export const optional = z.exactOptional(z.boolean());
 
 export const map = z.exactOptional(z.record(z.string(), z.string()));
 
-export const policy = z.object({
-  interval: natural,
-  deadline: natural,
-  budget: natural,
-});
+export const policy = z.object({ interval: natural, deadline: natural, budget: natural });
 
 export const sources = z.array(z.string());
 
@@ -42,23 +38,11 @@ export const run = z.custom<Command["run"]>((value) => typeof value === "functio
 
 export const text = z.string();
 
-export const spec = z.object({
-  name: text,
-  usage: text,
-  description: text,
-});
+export const spec = z.object({ name: text, usage: text, description: text });
 
-export const commandModule = z.object({
-  run,
-  spec,
-});
+export const commandModule = z.object({ run, spec });
 
-export const rect = z.object({
-  x: z.number(),
-  y: z.number(),
-  w: z.number(),
-  h: z.number(),
-});
+export const rect = z.object({ x: z.number(), y: z.number(), w: z.number(), h: z.number() });
 
 export const placement = z.object({
   rect,
@@ -72,9 +56,6 @@ export const placement = z.object({
   z: z.int(),
 });
 
-export const savedDesk = z.object({
-  workspace: z.int(),
-  windows: z.array(placement),
-});
+export const savedDesk = z.object({ workspace: z.int(), windows: z.array(placement) });
 
 export const transcripts = z.record(z.string(), z.string());

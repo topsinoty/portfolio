@@ -66,14 +66,7 @@ export class BootLog {
   }
 
   note(line: string, state?: JournalEntry["state"]) {
-    this.#unechoed.push(
-      state === undefined
-        ? { text: line }
-        : {
-            text: line,
-            state,
-          },
-    );
+    this.#unechoed.push(state === undefined ? { text: line } : { text: line, state });
 
     if (this.#kernel) {
       this.#kernel.send("log", [line]);
@@ -85,12 +78,7 @@ export class BootLog {
   async step(label: string, run: () => Promise<Done>) {
     const started = performance.now();
 
-    this.#current = [
-      {
-        text: `${label}…`,
-        state: "running",
-      },
-    ];
+    this.#current = [{ text: `${label}…`, state: "running" }];
 
     this.#draw();
 

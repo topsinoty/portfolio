@@ -4,11 +4,7 @@ import { watch } from "~/lib/runtime/core/watch";
 import { portHost } from "~/lib/runtime/kernel/host";
 
 export function supervise(ports: HostPorts) {
-  type Pool = Readonly<{
-    driver: HostDriver;
-    members: Map<number, Launch>;
-    stop: Cancel;
-  }>;
+  type Pool = Readonly<{ driver: HostDriver; members: Map<number, Launch>; stop: Cancel }>;
   const hosts = new Map<string, Pool>();
   let isClosing = false;
 
@@ -45,11 +41,7 @@ export function supervise(ports: HostPorts) {
       },
     });
 
-    const pool = {
-      driver,
-      members,
-      stop,
-    };
+    const pool = { driver, members, stop };
 
     hosts.set(key, pool);
 

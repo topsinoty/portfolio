@@ -52,16 +52,8 @@ export function createPrograms(options: KernelPorts, publish: (event: SystemEven
       options.clock(),
     );
 
-    return {
-      pid,
-      parentPid,
-      registration,
-    };
+    return { pid, parentPid, registration };
   }
 
-  return {
-    machine,
-    register,
-    launch,
-  };
+  return { machine, register, launch };
 }

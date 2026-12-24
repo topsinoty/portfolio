@@ -27,10 +27,7 @@ export class TaskBar extends LitElement {
   #space(name: string, index: number) {
     const space = index + 1;
 
-    const message: manager.Message = {
-      tag: "switch-workspace",
-      val: space,
-    };
+    const message: manager.Message = { tag: "switch-workspace", val: space };
 
     return html`<button
       type="button"
@@ -49,16 +46,10 @@ export class TaskBar extends LitElement {
 
     const minimize: manager.Message = {
       tag: "set-state",
-      val: {
-        id: window.id,
-        state: "minimized",
-      },
+      val: { id: window.id, state: "minimized" },
     };
 
-    const focus: manager.Message = {
-      tag: "focus",
-      val: window.id,
-    };
+    const focus: manager.Message = { tag: "focus", val: window.id };
 
     return html`<li>
       <button

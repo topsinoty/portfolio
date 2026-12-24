@@ -5,17 +5,9 @@
   "bracketSameLine": false,
   "endOfLine": "lf",
   "objectWrap": "collapse",
-  "plugins": [
-    "prettier-plugin-toml",
-    "@shopify/prettier-plugin-liquid"
-  ],
+  "plugins": ["prettier-plugin-toml", "@shopify/prettier-plugin-liquid"],
   "overrides": [
-    {
-      "files": "*.ts",
-      "options": {
-        "singleQuote": false
-      }
-    },
+    { "files": "*.ts", "options": { "singleQuote": false } },
     {
       "files": "*.liquid",
       "options": {

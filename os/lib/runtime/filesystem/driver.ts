@@ -48,21 +48,9 @@ export function connect(base: Base, options: OverlayOptions) {
 
   async function fetch(path: string) {
     try {
-      step({
-        tag: "filled",
-        val: {
-          path,
-          bytes: await base.read(path),
-        },
-      });
+      step({ tag: "filled", val: { path, bytes: await base.read(path) } });
     } catch (error) {
-      step({
-        tag: "unavailable",
-        val: {
-          path,
-          error: messageOf(error),
-        },
-      });
+      step({ tag: "unavailable", val: { path, error: messageOf(error) } });
     }
   }
 
@@ -74,18 +62,9 @@ export function connect(base: Base, options: OverlayOptions) {
         changes.map((change) => changeOf(change)),
       );
 
-      step({
-        tag: "persisted",
-        val: request,
-      });
+      step({ tag: "persisted", val: request });
     } catch (error) {
-      step({
-        tag: "unsaved",
-        val: {
-          request,
-          error: messageOf(error),
-        },
-      });
+      step({ tag: "unsaved", val: { request, error: messageOf(error) } });
     }
   }
 
@@ -154,13 +133,7 @@ export function connect(base: Base, options: OverlayOptions) {
 
   function transactionValue(id: number, path: string): Uint8Array | undefined {
     return findTagged(
-      instance.step({
-        tag: "read-transaction",
-        val: {
-          id,
-          path,
-        },
-      }),
+      instance.step({ tag: "read-transaction", val: { id, path } }),
       "transaction-value",
     ).val.value;
   }
@@ -171,27 +144,15 @@ export function connect(base: Base, options: OverlayOptions) {
 
   function transactionEdits(id: number) {
     const { revision, edits } = findTagged(
-      instance.step({
-        tag: "take-transaction",
-        val: id,
-      }),
+      instance.step({ tag: "take-transaction", val: id }),
       "transaction-edits",
     ).val;
 
-    return {
-      revision,
-      edits: edits.map((edit) => editOf(edit)),
-    };
+    return { revision, edits: edits.map((edit) => editOf(edit)) };
   }
 
   function dropTransaction(id: number) {
-    findTagged(
-      instance.step({
-        tag: "drop-transaction",
-        val: id,
-      }),
-      "transaction-dropped",
-    );
+    findTagged(instance.step({ tag: "drop-transaction", val: id }), "transaction-dropped");
   }
 
   async function ask<K extends Key>(key: K, build: (request: number) => Message) {

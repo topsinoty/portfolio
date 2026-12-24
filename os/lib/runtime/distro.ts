@@ -35,10 +35,7 @@ export function implemented(calls: Readonly<Record<string, unknown>>, provider: 
 function split(call: string) {
   const at = call.lastIndexOf(".");
 
-  return {
-    name: call.slice(0, at),
-    method: call.slice(at + 1),
-  };
+  return { name: call.slice(0, at), method: call.slice(at + 1) };
 }
 
 export const runtimeRoot = "/lib/runtime";
@@ -107,13 +104,7 @@ export function makePlan(input: Distro) {
         throw new Error(`INVALID_SERVICE: ${name} ${undeclared.join(", ")}`);
       }
 
-      return {
-        name,
-        access,
-        version,
-        provider: [...providers].join(""),
-        methods: names,
-      };
+      return { name, access, version, provider: [...providers].join(""), methods: names };
     })
     .toArray();
 

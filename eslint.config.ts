@@ -78,19 +78,10 @@ export default defineConfig(
       unicorn.configs.recommended,
     ],
     languageOptions: {
-      globals: {
-        ...globals.browser,
-        ...globals.node,
-      },
-      parserOptions: {
-        projectService: true,
-        tsconfigRootDir: import.meta.dirname,
-      },
+      globals: { ...globals.browser, ...globals.node },
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
     },
-    plugins: {
-      "import-x": imports,
-      local: { rules: { "no-comments": noComments } },
-    },
+    plugins: { "import-x": imports, local: { rules: { "no-comments": noComments } } },
     settings: {
       "import-x/resolver-next": [
         imports.createNodeResolver({
@@ -137,21 +128,12 @@ export default defineConfig(
     rules: {
       "no-restricted-globals": [
         "error",
-        {
-          name: "document",
-          message: "Only the display server touches the page.",
-        },
-        {
-          name: "window",
-          message: "Only the display server touches the page.",
-        },
+        { name: "document", message: "Only the display server touches the page." },
+        { name: "window", message: "Only the display server touches the page." },
       ],
     },
   },
-  {
-    files: ["os/lib/runtime/filesystem/missing.ts"],
-    rules: { "unicorn/no-null": "off" },
-  },
+  { files: ["os/lib/runtime/filesystem/missing.ts"], rules: { "unicorn/no-null": "off" } },
   {
     files: ["test/**/*.ts"],
     rules: {
@@ -179,26 +161,14 @@ export default defineConfig(
   },
   {
     files: ["**/*.ts"],
-    rules: {
-      "max-lines": [
-        "error",
-        {
-          max: 300,
-          skipBlankLines: true,
-          skipComments: true,
-        },
-      ],
-    },
+    rules: { "max-lines": ["error", { max: 300, skipBlankLines: true, skipComments: true }] },
   },
   {
     files: ["**/*.{js,jsx,tsx,cjs,mjs,mts,cts}"],
     rules: {
       "no-restricted-syntax": [
         "error",
-        {
-          selector: "Program",
-          message: "Use native TypeScript (.ts) for project code.",
-        },
+        { selector: "Program", message: "Use native TypeScript (.ts) for project code." },
       ],
     },
   },

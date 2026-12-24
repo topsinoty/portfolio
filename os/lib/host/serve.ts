@@ -3,9 +3,7 @@ import type { Pulse } from "~/lib/runtime/core";
 import { link } from "~/lib/runtime/core/port";
 import type { Host, Start } from "~/lib/runtime/executable";
 
-const entrySchema = z.object({
-  start: z.custom<Start>((value) => typeof value === "function"),
-});
+const entrySchema = z.object({ start: z.custom<Start>((value) => typeof value === "function") });
 
 export function serveHost(port: MessagePort, heap: () => number | undefined) {
   const live = new Map<number, number>();
@@ -33,10 +31,7 @@ export function serveHost(port: MessagePort, heap: () => number | undefined) {
       const used = heap();
       const resident = live.values().reduce((sum, size) => sum + size, 0);
 
-      return {
-        resident,
-        ...(used !== undefined && { heap: used }),
-      };
+      return { resident, ...(used !== undefined && { heap: used }) };
     },
   });
 }

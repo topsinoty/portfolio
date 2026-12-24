@@ -6,8 +6,5 @@ function writer(output: Writable) {
   };
 }
 
-export const logger = {
-  info: writer(process.stdout),
-  warn: writer(process.stderr),
-};
+export const logger = { info: writer(process.stdout), warn: writer(process.stderr) };
 export * from "@tools/core/git";

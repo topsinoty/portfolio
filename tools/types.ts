@@ -8,8 +8,4 @@ export interface Output {
 
 export type Installed = Awaited<ReturnType<typeof installation>>;
 
-export type Inputs = Readonly<{
-  os: Files;
-  identity: ReleaseManifest;
-  write(text: string): void;
-}>;
+export type Inputs = Readonly<{ os: Files; identity: ReleaseManifest; write(text: string): void }>;

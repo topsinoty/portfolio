@@ -4,10 +4,7 @@ import type { Provider } from "~/lib/runtime/kernel/types";
 import { edited, editOf, type Edit } from "~/lib/runtime/filesystem/edits";
 
 export function flatten({ info, handles }: os.Process) {
-  return {
-    ...info,
-    handles,
-  };
+  return { ...info, handles };
 }
 
 export type Port = Readonly<{
@@ -21,37 +18,11 @@ export type Port = Readonly<{
 export function resourceCalls({ run, call }: Port) {
   return {
     generated: () => call({ tag: "generated" }, "generated").val,
-    mount: (path: string) =>
-      call(
-        {
-          tag: "mount",
-          val: path,
-        },
-        "mounted",
-      ).val,
+    mount: (path: string) => call({ tag: "mount", val: path }, "mounted").val,
     visible: (pid: number, path: string) =>
-      call(
-        {
-          tag: "visible",
-          val: {
-            pid,
-            path,
-          },
-        },
-        "visible",
-      ).val,
+      call({ tag: "visible", val: { pid, path } }, "visible").val,
     resolve: (pid: number, path: string, isWrite: boolean) =>
-      call(
-        {
-          tag: "resolve",
-          val: {
-            pid,
-            path,
-            write: isWrite,
-          },
-        },
-        "resolved",
-      ).val,
+      call({ tag: "resolve", val: { pid, path, write: isWrite } }, "resolved").val,
     provide: (
       { name, version, provider, access, exclusive = false, device }: Provider,
       owner: number,
@@ -71,22 +42,8 @@ export function resourceCalls({ run, call }: Port) {
         },
       });
     },
-    withdraw: (name: string) =>
-      call(
-        {
-          tag: "withdraw",
-          val: name,
-        },
-        "revoked",
-      ).val,
-    release: (pid: number) =>
-      call(
-        {
-          tag: "release",
-          val: pid,
-        },
-        "revoked",
-      ).val,
+    withdraw: (name: string) => call({ tag: "withdraw", val: name }, "revoked").val,
+    release: (pid: number) => call({ tag: "release", val: pid }, "revoked").val,
     reserve: (
       pid: number,
       name: string,
@@ -97,74 +54,27 @@ export function resourceCalls({ run, call }: Port) {
       call(
         {
           tag: "reserve",
-          val: {
-            pid,
-            name,
-            reason,
-            focused: isFocused,
-            activated: hasActivation,
-          },
+          val: { pid, name, reason, focused: isFocused, activated: hasActivation },
         },
         "reserved",
       ).val,
     deny: (id: number) => {
-      run({
-        tag: "deny",
-        val: id,
-      });
+      run({ tag: "deny", val: id });
     },
     confirm: (id: number, isAllowed: boolean, isFocused: boolean) => {
-      run({
-        tag: "confirm",
-        val: {
-          id,
-          allowed: isAllowed,
-          focused: isFocused,
-        },
-      });
+      run({ tag: "confirm", val: { id, allowed: isAllowed, focused: isFocused } });
     },
     activate: (id: number) => {
-      run({
-        tag: "activate",
-        val: id,
-      });
+      run({ tag: "activate", val: id });
     },
-    valid: (id: number) =>
-      call(
-        {
-          tag: "valid",
-          val: id,
-        },
-        "valid",
-      ).val,
+    valid: (id: number) => call({ tag: "valid", val: id }, "valid").val,
     close: (id: number) => {
-      run({
-        tag: "close",
-        val: id,
-      });
+      run({ tag: "close", val: id });
     },
     stat: (path: string, info: os.FileInfo | undefined) =>
-      call(
-        {
-          tag: "stat",
-          val: {
-            path,
-            ...(info && { info }),
-          },
-        },
-        "info",
-      ).val,
+      call({ tag: "stat", val: { path, ...(info && { info }) } }, "info").val,
     list: (path: string, entries: Array<os.DirectoryEntry>) =>
-      call(
-        {
-          tag: "list",
-          val: {
-            path,
-            entries,
-          },
-        },
-        "entries",
-      ).val,
+      call({ tag: "list", val: { path, entries } }, "entries").val,
     virtualFiles: () => call({ tag: "virtual-files" }, "virtual-files").val,
     snapshot: (
       rootBackend: string,
@@ -174,36 +84,20 @@ export function resourceCalls({ run, call }: Port) {
       const state = call(
         {
           tag: "snapshot",
-          val: {
-            rootBackend,
-            rootReadOnly: isRootReadOnly,
-            custom: [...custom],
-          },
+          val: { rootBackend, rootReadOnly: isRootReadOnly, custom: [...custom] },
         },
         "snapshot",
       ).val;
 
-      return {
-        ...state,
-        processes: state.processes.map((process) => flatten(process)),
-      };
+      return { ...state, processes: state.processes.map((process) => flatten(process)) };
     },
     resolveEdits: (pid: number, edits: ReadonlyArray<Edit>) => {
       const { prefix, edits: resolved } = call(
-        {
-          tag: "resolve-edits",
-          val: {
-            pid,
-            edits: edits.map((edit) => edited(edit)),
-          },
-        },
+        { tag: "resolve-edits", val: { pid, edits: edits.map((edit) => edited(edit)) } },
         "resolved-edits",
       ).val;
 
-      return {
-        prefix,
-        edits: resolved.map((edit) => editOf(edit)),
-      };
+      return { prefix, edits: resolved.map((edit) => editOf(edit)) };
     },
   };
 }

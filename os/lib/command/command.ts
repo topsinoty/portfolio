@@ -5,13 +5,7 @@ import type { ProgramContext } from "~/lib/host";
 
 function formsOf(spec: Options) {
   if (!spec.subcommands) {
-    return [
-      {
-        subcommand: "",
-        parameters: spec.parameters ?? [],
-        args: spec.args,
-      },
-    ];
+    return [{ subcommand: "", parameters: spec.parameters ?? [], args: spec.args }];
   }
 
   return Object.entries(spec.subcommands).map(([subcommand, form]) => ({

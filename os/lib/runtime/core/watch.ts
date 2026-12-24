@@ -15,13 +15,7 @@ export function watch(policy: WatchPolicy, monitor: Monitor) {
         const cancel = monitor.schedule(() => {
           timers.delete(token);
 
-          dispatch({
-            tag: "timer",
-            val: {
-              id,
-              token,
-            },
-          });
+          dispatch({ tag: "timer", val: { id, token } });
         }, delay);
 
         timers.set(token, cancel);
@@ -65,10 +59,7 @@ export function watch(policy: WatchPolicy, monitor: Monitor) {
       return;
     }
 
-    const effects = instance.step({
-      tag: "watch",
-      val: command,
-    });
+    const effects = instance.step({ tag: "watch", val: command });
 
     for (const effect of effects) {
       if (effect.tag === "watch") {
@@ -81,22 +72,9 @@ export function watch(policy: WatchPolicy, monitor: Monitor) {
     try {
       const pulse: Pulse = await monitor.ping();
 
-      dispatch({
-        tag: "pong",
-        val: {
-          id,
-          token,
-          pulse,
-        },
-      });
+      dispatch({ tag: "pong", val: { id, token, pulse } });
     } catch {
-      dispatch({
-        tag: "crash",
-        val: {
-          id,
-          token,
-        },
-      });
+      dispatch({ tag: "crash", val: { id, token } });
     }
   }
 
@@ -105,21 +83,12 @@ export function watch(policy: WatchPolicy, monitor: Monitor) {
       return;
     }
 
-    dispatch({
-      tag: "stop",
-      val: 1,
-    });
+    dispatch({ tag: "stop", val: 1 });
 
     isActive = false;
   }
 
-  dispatch({
-    tag: "start",
-    val: {
-      id: 1,
-      policy,
-    },
-  });
+  dispatch({ tag: "start", val: { id: 1, policy } });
 
   return stop;
 }

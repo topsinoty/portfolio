@@ -33,9 +33,5 @@ export function pageParts() {
     throw new TypeError("This page has no workspace to attach to");
   }
 
-  return {
-    main,
-    bar,
-    tasks,
-  };
+  return { main, bar, tasks };
 }

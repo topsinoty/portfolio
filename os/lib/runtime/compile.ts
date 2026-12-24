@@ -16,13 +16,7 @@ export function linkModule(source: string, addresses: ReadonlyMap<string, string
     })),
   });
 
-  return pkgm(
-    {
-      tag: "link",
-      val: request,
-    },
-    "linked",
-  );
+  return pkgm({ tag: "link", val: request }, "linked");
 }
 
 export function compileModule(bytes: Uint8Array, dependencies: ReadonlyMap<string, string>) {
@@ -32,9 +26,5 @@ export function compileModule(bytes: Uint8Array, dependencies: ReadonlyMap<strin
 
   const imports = new Set(found.flatMap((item) => dependencies.get(item.specifier ?? "") ?? []));
 
-  return {
-    encoded,
-    size: encoded.byteLength,
-    imports: [...imports],
-  };
+  return { encoded, size: encoded.byteLength, imports: [...imports] };
 }

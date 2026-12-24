@@ -33,16 +33,9 @@ export type BarActions = Readonly<{
 
 export type System = Pick<Kernel, "snapshot" | "subscribe">;
 
-export type Choice<T extends string> = Readonly<{
-  value: T;
-  label: string;
-}>;
+export type Choice<T extends string> = Readonly<{ value: T; label: string }>;
 
-export type PageParts = Readonly<{
-  main: HTMLElement;
-  bar: HTMLElement;
-  tasks: HTMLElement;
-}>;
+export type PageParts = Readonly<{ main: HTMLElement; bar: HTMLElement; tasks: HTMLElement }>;
 
 export type DisplayOptions = Readonly<{
   system: System;
@@ -55,10 +48,7 @@ export type DisplayOptions = Readonly<{
   now?: () => number;
 }>;
 
-export type Opened = Readonly<{
-  cleanup: () => void;
-  opener: Element | undefined;
-}>;
+export type Opened = Readonly<{ cleanup: () => void; opener: Element | undefined }>;
 
 export type Shared = Readonly<{
   options: DisplayOptions;

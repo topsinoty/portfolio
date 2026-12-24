@@ -31,15 +31,8 @@ export const recordSchema = z.strictObject({
 });
 
 const changeSchema = z.union([
-  z.strictObject({
-    type: z.literal("write"),
-    path: z.string(),
-    blob: z.string(),
-  }),
-  z.strictObject({
-    type: z.enum(["mkdir", "remove"]),
-    path: z.string(),
-  }),
+  z.strictObject({ type: z.literal("write"), path: z.string(), blob: z.string() }),
+  z.strictObject({ type: z.enum(["mkdir", "remove"]), path: z.string() }),
 ]);
 
 function isSame(left: Uint8Array, right: Uint8Array) {
@@ -48,10 +41,7 @@ function isSame(left: Uint8Array, right: Uint8Array) {
 
 type Saved = Map<string, Readonly<{ value: Uint8Array; blob: string }>>;
 
-const stateSchema = z.strictObject({
-  record: recordSchema,
-  changes: z.array(changeSchema),
-});
+const stateSchema = z.strictObject({ record: recordSchema, changes: z.array(changeSchema) });
 
 function createRecord(base: WorkspaceBase, platform: StoragePlatform): WorkspaceRecord {
   const now = platform.now();
@@ -93,24 +83,13 @@ async function restore(store: Store, platform: StoragePlatform) {
 
       const value = new Uint8Array(data);
 
-      saved.set(change.path, {
-        value,
-        blob: change.blob,
-      });
+      saved.set(change.path, { value, blob: change.blob });
 
-      return {
-        value,
-        type: "write",
-        path: change.path,
-      };
+      return { value, type: "write", path: change.path };
     }),
   );
 
-  return {
-    changes,
-    blobs: saved,
-    record: state.record,
-  };
+  return { changes, blobs: saved, record: state.record };
 }
 
 async function save(
@@ -130,29 +109,16 @@ async function save(
       if (blob !== known?.blob) {
         await store.write(blob, change.value);
 
-        saved.set(change.path, {
-          value: change.value,
-          blob,
-        });
+        saved.set(change.path, { value: change.value, blob });
       }
 
-      index.push({
-        type: "write",
-        path: change.path,
-        blob,
-      });
+      index.push({ type: "write", path: change.path, blob });
     } else {
       index.push(change);
     }
   }
 
-  await store.write(
-    head,
-    canonicalBytes({
-      record,
-      changes: index,
-    }),
-  );
+  await store.write(head, canonicalBytes({ record, changes: index }));
 }
 
 function temporary(base: WorkspaceBase, platform: StoragePlatform): Workspace {
@@ -163,11 +129,7 @@ function temporary(base: WorkspaceBase, platform: StoragePlatform): Workspace {
       backend: "memory",
       reason: "Memory only. Changes are lost when the tab closes.",
       persist(_expected, revision) {
-        record = {
-          ...record,
-          revision,
-          updatedAt: platform.now(),
-        };
+        record = { ...record, revision, updatedAt: platform.now() };
 
         return Promise.resolve();
       },
@@ -274,14 +236,7 @@ async function persistent(
           throw new Error("REVISION_CONFLICT");
         }
 
-        await publish(
-          {
-            ...record,
-            revision,
-            updatedAt: platform.now(),
-          },
-          changes,
-        );
+        await publish({ ...record, revision, updatedAt: platform.now() }, changes);
       },
     },
     record: () => ({ ...record }),

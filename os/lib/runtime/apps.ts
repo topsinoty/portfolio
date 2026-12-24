@@ -16,23 +16,11 @@ export function modulePath(path: string) {
 }
 
 export function appRecord(entry: CatalogEntry) {
-  return pkgm(
-    {
-      tag: "app-record",
-      val: JSON.stringify(entry),
-    },
-    "app-record",
-  );
+  return pkgm({ tag: "app-record", val: JSON.stringify(entry) }, "app-record");
 }
 
 export function readApp(text: string) {
-  return pkgm(
-    {
-      tag: "read-app",
-      val: text,
-    },
-    "app",
-  );
+  return pkgm({ tag: "read-app", val: text }, "app");
 }
 
 export function appsFolder(environment: Readonly<Record<string, string>>) {
@@ -48,10 +36,7 @@ async function meaning(fs: Pick<FileSystem, "read">, name: string) {
 export async function describe(fs: Pick<FileSystem, "read">, { read, write, uses }: AppGrants) {
   const interfaces = await Promise.all(uses.map(async (name) => meaning(fs, name)));
 
-  const paths = Object.entries({
-    read,
-    write,
-  })
+  const paths = Object.entries({ read, write })
     .filter(([, values]) => values.length > 0)
     .map(([kind, values]) => `  ${kind}: ${values.join(", ")}\n`);
 

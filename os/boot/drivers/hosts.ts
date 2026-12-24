@@ -21,10 +21,7 @@ export class Hosts implements HostMethods {
       }
     });
 
-    this.#active.set(key, {
-      link: channel,
-      stop,
-    });
+    this.#active.set(key, { link: channel, stop });
   };
 
   readonly launch = async (

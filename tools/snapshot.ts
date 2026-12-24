@@ -5,10 +5,7 @@ import { isFilePath } from "~/lib/runtime/core";
 export async function folder(directory: string): Promise<Map<string, Uint8Array>> {
   const root = await realpath(directory);
 
-  const entries = await readdir(root, {
-    recursive: true,
-    withFileTypes: true,
-  });
+  const entries = await readdir(root, { recursive: true, withFileTypes: true });
 
   for (const entry of entries) {
     const file = paths.join(entry.parentPath, entry.name);

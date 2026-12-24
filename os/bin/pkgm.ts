@@ -127,10 +127,7 @@ const actions = new Map<string, Execute>([
 
 export const { spec, run } = new Command(
   {
-    grants: {
-      write: [appsDirectory],
-      uses: ["packages@1"],
-    },
+    grants: { write: [appsDirectory], uses: ["packages@1"] },
     name: "pkgm",
     description: "Install, remove and list apps",
     subcommands: {
@@ -138,10 +135,7 @@ export const { spec, run } = new Command(
         description: "Fetch an app, show what it asks for and install it if you agree",
         parameters: ["url"],
       },
-      remove: {
-        description: "Remove an installed app",
-        parameters: ["id"],
-      },
+      remove: { description: "Remove an installed app", parameters: ["id"] },
       list: { description: "List installed apps and what they were granted" },
     },
   },

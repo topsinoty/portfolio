@@ -19,26 +19,17 @@ async function spawn(
 
   const ticket = await context.sys.spawn(request.path, request.args, {
     cwd: request.cwd || cwd,
-    env: {
-      ...env,
-      ...Object.fromEntries(request.env),
-    },
+    env: { ...env, ...Object.fromEntries(request.env) },
     stdin,
     stdout,
     stderr,
   });
 
-  return {
-    tag: "spawned",
-    val: ticket.pid,
-  };
+  return { tag: "spawned", val: ticket.pid };
 }
 
 function exited(outcome: Readonly<{ code: number }>): Reply {
-  return {
-    tag: "exited",
-    val: outcome.code,
-  };
+  return { tag: "exited", val: outcome.code };
 }
 
 const fileTags = ["status", "stat", "read", "list", "write"] satisfies Array<Call["tag"]>;
@@ -54,38 +45,23 @@ async function files(context: ProgramContext, message: FileCall): Promise<Reply>
 
   switch (message.tag) {
     case "status": {
-      return {
-        tag: "status",
-        val: fs.status(),
-      };
+      return { tag: "status", val: fs.status() };
     }
 
     case "stat": {
-      return {
-        tag: "info",
-        val: (await fs.stat(message.val)) ?? undefined,
-      };
+      return { tag: "info", val: (await fs.stat(message.val)) ?? undefined };
     }
 
     case "read": {
-      return {
-        tag: "bytes",
-        val: await fs.read(message.val),
-      };
+      return { tag: "bytes", val: await fs.read(message.val) };
     }
 
     case "list": {
-      return {
-        tag: "entries",
-        val: await fs.list(message.val),
-      };
+      return { tag: "entries", val: await fs.list(message.val) };
     }
 
     case "write": {
-      return {
-        tag: "revision",
-        val: await fs.write(message.val.path, message.val.bytes),
-      };
+      return { tag: "revision", val: await fs.write(message.val.path, message.val.bytes) };
     }
   }
 }
@@ -100,10 +76,7 @@ async function processes(
     case "clock": {
       return {
         tag: "clock",
-        val: {
-          now: Date.now(),
-          time: new Date().toTimeString().slice(0, 5),
-        },
+        val: { now: Date.now(), time: new Date().toTimeString().slice(0, 5) },
       };
     }
 
@@ -129,10 +102,7 @@ async function processes(
     case "chdir": {
       await sys.chdir(message.val);
 
-      return {
-        tag: "cwd",
-        val: context.cwd,
-      };
+      return { tag: "cwd", val: context.cwd };
     }
   }
 }

@@ -7,23 +7,13 @@
   "contact": "mailto:hello@example.com",
   "fixture": true,
   "links": [
-    {
-      "label": "Source code",
-      "href": "https://github.com/topsinoty/portfolio"
-    },
-    {
-      "label": "How it works",
-      "href": "/system/"
-    }
+    { "label": "Source code", "href": "https://github.com/topsinoty/portfolio" },
+    { "label": "How it works", "href": "/system/" }
   ],
   "pinned": ["browser-os", "portfolio", "tap-tempo"],
   "sections": ["projects", "timeline", "tools", "personal", "facts", "contact"],
   "primary": "projects",
   "showNotes": false,
   "personal": "I like to take a familiar tool apart and put it back together in the browser. My current experiment is right here. On a larger screen, open the desktop and try changing this paragraph.",
-  "buttons": {
-    "projects": "See projects",
-    "resume": "Résumé",
-    "contact": "Get in touch"
-  }
+  "buttons": { "projects": "See projects", "resume": "Résumé", "contact": "Get in touch" }
 }

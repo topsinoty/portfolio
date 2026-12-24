@@ -57,11 +57,7 @@ async function watchJournalScreen(page: Page) {
       }
     });
 
-    observer.observe(document, {
-      childList: true,
-      subtree: true,
-      characterData: true,
-    });
+    observer.observe(document, { childList: true, subtree: true, characterData: true });
   }, journalScreen);
 
   return screens;
@@ -163,10 +159,7 @@ async function exit(page: Page) {
 }
 
 async function visit(browser: Browser, fixture: string) {
-  const context = await browser.newContext({
-    viewport,
-    reducedMotion: "reduce",
-  });
+  const context = await browser.newContext({ viewport, reducedMotion: "reduce" });
 
   const page = await context.newPage();
   const problems: Array<string> = [];

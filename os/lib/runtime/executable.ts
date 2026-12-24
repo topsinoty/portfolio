@@ -1,10 +1,6 @@
 import type { Pulse } from "~/lib/runtime/core";
 
-export type ModuleFile = Readonly<{
-  label: string;
-  size: number;
-  imports: ReadonlyArray<string>;
-}>;
+export type ModuleFile = Readonly<{ label: string; size: number; imports: ReadonlyArray<string> }>;
 
 export const appHost = "/lib/runtime/app.ts";
 
@@ -12,10 +8,7 @@ export function moduleUrl(label: string) {
   return `/_modules${label}`;
 }
 
-export type Executable = Readonly<{
-  entry: string;
-  target?: string;
-}>;
+export type Executable = Readonly<{ entry: string; target?: string }>;
 
 export type Archive = Readonly<{
   modules: ReadonlyArray<ModuleFile>;
@@ -23,10 +16,7 @@ export type Archive = Readonly<{
   services: Readonly<Record<string, string>>;
 }>;
 
-export type Image = Executable &
-  Readonly<{
-    size: number;
-  }>;
+export type Image = Executable & Readonly<{ size: number }>;
 
 export interface Host {
   start(pid: number, image: Image, process: MessagePort, services: MessagePort): Promise<void>;

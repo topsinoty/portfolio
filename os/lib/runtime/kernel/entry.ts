@@ -50,10 +50,7 @@ async function boot(
   }
 
   const router = createRouter(
-    {
-      ...plan,
-      commands,
-    },
+    { ...plan, commands },
     {
       files,
       state,
@@ -79,10 +76,7 @@ async function boot(
     place({ pid, registration }) {
       const { policy } = lookup(registration.name);
 
-      return {
-        ...policy,
-        key: String(pid),
-      };
+      return { ...policy, key: String(pid) };
     },
     open(key) {
       platform.send("open", key);
@@ -171,10 +165,7 @@ async function boot(
   await apps.sync();
 
   function snapshot() {
-    return {
-      state: kernel.snapshot(),
-      storage: files.fs.status(),
-    };
+    return { state: kernel.snapshot(), storage: files.fs.status() };
   }
 
   const cancel = kernel.subscribe((event: SystemEvent) => {
@@ -199,10 +190,7 @@ async function boot(
     },
     files: () => files.client(),
     async run(name: string, parameters: ReadonlyArray<string>) {
-      const { pid } = kernel.spawn(name, parameters, {
-        stdout: output,
-        stderr: output,
-      });
+      const { pid } = kernel.spawn(name, parameters, { stdout: output, stderr: output });
 
       return kernel.wait(pid);
     },

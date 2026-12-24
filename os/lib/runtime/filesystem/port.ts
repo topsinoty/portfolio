@@ -67,8 +67,5 @@ export function remoteFiles(connection: () => Link<FileMethods>, initial: FsStat
     },
   };
 
-  return {
-    fs,
-    update,
-  };
+  return { fs, update };
 }

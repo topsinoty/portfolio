@@ -18,11 +18,7 @@ export function compiler() {
 
     records.set(label, encoded);
 
-    modules.set(label, {
-      label,
-      size,
-      imports: found,
-    });
+    modules.set(label, { label, size, imports: found });
 
     return label;
   }
@@ -65,15 +61,7 @@ export function compiler() {
     async program(path: string, adapter?: string) {
       const label = await entry(path);
 
-      targets.set(
-        path,
-        adapter
-          ? {
-              entry: adapter,
-              target: label,
-            }
-          : { entry: label },
-      );
+      targets.set(path, adapter ? { entry: adapter, target: label } : { entry: label });
     },
     archive(): Archive {
       return {

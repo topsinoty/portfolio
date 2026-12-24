@@ -66,7 +66,4 @@ export interface FsAdapter extends FileSystem {
 
 export type FileMethods = ReturnType<typeof fileMethods>;
 
-export type RemoteFiles = Readonly<{
-  fs: FileSystem;
-  update(status: FsStatus): void;
-}>;
+export type RemoteFiles = Readonly<{ fs: FileSystem; update(status: FsStatus): void }>;

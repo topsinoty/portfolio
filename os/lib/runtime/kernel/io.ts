@@ -6,11 +6,7 @@ function noInput() {
   return noop;
 }
 
-export const empty: Input = {
-  onData: noInput,
-  onResize: noInput,
-  onInterrupt: noInput,
-};
+export const empty: Input = { onData: noInput, onResize: noInput, onInterrupt: noInput };
 
 export const silent = { write: () => undefined };
 

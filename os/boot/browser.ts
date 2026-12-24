@@ -21,32 +21,18 @@ export type MachineParts = Readonly<{
 export async function startMachine({ root, run, settings, exit }: MachineParts) {
   const kernel = Promise.withResolvers<Link<Control>>();
 
-  const display = displayServer({
-    exit,
-    settings,
-    kernel: kernel.promise,
-    undo: run.undo,
-  });
+  const display = displayServer({ exit, settings, kernel: kernel.promise, undo: run.undo });
 
   const log = new BootLog(display.journal);
   const bytes = await fetchBytes(`${root}/_runtime.json`);
   const runtime = runtimeSchema.parse(JSON.parse(decode(bytes)));
 
-  const storage = storageDriver({
-    root,
-    log,
-    release: settings.release,
-    undo: run.undo,
-  });
+  const storage = storageDriver({ root, log, release: settings.release, undo: run.undo });
 
   const machine = await powerOn(
     runtime.plan,
     {
-      driver: drivers({
-        storage,
-        network,
-        display: display.driver,
-      }),
+      driver: drivers({ storage, network, display: display.driver }),
       terminal: display.terminal,
       changed: display.changed,
       report: display.announce,
@@ -59,10 +45,7 @@ export async function startMachine({ root, run, settings, exit }: MachineParts) 
         file: display.file,
       }).load,
       open(name, port, failed) {
-        const worker = new Worker(`${root}/_hosts/host.js`, {
-          type: "module",
-          name,
-        });
+        const worker = new Worker(`${root}/_hosts/host.js`, { type: "module", name });
 
         worker.addEventListener("error", failed);
         worker.postMessage(port, [port]);
@@ -85,9 +68,5 @@ export async function startMachine({ root, run, settings, exit }: MachineParts) 
     },
   );
 
-  return {
-    log,
-    plan: runtime.plan,
-    shutdown: async () => machine.shutdown(),
-  };
+  return { log, plan: runtime.plan, shutdown: async () => machine.shutdown() };
 }

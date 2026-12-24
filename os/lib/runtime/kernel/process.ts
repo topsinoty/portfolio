@@ -21,12 +21,7 @@ export function createProcess(launch: ProcessStart, services: Services): Runtime
     void stop(reason);
   });
 
-  const owner: Client = {
-    pid,
-    signal,
-    name,
-    package: registration.package,
-  };
+  const owner: Client = { pid, signal, name, package: registration.package };
 
   const ready = Promise.withResolvers<boolean>();
   const result = Promise.withResolvers<ExitResult>();
@@ -183,10 +178,5 @@ export function createProcess(launch: ProcessStart, services: Services): Runtime
     });
   }
 
-  return {
-    start,
-    stop,
-    ready: ready.promise,
-    result: result.promise,
-  };
+  return { start, stop, ready: ready.promise, result: result.promise };
 }

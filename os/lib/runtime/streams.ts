@@ -8,11 +8,7 @@ function terminal() {
   const size = listeners<[number, number]>();
   const interrupt = listeners<[]>();
 
-  const events: TerminalEvents = {
-    data: input.emit,
-    resize: size.emit,
-    interrupt: interrupt.emit,
-  };
+  const events: TerminalEvents = { data: input.emit, resize: size.emit, interrupt: interrupt.emit };
 
   let output: TerminalOutput | undefined;
 
@@ -23,11 +19,7 @@ function terminal() {
   };
 
   const streams: Streams = {
-    stdin: {
-      onData: input.add,
-      onResize: size.add,
-      onInterrupt: interrupt.add,
-    },
+    stdin: { onData: input.add, onResize: size.add, onInterrupt: interrupt.add },
     stdout: stream,
     stderr: stream,
   };
@@ -47,10 +39,7 @@ function terminal() {
     return port2;
   }
 
-  return {
-    streams,
-    connect,
-  };
+  return { streams, connect };
 }
 
 export function connections(sink: TerminalSink, windowOf: (pid: number) => string | undefined) {

@@ -14,10 +14,7 @@ export type CommandSpec = Readonly<
 
 export type Binding = CommandSpec & Pick<ShellBinding, "package" | "path">;
 
-type Positionals = Readonly<{
-  parameters?: ReadonlyArray<string>;
-  args?: boolean;
-}>;
+type Positionals = Readonly<{ parameters?: ReadonlyArray<string>; args?: boolean }>;
 
 export type Options = Omit<CommandSpec, "usage" | "subcommands" | "flags"> &
   Positionals &
@@ -38,9 +35,6 @@ export type Invocation = Readonly<{
 export type Execute =
   ((input: Invocation) => void) | ((input: Invocation) => Promise<void> | Promise<number> | number);
 
-export type Match = Readonly<{
-  path: string;
-  label: string;
-}>;
+export type Match = Readonly<{ path: string; label: string }>;
 
 export type Key = string | number;

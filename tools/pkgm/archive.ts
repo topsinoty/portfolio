@@ -15,12 +15,6 @@ export async function releasePackage(tag: string) {
 
   return new Map([
     [`/${item.id}.wasm`, bytes],
-    [
-      "/release.json",
-      canonicalBytes({
-        ...descriptor,
-        wasm: url,
-      }),
-    ],
+    ["/release.json", canonicalBytes({ ...descriptor, wasm: url })],
   ]);
 }

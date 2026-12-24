@@ -2,15 +2,7 @@ import { core } from "~/lib/runtime/core/native";
 import { encode } from "~/lib/runtime/core/text";
 
 export function canonicalBytes(value: unknown): Uint8Array<ArrayBuffer> {
-  return encode(
-    core(
-      {
-        tag: "canonicalize",
-        val: JSON.stringify(value),
-      },
-      "canonicalized",
-    ).val,
-  );
+  return encode(core({ tag: "canonicalize", val: JSON.stringify(value) }, "canonicalized").val);
 }
 
 export function messageOf(error: unknown): string {

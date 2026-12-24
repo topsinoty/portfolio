@@ -40,21 +40,10 @@ function screened(event: MessageEvent, names: object) {
 
     return isAllowed(type, path, names)
       ? event
-      : new MessageEvent("message", {
-          data: {
-            id,
-            type: "APPLY",
-            path: [refused],
-          },
-        });
+      : new MessageEvent("message", { data: { id, type: "APPLY", path: [refused] } });
   }
 
-  return new MessageEvent("message", {
-    data: {
-      type: "APPLY",
-      path: [refused],
-    },
-  });
+  return new MessageEvent("message", { data: { type: "APPLY", path: [refused] } });
 }
 
 export function guarded(port: MessagePort, names: object): Endpoint {

@@ -117,21 +117,9 @@ function connect(context: ProgramContext, options: ShellOptions) {
 
   async function outcome(request: number, call: Call): Promise<Message> {
     try {
-      return {
-        tag: "replied",
-        val: {
-          request,
-          reply: await system(context, call),
-        },
-      };
+      return { tag: "replied", val: { request, reply: await system(context, call) } };
     } catch (error) {
-      return {
-        tag: "failed",
-        val: {
-          request,
-          error: messageOf(error),
-        },
-      };
+      return { tag: "failed", val: { request, error: messageOf(error) } };
     }
   }
 
@@ -155,24 +143,12 @@ function connect(context: ProgramContext, options: ShellOptions) {
   }
 
   const handleShell: ShellHandle = {
-    execute: async (line) =>
-      ask(executions, {
-        tag: "execute",
-        val: line,
-      }),
-    complete: async (line, cursor) =>
-      ask(completions, {
-        tag: "complete",
-        val: {
-          line,
-          cursor,
-        },
-      }),
+    execute: async (line) => ask(executions, { tag: "execute", val: line }),
+    complete: async (line, cursor) => ask(completions, { tag: "complete", val: { line, cursor } }),
     suggest(prefix) {
-      const suggested = step({
-        tag: "suggest",
-        val: prefix,
-      }).find((effect) => effect.tag === "suggested");
+      const suggested = step({ tag: "suggest", val: prefix }).find(
+        (effect) => effect.tag === "suggested",
+      );
 
       return suggested?.val ?? "";
     },
@@ -180,17 +156,11 @@ function connect(context: ProgramContext, options: ShellOptions) {
       step({ tag: "interrupt" });
     },
     setBindings(list) {
-      step({
-        tag: "bind",
-        val: bindings(list),
-      });
+      step({ tag: "bind", val: bindings(list) });
     },
   };
 
-  return {
-    step,
-    handle: handleShell,
-  };
+  return { step, handle: handleShell };
 }
 
 export function shellProgram(options: ShellOptions): Program {
@@ -203,24 +173,11 @@ export function shellProgram(options: ShellOptions): Program {
       session.step = step;
       options.connected?.(context.pid, handle);
 
-      context.stdin.onData((data) =>
-        step({
-          tag: "data",
-          val: data,
-        }),
-      );
+      context.stdin.onData((data) => step({ tag: "data", val: data }));
 
       context.stdin.onInterrupt(() => step({ tag: "interrupt" }));
 
-      context.stdin.onResize((columns, rows) =>
-        step({
-          tag: "resize",
-          val: {
-            columns,
-            rows,
-          },
-        }),
-      );
+      context.stdin.onResize((columns, rows) => step({ tag: "resize", val: { columns, rows } }));
 
       step({ tag: "start" });
     },

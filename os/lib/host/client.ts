@@ -62,11 +62,7 @@ export function serveProgram(port: MessagePort, program: Program) {
         },
         fs: files.fs,
         signal: lifetime.signal,
-        stdin: {
-          onData: data.add,
-          onResize: resize.add,
-          onInterrupt: interrupt.add,
-        },
+        stdin: { onData: data.add, onResize: resize.add, onInterrupt: interrupt.add },
         stdout: {
           write(text) {
             channel.send("output", "stdout", text);

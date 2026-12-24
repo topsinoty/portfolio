@@ -2,12 +2,7 @@ import { messageOf } from "~/lib/runtime/core";
 
 export class UsageError extends Error {}
 
-type Subject = Readonly<{
-  home: string;
-  name: string;
-  usage: string;
-  args: ReadonlyArray<string>;
-}>;
+type Subject = Readonly<{ home: string; name: string; usage: string; args: ReadonlyArray<string> }>;
 
 const explanations = new Map<string, (target: string, subject: Subject) => string>([
   ["NOT_FOUND", (target) => `${target} does not exist.`],

@@ -10,15 +10,10 @@ export const kernelCalls = {
   "workspace@1.status": (ports: Ports) => ports.files.workspace(),
 };
 
-export const sessionCalls = {
-  "session@1.reset": async (ports: Ports) => ports.reset(),
-};
+export const sessionCalls = { "session@1.reset": async (ports: Ports) => ports.reset() };
 
 const kernelHandlers = new Map<string, (ports: Ports) => unknown>(
-  Object.entries({
-    ...kernelCalls,
-    ...sessionCalls,
-  }),
+  Object.entries({ ...kernelCalls, ...sessionCalls }),
 );
 
 export function createRouter(plan: Plan, ports: Ports) {

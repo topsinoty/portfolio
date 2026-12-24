@@ -16,10 +16,7 @@ function cells(line: Omit<tty.Line, "index">) {
 }
 
 export class TerminalView extends LitElement {
-  static override readonly properties = {
-    tty: { attribute: false },
-    label: { attribute: false },
-  };
+  static override readonly properties = { tty: { attribute: false }, label: { attribute: false } };
 
   readonly #lines: Array<Omit<tty.Line, "index">> = [];
   readonly #observer = new ResizeObserver(() => {
@@ -52,10 +49,7 @@ export class TerminalView extends LitElement {
     this.#lines.splice(0, update.dropped);
 
     while (this.#lines.length < update.total) {
-      this.#lines.push({
-        before: [],
-        after: [],
-      });
+      this.#lines.push({ before: [], after: [] });
     }
 
     for (const { index, ...line } of update.lines) {

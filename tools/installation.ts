@@ -55,10 +55,5 @@ export async function installation(lock: Lock, archive: Files, os: Files) {
     ),
   );
 
-  return {
-    plan,
-    artifacts,
-    archive: builder.archive(),
-    records: builder.records,
-  };
+  return { plan, artifacts, archive: builder.archive(), records: builder.records };
 }

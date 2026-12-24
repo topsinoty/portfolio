@@ -11,14 +11,7 @@ export async function readSources(fs: FileSystem, paths: ReadonlyArray<string>) 
     paths.map(async (path) => {
       const text = await readText(fs, path);
 
-      return text === undefined
-        ? []
-        : [
-            {
-              path,
-              text,
-            },
-          ];
+      return text === undefined ? [] : [{ path, text }];
     }),
   );
 

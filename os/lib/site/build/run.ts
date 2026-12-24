@@ -4,12 +4,7 @@ import type { Files, Plain } from "~/lib/runtime/core";
 export type Profiles = "all" | ReadonlyArray<string>;
 
 function profilesOf(profiles: Profiles): site.BuildOptions["profiles"] {
-  return profiles === "all"
-    ? { tag: "all" }
-    : {
-        tag: "only",
-        val: [...profiles],
-      };
+  return profiles === "all" ? { tag: "all" } : { tag: "only", val: [...profiles] };
 }
 
 export type BuildOptions = Omit<Plain<site.BuildOptions>, "profiles"> &
@@ -33,8 +28,5 @@ export function build(files: Files, options: BuildOptions) {
     throw new Error("The site-build package gave no answer");
   }
 
-  return {
-    ...effect.val,
-    files: new Map(effect.val.files),
-  };
+  return { ...effect.val, files: new Map(effect.val.files) };
 }

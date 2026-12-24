@@ -92,11 +92,7 @@ async function sources(wanted: Packages, resolution: Resolution) {
     comparePaths(packageKey(a), packageKey(b)),
   );
 
-  return {
-    packages,
-    archive,
-    external,
-  };
+  return { packages, archive, external };
 }
 
 export async function resolvePackages(resolution: Resolution) {
@@ -133,23 +129,10 @@ export async function preparePackages() {
   const bootLock = await readFile("os/var/lib/pkgm/boot.lock");
 
   if (bootLock.byteLength === 0) {
-    return {
-      packages,
-      archive,
-      build,
-      boot: {
-        ...boot,
-        packages: [],
-      },
-    };
+    return { packages, archive, build, boot: { ...boot, packages: [] } };
   }
 
   verifyLock(bootLock, boot);
 
-  return {
-    packages,
-    archive,
-    build,
-    boot,
-  };
+  return { packages, archive, build, boot };
 }

@@ -12,10 +12,7 @@ export function createMounts(machine: KernelMachine, { fs: root, virtual }: Moun
     return machine.snapshot(
       status.backend,
       status.readOnly,
-      [...custom].map(([path, adapter]) => ({
-        path,
-        ...adapter.status(),
-      })),
+      [...custom].map(([path, adapter]) => ({ path, ...adapter.status() })),
     );
   };
 
@@ -47,10 +44,7 @@ export function createMounts(machine: KernelMachine, { fs: root, virtual }: Moun
         };
       }
 
-      return {
-        adapter: custom.get(prefix) ?? root,
-        path,
-      };
+      return { adapter: custom.get(prefix) ?? root, path };
     }
 
     async function commit(revision: number, edits: ReadonlyArray<Edit>): Promise<number> {
@@ -118,28 +112,10 @@ export function createMounts(machine: KernelMachine, { fs: root, virtual }: Moun
 
         return machine.list(path, entries);
       },
-      write: (path, value) =>
-        single({
-          path,
-          value,
-          type: "write",
-        }),
-      mkdir: (path) =>
-        single({
-          path,
-          type: "mkdir",
-        }),
-      remove: (path) =>
-        single({
-          path,
-          type: "remove",
-        }),
-      rename: (path, to) =>
-        single({
-          path,
-          to,
-          type: "rename",
-        }),
+      write: (path, value) => single({ path, value, type: "write" }),
+      mkdir: (path) => single({ path, type: "mkdir" }),
+      remove: (path) => single({ path, type: "remove" }),
+      rename: (path, to) => single({ path, to, type: "rename" }),
       async paths(revision) {
         live();
         const keys = await root.paths(revision);
@@ -163,9 +139,5 @@ export function createMounts(machine: KernelMachine, { fs: root, virtual }: Moun
     };
   }
 
-  return {
-    snapshot,
-    mount,
-    scope,
-  };
+  return { snapshot, mount, scope };
 }

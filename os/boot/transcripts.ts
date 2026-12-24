@@ -4,10 +4,7 @@ import type { Control } from "~/lib/runtime/ports";
 import { transcripts } from "~/lib/runtime/schema";
 import type { Transcript } from "~/boot/display/terminal";
 
-const none: Transcript = {
-  replay: "",
-  record: () => undefined,
-};
+const none: Transcript = { replay: "", record: () => undefined };
 
 export class Transcripts {
   static async open(kernel: Link<Control>) {
@@ -27,12 +24,8 @@ export class Transcripts {
 
     return {
       replay:
-        this.#store
-          .step({
-            tag: "replay",
-            val: key,
-          })
-          .find((effect) => effect.tag === "replayed")?.val ?? "",
+        this.#store.step({ tag: "replay", val: key }).find((effect) => effect.tag === "replayed")
+          ?.val ?? "",
       record: (text) => {
         this.#record(key, text);
 
@@ -55,13 +48,7 @@ export class Transcripts {
   }
 
   #record(key: string, text: string) {
-    this.#store.step({
-      tag: "record",
-      val: {
-        key,
-        text,
-      },
-    });
+    this.#store.step({ tag: "record", val: { key, text } });
   }
 
   async #save() {

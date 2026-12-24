@@ -5,18 +5,11 @@ import type { Storage, Volume } from "~/lib/runtime/storage";
 export function readOnly({ os, identity }: Pick<Inputs, "os" | "identity">) {
   const base = memoryBase(os);
 
-  const volume: Volume["status"] = {
-    backend: "memory",
-    revision: 0,
-    readOnly: true,
-  };
+  const volume: Volume["status"] = { backend: "memory", revision: 0, readOnly: true };
 
   const storage: Storage = {
     mount: () => ({
-      manifest: {
-        ...identity,
-        files: [],
-      },
+      manifest: { ...identity, files: [] },
       status: volume,
       index: base.index,
       changes: [],
@@ -27,8 +20,5 @@ export function readOnly({ os, identity }: Pick<Inputs, "os" | "identity">) {
     },
   };
 
-  return {
-    volume,
-    storage,
-  };
+  return { volume, storage };
 }

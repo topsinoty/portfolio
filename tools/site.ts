@@ -29,10 +29,7 @@ export async function buildSite(
     profiles: "all",
     origin: environment["SITE_ORIGIN"] ?? localOrigins.site,
     base: "/",
-    features: {
-      system: hasSystem,
-      pinned: true,
-    },
+    features: { system: hasSystem, pinned: true },
   };
 
   const releaseId = await releaseIdOf();
@@ -41,22 +38,9 @@ export async function buildSite(
 
   const runtime = await firmware(os, release);
 
-  const pages = buildPages(os, {
-    ...options,
-    releaseId,
-    sourceDateEpoch: source.sourceDateEpoch,
-  });
+  const pages = buildPages(os, { ...options, releaseId, sourceDateEpoch: source.sourceDateEpoch });
 
-  const files = assembleRelease({
-    releaseId,
-    source,
-    os,
-    pages,
-    runtime,
-  });
+  const files = assembleRelease({ releaseId, source, os, pages, runtime });
 
-  return {
-    releaseId,
-    files,
-  };
+  return { releaseId, files };
 }

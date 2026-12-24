@@ -2,10 +2,7 @@ import assert from "node:assert/strict";
 import { AxeBuilder } from "@axe-core/playwright";
 import { chromium, webkit, type Browser, type BrowserType, type Page } from "playwright";
 
-export const viewport = {
-  width: 1280,
-  height: 900,
-};
+export const viewport = { width: 1280, height: 900 };
 
 export const testOrigins = { site: "http://127.0.0.1:4393" };
 

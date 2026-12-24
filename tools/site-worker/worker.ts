@@ -13,10 +13,7 @@ export type SiteWorker = Readonly<{
   current: () => Promise<string | undefined>;
 }>;
 
-const pointerSchema = z.object({
-  releaseId: z.string(),
-  published: z.array(z.string()),
-});
+const pointerSchema = z.object({ releaseId: z.string(), published: z.array(z.string()) });
 
 const plainText = contentType("txt");
 const pointerPath = "/_build.json";
@@ -93,10 +90,7 @@ export function createSiteWorker(store: ReleaseStore): SiteWorker {
 
     return new Response(status === 204 ? undefined : bodyOf(bytes), {
       status,
-      headers: {
-        ...headers,
-        ...extra,
-      },
+      headers: { ...headers, ...extra },
     });
   }
 
@@ -145,10 +139,7 @@ export function createSiteWorker(store: ReleaseStore): SiteWorker {
 
     await store.write(
       pointerPath,
-      canonicalBytes({
-        releaseId,
-        published: [...published, releaseId],
-      }),
+      canonicalBytes({ releaseId, published: [...published, releaseId] }),
     );
   }
 
@@ -159,13 +150,7 @@ export function createSiteWorker(store: ReleaseStore): SiteWorker {
       throw new Error(`RELEASE_NOT_PUBLISHED: ${releaseId}`);
     }
 
-    await store.write(
-      pointerPath,
-      canonicalBytes({
-        releaseId,
-        published: live.published,
-      }),
-    );
+    await store.write(pointerPath, canonicalBytes({ releaseId, published: live.published }));
   }
 
   return {

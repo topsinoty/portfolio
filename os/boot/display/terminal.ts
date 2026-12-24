@@ -3,10 +3,7 @@ import { listeners } from "~/lib/runtime/core";
 import { tty } from "@packages/tty";
 import type { TerminalEvents, TerminalOutput } from "~/lib/runtime/types";
 
-export type Transcript = Readonly<{
-  replay: string;
-  record(text: string): void;
-}>;
+export type Transcript = Readonly<{ replay: string; record(text: string): void }>;
 
 export type KeyPress = Readonly<{
   key: string;
@@ -18,11 +15,7 @@ export type KeyPress = Readonly<{
 export function connectTerminal(port: MessagePort, transcript: Transcript) {
   const process = link<TerminalEvents>(port);
 
-  const instance = tty.Instance.create({
-    kind: "terminal",
-    columns: 80,
-    rows: 24,
-  });
+  const instance = tty.Instance.create({ kind: "terminal", columns: 80, rows: 24 });
 
   const changes = listeners<[string]>();
   const drawn: { frame?: tty.Frame } = {};
@@ -69,17 +62,11 @@ export function connectTerminal(port: MessagePort, transcript: Transcript) {
     return effects;
   }
 
-  step({
-    tag: "write",
-    val: transcript.replay,
-  });
+  step({ tag: "write", val: transcript.replay });
 
   process.expose<TerminalOutput>({
     write(text) {
-      step({
-        tag: "write",
-        val: text,
-      });
+      step({ tag: "write", val: text });
 
       transcript.record(text);
     },
@@ -97,35 +84,17 @@ export function connectTerminal(port: MessagePort, transcript: Transcript) {
       const { key, ctrlKey: ctrl, altKey: alt, metaKey: meta } = press;
 
       return (
-        step({
-          tag: "key",
-          val: {
-            key,
-            ctrl,
-            alt,
-            meta,
-            selection: hasSelection,
-          },
-        }).length > 0
+        step({ tag: "key", val: { key, ctrl, alt, meta, selection: hasSelection } }).length > 0
       );
     },
     paste(text: string) {
-      step({
-        tag: "paste",
-        val: text,
-      });
+      step({ tag: "paste", val: text });
     },
     input(data: string) {
       process.send("data", data);
     },
     resize(columns: number, rows: number) {
-      step({
-        tag: "resize",
-        val: {
-          columns,
-          rows,
-        },
-      });
+      step({ tag: "resize", val: { columns, rows } });
 
       process.send("resize", columns, rows);
     },

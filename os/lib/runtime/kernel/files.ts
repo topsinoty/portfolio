@@ -82,10 +82,7 @@ export async function mountFiles(
     overlay.reset(expected, ignored),
   );
 
-  const unsaved = () => ({
-    revision: overlay.status().revision,
-    changes: overlay.changes(),
-  });
+  const unsaved = () => ({ revision: overlay.status().revision, changes: overlay.changes() });
 
   return {
     fs,
@@ -99,11 +96,7 @@ export async function mountFiles(
     client() {
       const { port1, port2 } = new MessageChannel();
 
-      link(port1).expose({
-        ...fileMethods(fs),
-        changes: unsaved,
-        reset,
-      });
+      link(port1).expose({ ...fileMethods(fs), changes: unsaved, reset });
 
       return port2;
     },

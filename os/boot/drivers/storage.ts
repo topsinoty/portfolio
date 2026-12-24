@@ -8,11 +8,7 @@ import type { Base, FsStatus } from "~/lib/runtime/filesystem";
 import type { Workspace } from "~/boot/workspace/types";
 import type { Storage } from "~/lib/runtime/storage";
 
-export type VolumeParts = Readonly<{
-  base: Base;
-  workspace: Workspace;
-  manifest: Manifest;
-}>;
+export type VolumeParts = Readonly<{ base: Base; workspace: Workspace; manifest: Manifest }>;
 
 export function browserVolume({ base, workspace, manifest }: VolumeParts) {
   const { persist, freeBytes } = workspace.options;
@@ -49,10 +45,7 @@ export function browserVolume({ base, workspace, manifest }: VolumeParts) {
     },
   };
 
-  return {
-    storage,
-    status,
-  };
+  return { storage, status };
 }
 
 export type StorageParts = Readonly<{
@@ -65,10 +58,7 @@ export type StorageParts = Readonly<{
 async function readJson(url: string) {
   const bytes = await fetchBytes(url);
 
-  return {
-    bytes: bytes.byteLength,
-    value: JSON.parse(decode(bytes)),
-  };
+  return { bytes: bytes.byteLength, value: JSON.parse(decode(bytes)) };
 }
 
 function mounted<T>(value: T | undefined): T {
@@ -101,10 +91,7 @@ export function storageDriver({ root, release, log, undo }: StorageParts): Stora
     const index = mounted(state.index);
 
     const workspace = await openWorkspace(
-      {
-        baseRelease: release,
-        baseCommit: manifest.commit,
-      },
+      { baseRelease: release, baseCommit: manifest.commit },
       (line) => {
         log.note(line);
       },
@@ -116,11 +103,7 @@ export function storageDriver({ root, release, log, undo }: StorageParts): Stora
 
     const base = httpBase(index, async (path) => fetch(`${root}/_os${path}`));
 
-    state.volume = browserVolume({
-      base,
-      workspace,
-      manifest,
-    });
+    state.volume = browserVolume({ base, workspace, manifest });
 
     const status = state.volume.status();
 

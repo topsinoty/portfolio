@@ -7,19 +7,10 @@ import { pkgm } from "~/lib/runtime/pkgm";
 import { appHost, type Archive, type ModuleFile, type Image } from "~/lib/runtime/executable";
 import { parse as parseModule } from "es-module-lexer/js";
 
-const planSchema = z.object({
-  executable,
-  modules: z.array(z.string()),
-});
+const planSchema = z.object({ executable, modules: z.array(z.string()) });
 
 function step(request: object) {
-  const result = pkgm(
-    {
-      tag: "module-plan",
-      val: JSON.stringify(request),
-    },
-    "module-plan",
-  );
+  const result = pkgm({ tag: "module-plan", val: JSON.stringify(request) }, "module-plan");
 
   return planSchema.parse(JSON.parse(result));
 }
@@ -122,11 +113,7 @@ export class Loader {
       throw new Error(`UNKNOWN_PROGRAM: ${path}`);
     }
 
-    const plan = step({
-      path,
-      paths: this.#archive.paths,
-      modules: this.#archive.modules,
-    });
+    const plan = step({ path, paths: this.#archive.paths, modules: this.#archive.modules });
 
     const size = plan.modules.reduce(
       (total, key) => total + (this.#available.get(key)?.size ?? 0),

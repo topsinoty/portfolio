@@ -12,10 +12,7 @@ export async function firmware(
   if (system) {
     const host = await bundle("os/lib/host/entry.ts");
 
-    const runtime = canonicalBytes({
-      plan: system.plan,
-      archive: system.archive,
-    });
+    const runtime = canonicalBytes({ plan: system.plan, archive: system.archive });
 
     payload.set("/boot.js", await bundle("os/boot/boot.ts"));
     payload.set("/_hosts/host.js", host);
