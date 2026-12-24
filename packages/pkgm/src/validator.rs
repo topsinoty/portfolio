@@ -31,13 +31,17 @@ pub fn pair(value: &str, validate: fn(&str) -> bool) -> bool {
 }
 
 pub fn scope(value: &str) -> bool {
+    let named = |part: &str| !part.is_empty() && part != "." && part != "..";
+    let (head, rest) = value.split_once('/').unwrap_or((value, ""));
+    let place = !head.is_empty() && head.chars().all(|c| c.is_ascii_uppercase() || c == '_');
     let path = value.strip_prefix('~').unwrap_or(value);
-    let parts = |path: &str| {
-        path.split('/')
-            .skip(1)
-            .all(|part| !part.is_empty() && part != "." && part != "..")
-    };
-    value.len() <= 1024 && (value == "~" || path == "/" || path.starts_with('/') && parts(path))
+    let parts = |path: &str| path.split('/').skip(1).all(named);
+    value.len() <= 1024
+        && if place {
+            !value.contains('/') || rest.split('/').all(named)
+        } else {
+            value == "~" || path == "/" || path.starts_with('/') && parts(path)
+        }
 }
 
 pub fn memory(value: &str) -> bool {
@@ -91,10 +95,28 @@ mod tests {
 
     #[test]
     fn scopes_are_absolute_or_home_paths() {
-        for good in ["/", "~", "~/", "/etc", "~/.local/state/app"] {
+        for good in [
+            "/",
+            "~",
+            "~/",
+            "/etc",
+            "~/.local/state/app",
+            "STATE_DIR",
+            "STATE_DIR/app",
+        ] {
             assert!(scope(good), "{good}");
         }
-        for bad in ["", "etc", "/etc/../x", "~/./x", "//x", "/x/", "~x"] {
+        for bad in [
+            "",
+            "etc",
+            "/etc/../x",
+            "~/./x",
+            "//x",
+            "/x/",
+            "~x",
+            "STATE_DIR/",
+            "STATE_DIR/../x",
+        ] {
             assert!(!scope(bad), "{bad}");
         }
     }

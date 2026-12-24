@@ -26,11 +26,11 @@ component works; `test/fixtures/hello-rust` is a worked example in Rust.
    requires = []
    commands = ['hello']
    read = ['~']
-   write = ['~/.local/state/hello']
+   write = ['STATE_DIR/hello']
    uses = ['display@1', 'workspace@1']
    ```
 
-   `commands` are the names the shell finds on `PATH`. `read` and `write` are absolute or `~` paths. `uses` names
+   `commands` are the names the shell finds on `PATH`. `read` and `write` are absolute or `~` paths, or a named place such as `STATE_DIR` with an optional path inside it. `uses` names
    the interfaces it calls; add `display@1` only if it needs a window. The visitor sees all three before installing.
    The app gets only those paths and declared interfaces; interfaces whose access is `open` need no grant.
 
@@ -68,7 +68,7 @@ component works; `test/fixtures/hello-rust` is a worked example in Rust.
      "requires": [],
      "commands": ["hello"],
      "read": ["~"],
-     "write": ["~/.local/state/hello"],
+     "write": ["STATE_DIR/hello"],
      "uses": ["display@1", "workspace@1"],
      "wasm": "https://…/hello.wasm"
    }

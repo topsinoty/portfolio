@@ -88,13 +88,9 @@ impl Machine {
         };
         let grants = &task.grants;
         let roots = if write { &grants.write } else { &grants.read };
-        roots.iter().any(|root| match self.layout.place(root) {
-            Some(place) => within(path, place),
-            None if root == "~" || root.starts_with("~/") => {
-                within(path, &format!("{}{}", self.layout.user_home, &root[1..]))
-            }
-            None => within(path, root),
-        })
+        roots
+            .iter()
+            .any(|root| within(path, &self.layout.scope(root)))
     }
 
     fn mounted(&self, path: &str) -> Option<&String> {

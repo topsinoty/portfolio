@@ -40,6 +40,16 @@ impl Layout {
             _ => None,
         }
     }
+
+    pub fn scope(&self, grant: &str) -> String {
+        let (head, rest) = grant.split_once('/').unwrap_or((grant, ""));
+        match self.place(head) {
+            Some(place) if rest.is_empty() => place.clone(),
+            Some(place) => format!("{place}/{rest}"),
+            None if head == "~" => format!("{}{}", self.user_home, grant.trim_start_matches('~')),
+            None => grant.into(),
+        }
+    }
 }
 
 impl LayoutConfig {
@@ -280,6 +290,15 @@ mod tests {
             Some("/var/apps")
         );
         assert!(layout.place("/var").is_none());
+        assert_eq!(layout.scope("STATE_DIR"), "/home/ada/.local/state");
+        assert_eq!(
+            layout.scope("STATE_DIR/history"),
+            "/home/ada/.local/state/history"
+        );
+        assert_eq!(layout.scope("~"), "/home/ada");
+        assert_eq!(layout.scope("~/notes"), "/home/ada/notes");
+        assert_eq!(layout.scope("/etc"), "/etc");
+        assert_eq!(layout.scope("NOPE/x"), "NOPE/x");
         assert!(config("").resolve().is_err());
         assert!(config("a/b").resolve().is_err());
     }

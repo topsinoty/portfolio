@@ -196,7 +196,7 @@ export function shellDefinition(version: string): Registration {
     canSpawn: true,
     canChdir: true,
     read: ["/"],
-    write: ["~/.history"],
+    write: ["STATE_DIR/history"],
     uses: ["workspace@1"],
   };
 }

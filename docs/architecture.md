@@ -87,7 +87,7 @@ part of the session through the kernel.
 
 The kernel names the places: `ROOT`, `CONFIG_DIR`, `STATE_DIR`, `APPS_DIR`, and `USER_HOME`, computed from the user.
 It hands them to every process as environment variables (`ROOT`, `HOME`, `CONFIG_DIR`, `STATE_DIR`,
-`APPS_DIR`), and a grant may name a place instead of a path. No other code writes these paths out; it asks for the name.
+`APPS_DIR`), and a grant may name a place, or a path inside one such as `STATE_DIR/history`, instead of a path. No other code writes these paths out; it asks for the name.
 Defaults sit in `/etc/*.toml` and the visitor overrides them in `CONFIG_DIR`.
 
 ## Packages and installing
