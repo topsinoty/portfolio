@@ -1,5 +1,5 @@
 id = 'kernel'
-version = '0.19.0'
+version = '0.20.0'
 format = 'component'
 provides = ['os@1', 'program@1']
 requires = ['core@1']
