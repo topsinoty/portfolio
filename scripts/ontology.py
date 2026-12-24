@@ -5,7 +5,7 @@ from pathlib import Path
 
 SOURCE = Path("docs/ontology.toml")
 TARGET = Path("docs/ontology.jsonld")
-CATEGORIES = {"Agent", "Collection", "Description", "InformationObject", "PhysicalObject", "Process", "Role", "Situation", "Workflow"}
+CATEGORIES = {"Agent", "Collection", "Description", "InformationObject", "PhysicalObject", "Process", "Quality", "Role", "Situation", "Workflow"}
 LINKS = {"owner": "ownedBy", "part_of": "dul:isPartOf", "draws": "draws"}
 
 
@@ -20,7 +20,7 @@ def node(key, term):
         targets = [values] if isinstance(values, str) else values
         if targets:
             item[name] = [{"@id": "ts:" + target} for target in targets]
-    for field in ["owns", "provides", "folders"]:
+    for field in ["provides", "implements", "folders"]:
         if term.get(field):
             item[field] = term[field]
     return item
@@ -57,6 +57,19 @@ def owners(files, terms):
     return problems
 
 
+def packaged(terms):
+    found = []
+    for key, term in terms.items():
+        for folder in term.get("folders", []):
+            manifest = Path(folder, "package.toml")
+            if folder.startswith("packages/") and manifest.exists():
+                declared = set(tomllib.loads(manifest.read_text()).get("provides", []))
+                claimed = set(term.get("provides", []))
+                found += [f"{key}: {manifest} provides {name}, the ontology does not" for name in sorted(declared - claimed)]
+                found += [f"{key}: the ontology provides {name}, {manifest} does not" for name in sorted(claimed - declared)]
+    return found
+
+
 def problems(data):
     terms = data["term"]
     found = [f"{key}: unknown category {term['category']}" for key, term in terms.items() if term["category"] not in CATEGORIES]
@@ -64,8 +77,8 @@ def problems(data):
         for field in LINKS:
             values = term.get(field, [])
             found += [f"{key}: {field} names unknown term {value}" for value in ([values] if isinstance(values, str) else values) if value not in terms]
-    found += [f"{fact}: owned by {', '.join(keys)}" for fact, keys in claims(terms, "owns").items() if len(keys) > 1]
-    interfaces = {path.stem for path in Path("os/share/interfaces").glob("*.toml")}
+    interfaces = {path.stem for path in Path("os/share/interfaces").glob("*.toml")} - set(claims(terms, "implements"))
+    found += packaged(terms)
     provided = claims(terms, "provides")
     found += [f"{name}: provided by {', '.join(provided.get(name, [])) or 'nothing'}" for name in sorted(interfaces) if len(provided.get(name, [])) != 1]
     found += [f"{name}: provided but has no definition" for name in sorted(set(provided) - interfaces)]

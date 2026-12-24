@@ -104,8 +104,10 @@ CommonMark in Git.
   - reference holds contracts, rules and tables, with RFC 2119 keywords
   - task is one procedure with the sections Purpose, When, Prerequisites, Steps, Verify and Roll back
 - **Terms and owners live in `docs/ontology.toml`,** with DOLCE (DUL) categories. `pnpm ontology` generates
-  `docs/ontology.jsonld` (OWL), and `pnpm check:ontology` refuses a stale one, an unowned file, a fact with two
-  owners and an interface without exactly one provider. Docs link to a term and MUST NOT redefine it.
+  `docs/ontology.jsonld` (OWL), and `pnpm check:ontology` refuses a stale one, a file with no owner or two, an owner
+  that is not a term, an interface without exactly one provider, and a `provides` that disagrees with the package's
+  `package.toml`. An interface every app implements, such as `app@1`, is listed under `implements` instead. A term
+  has at most one `owner`. Docs link to a term and MUST NOT redefine it.
 
 | Doc                           | Type      | Holds                                                             |
 | ----------------------------- | --------- | ----------------------------------------------------------------- |

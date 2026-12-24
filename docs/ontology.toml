@@ -16,6 +16,7 @@ definition = "The system running in a visitor's tab after Enter system."
 [term.session]
 label = 'Session'
 category = 'Situation'
+owner = 'kernel'
 definition = 'One saved state, kept by the kernel under STATE_DIR, that the page only draws: windows, transcripts, working folders and open files. Each owner keeps its part in it.'
 
 [term.release]
@@ -76,7 +77,6 @@ label = 'Compositor'
 category = 'Agent'
 definition = "The display server's part that runs the wm package: windows, focus, keys and workspaces. It saves its part of the session through the kernel."
 part_of = 'display-server'
-owns = ['windows', 'focus', 'workspaces']
 folders = ['os/boot/compositor.ts', 'os/boot/desk.ts', 'packages/wm']
 provides = ['window@1']
 
@@ -85,7 +85,6 @@ label = 'Terminal'
 category = 'Agent'
 definition = 'The tty package and its view: a text grid that shows program output and sends typed keys.'
 part_of = 'display-server'
-owns = ['transcripts']
 folders = ['packages/tty', 'os/boot/transcripts.ts']
 provides = ['tty@1']
 
@@ -104,7 +103,6 @@ definition = 'Firmware code that alone touches one browser facility (the DOM, in
 label = 'Kernel'
 category = 'Agent'
 definition = 'The process that owns processes, the message router, capabilities, the journal, the filesystem layout and the session.'
-owns = ['processes', 'ports', 'mounts', 'journal', 'filesystem-layout', 'session-store']
 folders = [
   'packages/kernel',
   'os/lib/runtime/kernel',
@@ -126,7 +124,6 @@ label = 'Filesystem'
 category = 'Agent'
 definition = "The kernel part that keeps the release tree, the visitor's overlay and storage, and resets the overlay."
 part_of = 'kernel'
-owns = ['overlay', 'storage', 'reset']
 folders = [
   'os/lib/runtime/filesystem',
   'os/lib/runtime/storage.ts',
@@ -218,7 +215,6 @@ label = 'Command'
 category = 'InformationObject'
 definition = 'A program with argument parsing, one file in os/bin.'
 folders = ['os/bin', 'os/lib/command']
-provides = ['command@1']
 
 [term.shell]
 label = 'Shell'
@@ -232,7 +228,7 @@ folders = [
   'os/lib/system/process.ts',
   'os/etc/shell.toml'
 ]
-provides = ['shell@1']
+provides = ['shell@1', 'command@1']
 
 [term.package]
 label = 'Package'
@@ -244,7 +240,6 @@ folders = ['packages/AGENTS.md']
 label = 'pkgm'
 category = 'Agent'
 definition = 'The package manager. It installs, removes and lists packages, owns the record of what is installed and checks each package against its contract.'
-owns = ['installed-packages', 'locks']
 folders = [
   'packages/pkgm',
   'os/etc/packages.toml',
@@ -284,7 +279,7 @@ owner = 'pkgm'
 label = 'App'
 category = 'Agent'
 definition = 'A package a visitor installs from the terminal; it runs in the app host with only what it was granted.'
-provides = ['app@1']
+implements = ['app@1']
 
 [term.app-host]
 label = 'App host'
@@ -336,3 +331,50 @@ definition = "The Node scripts that run the site build, release assembly, lockin
 label = 'Secret'
 category = 'InformationObject'
 definition = 'A token held in memory by one service process and lost on reload: the one named exception to the reload test.'
+
+[term.window]
+label = 'Window'
+category = 'InformationObject'
+definition = 'A framed place on a workspace where one program draws.'
+owner = 'compositor'
+
+[term.focus]
+label = 'Focus'
+category = 'Quality'
+definition = 'Which window receives the keys.'
+owner = 'compositor'
+
+[term.workspace]
+label = 'Workspace'
+category = 'InformationObject'
+definition = 'One screen of windows; the CV is workspace 1.'
+owner = 'compositor'
+
+[term.mount]
+label = 'Mount'
+category = 'Description'
+definition = 'A path where the kernel attaches a filesystem source, such as /proc or the release tree.'
+owner = 'kernel'
+
+[term.storage]
+label = 'Storage'
+category = 'InformationObject'
+definition = "The browser store that keeps the visitor's overlay and the session: OPFS, IndexedDB or memory."
+owner = 'filesystem'
+
+[term.snapshot]
+label = 'Snapshot'
+category = 'InformationObject'
+definition = 'A frozen copy of files that cannot change while it is in use.'
+owner = 'filesystem'
+
+[term.installed-record]
+label = 'Installed record'
+category = 'InformationObject'
+definition = "pkgm's record of one installed package and what it was granted."
+owner = 'pkgm'
+
+[term.stub]
+label = 'Stub'
+category = 'InformationObject'
+definition = 'A package that does the bare minimum while its real version is unwritten.'

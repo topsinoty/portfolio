@@ -23,7 +23,7 @@
       ],
       "rdfs:label": "App",
       "skos:definition": "A package a visitor installs from the terminal; it runs in the app host with only what it was granted.",
-      "provides": [
+      "implements": [
         "app@1"
       ]
     },
@@ -104,9 +104,6 @@
       ],
       "rdfs:label": "Command",
       "skos:definition": "A program with argument parsing, one file in os/bin.",
-      "provides": [
-        "command@1"
-      ],
       "folders": [
         "os/bin",
         "os/lib/command"
@@ -124,11 +121,6 @@
         {
           "@id": "ts:display-server"
         }
-      ],
-      "owns": [
-        "windows",
-        "focus",
-        "workspaces"
       ],
       "provides": [
         "window@1"
@@ -262,11 +254,6 @@
           "@id": "ts:kernel"
         }
       ],
-      "owns": [
-        "overlay",
-        "storage",
-        "reset"
-      ],
       "provides": [
         "workspace@1",
         "session@1"
@@ -300,6 +287,20 @@
       ],
       "rdfs:label": "Firmware",
       "skos:definition": "The code on the tab's main thread: the bootloader, the display server, drivers, the loader, the hosts table and the watchdog. It runs no command or app code."
+    },
+    {
+      "@id": "ts:focus",
+      "@type": [
+        "owl:NamedIndividual",
+        "dul:Quality"
+      ],
+      "rdfs:label": "Focus",
+      "skos:definition": "Which window receives the keys.",
+      "ownedBy": [
+        {
+          "@id": "ts:compositor"
+        }
+      ]
     },
     {
       "@id": "ts:host",
@@ -351,6 +352,20 @@
       "skos:definition": "A visitor's chosen release together with their local changes."
     },
     {
+      "@id": "ts:installed-record",
+      "@type": [
+        "owl:NamedIndividual",
+        "dul:InformationObject"
+      ],
+      "rdfs:label": "Installed record",
+      "skos:definition": "pkgm's record of one installed package and what it was granted.",
+      "ownedBy": [
+        {
+          "@id": "ts:pkgm"
+        }
+      ]
+    },
+    {
       "@id": "ts:interface",
       "@type": [
         "owl:NamedIndividual",
@@ -384,14 +399,6 @@
       ],
       "rdfs:label": "Kernel",
       "skos:definition": "The process that owns processes, the message router, capabilities, the journal, the filesystem layout and the session.",
-      "owns": [
-        "processes",
-        "ports",
-        "mounts",
-        "journal",
-        "filesystem-layout",
-        "session-store"
-      ],
       "provides": [
         "os@1",
         "program@1",
@@ -452,6 +459,20 @@
       ]
     },
     {
+      "@id": "ts:mount",
+      "@type": [
+        "owl:NamedIndividual",
+        "dul:Description"
+      ],
+      "rdfs:label": "Mount",
+      "skos:definition": "A path where the kernel attaches a filesystem source, such as /proc or the release tree.",
+      "ownedBy": [
+        {
+          "@id": "ts:kernel"
+        }
+      ]
+    },
+    {
       "@id": "ts:overlay",
       "@type": [
         "owl:NamedIndividual",
@@ -485,10 +506,6 @@
       ],
       "rdfs:label": "pkgm",
       "skos:definition": "The package manager. It installs, removes and lists packages, owns the record of what is installed and checks each package against its contract.",
-      "owns": [
-        "installed-packages",
-        "locks"
-      ],
       "provides": [
         "pkgm@1",
         "packages@1"
@@ -622,7 +639,12 @@
         "dul:Situation"
       ],
       "rdfs:label": "Session",
-      "skos:definition": "One saved state, kept by the kernel under STATE_DIR, that the page only draws: windows, transcripts, working folders and open files. Each owner keeps its part in it."
+      "skos:definition": "One saved state, kept by the kernel under STATE_DIR, that the page only draws: windows, transcripts, working folders and open files. Each owner keeps its part in it.",
+      "ownedBy": [
+        {
+          "@id": "ts:kernel"
+        }
+      ]
     },
     {
       "@id": "ts:shell",
@@ -633,7 +655,8 @@
       "rdfs:label": "Shell",
       "skos:definition": "The program that parses command lines, finds commands on PATH and runs them.",
       "provides": [
-        "shell@1"
+        "shell@1",
+        "command@1"
       ],
       "folders": [
         "packages/shell",
@@ -663,6 +686,20 @@
       ]
     },
     {
+      "@id": "ts:snapshot",
+      "@type": [
+        "owl:NamedIndividual",
+        "dul:InformationObject"
+      ],
+      "rdfs:label": "Snapshot",
+      "skos:definition": "A frozen copy of files that cannot change while it is in use.",
+      "ownedBy": [
+        {
+          "@id": "ts:filesystem"
+        }
+      ]
+    },
+    {
       "@id": "ts:stateful-version",
       "@type": [
         "owl:NamedIndividual",
@@ -681,6 +718,29 @@
       "skos:definition": "The published pages of a release, served as files. Nothing executes beyond the click that offers Enter system."
     },
     {
+      "@id": "ts:storage",
+      "@type": [
+        "owl:NamedIndividual",
+        "dul:InformationObject"
+      ],
+      "rdfs:label": "Storage",
+      "skos:definition": "The browser store that keeps the visitor's overlay and the session: OPFS, IndexedDB or memory.",
+      "ownedBy": [
+        {
+          "@id": "ts:filesystem"
+        }
+      ]
+    },
+    {
+      "@id": "ts:stub",
+      "@type": [
+        "owl:NamedIndividual",
+        "dul:InformationObject"
+      ],
+      "rdfs:label": "Stub",
+      "skos:definition": "A package that does the bare minimum while its real version is unwritten."
+    },
+    {
       "@id": "ts:terminal",
       "@type": [
         "owl:NamedIndividual",
@@ -692,9 +752,6 @@
         {
           "@id": "ts:display-server"
         }
-      ],
-      "owns": [
-        "transcripts"
       ],
       "provides": [
         "tty@1"
@@ -734,6 +791,34 @@
       "folders": [
         "os/etc/watchdog.toml",
         "os/lib/runtime/core/watch.ts"
+      ]
+    },
+    {
+      "@id": "ts:window",
+      "@type": [
+        "owl:NamedIndividual",
+        "dul:InformationObject"
+      ],
+      "rdfs:label": "Window",
+      "skos:definition": "A framed place on a workspace where one program draws.",
+      "ownedBy": [
+        {
+          "@id": "ts:compositor"
+        }
+      ]
+    },
+    {
+      "@id": "ts:workspace",
+      "@type": [
+        "owl:NamedIndividual",
+        "dul:InformationObject"
+      ],
+      "rdfs:label": "Workspace",
+      "skos:definition": "One screen of windows; the CV is workspace 1.",
+      "ownedBy": [
+        {
+          "@id": "ts:compositor"
+        }
       ]
     }
   ]
