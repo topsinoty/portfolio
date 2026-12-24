@@ -1,3 +1,7 @@
++++
+type = 'task'
++++
+
 # Write an app
 
 **Purpose.** Make a package that a visitor can install from the terminal and run in a terminal or a window, without
@@ -11,7 +15,7 @@ component works; `test/fixtures/hello-rust` is a worked example in Rust.
 
 **Steps.**
 
-1. Declare the app in its `package.toml`:
+1. Declare the app in its `package.toml`. It MUST provide `app@1`:
 
    ```toml
    id = 'hello'
@@ -52,16 +56,29 @@ component works; `test/fixtures/hello-rust` is a worked example in Rust.
    a text grid, so an app draws by writing text with terminal escapes. The component may import only the interfaces
    it declares; pkgm refuses any other import and any export that does not match the WIT, naming the field.
 
-3. Zip `package.toml` and the component, and publish the zip with a `release.json` next to it:
+3. Publish the component and a `release.json` that MUST carry the `package.toml` fields inline plus `wasm`, the
+   component's URL:
 
    ```json
-   { "id": "hello", "version": "1.0.0", "url": "https://…/hello.zip", "size": 767, "sha256": "…" }
+   {
+     "id": "hello",
+     "version": "1.0.0",
+     "format": "component",
+     "provides": ["app@1"],
+     "requires": [],
+     "commands": ["hello"],
+     "read": ["~"],
+     "write": ["~/.local/state/hello"],
+     "uses": ["display@1", "workspace@1"],
+     "wasm": "https://…/hello.wasm"
+   }
    ```
 
    For a GitHub repo, attach both to a release tagged with the version. Elsewhere, serve
-   `<source>/<version>/release.json`, and `<source>/latest/release.json` for the newest.
+   `<url>/release.json`; a source that keeps versions serves `<url>/<version>/release.json` and
+   `<url>/latest/release.json`.
 
-4. In a terminal, `pkgm install hello <source>`, read what it asks for and answer `y`.
+4. In a terminal, `pkgm install <url>`, read what it asks for and answer `y`.
 
 **Verify.** `hello` runs in the terminal, `open hello` runs it in a window and `pkgm list` shows what it was
 granted. A reload brings its window back.

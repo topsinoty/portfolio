@@ -1,3 +1,7 @@
++++
+type = 'task'
++++
+
 # Lock package changes
 
 **Purpose.** Pin the artifacts of changed packages so browsers and CI install exactly what was tested.

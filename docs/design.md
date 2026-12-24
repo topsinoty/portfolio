@@ -1,3 +1,7 @@
++++
+type = 'concept'
++++
+
 # Topsinoty interface
 
 The CV supports a reader scanning projects on a phone, a recruiter printing a résumé and a curious visitor opening the browser desktop. Keep the text readable at every width and let each reader choose their next step.

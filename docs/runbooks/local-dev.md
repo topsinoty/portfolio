@@ -1,3 +1,7 @@
++++
+type = 'task'
++++
+
 # Run the site locally
 
 **Purpose.** Build the release and serve its origins on this machine.
@@ -8,8 +12,8 @@
 
 **Steps.**
 
-1. `mise exec node@26.15.1 pnpm@12.28.0 -- pnpm dev`. This builds into `dist/` and serves the local origin defined in
-   `os/boot/node/site-worker/origins.ts`.
+1. `mise exec node@26.15.1 pnpm@12.28.0 -- pnpm dev`. This builds into `dist/` and serves the local origin defined in the
+   build tooling's site Worker.
 2. Open the site origin and choose Enter system on a window at least 760 px wide.
 
 **Verify.** The CV loads, Enter system boots the desktop, and `pkgm list` in a terminal answers.

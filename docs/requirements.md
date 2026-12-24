@@ -1,3 +1,7 @@
++++
+type = 'reference'
++++
+
 # Requirements
 
 What the system must do. Keywords follow RFC 2119. Each requirement names the check that verifies it, or is marked
@@ -11,7 +15,7 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
 
 ## 4. The running system
 
-- **R4.1** The stateful version MUST execute only code it loaded from its release and verified by hash. — _unverified_
+- **R4.1** The stateful version MUST execute only code it loaded from its release or installation. — _unverified_
 - **R4.2** No program code MUST run on the tab's main thread; it runs only firmware. — _unverified_
 - **R4.3** Every process MUST run in its own host Worker and reach beyond itself only through the ports the kernel
   granted. — _unverified_
@@ -21,22 +25,25 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
   the single cleanup path with the reason `hung`, and the tab MUST stay responsive. — _unverified_
 - **R4.7** A kernel that stops answering MUST be stopped by firmware, which then offers Retry and recovery. — _unverified_
 - **R4.8** A host over its `/etc/watchdog.toml` memory budget MUST be stopped. — _unverified_
-- **R4.9** Boot MUST report each step and loaded artifact with its size and time, and MUST undo finished steps when
-  one fails. — `test/system.ts` (artifacts _unverified_)
-- **R4.11** All system logic MUST run in the client; hosting Workers MUST only serve bytes and guard trust
-  boundaries. — _unverified_
+- **R4.9** Boot MUST write each step and loaded artifact, with its size and time, to the journal, and MUST undo
+  finished steps when one fails. — `test/system.ts` (artifacts _unverified_)
+- **R4.11** All system logic MUST run in the client; hosting Workers MUST only serve files. — _unverified_
+- **R4.12** Boot MUST run as bootloader, kernel init and display server, in that order: the bootloader MUST only
+  load and start the kernel, and kernel init MUST start the drivers and the display server. — _unverified_
+- **R4.13** Only the display server MUST touch the page; display components MUST render only from the properties
+  it gives them. — _unverified_
+- **R4.14** Every part MUST log to the kernel's journal, and during boot the display server MUST stream it on a
+  black screen. — _unverified_
+- **R4.15** Every tracked file under `os/` and `packages/` MUST have exactly one owner in `docs/ontology.toml`,
+  and every interface exactly one provider. — `pnpm check:ontology`
 
 ## 7. Releases
 
-- **R7.1** A release ID MUST be the SHA-256 of the commit, commit time, tracked files, locks, Node version and build
-  options, including working-tree bytes. — _unverified_
+- **R7.1** A release MUST be named by its version, and the same name MUST NOT be published twice. — _unverified_
 - **R7.2** Every page MUST embed its release ID. — `packages/site-build/test/build.test.ts`
 - **R7.3** A release MUST NOT change after publication; `/_build.json` is the only file that changes. —
   `packages/site-worker/test/site-worker.test.ts`
-- **R7.4** `_os/index.json` MUST mark each file tracked or generated, with the Git blob ID for tracked files. —
-  _unverified_
-- **R7.5** The site Worker MUST refuse to publish a release whose files do not match its manifest. —
-  `packages/site-worker/test/site-worker.test.ts`
+- **R7.4** `_os/index.json` MUST mark each file tracked or generated. — _unverified_
 
 ## 8. Determinism
 
@@ -55,11 +62,14 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
   `packages/pkgm/test/lock.test.ts`
 - **R10.2** Locks MUST refuse duplicate IDs, missing or duplicate singleton providers, loops, shared commands and
   stale selections. — `packages/pkgm/test/lock.test.ts`
-- **R10.3** pkgm MUST NOT run package code while locking and MUST refuse bytes that fail their size or hash. —
-  `packages/pkgm/test/lock.test.ts`, `packages/core/test/core.test.ts`
+- **R10.3** pkgm MUST NOT run package code while locking. — `packages/pkgm/test/lock.test.ts`
 - **R10.4** A package's exports MUST match its interface WIT, and it MUST import only interfaces it declares. —
   `pnpm check:packages`, `packages/checker/tests/component.rs`
 - **R10.6** A stub MUST be versioned `0.0.1` and never fake output. — `pnpm check:packages`
+- **R10.7** `pkgm install <url>` MUST be the only install path: it MUST read `<url>/release.json` (the package
+  fields inline and the wasm URL) and MUST check the component against its contract. — _unverified_
+- **R10.8** pkgm MUST own the record of installed packages; the loader MUST ask pkgm, never read the records. —
+  _unverified_
 
 ## 11. Content and the site build
 
@@ -68,8 +78,6 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
 - **R11.2** Templates MUST read only `/srv/site/templates/`, treat undefined variables as errors and escape output by
   context. — `packages/site-build/src/tests.rs`
 - **R11.3** Markdown MUST refuse raw HTML and non-site, non-`https:`, non-`mailto:` links. —
-  `packages/site-build/src/tests.rs`
-- **R11.4** The build MUST enforce its input, output, include, operation and diagnostic limits. —
   `packages/site-build/src/tests.rs`
 - **R11.5** A failed build MUST return no files. — `packages/site-build/test/build.test.ts`
 - **R11.6** Every page MUST have a title, description, canonical link and preview image; missing pages MUST return 404. — `test/site.ts`
@@ -93,6 +101,8 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
 - **R13.2** A tab that dies mid-save MUST reopen at the last complete revision. — `test/workspace.test.ts`
 - **R13.3** Storage MUST fall back from OPFS to IndexedDB to memory, and say so. — `test/storage.ts`
 - **R13.4** Only one tab MUST write at a time; the second opens read-only and says why. — `test/storage.ts`
+- **R13.5** The kernel MUST own the filesystem layout (`ROOT`, `CONFIG_DIR`, `STATE_DIR`, `APPS_DIR`, `USER_HOME`)
+  and hand it to every process; no other code MUST write those paths out. — _unverified_
 
 ## 14. Shell
 
@@ -130,7 +140,7 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
 
 ## 17. Local systems and apps
 
-- **R17.2** `reset` MUST discard every saved change outside `~/.local/state` and return to the release. —
+- **R17.2** `reset` MUST discard every saved change outside `STATE_DIR` and return to the release. —
   _unverified_
 - **R17.4** Recovery MUST work even if the visitor deleted the shell, package manager or kernel, and MUST never run
   local code. — _unverified_
@@ -170,5 +180,6 @@ unverified. — _unverified_ unless named
 ## Deferred
 
 Not part of the first version: merging a workspace into a newer release, signed build records, restore drills,
-GitHub activity on the CV, past sites, games and a native shell core. Open: remaining CV content, what the surprise
+GitHub activity on the CV, past sites, games, a native shell core, and identity: signed-in visitors, tokens held in
+memory by one service (`foundation.md`, Trust) and a Content Security Policy from the site Worker. Open: remaining CV content, what the surprise
 link shows, other hostnames and archive storage costs.

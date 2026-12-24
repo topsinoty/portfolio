@@ -5,6 +5,7 @@ A framework-free CV that boots into a browser OS. Read docs/foundation.md for wh
 - Toolchain: run Node, pnpm and Python through `mise exec node@26.15.1 pnpm@12.28.0 python@3.12 --`. Install with `pnpm install --frozen-lockfile --ignore-scripts`. Gate with `pnpm check`.
 - The state is the system: the session is one saved state that the page only draws, and a reload must bring it back exactly (reload test in docs/foundation.md, Principles). The kernel, hosts and ports are how it is run. Known gaps are listed in docs/architecture.md under Today.
 - Keep implementation language-agnostic: package logic/state lives behind the `Package` contract (language-portable; Rust is the current choice, not a requirement). TS is only a host adapter (browser/DOM/Worker/ports/fetch/process wiring) and must not own logic. Use the contract consistently.
+- Every file, fact and interface has one owner in docs/ontology.toml (`pnpm check:ontology`); add a term there before the code. Docs follow DITA topic types and RFC 2119 (docs/conventions.md, Docs).
 - Put behaviour in its owner. The system calls its own commands and never keeps a second copy.
 - Use native APIs and installed dependencies before writing any helper. Keep one implementation per behaviour.
 - Aim for files of about 150 lines; lint refuses more than 300. Derive types instead of restating them. Details: docs/conventions.md.

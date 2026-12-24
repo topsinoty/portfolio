@@ -22,6 +22,7 @@ mise exec node@26.15.1 pnpm@12.28.0 python@3.12 -- pnpm check   # the full gate
 
 - [Foundation](docs/foundation.md): what the system is and why.
 - [Architecture](docs/architecture.md): where the code lives.
+- [Ontology](docs/ontology.toml): every term, part and owner.
 - [Requirements](docs/requirements.md): what it must do.
 - [Conventions](docs/conventions.md) and [testing](docs/testing.md): how to work here.
 - [Design](docs/design.md): visual language.
