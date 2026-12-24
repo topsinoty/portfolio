@@ -38,6 +38,7 @@ export function link<Remote extends API<Remote>>(port: MessagePort): Link<Remote
     }
 
     lifetime.abort();
+    wrapped[Comlink.releaseProxy]();
     port.close();
   }
 
@@ -67,7 +68,16 @@ export function link<Remote extends API<Remote>>(port: MessagePort): Link<Remote
 
   methods[Comlink.finalizer] = end;
   port.addEventListener("close", end);
-  Comlink.expose(methods, port);
+
+  Comlink.expose(
+    new Proxy(methods, {
+      get: (target, name) => (Object.hasOwn(target, name) ? Reflect.get(target, name) : undefined),
+      set: () => false,
+      defineProperty: () => false,
+      deleteProperty: () => false,
+    }),
+    port,
+  );
 
   return {
     signal,
@@ -92,13 +102,6 @@ export function link<Remote extends API<Remote>>(port: MessagePort): Link<Remote
         }
       })();
     },
-    close() {
-      if (signal.aborted) {
-        return;
-      }
-
-      wrapped[Comlink.releaseProxy]();
-      end();
-    },
+    close: end,
   };
 }
