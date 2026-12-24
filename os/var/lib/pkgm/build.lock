@@ -8,8 +8,8 @@
       "provides": [
         "core@1"
       ],
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-core@0.10.0/package.zip",
-      "version": "0.10.0"
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-core@0.11.0/package.zip",
+      "version": "0.11.0"
     },
     {
       "entry": "build/package.wasm",
@@ -22,8 +22,8 @@
       "requires": [
         "core@1"
       ],
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-kernel@0.18.0/package.zip",
-      "version": "0.18.0"
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-kernel@0.19.0/package.zip",
+      "version": "0.19.0"
     },
     {
       "commands": [
