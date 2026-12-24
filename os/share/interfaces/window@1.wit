@@ -48,11 +48,11 @@ interface manager {
     focused: option<u32>,
   }
 
-  record config { home: string }
+  record config { config-dir: string }
 
   record state {
     windows: list<window-info>,
-    home: string,
+    config-dir: string,
     settings: settings,
     next: u32,
     top: u32,

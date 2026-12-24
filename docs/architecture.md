@@ -135,7 +135,4 @@ of a package's rules.
 
 ## Today
 
-The code still differs from this document in these ways:
-
-- Layout: the installed-commands folder (`~/.local/bin`) is not a named place yet; `os/lib/runtime/kernel/apps.ts`
-  and `PATH` in `os/etc/shell.toml` write it out, and wm builds its own `~/.config/wm.toml`.
+The code matches this document; no known gaps.

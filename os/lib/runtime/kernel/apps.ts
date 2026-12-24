@@ -1,3 +1,5 @@
+import { parse as parseToml } from "smol-toml";
+import * as z from "zod/mini";
 import { decode, expandHome, messageOf } from "~/lib/runtime/core";
 import type { FileSystem } from "~/lib/runtime/filesystem";
 import { missing } from "~/lib/runtime/filesystem/missing";
@@ -7,6 +9,8 @@ import { watchPolicy } from "~/lib/runtime/policy";
 import type { Installed, Plan } from "~/lib/runtime/types";
 
 type Binding = Plan["commands"][number];
+
+const shellSettings = z.object({ env: z.object({ PATH: z.string() }) });
 
 export type AppPorts = Readonly<{
   fs: () => FileSystem;
@@ -19,7 +23,6 @@ export type AppPorts = Readonly<{
 
 export function createApps(ports: AppPorts) {
   const directory = ports.layout.appsDir;
-  const commandDirectory = expandHome("~/.local/bin", ports.layout.userHome);
   const active = new Map<string, Readonly<{ text: string; stop: () => void }>>();
   const queue = { last: Promise.resolve() };
 
@@ -44,7 +47,24 @@ export function createApps(ports: AppPorts) {
     );
   }
 
-  function start(path: string, text: string, policyFor: ReturnType<typeof watchPolicy>) {
+  async function commandFolder() {
+    const text = decode(await ports.fs().read("/etc/shell.toml"));
+    const { env } = shellSettings.parse(parseToml(text));
+    const folder = env.PATH.split(":").find((entry) => entry.startsWith("~/"));
+
+    if (folder === undefined) {
+      throw new Error("NO_COMMAND_FOLDER: PATH in /etc/shell.toml has no home folder");
+    }
+
+    return expandHome(folder, ports.layout.userHome);
+  }
+
+  function start(
+    path: string,
+    text: string,
+    commandDirectory: string,
+    policyFor: ReturnType<typeof watchPolicy>,
+  ) {
     const { entry, granted } = readApp(text);
 
     const stops = (entry.commands ?? []).map((name) => {
@@ -90,6 +110,8 @@ export function createApps(ports: AppPorts) {
       ports.config,
     );
 
+    const commandDirectory = await commandFolder();
+
     for (const [path, current] of stale) {
       current.stop();
       active.delete(path);
@@ -99,7 +121,7 @@ export function createApps(ports: AppPorts) {
 
     for (const [path, text] of fresh) {
       try {
-        start(path, text, policyFor);
+        start(path, text, commandDirectory, policyFor);
       } catch (error) {
         ports.log(`App ${path}: ${messageOf(error)}`);
       }

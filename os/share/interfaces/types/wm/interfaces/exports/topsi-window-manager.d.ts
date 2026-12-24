@@ -85,11 +85,11 @@ export interface Desk {
   focused?: number,
 }
 export interface Config {
-  home: string,
+  configDir: string,
 }
 export interface State {
   windows: Array<WindowInfo>,
-  home: string,
+  configDir: string,
   settings: Settings,
   next: number,
   top: number,

@@ -8,7 +8,7 @@ import { readSources } from "~/lib/runtime/filesystem/sources";
 
 export async function createCompositor(kernel: Link<Control>, system: System, fs: FileSystem) {
   const layout = await kernel.remote.layout();
-  const wm = manager.Instance.create({ home: layout.userHome });
+  const wm = manager.Instance.create({ configDir: layout.configDir });
   const changed = listeners<[]>();
   const measured = Promise.withResolvers<undefined>();
 
