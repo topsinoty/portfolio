@@ -105,7 +105,7 @@ renderer. Both are in the build lock only; the browser system neither builds nor
 | Package lists and pins                            | `os/etc/packages.toml`; generated `os/var/lib/pkgm/` (`meta.json`, locks)  |
 | A new interface                                   | A definition in `os/share/interfaces` plus a provider                      |
 | Local servers and builds                          | `scripts/`                                                                 |
-| Documentation, the spec                           | `os/share/doc/topsinoty.com`, linked from the repository root as `docs/`   |
+| Documentation, the spec                           | `docs/` at the repository root                                             |
 
 The system uses its own programs. Anything that needs what a command does runs that command, or asks the service that
 owns the behaviour, through a port.

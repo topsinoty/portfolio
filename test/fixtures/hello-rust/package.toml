@@ -5,6 +5,6 @@ entry = 'build/package.wasm'
 provides = ['app@1']
 requires = []
 commands = ['hello']
-read = ['~', '/share/doc', '/var/log']
+read = ['~', '/etc', '/var/log']
 write = ['~/notes']
 uses = ['display@1']

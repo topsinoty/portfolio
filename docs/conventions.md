@@ -77,7 +77,7 @@ Keep the implementation language-agnostic at the boundary: package logic/state l
 
 ## Docs
 
-The docs ship in the tree at `/share/doc/topsinoty.com`; `docs/` at the repository root links there. Each fact
+The docs live in `docs/` at the repository root and cover the whole repository, not only the distro. Each fact
 has one home, chosen by who reads it:
 
 | Doc                           | Reader                | Holds                                                                          |

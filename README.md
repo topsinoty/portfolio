@@ -20,9 +20,9 @@ mise exec node@26.15.1 pnpm@12.28.0 python@3.12 -- pnpm check   # the full gate
 
 ## Documentation
 
-- [Foundation](os/share/doc/topsinoty.com/foundation.md): what the system is and why.
-- [Architecture](os/share/doc/topsinoty.com/architecture.md): where the code lives.
-- [Requirements](os/share/doc/topsinoty.com/requirements.md): what it must do.
-- [Conventions](os/share/doc/topsinoty.com/conventions.md) and [testing](os/share/doc/topsinoty.com/testing.md): how to work here.
-- [Design](os/share/doc/topsinoty.com/design.md): visual language.
-- [Runbooks](os/share/doc/topsinoty.com/runbooks/): procedures.
+- [Foundation](docs/foundation.md): what the system is and why.
+- [Architecture](docs/architecture.md): where the code lives.
+- [Requirements](docs/requirements.md): what it must do.
+- [Conventions](docs/conventions.md) and [testing](docs/testing.md): how to work here.
+- [Design](docs/design.md): visual language.
+- [Runbooks](docs/runbooks/): procedures.
