@@ -6,7 +6,7 @@ import { openWorkspace } from "~/boot/workspace/browser";
 import { httpBase } from "~/boot/workspace/http";
 import { platformCall } from "~/boot/platform";
 import { startMachine } from "~/boot/browser";
-import { browserVolume } from "~/boot/storage";
+import { browserVolume } from "~/boot/drivers/storage";
 import { createBootLog } from "~/boot/log";
 import { browserHost } from "~/boot/session";
 

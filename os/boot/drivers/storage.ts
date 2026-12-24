@@ -2,6 +2,7 @@ import type { Manifest } from "~/boot/types";
 import type { Base, FsStatus } from "~/lib/runtime/filesystem";
 import type { Workspace } from "~/boot/workspace/types";
 import type { Storage } from "~/lib/runtime/storage";
+import { link } from "~/lib/runtime/core/port";
 
 export type VolumeParts = Readonly<{
   base: Base;
@@ -47,5 +48,19 @@ export function browserVolume({ base, workspace, manifest }: VolumeParts) {
   return {
     storage,
     status,
+  };
+}
+
+export function pageDriver(storage: Storage) {
+  return (name: string) => {
+    if (name !== "storage") {
+      throw new Error(`UNKNOWN_DRIVER: ${name}`);
+    }
+
+    const { port1, port2 } = new MessageChannel();
+
+    link(port1).expose(storage);
+
+    return port2;
   };
 }

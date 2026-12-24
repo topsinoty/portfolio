@@ -2,7 +2,7 @@ import type * as z from "zod/mini";
 import type { StoredChange, FileSystem } from "~/lib/runtime/filesystem";
 import type { Schedule } from "~/lib/runtime/kernel";
 import type { browserHost } from "~/boot/session";
-import type { browserVolume } from "~/boot/storage";
+import type { browserVolume } from "~/boot/drivers/storage";
 import type { startMachine } from "~/boot/browser";
 
 import type { Display } from "~/boot/display/types";
@@ -10,7 +10,7 @@ import type { manifestSchema, indexSchema } from "~/boot/schema";
 
 import type { Platform } from "~/lib/runtime/ports";
 import type { HostMethods, Image, ModuleFile } from "~/lib/runtime/executable";
-import type { createHosts } from "~/boot/hosts";
+import type { createHosts } from "~/boot/drivers/hosts";
 
 export type Source = Readonly<{
   read(file: ModuleFile): Promise<Uint8Array>;

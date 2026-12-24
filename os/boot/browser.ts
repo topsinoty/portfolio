@@ -10,6 +10,7 @@ import type { SystemEvent } from "~/lib/runtime/kernel";
 import type { FileClient, Frame, Platform } from "~/lib/runtime/ports";
 import type { Storage } from "~/lib/runtime/storage";
 import { createLoader } from "~/boot/loader";
+import { pageDriver } from "~/boot/drivers/storage";
 import { powerOn } from "~/boot/machine";
 import type { BootLog } from "~/boot/types";
 
@@ -21,20 +22,6 @@ export type MachineParts = Pick<Platform, "call" | "report" | "failed"> &
     log: BootLog;
     fetchBytes: (url: string) => Promise<Uint8Array>;
   }>;
-
-function pageDriver(storage: Storage) {
-  return (name: string) => {
-    if (name !== "storage") {
-      throw new Error(`UNKNOWN_DRIVER: ${name}`);
-    }
-
-    const { port1, port2 } = new MessageChannel();
-
-    link(port1).expose(storage);
-
-    return port2;
-  };
-}
 
 async function readRuntime(root: string, fetchBytes: MachineParts["fetchBytes"]) {
   const bytes = await fetchBytes(`${root}/_runtime.json`);

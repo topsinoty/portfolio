@@ -4,7 +4,7 @@ import { link } from "~/lib/runtime/core/port";
 import { watch } from "~/lib/runtime/core/watch";
 import type { Control, Platform } from "~/lib/runtime/ports";
 import type { Plan } from "~/lib/runtime/types";
-import { createHosts } from "~/boot/hosts";
+import { createHosts } from "~/boot/drivers/hosts";
 
 export async function powerOn(plan: Plan, drivers: Drivers) {
   const hosts = createHosts(drivers);
