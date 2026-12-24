@@ -8,9 +8,10 @@ import type { Control, FileClient, Frame } from "~/lib/runtime/ports";
 import type { Display, System } from "~/boot/display/types";
 import { createDisplay } from "~/boot/display/display";
 import { loadStyles, pageParts } from "~/boot/display/page";
+import { JournalScreen, type JournalEntry } from "~/boot/display/journal";
 import { createCompositor } from "~/boot/compositor";
 import { Transcripts } from "~/boot/transcripts";
-import type { Running } from "~/boot/types";
+import type { BootSettings, Running } from "~/boot/types";
 
 const opening = z.object({
   program: z.string(),
@@ -39,7 +40,7 @@ export const displayServices = implemented(windowCalls, "display");
 export type DisplayParts = Readonly<{
   kernel: Promise<Link<Control>>;
   undo: Running["undo"];
-  release: string;
+  settings: BootSettings;
   exit: () => Promise<void>;
 }>;
 
@@ -48,6 +49,22 @@ export function displayServer(parts: DisplayParts) {
   const transcripts = Promise.withResolvers<Transcripts>();
   const screen = Promise.withResolvers<Display>();
   const state: { frame?: Frame; started?: Started } = {};
+  const journal = new JournalScreen();
+
+  journal.entries = [];
+  parts.settings.status.append(journal);
+
+  parts.undo.push(async () => {
+    if (document.fullscreenElement) {
+      try {
+        await document.exitFullscreen();
+      } catch {
+        parts.settings.button.focus();
+      }
+    }
+
+    parts.settings.button.focus();
+  });
 
   function started() {
     if (!state.started) {
@@ -91,7 +108,7 @@ export function displayServer(parts: DisplayParts) {
       system,
       fs: files.fs,
       windows: compositor.windows,
-      release: parts.release,
+      release: parts.settings.release,
       page: pageParts(),
       commands: async () => kernel.remote.commands(),
       exit: parts.exit,
@@ -111,6 +128,9 @@ export function displayServer(parts: DisplayParts) {
   }
 
   return {
+    journal: (entries: ReadonlyArray<JournalEntry>) => {
+      journal.entries = entries;
+    },
     driver: {
       start,
       "window@1.open": async (parameters: unknown) =>

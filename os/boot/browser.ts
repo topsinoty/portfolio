@@ -4,7 +4,8 @@ import { moduleUrl } from "~/lib/runtime/executable";
 import type { Control } from "~/lib/runtime/ports";
 import { Loader } from "~/boot/loader";
 import { powerOn } from "~/boot/machine";
-import type { BootLog, BootSettings, Running } from "~/boot/types";
+import type { BootSettings, Running } from "~/boot/types";
+import { BootLog } from "~/boot/log";
 import { drivers } from "~/boot/drivers";
 import { fetchBytes, network } from "~/boot/drivers/network";
 import { storageDriver } from "~/boot/drivers/storage";
@@ -12,23 +13,24 @@ import { displayServer } from "~/boot/drivers/display";
 
 export type MachineParts = Readonly<{
   root: string;
-  log: BootLog;
   run: Running;
   settings: BootSettings;
   exit: () => Promise<void>;
 }>;
 
-export async function startMachine({ root, log, run, settings, exit }: MachineParts) {
-  const bytes = await fetchBytes(`${root}/_runtime.json`);
-  const runtime = runtimeSchema.parse(JSON.parse(decode(bytes)));
+export async function startMachine({ root, run, settings, exit }: MachineParts) {
   const kernel = Promise.withResolvers<Link<Control>>();
 
   const display = displayServer({
     exit,
+    settings,
     kernel: kernel.promise,
     undo: run.undo,
-    release: settings.release,
   });
+
+  const log = new BootLog(display.journal);
+  const bytes = await fetchBytes(`${root}/_runtime.json`);
+  const runtime = runtimeSchema.parse(JSON.parse(decode(bytes)));
 
   const storage = storageDriver({
     root,
@@ -84,6 +86,7 @@ export async function startMachine({ root, log, run, settings, exit }: MachinePa
   );
 
   return {
+    log,
     plan: runtime.plan,
     shutdown: async () => machine.shutdown(),
   };

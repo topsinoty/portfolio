@@ -1,7 +1,7 @@
 import type { Done, Source } from "~/boot/types";
 import { messageOf, type Link } from "~/lib/runtime/core";
 import type { Control } from "~/lib/runtime/ports";
-import { JournalScreen, type JournalEntry } from "~/boot/display/journal";
+import type { JournalEntry } from "~/boot/display/journal";
 
 function size(bytes: number) {
   return bytes >= 1024 * 1024
@@ -10,7 +10,7 @@ function size(bytes: number) {
 }
 
 export class BootLog {
-  readonly #screen = new JournalScreen();
+  readonly #show: (entries: ReadonlyArray<JournalEntry>) => void;
   readonly #journal: Array<JournalEntry> = [];
   readonly #waiting: Array<string> = [];
   readonly #unechoed: Array<JournalEntry> = [];
@@ -48,13 +48,12 @@ export class BootLog {
     this.#draw();
   };
 
-  constructor(status: HTMLElement) {
-    this.#screen.entries = [];
-    status.append(this.#screen);
+  constructor(show: (entries: ReadonlyArray<JournalEntry>) => void) {
+    this.#show = show;
   }
 
   #draw() {
-    this.#screen.entries = [...this.#journal, ...this.#unechoed, ...this.#current];
+    this.#show([...this.#journal, ...this.#unechoed, ...this.#current]);
   }
 
   connect(kernel: Link<Control>) {
