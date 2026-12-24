@@ -1,4 +1,4 @@
-import { mountTerminal } from "~/boot/display/console";
+import { TerminalView } from "~/boot/display/console";
 import { connectTerminal, type TerminalDisplay, type Transcript } from "~/boot/display/terminal";
 import { activeElement, windowOf } from "~/boot/display/shared";
 import type { Shared } from "~/boot/display/types";
@@ -23,21 +23,26 @@ export async function showTerminal(
 
   await windowOf(shared, pid);
 
-  const body = windows.content(pid);
-  const view = body ? mountTerminal(body, display, `Terminal ${String(pid)}`) : undefined;
+  const body = await windows.content(pid);
+  const view = new TerminalView();
+
+  view.tty = display;
+  view.label = `Terminal ${String(pid)}`;
+  body?.append(view);
 
   opened.set(pid, {
     opener,
     cleanup() {
-      view?.dispose();
+      view.remove();
       display.close();
       shared.terminals.delete(pid);
     },
   });
 
   announce("Terminal opened");
-  view?.fit();
-  view?.focus();
+  await view.updateComplete;
+  view.fit();
+  view.focus();
   terminalOf(shared, pid).resolve(display);
 }
 

@@ -5,9 +5,9 @@ export function activeElement(): Element | undefined {
   return document.activeElement ?? undefined;
 }
 
-export function focusWindow(shared: Shared, id: number | undefined) {
+export async function focusWindow(shared: Shared, id: number | undefined) {
   const pid = shared.wm.desk().windows.find((item) => item.id === id)?.pid;
-  const content = pid === undefined ? undefined : shared.windows.content(pid);
+  const content = pid === undefined ? undefined : await shared.windows.content(pid);
 
   const target = ["textarea", ".tty", "input", "button"]
     .map((selector) => content?.querySelector<HTMLElement>(selector))
@@ -16,11 +16,11 @@ export function focusWindow(shared: Shared, id: number | undefined) {
   target?.focus();
 }
 
-export function keepFocus(shared: Shared) {
+export async function keepFocus(shared: Shared) {
   const active = activeElement();
 
   if (active === undefined || active === document.body) {
-    focusWindow(shared, shared.wm.desk().focused);
+    await focusWindow(shared, shared.wm.desk().focused);
   }
 }
 
@@ -39,7 +39,7 @@ export function forget(shared: Shared) {
     const next = wm.desk().focused;
 
     if (next !== undefined) {
-      focusWindow(shared, next);
+      void focusWindow(shared, next);
     } else if (entry.opener instanceof HTMLElement && entry.opener.isConnected) {
       entry.opener.focus();
     } else {

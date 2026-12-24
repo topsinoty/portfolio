@@ -136,11 +136,11 @@
   padding: 10px 12px;
   color: var(--ink);
   background: var(--paper);
-  white-space: pre;
 }
 
 .tty-line {
   min-block-size: 1.45em;
+  white-space: pre;
 }
 
 .tty-measure {
@@ -229,7 +229,9 @@
 }
 
 choice-dialog,
-task-bar {
+task-bar,
+terminal-view,
+window-space {
   display: contents;
 }
 

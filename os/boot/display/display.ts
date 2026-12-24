@@ -1,5 +1,6 @@
 import type { Display, DisplayOptions, Shared } from "~/boot/display/types";
-import { mountWindows } from "~/boot/display/frames";
+import { WindowLayer } from "~/boot/display/frames";
+import { WindowSpace } from "~/boot/display/space";
 import { TaskBar } from "~/boot/display/bar";
 import { choose, download } from "~/boot/display/dialog";
 import { exitWhenIdle, requestExit } from "~/boot/display/exit";
@@ -8,51 +9,23 @@ import { navigateSite } from "~/boot/display/site";
 import { attempt, forget, keepFocus } from "~/boot/display/shared";
 import { openProgram, openTerminal, showTerminal } from "~/boot/display/windows";
 
-function division(className: string) {
-  const created = document.createElement("div");
-
-  created.className = className;
-
-  return created;
-}
-
-function windowSpace() {
-  const section = document.createElement("main");
-  const heading = document.createElement("h1");
-  const text = document.createElement("p");
-
-  section.id = "workspace-2";
-  section.tabIndex = -1;
-  section.setAttribute("aria-labelledby", "workspace-2-title");
-  heading.id = "workspace-2-title";
-  heading.textContent = "Windows";
-
-  text.textContent =
-    "Press Alt+Enter for a terminal. Type open and a command to run it in a window.";
-
-  section.append(heading, text);
-
-  return section;
-}
-
-function narrowNotice(notice: HTMLElement, width: number, isWide: boolean) {
-  notice.hidden = isWide;
-  notice.textContent = `This window is too narrow for the system. Make it at least ${String(width)} pixels wide, or choose Exit system.`;
-}
-
 export function createDisplay(options: DisplayOptions): Display {
   const { system, fs, page } = options;
-  const layer = division("display-layer");
-  const space = windowSpace();
-  const live = division("visually-hidden");
-  const narrow = division("narrow-window");
+  const layer = new WindowLayer();
+  const space = new WindowSpace();
 
-  live.setAttribute("aria-live", "polite");
-  narrow.setAttribute("role", "status");
-  page.bar.before(space, layer, narrow, live);
+  space.spoken = "";
+  page.bar.before(space, layer);
   document.documentElement.dataset["system"] = "running";
 
   const wm = options.windows;
+
+  layer.className = "display-layer";
+  layer.desk = wm.desk();
+
+  layer.send = (message) => {
+    wm.send(message);
+  };
 
   const area = new ResizeObserver(() => {
     wm.send({
@@ -68,14 +41,16 @@ export function createDisplay(options: DisplayOptions): Display {
 
   const isAlive = (pid: number) => system.snapshot().processes.some((item) => item.pid === pid);
 
+  layer.isAlive = isAlive;
+
   const shared: Shared = {
     options,
     wm,
     isAlive,
-    windows: mountWindows(layer, wm, isAlive),
+    windows: layer,
     opened: new Map(),
     announce(text) {
-      live.textContent = text;
+      space.spoken = text;
     },
     terminals: new Map(),
   };
@@ -109,14 +84,15 @@ export function createDisplay(options: DisplayOptions): Display {
     const isPage = workspace === pinned;
 
     page.main.hidden = !isPage;
-    space.hidden = isPage;
+    space.isPage = isPage;
   }
 
   const query = () => matchMedia(`(min-width: ${String(wm.desk().minWidth)}px)`);
   let size = query();
 
   function fit() {
-    narrowNotice(narrow, wm.desk().minWidth, size.matches);
+    space.minWidth = wm.desk().minWidth;
+    space.isWide = size.matches;
   }
 
   function refit() {
@@ -131,15 +107,16 @@ export function createDisplay(options: DisplayOptions): Display {
   }
 
   const stopWm = wm.subscribe(() => {
+    layer.desk = wm.desk();
     forget(shared);
-    keepFocus(shared);
+    void keepFocus(shared);
     showSpace();
     refit();
     drawBar();
   });
 
   const stopKernel = system.subscribe(() => {
-    shared.windows.refresh();
+    layer.requestUpdate();
     forget(shared);
     drawBar();
   });
@@ -175,14 +152,12 @@ export function createDisplay(options: DisplayOptions): Display {
       }
 
       shared.opened.clear();
-      shared.windows.dispose();
       document.removeEventListener("fullscreenchange", drawBar);
       bar.remove();
       page.main.hidden = false;
 
-      for (const part of [layer, space, narrow, live]) {
-        part.remove();
-      }
+      layer.remove();
+      space.remove();
 
       delete document.documentElement.dataset["system"];
     },

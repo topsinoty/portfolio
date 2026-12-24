@@ -1,19 +1,7 @@
 import type { manager } from "@packages/wm";
-import type { Drag, Frame } from "~/boot/display/types";
+import type { Drag } from "~/boot/display/types";
 
 const step = 16;
-const ariaLabel = "aria-label";
-
-export function button(label: string, text: string, action: () => void) {
-  const element = document.createElement("button");
-
-  element.type = "button";
-  element.textContent = text;
-  element.setAttribute(ariaLabel, label);
-  element.addEventListener("click", action);
-
-  return element;
-}
 
 export function keyMove(
   event: KeyboardEvent,
@@ -58,31 +46,48 @@ export function dragged(drag: Drag, event: PointerEvent): Partial<manager.Rect> 
       };
 }
 
-export function paint(
-  frame: Frame,
-  window: manager.WindowInfo,
-  state: { active: number; focused: number | undefined },
-) {
-  const { root, heading, maximize } = frame;
-  const { rect } = window;
-  const isMaximized = window.state === "maximized";
+export class Drags {
+  readonly #pointer: { drag?: Drag } = {};
+  readonly #send: (message: manager.Message) => void;
 
-  root.hidden = window.workspace !== state.active || window.state === "minimized";
-  root.classList.toggle("focused", window.id === state.focused);
-  root.classList.toggle("maximized", isMaximized);
-  root.style.zIndex = String(window.z + 10);
-  root.style.inset = isMaximized ? "0" : "";
-  root.style.left = isMaximized ? "" : `${String(rect.x)}px`;
-  root.style.top = isMaximized ? "" : `${String(rect.y)}px`;
-  root.style.width = isMaximized ? "" : `${String(rect.w)}px`;
-  root.style.height = isMaximized ? "" : `${String(rect.h)}px`;
-  root.setAttribute(ariaLabel, window.title);
-  heading.textContent = window.title;
+  readonly finish = () => {
+    delete this.#pointer.drag;
+  };
 
-  maximize.setAttribute(
-    "aria-label",
-    isMaximized ? `Restore ${window.title}` : `Maximize ${window.title}`,
-  );
+  constructor(send: (message: manager.Message) => void) {
+    this.#send = send;
+  }
 
-  maximize.textContent = isMaximized ? "❐" : "□";
+  begin(window: manager.WindowInfo, mode: Drag["mode"], event: PointerEvent) {
+    const target = event.currentTarget;
+
+    if (!(target instanceof HTMLElement) || event.button !== 0) {
+      return;
+    }
+
+    event.preventDefault();
+    target.setPointerCapture(event.pointerId);
+
+    this.#pointer.drag = {
+      mode,
+      id: window.id,
+      startX: event.clientX,
+      startY: event.clientY,
+      rect: window.rect,
+    };
+  }
+
+  move(event: PointerEvent) {
+    const { drag } = this.#pointer;
+
+    if (drag) {
+      this.#send({
+        tag: "move",
+        val: {
+          id: drag.id,
+          rect: dragged(drag, event),
+        },
+      });
+    }
+  }
 }

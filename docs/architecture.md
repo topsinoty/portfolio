@@ -137,8 +137,8 @@ of a package's rules.
 
 The code still differs from this document in these ways:
 
-- Boot: `os/boot/log.ts` draws its own boot list and holds the boot lines until it hands them to the journal at
-  Ready, so nothing streams the journal during boot.
-- Display: parts are hand-built DOM functions, not Lit components.
+- Boot: the journal screen shows the boot lines that `os/boot/log.ts` holds, and those lines reach the journal only
+  at Ready, so the screen does not stream the kernel's journal.
+- Display: the CV workspace is the page's own HTML that `os/boot/display/site.ts` swaps, not a Lit component.
 - Layout: the installed-commands folder (`~/.local/bin`) is not a named place yet; `os/lib/runtime/kernel/apps.ts`
   and `PATH` in `os/etc/shell.toml` write it out, and wm builds its own `~/.config/wm.toml`.

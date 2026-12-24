@@ -1,4 +1,5 @@
 import type { manager } from "@packages/wm";
+import type { WindowLayer } from "~/boot/display/frames";
 import type { choose, download } from "~/boot/display/dialog";
 import type { Kernel } from "~/lib/runtime/kernel";
 import type { TerminalDisplay, Transcript } from "~/boot/display/terminal";
@@ -13,19 +14,6 @@ export type Windows = Readonly<{
   open(program: string, parameters: ReadonlyArray<string>): Promise<number>;
   exec(program: string, parameters: ReadonlyArray<string>): Promise<void>;
   key(key: string): Promise<manager.Desk>;
-}>;
-
-export interface WindowsView {
-  content(pid: number): HTMLElement | undefined;
-  refresh(): void;
-  dispose(): void;
-}
-
-export type Frame = Readonly<{
-  root: HTMLElement;
-  heading: HTMLElement;
-  body: HTMLElement;
-  maximize: HTMLButtonElement;
 }>;
 
 export type Drag = Readonly<{
@@ -75,7 +63,7 @@ export type Opened = Readonly<{
 export type Shared = Readonly<{
   options: DisplayOptions;
   wm: Windows;
-  windows: WindowsView;
+  windows: WindowLayer;
   opened: Map<number, Opened>;
   isAlive: (pid: number) => boolean;
   announce: (text: string) => void;

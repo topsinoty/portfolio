@@ -10,7 +10,7 @@ const modifierKeys: Record<manager.Modifier, string> = {
 
 function focusDesk(shared: Shared, { focused, workspace, page }: manager.Desk) {
   if (focused !== undefined) {
-    focusWindow(shared, focused);
+    void focusWindow(shared, focused);
 
     return;
   }

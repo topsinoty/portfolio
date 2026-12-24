@@ -1,235 +1,213 @@
+import { LitElement, html } from "lit";
+import { classMap } from "lit/directives/class-map.js";
+import { repeat } from "lit/directives/repeat.js";
+import { styleMap } from "lit/directives/style-map.js";
 import type { manager } from "@packages/wm";
-import type { Drag, Frame, Windows, WindowsView } from "~/boot/display/types";
-import { button, dragged, keyMove, paint } from "~/boot/display/paint";
+import { Drags, keyMove } from "~/boot/display/paint";
 
-export function mountWindows(
-  layer: HTMLElement,
-  wm: Windows,
-  isAlive: (pid: number) => boolean,
-): WindowsView {
-  const frames = new Map<number, Frame>();
-  const pointer: { drag?: Drag } = {};
+const hint = "Drag to move. Arrow keys move, Shift and arrows resize.";
 
-  function windowOf(pid: number) {
-    return wm.desk().windows.find((item) => item.pid === pid);
+export class WindowLayer extends LitElement {
+  static override readonly properties = {
+    desk: { attribute: false },
+    isAlive: { attribute: false },
+    send: { attribute: false },
+  };
+
+  readonly #known = new Map<number, manager.WindowInfo>();
+  readonly #drags = new Drags((message) => {
+    this.send(message);
+  });
+
+  declare desk: manager.Desk;
+  declare isAlive: (pid: number) => boolean;
+  declare send: (message: manager.Message) => void;
+
+  #state(window: manager.WindowInfo, state: manager.WindowState) {
+    this.send({
+      tag: "set-state",
+      val: {
+        id: window.id,
+        state,
+      },
+    });
   }
 
-  function act(pid: number, message: (id: number) => manager.Message) {
-    const window = windowOf(pid);
+  #toggle(window: manager.WindowInfo) {
+    this.#state(window, window.state === "maximized" ? "normal" : "maximized");
+  }
 
-    if (window) {
-      wm.send(message(window.id));
+  #press(window: manager.WindowInfo, event: PointerEvent) {
+    if (this.desk.focused !== window.id) {
+      this.send({
+        tag: "focus",
+        val: window.id,
+      });
+    }
+
+    if (event.altKey) {
+      this.#drags.begin(window, "move", event);
     }
   }
 
-  function begin(pid: number, mode: Drag["mode"], event: PointerEvent) {
-    const window = windowOf(pid);
-    const target = event.currentTarget;
+  #key(window: manager.WindowInfo, event: KeyboardEvent) {
+    const change = keyMove(event, window.rect);
 
-    if (!window || !(target instanceof HTMLElement) || event.button !== 0) {
+    if (!change) {
       return;
     }
 
     event.preventDefault();
-    target.setPointerCapture(event.pointerId);
 
-    pointer.drag = {
-      mode,
-      id: window.id,
-      startX: event.clientX,
-      startY: event.clientY,
-      rect: window.rect,
-    };
-  }
-
-  function moving(event: PointerEvent) {
-    if (pointer.drag) {
-      wm.send({
-        tag: "move",
-        val: {
-          id: pointer.drag.id,
-          rect: dragged(pointer.drag, event),
-        },
-      });
-    }
-  }
-
-  function finish() {
-    delete pointer.drag;
-  }
-
-  function track(element: HTMLElement) {
-    element.addEventListener("pointermove", moving);
-    element.addEventListener("pointerup", finish);
-    element.addEventListener("pointercancel", finish);
-  }
-
-  function toggle(pid: number) {
-    act(pid, (id) => ({
-      tag: "set-state",
+    this.send({
+      tag: "move",
       val: {
-        id,
-        state: windowOf(pid)?.state === "maximized" ? "normal" : "maximized",
+        id: window.id,
+        rect: change,
       },
-    }));
+    });
   }
 
-  function create(window: manager.WindowInfo): Frame {
-    const { pid } = window;
-    const root = document.createElement("section");
-    const bar = document.createElement("header");
-    const heading = document.createElement("h2");
-    const body = document.createElement("div");
-    const corner = document.createElement("div");
-    const controls = document.createElement("div");
+  #frame(window: manager.WindowInfo, isListed: boolean) {
+    const { rect, title } = window;
+    const isMaximized = window.state === "maximized";
+    const isAway = window.workspace !== this.desk.workspace || window.state === "minimized";
 
-    const maximize = button("Maximize", "□", () => {
-      toggle(pid);
-    });
+    const place = isMaximized
+      ? { inset: "0" }
+      : {
+          left: `${String(rect.x)}px`,
+          top: `${String(rect.y)}px`,
+          width: `${String(rect.w)}px`,
+          height: `${String(rect.h)}px`,
+        };
 
-    root.className = "window";
-    bar.className = "window-bar";
-    heading.tabIndex = 0;
-    heading.title = "Drag to move. Arrow keys move, Shift and arrows resize.";
-    body.className = "window-body";
-    corner.className = "window-resize";
-    corner.setAttribute("aria-hidden", "true");
-    controls.className = "window-controls";
-
-    controls.append(
-      button(`Minimize ${window.title}`, "–", () => {
-        act(pid, (id) => ({
-          tag: "set-state",
-          val: {
-            id,
-            state: "minimized",
-          },
-        }));
-      }),
-      maximize,
-      button(`Close ${window.title}`, "×", () => {
-        act(pid, (id) => ({
-          tag: "close",
-          val: id,
-        }));
-      }),
-    );
-
-    bar.append(heading, controls);
-    root.append(bar, body, corner);
-
-    root.addEventListener(
-      "pointerdown",
-      (event) => {
-        const current = windowOf(pid);
-
-        if (current && wm.desk().focused !== current.id) {
-          wm.send({
-            tag: "focus",
-            val: current.id,
-          });
-        }
-
-        if (event.altKey) {
-          begin(pid, "move", event);
-        }
-      },
-      { capture: true },
-    );
-
-    heading.addEventListener("pointerdown", (event) => {
-      begin(pid, "move", event);
-    });
-
-    heading.addEventListener("dblclick", () => {
-      toggle(pid);
-    });
-
-    heading.addEventListener("keydown", (event) => {
-      const current = windowOf(pid);
-      const change = current && keyMove(event, current.rect);
-
-      if (!change) {
-        return;
-      }
-
-      event.preventDefault();
-
-      wm.send({
-        tag: "move",
-        val: {
-          id: current.id,
-          rect: change,
+    return html`<section
+      class=${classMap({
+        window: true,
+        focused: window.id === this.desk.focused,
+        maximized: isMaximized,
+      })}
+      style=${styleMap({
+        zIndex: String(window.z + 10),
+        ...place,
+      })}
+      data-pid=${String(window.pid)}
+      aria-label=${title}
+      ?hidden=${!isListed || isAway}
+      @pointerdown=${{
+        handleEvent: (event: PointerEvent) => {
+          this.#press(window, event);
         },
-      });
-    });
-
-    corner.addEventListener("pointerdown", (event) => {
-      begin(pid, "resize", event);
-    });
-
-    for (const element of [root, heading, corner]) {
-      track(element);
-    }
-
-    layer.append(root);
-
-    return {
-      root,
-      heading,
-      body,
-      maximize,
-    };
+        capture: true,
+      }}
+      @pointermove=${(event: PointerEvent) => {
+        this.#drags.move(event);
+      }}
+      @pointerup=${this.#drags.finish}
+      @pointercancel=${this.#drags.finish}
+    >
+      <header class="window-bar">
+        <h2
+          tabindex="0"
+          title=${hint}
+          @pointerdown=${(event: PointerEvent) => {
+            this.#drags.begin(window, "move", event);
+          }}
+          @dblclick=${() => {
+            this.#toggle(window);
+          }}
+          @keydown=${(event: KeyboardEvent) => {
+            this.#key(window, event);
+          }}
+        >
+          ${title}
+        </h2>
+        <div class="window-controls">
+          <button
+            type="button"
+            aria-label=${`Minimize ${title}`}
+            @click=${() => {
+              this.#state(window, "minimized");
+            }}
+          >
+            –
+          </button>
+          <button
+            type="button"
+            aria-label=${`${isMaximized ? "Restore" : "Maximize"} ${title}`}
+            @click=${() => {
+              this.#toggle(window);
+            }}
+          >
+            ${isMaximized ? "❐" : "□"}
+          </button>
+          <button
+            type="button"
+            aria-label=${`Close ${title}`}
+            @click=${() => {
+              this.send({
+                tag: "close",
+                val: window.id,
+              });
+            }}
+          >
+            ×
+          </button>
+        </div>
+      </header>
+      <div class="window-body"></div>
+      <div
+        class="window-resize"
+        aria-hidden="true"
+        @pointerdown=${(event: PointerEvent) => {
+          this.#drags.begin(window, "resize", event);
+        }}
+      ></div>
+    </section>`;
   }
 
-  function render() {
-    const windows = wm.desk().windows;
-    const shown = new Set(windows.map((item) => item.pid));
+  async content(pid: number) {
+    await this.updateComplete;
 
-    const away = frames
-      .entries()
-      .filter(([pid]) => !shown.has(pid))
-      .toArray();
-
-    for (const [, frame] of away) {
-      frame.root.hidden = true;
-    }
-
-    const ended = away.filter(([pid]) => !isAlive(pid));
-
-    for (const [pid, frame] of ended) {
-      frame.root.remove();
-      frames.delete(pid);
-    }
-
-    const state = {
-      active: wm.desk().workspace,
-      focused: wm.desk().focused,
-    };
-
-    for (const window of windows) {
-      const frame = frames.get(window.pid) ?? create(window);
-
-      frames.set(window.pid, frame);
-      paint(frame, window, state);
-    }
+    return (
+      this.querySelector<HTMLElement>(`[data-pid="${CSS.escape(String(pid))}"] > .window-body`) ??
+      undefined
+    );
   }
 
-  const stop = wm.subscribe(render);
+  override createRenderRoot() {
+    return this;
+  }
 
-  render();
+  override willUpdate() {
+    const listed = new Set(this.desk.windows.map((item) => item.pid));
 
-  return {
-    content: (pid) => frames.get(pid)?.body,
-    refresh: render,
-    dispose() {
-      stop();
+    for (const window of this.desk.windows) {
+      this.#known.set(window.pid, window);
+    }
 
-      for (const frame of frames.values()) {
-        frame.root.remove();
+    for (const pid of this.#known.keys()) {
+      if (!listed.has(pid) && !this.isAlive(pid)) {
+        this.#known.delete(pid);
       }
+    }
+  }
 
-      frames.clear();
-    },
-  };
+  override render() {
+    const listed = new Set(this.desk.windows.map((item) => item.pid));
+
+    const windows = this.#known
+      .values()
+      .toArray()
+      .toSorted((left, right) => left.pid - right.pid);
+
+    return repeat(
+      windows,
+      (window) => window.pid,
+      (window) => this.#frame(window, listed.has(window.pid)),
+    );
+  }
 }
+
+customElements.define("window-layer", WindowLayer);

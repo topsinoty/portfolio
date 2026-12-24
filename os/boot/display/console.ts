@@ -1,166 +1,183 @@
+import { LitElement, html } from "lit";
 import type { tty } from "@packages/tty";
 import type { TerminalDisplay } from "~/boot/display/terminal";
-
-type TerminalView = Readonly<{
-  focus(): void;
-  fit(): void;
-  dispose(): void;
-}>;
 
 const announceMs = 700;
 
 function spans(runs: ReadonlyArray<tty.Run>) {
-  return runs.map(({ text, style }) => {
-    const span = document.createElement("span");
-
-    span.textContent = text;
-    span.className = style;
-
-    return span;
-  });
+  return runs.map(({ text, style }) => html`<span class=${style}>${text}</span>`);
 }
 
-export function mountTerminal(
-  host: HTMLElement,
-  tty: TerminalDisplay,
-  label: string,
-): TerminalView {
-  const output = document.createElement("div");
-  const live = document.createElement("div");
-  const measure = document.createElement("span");
-  const elements: Array<HTMLElement> = [];
-  let frame = 0;
-  let pending = "";
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let isWaiting = false;
+function cells(line: Omit<tty.Line, "index">) {
+  const cursor =
+    line.cursor === undefined ? [] : [html`<span class="cursor">${line.cursor}</span>`];
 
-  output.className = "tty";
-  output.tabIndex = 0;
-  output.setAttribute("role", "textbox");
-  output.setAttribute("aria-label", label);
-  output.setAttribute("aria-multiline", "true");
-  output.setAttribute("aria-readonly", "false");
-  live.className = "visually-hidden";
-  live.setAttribute("aria-live", "polite");
-  measure.className = "tty-measure";
-  measure.textContent = "M";
-  measure.setAttribute("aria-hidden", "true");
-  host.append(output, live, measure);
+  return [...spans(line.before), ...cursor, ...spans(line.after)];
+}
 
-  function draw() {
-    frame = 0;
-    const update = tty.draw();
+export class TerminalView extends LitElement {
+  static override readonly properties = {
+    tty: { attribute: false },
+    label: { attribute: false },
+  };
+
+  readonly #lines: Array<Omit<tty.Line, "index">> = [];
+  readonly #observer = new ResizeObserver(() => {
+    this.fit();
+  });
+
+  #frame = 0;
+  #pending = "";
+  #spoken = "";
+  #timer: ReturnType<typeof setTimeout> | undefined;
+  #isWaiting = false;
+  #isAtBottom = true;
+  #stop: () => void = () => undefined;
+
+  declare tty: TerminalDisplay;
+  declare label: string;
+
+  #output() {
+    return this.querySelector<HTMLElement>(".tty") ?? undefined;
+  }
+
+  #draw() {
+    this.#frame = 0;
+    const update = this.tty.draw();
 
     if (!update) {
       return;
     }
 
-    const isAtBottom = output.scrollHeight - output.scrollTop - output.clientHeight < 4;
+    this.#lines.splice(0, update.dropped);
 
-    for (const element of elements.splice(0, update.dropped)) {
-      element.remove();
+    while (this.#lines.length < update.total) {
+      this.#lines.push({
+        before: [],
+        after: [],
+      });
     }
 
-    while (elements.length < update.total) {
-      const element = document.createElement("div");
-
-      element.className = "tty-line";
-      output.append(element);
-      elements.push(element);
+    for (const { index, ...line } of update.lines) {
+      this.#lines[index] = line;
     }
 
-    for (const line of update.lines) {
-      const mark = document.createElement("span");
-
-      mark.className = "cursor";
-      mark.textContent = line.cursor ?? "";
-
-      elements[line.index]?.replaceChildren(
-        ...spans(line.before),
-        ...(line.cursor === undefined ? [] : [mark]),
-        ...spans(line.after),
-      );
-    }
-
-    if (isAtBottom) {
-      output.scrollTop = output.scrollHeight;
-    }
+    this.requestUpdate();
   }
 
-  function schedule() {
-    frame ||= requestAnimationFrame(draw);
-  }
+  #announce(text: string) {
+    this.#pending += text;
 
-  function announce(text: string) {
-    pending += text;
-
-    if (isWaiting) {
+    if (this.#isWaiting) {
       return;
     }
 
-    isWaiting = true;
+    this.#isWaiting = true;
 
-    timer = setTimeout(() => {
-      isWaiting = false;
-      const lines = pending.trim().split("\n").slice(-3);
-
-      pending = "";
-      live.textContent = lines.join(" ");
+    this.#timer = setTimeout(() => {
+      this.#isWaiting = false;
+      this.#spoken = this.#pending.trim().split("\n").slice(-3).join(" ");
+      this.#pending = "";
+      this.requestUpdate();
     }, announceMs);
   }
 
-  const stop = tty.onChange((text) => {
-    schedule();
-    announce(text);
-  });
-
-  function keydown(event: KeyboardEvent) {
+  #keydown(event: KeyboardEvent) {
     const selection = getSelection()?.toString() ?? "";
 
-    if (tty.key(event, selection.length > 0)) {
+    if (this.tty.key(event, selection.length > 0)) {
       event.preventDefault();
     }
   }
 
-  function paste(event: ClipboardEvent) {
-    const text = event.clipboardData?.getData("text/plain") ?? "";
-
+  #paste(event: ClipboardEvent) {
     event.preventDefault();
-    tty.paste(text);
+    this.tty.paste(event.clipboardData?.getData("text/plain") ?? "");
   }
 
-  output.addEventListener("keydown", keydown);
-  output.addEventListener("paste", paste);
+  fit() {
+    const output = this.#output();
+    const measure = this.querySelector(".tty-measure")?.getBoundingClientRect();
 
-  function fit() {
-    const { width, height } = measure.getBoundingClientRect();
-
-    if (width > 0 && height > 0) {
-      tty.resize(
-        Math.max(Math.floor(output.clientWidth / width), 20),
-        Math.max(Math.floor(output.clientHeight / height), 4),
+    if (output && measure && measure.width > 0 && measure.height > 0) {
+      this.tty.resize(
+        Math.max(Math.floor(output.clientWidth / measure.width), 20),
+        Math.max(Math.floor(output.clientHeight / measure.height), 4),
       );
     }
   }
 
-  const observer = new ResizeObserver(fit);
+  override focus(options?: FocusOptions) {
+    this.#output()?.focus(options);
+  }
 
-  observer.observe(output);
-  schedule();
+  override connectedCallback() {
+    super.connectedCallback();
 
-  return {
-    fit,
-    focus: () => {
-      output.focus();
-    },
-    dispose() {
-      stop();
-      observer.disconnect();
-      cancelAnimationFrame(frame);
-      clearTimeout(timer);
-      output.removeEventListener("keydown", keydown);
-      output.removeEventListener("paste", paste);
-      host.replaceChildren();
-    },
-  };
+    this.#stop = this.tty.onChange((text) => {
+      this.#frame ||= requestAnimationFrame(() => {
+        this.#draw();
+      });
+
+      this.#announce(text);
+    });
+
+    this.#draw();
+  }
+
+  override disconnectedCallback() {
+    super.disconnectedCallback();
+    this.#stop();
+    this.#observer.disconnect();
+    cancelAnimationFrame(this.#frame);
+    this.#frame = 0;
+    clearTimeout(this.#timer);
+  }
+
+  override createRenderRoot() {
+    return this;
+  }
+
+  override willUpdate() {
+    const output = this.#output();
+
+    this.#isAtBottom = !output || output.scrollHeight - output.scrollTop - output.clientHeight < 4;
+  }
+
+  override updated() {
+    const output = this.#output();
+
+    if (!output) {
+      return;
+    }
+
+    this.#observer.observe(output);
+
+    if (this.#isAtBottom) {
+      output.scrollTop = output.scrollHeight;
+    }
+  }
+
+  override render() {
+    return html`<div
+        class="tty"
+        tabindex="0"
+        role="textbox"
+        aria-label=${this.label}
+        aria-multiline="true"
+        aria-readonly="false"
+        @keydown=${(event: KeyboardEvent) => {
+          this.#keydown(event);
+        }}
+        @paste=${(event: ClipboardEvent) => {
+          this.#paste(event);
+        }}
+      >
+        ${this.#lines.map((line) => html`<div class="tty-line">${cells(line)}</div>`)}
+      </div>
+      <div class="visually-hidden" aria-live="polite">${this.#spoken}</div>
+      <span class="tty-measure" aria-hidden="true">M</span>`;
+  }
 }
+
+customElements.define("terminal-view", TerminalView);
