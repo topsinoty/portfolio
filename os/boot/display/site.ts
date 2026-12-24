@@ -1,4 +1,5 @@
 import type { PageParts } from "~/boot/display/types";
+import { CvWorkspace } from "~/boot/display/workspace";
 
 function linkOf(event: MouseEvent, page: PageParts) {
   const target = event.target;
@@ -16,8 +17,12 @@ function linkOf(event: MouseEvent, page: PageParts) {
 }
 
 export function navigateSite(page: PageParts, release: string, announce: (text: string) => void) {
+  const view = new CvWorkspace();
   let isActive = true;
   let request = 0;
+
+  view.content = [...page.main.childNodes];
+  page.main.replaceChildren(view);
 
   async function show(url: URL, shouldRemember: boolean) {
     request += 1;
@@ -43,7 +48,8 @@ export function navigateSite(page: PageParts, release: string, announce: (text: 
         return;
       }
 
-      page.main.replaceChildren(...main.childNodes);
+      view.content = [...main.childNodes];
+      await view.updateComplete;
       document.title = documentPage.title;
       document.documentElement.dataset["route"] = documentPage.documentElement.dataset["route"];
 
@@ -99,6 +105,7 @@ export function navigateSite(page: PageParts, release: string, announce: (text: 
 
   return () => {
     isActive = false;
+    page.main.replaceChildren(...view.content);
     document.removeEventListener("click", click);
     removeEventListener("popstate", back);
   };

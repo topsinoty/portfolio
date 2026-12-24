@@ -139,6 +139,5 @@ The code still differs from this document in these ways:
 
 - Boot: in the bootloader, `os/boot/log.ts` mounts the journal screen and `os/boot/boot.ts` leaves full screen and
   moves focus on exit; the display server does neither.
-- Display: the CV workspace is the page's own HTML that `os/boot/display/site.ts` swaps, not a Lit component.
 - Layout: the installed-commands folder (`~/.local/bin`) is not a named place yet; `os/lib/runtime/kernel/apps.ts`
   and `PATH` in `os/etc/shell.toml` write it out, and wm builds its own `~/.config/wm.toml`.

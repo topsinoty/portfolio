@@ -231,7 +231,8 @@
 choice-dialog,
 task-bar,
 terminal-view,
-window-space {
+window-space,
+cv-workspace {
   display: contents;
 }
 
