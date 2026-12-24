@@ -8,8 +8,6 @@
       "provides": [
         "check@1"
       ],
-      "sha256": "9c91f071d7f55692a3e536cd222534c1e2f615a899781ca7a795c57a487ce46a",
-      "size": 498874,
       "url": "https://github.com/topsinoty/portfolio/releases/download/package-checker@0.1.0/package.zip",
       "version": "0.1.0"
     },
@@ -20,10 +18,8 @@
       "provides": [
         "core@1"
       ],
-      "sha256": "ae837534841e04b567aee2cca1703e6d2aec788d2e613f49b927d3cd2c8cc794",
-      "size": 95717,
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-core@0.9.0/package.zip",
-      "version": "0.9.0"
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-core@0.10.0/package.zip",
+      "version": "0.10.0"
     },
     {
       "entry": "build/package.wasm",
@@ -36,10 +32,8 @@
       "requires": [
         "core@1"
       ],
-      "sha256": "701e9bbacf706cd20058a9a4c82667714da330fd23dc637e1e905661c34867b2",
-      "size": 289824,
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-kernel@0.16.0/package.zip",
-      "version": "0.16.0"
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-kernel@0.17.0/package.zip",
+      "version": "0.17.0"
     },
     {
       "commands": [
@@ -54,10 +48,8 @@
       "requires": [
         "core@1"
       ],
-      "sha256": "534a5533d9b53f934f33d831582ddc7583614653c60f098d6036f6e70519b1e5",
-      "size": 352193,
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-pkgm@0.19.0/package.zip",
-      "version": "0.19.0"
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-pkgm@0.20.0/package.zip",
+      "version": "0.20.0"
     },
     {
       "commands": [
@@ -74,8 +66,6 @@
       "requires": [
         "core@1"
       ],
-      "sha256": "2db3fdf6ab2ab23b385ab0432943b3523f668c3a08ae9c473dbbd095de7de257",
-      "size": 228449,
       "url": "https://github.com/topsinoty/portfolio/releases/download/package-shell@0.10.0/package.zip",
       "uses": [
         "workspace@1"
@@ -92,8 +82,6 @@
       "requires": [
         "core@1"
       ],
-      "sha256": "1d88f2208ae0839e34b5e4e131245d448b97dfa9a584e57f2301579a6ada2582",
-      "size": 48325,
       "url": "https://github.com/topsinoty/portfolio/releases/download/package-tty@0.7.0/package.zip",
       "version": "0.7.0"
     },
@@ -104,8 +92,6 @@
       "provides": [
         "window@1"
       ],
-      "sha256": "414553542234c2bb3c351982f180ed34f790e1cba9ff55cf8a02b953397abbb1",
-      "size": 126688,
       "url": "https://github.com/topsinoty/portfolio/releases/download/package-wm@0.7.0/package.zip",
       "version": "0.7.0"
     }
