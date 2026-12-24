@@ -1,6 +1,6 @@
-+++
-type = 'task'
-+++
+---
+type: task
+---
 
 # Lock package changes
 

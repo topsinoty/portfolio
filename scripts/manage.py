@@ -1,17 +1,16 @@
 import subprocess
 import sys
 
-import ontology
 import wasm
 from contracts import write as write_contracts
-from check import check
+from check import DOCS, check
 from output import generate, host, node, publish
 from source import identity
 
 
 def main(args):
-    if args and args[0] == "ontology":
-        return ontology.verify() if args[1:] == ["check"] else ontology.write()
+    if args == ["docs"]:
+        return subprocess.run([*DOCS, "streamlit", "run", "docs/app.py", "--browser.gatherUsageStats", "false"], check=True)
     wasm.build()
     match args:
         case ["check"]:

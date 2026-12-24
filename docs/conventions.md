@@ -1,20 +1,20 @@
-+++
-type = 'reference'
-+++
+---
+type: reference
+---
 
 # Conventions
 
 How code, types, dependencies, docs and commits are written here. The keywords MUST, MUST NOT, SHOULD and MAY follow
 RFC 2119. Lint enforces what it can (`eslint.config.ts`, `config/boundaries.ts`, `config/no-comments.ts`), and
-`pnpm check:ontology` enforces ownership; the rest is checked in review.
+`pnpm check` enforces the docs' vocabulary; the rest is checked in review.
 
 ## Code
 
-- **Native first.** Code MUST use the platform before writing a helper: `Array.fromAsync`, Iterator helpers ending
+- **Native first.** Code MUST use native APIs before writing a helper: `Array.fromAsync`, Iterator helpers ending
   in `.toArray()`, `Promise.withResolvers`, `structuredClone`, `Uint8Array.toBase64`/`fromBase64`, `URL`,
   `Response`, `AbortSignal.timeout`, `Intl`. A helper that wraps a native API MUST have a reason the native API
   cannot meet.
-- **Libraries before helpers.** Where the platform has nothing, code SHOULD use a widely used, maintained library
+- **Libraries before helpers.** Where no native API fits, code SHOULD use a widely used, maintained library
   (port RPC, argument parsing, components) instead of rolling its own (see Dependencies).
 - **Classes for stateful owners.** A part that holds state behind methods, such as hosts, the loader, the desk, the
   journal or transcripts, MUST be a class. Pure transforms MUST stay functions. A closure factory MUST NOT stand in
@@ -22,7 +22,9 @@ RFC 2119. Lint enforces what it can (`eslint.config.ts`, `config/boundaries.ts`,
 - **Dependency injection.** Code SHOULD use ports and adapters. A component declares the smallest structural contract
   it needs, and concrete drivers and configuration are supplied where the part is composed.
 - **One implementation.** Before writing a behaviour, search for it, not only for its name. Extend the existing code
-  or move it to its owner in `ontology.toml`.
+  or move it to its owner.
+- **The owner is the folder.** Each part is one folder: `os/boot/<part>/`, `os/lib/<part>/` or `packages/<x>/`.
+  Import direction is enforced by `config/boundaries.ts` and Cargo.
 - **Smallest complete change.** When the current structure would force duplication or a workaround, restructure
   first, in its own commit.
 - **Separate names, not modes.** A caller that needs different behaviour MUST get a separately named function, not a
@@ -83,7 +85,7 @@ RFC 2119. Lint enforces what it can (`eslint.config.ts`, `config/boundaries.ts`,
 ## Dependencies
 
 Every line written is a line maintained. Before writing a parser, validator, differ, archiver, RPC layer or
-formatter, use the platform or an installed dependency (see `package.json`). A new library MUST be widely used,
+formatter, use a native API or an installed dependency (see `package.json`). A new library MUST be widely used,
 maintained, small, permissively licensed and free of install scripts. There MUST NOT be a second library for
 something an existing one does. Display components use Lit.
 
@@ -98,29 +100,34 @@ from the package implementation by `scripts/wasm.py`. Each behaviour has one own
 The docs live in `docs/` at the repository root and cover the whole repository, not only the distro. They are
 CommonMark in Git.
 
-- **One topic type per file,** declared in TOML front matter (`type = "concept" | "reference" | "task"`), after
+- **One topic type per file,** declared in YAML front matter (`type: concept | reference | task`), after
   DITA:
   - concept explains what and why and states no requirements
   - reference holds contracts, rules and tables, with RFC 2119 keywords
   - task is one procedure with the sections Purpose, When, Prerequisites, Steps, Verify and Roll back
-- **Terms and owners live in `docs/ontology.toml`,** with DOLCE (DUL) categories. `pnpm ontology` generates
-  `docs/ontology.jsonld` (OWL), and `pnpm check:ontology` refuses a stale one, a file with no owner or two, an owner
-  that is not a term, an interface without exactly one provider, and a `provides` that disagrees with the package's
-  `package.toml`. An interface every app implements, such as `app@1`, is listed under `implements` instead. A term
-  has at most one `owner`. Docs link to a term and MUST NOT redefine it.
+- **Words live in `docs/ontology.ttl`,** an OWL 2 vocabulary in Turtle that imports DOLCE-UltraLite (DUL). Each
+  term is an `owl:Class` under a DUL class with a `skos:prefLabel` and a `skos:definition`; `skos:hiddenLabel` lists
+  words that MUST NOT stand for it, and relations are only `dul:isPartOf` and `dul:hasRole`. It holds no folders and
+  no owners. `pnpm check` parses it with rdflib (`scripts/vocabulary.py`) and refuses a term without a DUL class,
+  label or definition, and a doc that uses a hidden label outside code. Docs link to a term and MUST NOT redefine it.
+- **Structure is drawn, never written.** `docs/graph.py` builds the diagram from TypeScript imports
+  (dependency-cruiser), `cargo metadata` and each `package.toml`; `pnpm check` fails when it cannot.
+- **`pnpm run docs`** serves the docs as a local Streamlit app, `docs/app.py`: topics by type, the glossary and the
+  system diagram. Its Python dependencies are pinned in `docs/requirements.txt`.
 
-| Doc                           | Type      | Holds                                                             |
-| ----------------------------- | --------- | ----------------------------------------------------------------- |
-| `README.md`                   | none      | What this is, install, usage, links                               |
-| `AGENTS.md` (root and nested) | none      | One-line rules and references only; it is sent with every request |
-| `docs/foundation.md`          | concept   | Purpose, principles, trust, capabilities                          |
-| `docs/architecture.md`        | concept   | How the system is built and who does what                         |
-| `docs/design.md`              | concept   | Visual language and interaction                                   |
-| `docs/ontology.toml`          | reference | Terms, parts, owners, folders and providers                       |
-| `docs/requirements.md`        | reference | Numbered requirements, each with its check                        |
-| `docs/conventions.md`         | reference | This file                                                         |
-| `docs/testing.md`             | reference | Which checks to run, and when a test earns its place              |
-| `docs/runbooks/`              | task      | One procedure per file                                            |
+| Doc                            | Type      | Holds                                                             |
+| ------------------------------ | --------- | ----------------------------------------------------------------- |
+| `README.md`                    | none      | What this is, install, usage, links                               |
+| `AGENTS.md` (root and nested)  | none      | One-line rules and references only; it is sent with every request |
+| `docs/foundation.md`           | concept   | Purpose, principles, trust, capabilities                          |
+| `docs/architecture.md`         | concept   | How the system is built and who does what                         |
+| `docs/design.md`               | concept   | Visual language and interaction                                   |
+| `docs/ontology.ttl`            | reference | The docs' words, their definitions and DUL classes                |
+| `docs/app.py`, `docs/graph.py` | none      | The docs app and the diagram drawn from the code                  |
+| `docs/requirements.md`         | reference | Numbered requirements, each with its check                        |
+| `docs/conventions.md`          | reference | This file                                                         |
+| `docs/testing.md`              | reference | Which checks to run, and when a test earns its place              |
+| `docs/runbooks/`               | task      | One procedure per file                                            |
 
 - A doc MUST NOT copy a list the code holds (commands, routes, error codes, versions, tokens); it names the source.
 - Docs describe current behaviour and the target; history belongs in Git.

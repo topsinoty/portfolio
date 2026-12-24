@@ -1,6 +1,6 @@
-+++
-type = 'task'
-+++
+---
+type: task
+---
 
 # Build and publish a package release
 

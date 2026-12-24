@@ -1,6 +1,6 @@
-+++
-type = 'concept'
-+++
+---
+type: concept
+---
 
 # Topsinoty
 
@@ -15,9 +15,9 @@ To present a CV that stands on its own, and to let anyone run and change the sys
 
 ## Terms
 
-Every term, part and owner is defined once, in [`ontology.toml`](ontology.toml). Its generated OWL form,
-[`ontology.jsonld`](ontology.jsonld), aligns each one to a DOLCE (DUL) category. The docs use those terms and do not
-redefine them.
+Every word the docs use is defined once, in [`ontology.ttl`](ontology.ttl), an OWL vocabulary aligned to DOLCE
+(DUL). The docs use those words and do not redefine them. The structure of the code is not written down: `pnpm run docs`
+draws it from the code.
 
 ## Principles
 
@@ -32,8 +32,8 @@ redefine them.
 - **It is a real system.** The stateful version runs only code from its own tree or installation, and its parts meet
   only through interfaces. It boots like one: the bootloader loads the kernel and exits, kernel init starts the
   drivers and the display server, and the display server draws.
-- **Each part has one owner.** Every file, fact and interface has exactly one owner in the ontology, and
-  `pnpm check:ontology` holds the tree to it. Ownership is set by design, never by leaving things out.
+- **Each part has one owner.** The owner of a file is its folder, and every interface has exactly one provider.
+  Ownership is set by design, never by leaving things out.
 - **One drawer.** Only the display server touches the page. Every other part hands it state or journal lines.
 - **One journal.** Every part logs to the kernel's journal. Nothing keeps its own log or a second copy of one.
 - **The system catches itself.** Programs run in their own hosts, so none can freeze or crash the tab; one that
@@ -47,7 +47,7 @@ redefine them.
 - **Only what is needed.** A module, setting, guard or interface exists only because something uses it. Where a
   maintained library already does the job, it is used instead of new code.
 - **Unix where it helps.** One file tree, named places, plain-text settings, small commands; no claim to be POSIX.
-- **Plain words.** Files, folders and windows. A new word enters the ontology before it enters the code.
+- **Plain words.** Files, folders and windows. A new word enters the ontology before it enters the docs.
 - **No secrets in public.** Tokens, secrets and unapproved personal data stay out of repositories, logs and
   published files.
 - **Each fact has one home,** and nothing infers one fact from another.

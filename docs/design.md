@@ -1,6 +1,6 @@
-+++
-type = 'concept'
-+++
+---
+type: concept
+---
 
 # Topsinoty interface
 

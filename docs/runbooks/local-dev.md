@@ -1,6 +1,6 @@
-+++
-type = 'task'
-+++
+---
+type: task
+---
 
 # Run the site locally
 

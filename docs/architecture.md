@@ -1,11 +1,12 @@
-+++
-type = 'concept'
-+++
+---
+type: concept
+---
 
 # Architecture
 
 How the system is built and who does what. Why it exists is in `foundation.md`, what it must do is in
-`requirements.md`, and who owns each file, fact and interface is in `ontology.toml`. Sections describe the target;
+`requirements.md`, and the words the docs use are defined in `ontology.ttl`. The owner of code is its folder, and
+`pnpm run docs` draws the parts and their interfaces from the code. Sections describe the target;
 "Today" at the end lists where the code still differs.
 
 ## Two versions, one tree
@@ -63,8 +64,8 @@ commands on `PATH`; pkgm registers installed ones. There is no second registry.
 
 ## Interfaces and providers
 
-Every interface, `os/share/interfaces/{name}@{major}.wit` plus its TOML, has exactly one provider, named in the
-ontology. The kernel routes each call to that provider, and the provider exposes typed methods. Nothing dispatches
+Every interface, `os/share/interfaces/{name}@{major}.wit` plus its TOML, has exactly one provider, the package whose
+`package.toml` lists it in `provides`. The kernel routes each call to that provider, and the provider exposes typed methods. Nothing dispatches
 interface calls through a table of strings. An interface that needs the page is provided by the display server or a
 driver. It does not go through a catch-all main-thread handler.
 
@@ -112,8 +113,8 @@ the owner that coordinates it, and split only when a consumer needs its own vers
 ## Language boundary
 
 Packages own state, decisions and algorithms behind `topsi_core::Package`; Rust is the current choice, not a
-requirement. TypeScript owns only platform access: DOM, browser storage, message ports, Workers, Fetch and Node
-files. A TypeScript adapter sends contract messages to the owner and turns its effects into platform actions.
+requirement. TypeScript owns only host access: DOM, browser storage, message ports, Workers, Fetch and Node
+files. A TypeScript adapter sends contract messages to the owner and turns its effects into host actions.
 Contract data stays in WIT, interface TOML and package messages. There is never a second TypeScript implementation
 of a package's rules.
 
@@ -121,7 +122,7 @@ of a package's rules.
 
 | Change                                            | Home                                                           |
 | ------------------------------------------------- | -------------------------------------------------------------- |
-| A new part, owner or term                         | `docs/ontology.toml` first, then the code                      |
+| A new word in the docs                            | `docs/ontology.ttl` first, then the docs                       |
 | What a command does                               | Its own file in `os/bin`                                       |
 | Boot stages                                       | The stage's owner (see Boot sequence)                          |
 | Public pages: content, schemas, templates, styles | `os/srv/site`                                                  |
@@ -133,8 +134,7 @@ of a package's rules.
 
 ## Today
 
-`pnpm check:ontology` lists every file that has no owner in the target layout; that list is the work queue. Beyond
-it, the code still differs from this document in these ways:
+The code still differs from this document in these ways:
 
 - Boot: `os/boot/boot.ts` and `os/boot/browser.ts` do the bootloader's job plus storage, services and desktop
   wiring. `os/boot/log.ts` draws its own boot list. There is no journal yet: `createLogger` serves only the Node

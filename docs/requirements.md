@@ -1,6 +1,6 @@
-+++
-type = 'reference'
-+++
+---
+type: reference
+---
 
 # Requirements
 
@@ -34,8 +34,6 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
   it gives them. — _unverified_
 - **R4.14** Every part MUST log to the kernel's journal, and during boot the display server MUST stream it on a
   black screen. — _unverified_
-- **R4.15** Every tracked file under `os/` and `packages/` MUST have exactly one owner in `docs/ontology.toml`,
-  and every interface exactly one provider. — `pnpm check:ontology`
 
 ## 7. Releases
 

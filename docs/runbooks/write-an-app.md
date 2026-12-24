@@ -1,6 +1,6 @@
-+++
-type = 'task'
-+++
+---
+type: task
+---
 
 # Write an app
 

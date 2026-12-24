@@ -1,6 +1,6 @@
-+++
-type = 'reference'
-+++
+---
+type: reference
+---
 
 # Testing
 
@@ -8,15 +8,15 @@ Which checks to run, and when a test earns its place. Script names are in `packa
 
 ## Checks
 
-| Run                                      | When                                         | Covers                                                                                                         |
-| ---------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `pnpm check`                             | Every change                                 | Rust format and Clippy, types, lint, unused code, CSS, format, package contracts and unit tests                |
-| `pnpm test:system`                       | `os/`, boot, a Worker or the desktop changed | The browser OS in Chromium and WebKit: boot, commands, installing and running an app, reset, reload            |
-| `pnpm check:ontology`                    | Every change, once it joins `pnpm check`     | Every file, fact and interface has exactly one owner; `ontology.jsonld` is current                             |
-| `pnpm test:site`                         | Pages, templates or styles changed           | Public pages at 390, 768 and 1280 px with JavaScript on and off, the pre-entry network boundary, accessibility |
-| `pnpm test:storage`                      | `os/boot/workspace` storage changed          | Persistence, read-only tabs, fallback                                                                          |
-| `pnpm build`, `lint:html`, `check:links` | Before a release                             | Generated HTML, routes, assets and fragments, offline                                                          |
-| `pnpm check:external`                    | Optional, online                             | External URLs                                                                                                  |
+| Run                                      | When                                         | Covers                                                                                                                             |
+| ---------------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm check`                             | Every change                                 | Rust format and Clippy, types, lint, unused code, CSS, format, package contracts, unit tests, docs vocabulary and the code diagram |
+| `pnpm run docs`                          | Docs changed                                 | Topics, glossary and the system diagram render in the local docs app                                                               |
+| `pnpm test:system`                       | `os/`, boot, a Worker or the desktop changed | The browser OS in Chromium and WebKit: boot, commands, installing and running an app, reset, reload                                |
+| `pnpm test:site`                         | Pages, templates or styles changed           | Public pages at 390, 768 and 1280 px with JavaScript on and off, the pre-entry network boundary, accessibility                     |
+| `pnpm test:storage`                      | `os/boot/workspace` storage changed          | Persistence, read-only tabs, fallback                                                                                              |
+| `pnpm build`, `lint:html`, `check:links` | Before a release                             | Generated HTML, routes, assets and fragments, offline                                                                              |
+| `pnpm check:external`                    | Optional, online                             | External URLs                                                                                                                      |
 
 - Run everything through `mise exec node@26.15.1 pnpm@12.28.0 python@3.12 --`.
 - WebKit needs `WEBKIT_EXECUTABLE="$PWD/build/webkit/pw_run.sh"`; the suite needs both Chromium and WebKit.
@@ -32,7 +32,7 @@ A test is code maintained, so each one must earn its place. Before adding one, a
 1. Does a user, caller or operator see something break when it fails?
 2. Does it fail without the change it covers?
 3. Is it new? If a test already covers the behaviour, add a case there.
-4. Does it test our code rather than the platform or a library?
+4. Does it test our code rather than the browser, the runtime or a library?
 
 - Don't test wiring, one-line pass-throughs, a library's own behaviour, markup or layout, or how something used to
   work.
