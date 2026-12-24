@@ -5,7 +5,6 @@ import type { FileSystem } from "~/lib/runtime/filesystem/types";
 
 export const appHost = "/lib/runtime/app.ts";
 export const appsDirectory = "APPS_DIR";
-export const installer = "/libexec/pkgm-install.ts";
 
 const names = z.array(z.string());
 

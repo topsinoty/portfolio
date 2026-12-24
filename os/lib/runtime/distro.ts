@@ -88,9 +88,7 @@ export function makePlan(input: Distro) {
 
   const usable = bindings("/bin", input.bin).filter((item) => isUsable(item));
 
-  const helpers = bindings("/libexec", input.libexec).filter((item) => isUsable(item));
-
-  const commands = [...usable, ...helpers].map((item) => ({
+  const commands = usable.map((item) => ({
     ...registration(item, shell.version),
     path: item.path,
     policy: policyFor(item.name),

@@ -64,8 +64,9 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
 - **R10.4** A package's exports MUST match its interface WIT, and it MUST import only interfaces it declares. —
   `pnpm check:packages`, `packages/checker/tests/component.rs`
 - **R10.6** A stub MUST be versioned `0.0.1` and never fake output. — `pnpm check:packages`
-- **R10.7** `pkgm install <url>` MUST be the only install path: it MUST read `<url>/release.json` (the package
-  fields inline and the wasm URL) and MUST check the component against its contract. — _unverified_
+- **R10.7** `pkgm install <url>` MUST be the only install path: it MUST read the `release.json` that `<url>`
+  resolves to (the package fields inline and the wasm URL) and MUST check the component against its contract. —
+  `test/system.ts`, `packages/pkgm/src/source.rs`
 - **R10.8** pkgm MUST own the record of installed packages; the loader MUST ask pkgm, never read the records. —
   _unverified_
 

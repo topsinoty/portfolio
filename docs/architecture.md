@@ -94,7 +94,8 @@ Defaults sit in `/etc/*.toml` and the visitor overrides them in `CONFIG_DIR`.
 
 pkgm owns packages: locking, installing, removing, listing, and the record of what is installed. The loader asks
 pkgm where an installed program is; it does not read pkgm's records itself. There is one install format:
-`pkgm install <url>` fetches `<url>/release.json`, which carries the package.toml fields inline and the URL of the
+`pkgm install <url>` fetches the `release.json` that `<url>` resolves to (`<url>/latest/release.json`, or the
+latest GitHub release of a repo URL), which carries the package.toml fields inline and the URL of the
 wasm (`conventions.md`, Packages). pkgm checks the component against its contract and shows what it asks for. If
 the visitor agrees, pkgm records it.
 
@@ -142,8 +143,7 @@ The code still differs from this document in these ways:
   Ready, so nothing streams the journal during boot.
 - Interfaces: `os/boot/platform.ts` answers `window@1`, `packages@1` and `session@1` from one table of strings.
   `os/boot/session.ts` is the reset dialog under the name "session".
-- Packages: install takes `id source`. `bin/pkgm` spawns `libexec/pkgm-install`.
-  `os/boot/installed.ts` reads pkgm's records in the loader.
+- Packages: `os/boot/installed.ts` reads pkgm's records in the loader.
 - Display: parts are hand-built DOM functions, not Lit components.
 - Layout: the installed-commands folder (`~/.local/bin`) is not a named place yet; `os/lib/runtime/kernel/apps.ts`
   and `PATH` in `os/etc/shell.toml` write it out, and wm builds its own `~/.config/wm.toml`.

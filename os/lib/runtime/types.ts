@@ -21,7 +21,6 @@ export type Distro = Readonly<{
   layout: string;
   packages: ReadonlyArray<CatalogEntry>;
   bin: Commands;
-  libexec: Commands;
   services: Readonly<Record<string, string>>;
   terminals: boolean;
   definition: (name: string) => Definition;

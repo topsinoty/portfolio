@@ -1,7 +1,6 @@
 import { decode, type Files } from "~/lib/runtime/core";
 import { install, archiveOnly, parseDefinition, type Lock } from "~/lib/runtime/pkgm";
 import * as bin from "~/bin";
-import * as libexec from "~/libexec";
 import { implemented, makePlan, runtimeRoot } from "~/lib/runtime/distro";
 import { kernelCalls } from "~/lib/runtime/router";
 import { browserServices } from "~/boot/platform";
@@ -25,7 +24,6 @@ export async function installation(lock: Lock, archive: Files, os: Files) {
 
   const plan = makePlan({
     bin,
-    libexec,
     terminals: !isBuild,
     watchdog: source("/etc/watchdog.toml"),
     layout: source("/etc/layout.toml"),
