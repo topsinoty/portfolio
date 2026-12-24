@@ -133,7 +133,16 @@ export interface AcceptRelease {
   source: Source,
   record: string,
 }
-export type Message = MessageResolve | MessageParse | MessageVerifyLock | MessagePackageKey | MessageLink | MessageModulePlan | MessageSourceAddress | MessageAcceptRelease;
+export interface Grants {
+  read: Array<string>,
+  write: Array<string>,
+  uses: Array<string>,
+}
+export interface App {
+  entry: CatalogEntry,
+  granted: Grants,
+}
+export type Message = MessageResolve | MessageParse | MessageVerifyLock | MessagePackageKey | MessageLink | MessageModulePlan | MessageSourceAddress | MessageAcceptRelease | MessageAppRecord | MessageReadApp;
 export interface MessageResolve {
   tag: 'resolve',
   val: string,
@@ -166,7 +175,15 @@ export interface MessageAcceptRelease {
   tag: 'accept-release',
   val: AcceptRelease,
 }
-export type Effect = EffectResolved | EffectParsed | EffectPackageKey | EffectLinked | EffectFailed | EffectModulePlan | EffectSourceAddress;
+export interface MessageAppRecord {
+  tag: 'app-record',
+  val: string,
+}
+export interface MessageReadApp {
+  tag: 'read-app',
+  val: string,
+}
+export type Effect = EffectResolved | EffectParsed | EffectPackageKey | EffectLinked | EffectFailed | EffectModulePlan | EffectSourceAddress | EffectAppRecord | EffectApp;
 export interface EffectResolved {
   tag: 'resolved',
   val: string,
@@ -194,6 +211,14 @@ export interface EffectModulePlan {
 export interface EffectSourceAddress {
   tag: 'source-address',
   val: string | undefined,
+}
+export interface EffectAppRecord {
+  tag: 'app-record',
+  val: string,
+}
+export interface EffectApp {
+  tag: 'app',
+  val: App,
 }
 
 export class Instance implements Disposable {

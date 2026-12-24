@@ -5,9 +5,9 @@ import { contextIO, fetchPackage, runnable } from "~/lib/runtime/install";
 import { missing } from "~/lib/runtime/filesystem/missing";
 import {
   appsDirectory,
-  requested,
   modulePath,
-  parseApp,
+  readApp,
+  appRecord,
   recordPath,
   appsFolder,
   describe,
@@ -52,8 +52,9 @@ async function install(input: Invocation) {
     throw new UsageError(`${entry.id} is not an app`);
   }
 
-  const asked = requested(entry);
-  const question = `${entry.id} ${entry.version} asks for:\n${(await describe(context.fs, asked)) || "  nothing\n"}Install? [y/N] `;
+  const record = appRecord(entry);
+  const { granted } = readApp(record);
+  const question = `${entry.id} ${entry.version} asks for:\n${(await describe(context.fs, granted)) || "  nothing\n"}Install? [y/N] `;
 
   if (!(await isAccepted(input, question))) {
     throw new UsageError("Not installed");
@@ -65,18 +66,12 @@ async function install(input: Invocation) {
   const folder = appsFolder(context.env);
   const path = recordPath(folder, entry.id);
 
-  const record = {
-    entry,
-    module: { size: module.byteLength },
-    granted: asked,
-  };
-
   if ((await context.fs.stat(folder)) === missing) {
     await context.fs.mkdir(folder);
   }
 
   await context.fs.write(modulePath(path), module);
-  await context.fs.write(path, encode(JSON.stringify(record)));
+  await context.fs.write(path, encode(record));
 
   context.stdout.write(
     `Installed ${entry.id} ${entry.version}: run ${(entry.commands ?? []).join(", ")}\n`,
@@ -101,9 +96,9 @@ async function remove(input: Invocation) {
 }
 
 async function listing(input: Invocation, text: string) {
-  const { entry, grants } = parseApp(text);
+  const { entry, granted } = readApp(text);
 
-  return `${entry.id} ${entry.version}: ${(entry.commands ?? []).join(", ")}\n${await describe(input.context.fs, grants)}\n`;
+  return `${entry.id} ${entry.version}: ${(entry.commands ?? []).join(", ")}\n${await describe(input.context.fs, granted)}\n`;
 }
 
 async function list(input: Invocation) {

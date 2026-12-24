@@ -1,7 +1,7 @@
 use crate::metadata::{self, Lock, Metadata};
 use crate::source::Source;
 use crate::wit::{self, Effect, Message};
-use crate::{linker, resolver, source};
+use crate::{installed, linker, resolver, source};
 
 pub fn answer(message: Message) -> Result<Effect, String> {
     Ok(match message {
@@ -22,6 +22,8 @@ pub fn answer(message: Message) -> Result<Effect, String> {
         Message::SourceAddress(wit::SourceAddress { source, pinned }) => Effect::SourceAddress(
             source::address(&Source::from(source).spec(), pinned.as_deref()),
         ),
+        Message::AppRecord(entry) => Effect::AppRecord(installed::record(&entry)?),
+        Message::ReadApp(record) => Effect::App(installed::read(&record)?.into()),
         Message::AcceptRelease(wit::AcceptRelease { id, source, record }) => {
             let entry = source::accept(id.as_deref(), &Source::from(source).spec(), &record)?;
             Effect::Parsed(Metadata::CatalogEntry(entry).into())

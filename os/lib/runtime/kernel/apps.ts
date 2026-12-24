@@ -1,7 +1,7 @@
 import { decode, expandHome, messageOf } from "~/lib/runtime/core";
 import type { FileSystem } from "~/lib/runtime/filesystem";
 import { missing } from "~/lib/runtime/filesystem/missing";
-import { parseApp } from "~/lib/runtime/apps";
+import { readApp } from "~/lib/runtime/apps";
 import type { os } from "@packages/kernel";
 import { watchPolicy } from "~/lib/runtime/policy";
 import type { Installed, Plan } from "~/lib/runtime/types";
@@ -45,14 +45,14 @@ export function createApps(ports: AppPorts) {
   }
 
   function start(path: string, text: string, policyFor: ReturnType<typeof watchPolicy>) {
-    const { entry, grants } = parseApp(text);
+    const { entry, granted } = readApp(text);
 
     const stops = (entry.commands ?? []).map((name) => {
       const command = `${commandDirectory}/${name}`;
 
       return ports.register(
         {
-          ...grants,
+          ...granted,
           path,
           name: command,
           package: entry.id,

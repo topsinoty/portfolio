@@ -79,6 +79,10 @@ interface pkgm {
 
   record accept-release { id: option<string>, source: source, %record: string }
 
+  record grants { read: list<string>, write: list<string>, uses: list<string> }
+
+  record app { entry: catalog-entry, granted: grants }
+
   variant message {
     resolve(string),
     parse(parse),
@@ -88,6 +92,8 @@ interface pkgm {
     module-plan(string),
     source-address(source-address),
     accept-release(accept-release),
+    app-record(string),
+    read-app(string),
   }
 
   variant effect {
@@ -98,6 +104,8 @@ interface pkgm {
     failed(string),
     module-plan(string),
     source-address(option<string>),
+    app-record(string),
+    app(app),
   }
 
   resource instance {

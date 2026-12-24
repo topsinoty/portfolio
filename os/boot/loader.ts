@@ -5,8 +5,8 @@ import { decode } from "~/lib/runtime/core";
 import { linkModule } from "~/lib/runtime/compile";
 import { pkgm } from "~/lib/runtime/pkgm";
 import type { Archive, ModuleFile, Image } from "~/lib/runtime/executable";
-import { appHost } from "~/lib/runtime/apps";
-import { installedModule } from "~/boot/installed";
+import { parse as parseModule } from "es-module-lexer/js";
+import { appHost, modulePath } from "~/lib/runtime/apps";
 
 const planSchema = z.object({
   executable,
@@ -105,19 +105,25 @@ export function createLoader(archive: Archive, source: Source) {
       return load(path);
     }
 
-    const [host, app] = await Promise.all([
-      load(appHost),
-      installedModule(path, {
-        file: source.file,
-        services: archive.services,
-        url: async (label) => url(label, new Set()),
+    const [host, bytes] = await Promise.all([load(appHost), source.file(modulePath(path))]);
+    const text = decode(bytes);
+    const [imports] = parseModule(text);
+
+    const addresses = await Promise.all(
+      imports.flatMap((item) => {
+        const specifier = item.specifier ?? "";
+        const label = archive.services[specifier];
+
+        return label === undefined
+          ? []
+          : [(async (): Promise<[string, string]> => [specifier, await url(label, new Set())])()];
       }),
-    ]);
+    );
 
     return {
       ...host,
-      ...app,
-      size: host.size + app.size,
+      size: host.size + bytes.byteLength,
+      target: dataUrl(linkModule(text, new Map(addresses))),
     };
   };
 }

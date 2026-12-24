@@ -1,5 +1,6 @@
 mod boundary;
 mod definition;
+mod installed;
 mod linker;
 mod metadata;
 mod records;
