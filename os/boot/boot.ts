@@ -1,6 +1,6 @@
 import type { BootSettings, Running } from "~/boot/types";
 import { startMachine } from "~/boot/browser";
-import { createBootLog } from "~/boot/log";
+import { BootLog } from "~/boot/log";
 
 const state = { isRunning: false };
 
@@ -31,7 +31,7 @@ export async function boot(settings: BootSettings): Promise<void> {
 
   state.isRunning = true;
   const root = `/releases/${encodeURIComponent(settings.release)}`;
-  const log = createBootLog(settings.status);
+  const log = new BootLog(settings.status);
   const run: Running = { undo: [] };
   const exit = async () => exitSystem(run, settings);
 

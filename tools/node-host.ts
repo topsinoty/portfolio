@@ -1,7 +1,7 @@
 import type { Installed, Inputs } from "@tools/types";
 import { Worker, MessagePort as NodePort } from "node:worker_threads";
 import { readOnly } from "@tools/storage";
-import { createLoader } from "~/boot/loader";
+import { Loader } from "~/boot/loader";
 import { powerOn } from "~/boot/machine";
 import { drivers } from "~/boot/drivers";
 
@@ -23,7 +23,7 @@ function open(name: string, port: MessagePort, failed: () => void) {
 export async function nodeHost(system: Installed, input: Inputs) {
   const { storage } = readOnly(input);
 
-  const load = createLoader(system.archive, {
+  const { load } = new Loader(system.archive, {
     read({ label }) {
       const record = system.records.get(label);
 

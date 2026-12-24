@@ -4,15 +4,14 @@ import { link } from "~/lib/runtime/core/port";
 import { watch } from "~/lib/runtime/core/watch";
 import type { Control, Platform } from "~/lib/runtime/ports";
 import type { Plan } from "~/lib/runtime/types";
-import { createHosts } from "~/boot/drivers/hosts";
+import { Hosts } from "~/boot/drivers/hosts";
 
 export async function powerOn(
   plan: Plan,
   drivers: Drivers,
   linked: (kernel: Link<Control>) => void = () => undefined,
 ) {
-  const hosts = createHosts(drivers);
-  const { methods } = hosts;
+  const hosts = new Hosts(drivers);
   const process = new MessageChannel();
   const services = new MessageChannel();
   const kernel = link<Control>(process.port1);
@@ -24,7 +23,11 @@ export async function powerOn(
   linked(kernel);
 
   platform.expose<Platform>({
-    ...methods,
+    open: hosts.open,
+    launch: hosts.launch,
+    ping: hosts.ping,
+    release: hosts.release,
+    terminate: hosts.terminate,
     driver,
     terminal,
     output,
@@ -33,7 +36,7 @@ export async function powerOn(
     report,
   });
 
-  methods.open(key);
+  hosts.open(key);
 
   function stop() {
     if (isClosed) {
@@ -54,12 +57,12 @@ export async function powerOn(
 
   const stopWatch = watch(plan.kernel.policy, {
     schedule,
-    ping: () => methods.ping(key),
+    ping: async () => hosts.ping(key),
     fail: fault,
   });
 
   try {
-    await methods.launch(key, 1, plan.kernel.path, process.port2, services.port2);
+    await hosts.launch(key, 1, plan.kernel.path, process.port2, services.port2);
     await kernel.call("boot", plan);
   } catch (error) {
     stop();

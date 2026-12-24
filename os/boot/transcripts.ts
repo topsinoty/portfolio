@@ -9,14 +9,53 @@ const none: Transcript = {
   record: () => undefined,
 };
 
-export async function createTranscripts(kernel: Link<Control>) {
-  const store = tty.Instance.create({ kind: "transcript" });
-  const saved = transcripts.safeParse(await kernel.call("readState", "tty"));
-  const entries = Object.entries(saved.success ? saved.data : {});
-  let isSaving = false;
+export class Transcripts {
+  static async open(kernel: Link<Control>) {
+    const saved = transcripts.safeParse(await kernel.call("readState", "tty"));
 
-  for (const [key, text] of entries) {
-    store.step({
+    return new Transcripts(kernel, saved.success ? saved.data : {});
+  }
+
+  readonly #kernel: Link<Control>;
+  readonly #store = tty.Instance.create({ kind: "transcript" });
+  #isSaving = false;
+
+  readonly get = (key: string | undefined): Transcript => {
+    if (key === undefined) {
+      return none;
+    }
+
+    return {
+      replay:
+        this.#store
+          .step({
+            tag: "replay",
+            val: key,
+          })
+          .find((effect) => effect.tag === "replayed")?.val ?? "",
+      record: (text) => {
+        this.#record(key, text);
+
+        if (this.#isSaving) {
+          return;
+        }
+
+        this.#isSaving = true;
+        queueMicrotask(() => void this.#save());
+      },
+    };
+  };
+
+  constructor(kernel: Link<Control>, saved: Readonly<Record<string, string>>) {
+    this.#kernel = kernel;
+
+    for (const [key, text] of Object.entries(saved)) {
+      this.#record(key, text);
+    }
+  }
+
+  #record(key: string, text: string) {
+    this.#store.step({
       tag: "record",
       val: {
         key,
@@ -25,45 +64,13 @@ export async function createTranscripts(kernel: Link<Control>) {
     });
   }
 
-  async function save() {
-    isSaving = false;
+  async #save() {
+    this.#isSaving = false;
 
-    await kernel.call(
+    await this.#kernel.call(
       "writeState",
       "tty",
-      Object.fromEntries(store.save().transcript?.entries ?? []),
+      Object.fromEntries(this.#store.save().transcript?.entries ?? []),
     );
   }
-
-  return (key: string | undefined): Transcript => {
-    if (key === undefined) {
-      return none;
-    }
-
-    return {
-      replay:
-        store
-          .step({
-            tag: "replay",
-            val: key,
-          })
-          .find((effect) => effect.tag === "replayed")?.val ?? "",
-      record(text) {
-        store.step({
-          tag: "record",
-          val: {
-            key,
-            text,
-          },
-        });
-
-        if (isSaving) {
-          return;
-        }
-
-        isSaving = true;
-        queueMicrotask(() => void save());
-      },
-    };
-  };
 }

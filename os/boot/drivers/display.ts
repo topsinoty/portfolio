@@ -9,7 +9,7 @@ import type { Display, System } from "~/boot/display/types";
 import { createDisplay } from "~/boot/display/display";
 import { loadStyles, pageParts } from "~/boot/display/page";
 import { createCompositor } from "~/boot/compositor";
-import { createTranscripts } from "~/boot/transcripts";
+import { Transcripts } from "~/boot/transcripts";
 import type { Running } from "~/boot/types";
 
 const opening = z.object({
@@ -45,7 +45,7 @@ export type DisplayParts = Readonly<{
 
 export function displayServer(parts: DisplayParts) {
   const listeners = new Set<(event: SystemEvent) => void>();
-  const transcripts = Promise.withResolvers<Awaited<ReturnType<typeof createTranscripts>>>();
+  const transcripts = Promise.withResolvers<Transcripts>();
   const screen = Promise.withResolvers<Display>();
   const state: { frame?: Frame; started?: Started } = {};
 
@@ -60,7 +60,7 @@ export function displayServer(parts: DisplayParts) {
   async function start() {
     const kernel = await parts.kernel;
 
-    transcripts.resolve(await createTranscripts(kernel));
+    transcripts.resolve(await Transcripts.open(kernel));
     const first = await kernel.call("snapshot");
     const client = link<FileClient>(await kernel.call("files"));
     const files = remoteFiles(() => client, first.storage);
@@ -127,7 +127,7 @@ export function displayServer(parts: DisplayParts) {
       void (async () => {
         const [display, transcript] = await Promise.all([screen.promise, transcripts.promise]);
 
-        await display.showTerminal(pid, port, transcript(window));
+        await display.showTerminal(pid, port, transcript.get(window));
       })();
     },
     changed: (event: SystemEvent, next: Frame) => {

@@ -5,7 +5,7 @@ import type { manifestSchema, indexSchema } from "~/boot/schema";
 
 import type { Platform } from "~/lib/runtime/ports";
 import type { HostMethods, Image, ModuleFile } from "~/lib/runtime/executable";
-import type { createHosts } from "~/boot/drivers/hosts";
+import type { Hosts } from "~/boot/drivers/hosts";
 
 export type Source = Readonly<{
   read(file: ModuleFile): Promise<Uint8Array>;
@@ -19,17 +19,12 @@ export type Driver = Readonly<{
 }>;
 
 export type Drivers = Omit<Platform, keyof HostMethods> &
-  Parameters<typeof createHosts>[0] &
+  ConstructorParameters<typeof Hosts>[0] &
   Readonly<{
     schedule: Schedule;
   }>;
 
-export interface BootLog {
-  step(label: string, run: () => Promise<Done>): Promise<void>;
-  artifact: Source["report"];
-  lines(): ReadonlyArray<string>;
-  note(line: string): void;
-}
+export type { BootLog } from "~/boot/log";
 
 export type Done = Readonly<{
   bytes?: number;

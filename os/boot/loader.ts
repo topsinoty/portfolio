@@ -29,94 +29,38 @@ function dataUrl(text: string) {
   return `data:text/javascript,${encodeURIComponent(text)}`;
 }
 
-export function createLoader(archive: Archive, source: Source) {
-  const available = new Map(archive.modules.map((item) => [item.label, item]));
-  const urls = new Map<string, Promise<string>>();
+export class Loader {
+  readonly #archive: Archive;
+  readonly #source: Source;
+  readonly #available: ReadonlyMap<string, ModuleFile>;
+  readonly #urls = new Map<string, Promise<string>>();
 
-  async function read(item: ModuleFile) {
-    return decode(await source.read(item));
-  }
-
-  function url(key: string, linking: ReadonlySet<string>): Promise<string> {
-    const item = available.get(key);
-
-    if (!item || linking.has(key)) {
-      throw new Error(`UNRESOLVED_MODULE: ${key}`);
+  readonly load = async (path: string): Promise<Image> => {
+    if (this.#archive.paths[path] !== undefined) {
+      return this.#archived(path);
     }
 
-    const known = urls.get(key);
+    const [host, bytes] = await Promise.all([
+      this.#archived(appHost),
+      this.#source.file(modulePath(path)),
+    ]);
 
-    if (known) {
-      return known;
-    }
-
-    const next = new Set([...linking, key]);
-
-    async function link(file: ModuleFile): Promise<string> {
-      try {
-        const text = await source.report(file, () => read(file));
-
-        const addresses = new Map(
-          await Promise.all(
-            file.imports.map(async (name): Promise<[string, string]> => [
-              name,
-              await url(name, next),
-            ]),
-          ),
-        );
-
-        return dataUrl(linkModule(text, addresses));
-      } catch (error) {
-        urls.delete(key);
-        throw error;
-      }
-    }
-
-    const linked = link(item);
-
-    urls.set(key, linked);
-
-    return linked;
-  }
-
-  async function load(path: string): Promise<Image> {
-    if (archive.paths[path] === undefined) {
-      throw new Error(`UNKNOWN_PROGRAM: ${path}`);
-    }
-
-    const plan = step({
-      path,
-      paths: archive.paths,
-      modules: archive.modules,
-    });
-
-    const size = plan.modules.reduce((total, key) => total + (available.get(key)?.size ?? 0), 0);
-    const { entry, target } = plan.executable;
-
-    return {
-      size,
-      entry: await url(entry, new Set()),
-      ...(target !== undefined && { target: await url(target, new Set()) }),
-    };
-  }
-
-  return async (path: string): Promise<Image> => {
-    if (archive.paths[path] !== undefined) {
-      return load(path);
-    }
-
-    const [host, bytes] = await Promise.all([load(appHost), source.file(modulePath(path))]);
     const text = decode(bytes);
     const [imports] = parseModule(text);
 
     const addresses = await Promise.all(
       imports.flatMap((item) => {
         const specifier = item.specifier ?? "";
-        const label = archive.services[specifier];
+        const label = this.#archive.services[specifier];
 
         return label === undefined
           ? []
-          : [(async (): Promise<[string, string]> => [specifier, await url(label, new Set())])()];
+          : [
+              (async (): Promise<[string, string]> => [
+                specifier,
+                await this.#url(label, new Set()),
+              ])(),
+            ];
       }),
     );
 
@@ -126,4 +70,79 @@ export function createLoader(archive: Archive, source: Source) {
       target: dataUrl(linkModule(text, new Map(addresses))),
     };
   };
+
+  constructor(archive: Archive, source: Source) {
+    this.#archive = archive;
+    this.#source = source;
+    this.#available = new Map(archive.modules.map((item) => [item.label, item]));
+  }
+
+  #url(key: string, linking: ReadonlySet<string>): Promise<string> {
+    const item = this.#available.get(key);
+
+    if (!item || linking.has(key)) {
+      throw new Error(`UNRESOLVED_MODULE: ${key}`);
+    }
+
+    const known = this.#urls.get(key);
+
+    if (known) {
+      return known;
+    }
+
+    const next = new Set([...linking, key]);
+
+    const link = async (file: ModuleFile): Promise<string> => {
+      try {
+        const text = await this.#source.report(file, async () =>
+          decode(await this.#source.read(file)),
+        );
+
+        const addresses = new Map(
+          await Promise.all(
+            file.imports.map(async (name): Promise<[string, string]> => [
+              name,
+              await this.#url(name, next),
+            ]),
+          ),
+        );
+
+        return dataUrl(linkModule(text, addresses));
+      } catch (error) {
+        this.#urls.delete(key);
+        throw error;
+      }
+    };
+
+    const linked = link(item);
+
+    this.#urls.set(key, linked);
+
+    return linked;
+  }
+
+  async #archived(path: string): Promise<Image> {
+    if (this.#archive.paths[path] === undefined) {
+      throw new Error(`UNKNOWN_PROGRAM: ${path}`);
+    }
+
+    const plan = step({
+      path,
+      paths: this.#archive.paths,
+      modules: this.#archive.modules,
+    });
+
+    const size = plan.modules.reduce(
+      (total, key) => total + (this.#available.get(key)?.size ?? 0),
+      0,
+    );
+
+    const { entry, target } = plan.executable;
+
+    return {
+      size,
+      entry: await this.#url(entry, new Set()),
+      ...(target !== undefined && { target: await this.#url(target, new Set()) }),
+    };
+  }
 }

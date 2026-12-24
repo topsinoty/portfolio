@@ -2,7 +2,7 @@ import { runtimeSchema } from "~/boot/schema";
 import { decode, type Link } from "~/lib/runtime/core";
 import { moduleUrl } from "~/lib/runtime/executable";
 import type { Control } from "~/lib/runtime/ports";
-import { createLoader } from "~/boot/loader";
+import { Loader } from "~/boot/loader";
 import { powerOn } from "~/boot/machine";
 import type { BootLog, BootSettings, Running } from "~/boot/types";
 import { drivers } from "~/boot/drivers";
@@ -50,11 +50,11 @@ export async function startMachine({ root, log, run, settings, exit }: MachinePa
       report: display.announce,
       failed: display.announce,
       output: display.announce,
-      load: createLoader(runtime.archive, {
+      load: new Loader(runtime.archive, {
         read: async ({ label }) => fetchBytes(`${root}${moduleUrl(label)}`),
         report: log.artifact,
         file: display.file,
-      }),
+      }).load,
       open(name, port, failed) {
         const worker = new Worker(`${root}/_hosts/host.js`, {
           type: "module",

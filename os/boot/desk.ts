@@ -10,17 +10,106 @@ export type Manager = Readonly<{
   step(message: manager.Message): ReadonlyArray<manager.Effect>;
 }>;
 
-export function createDesk(kernel: Link<Control>, system: System, wm: Manager) {
-  const launches = new Map<number, Launch>();
-  let pending: Promise<void> = Promise.resolve();
-  let isRestored = false;
+export class Desk {
+  readonly #kernel: Link<Control>;
+  readonly #system: System;
+  readonly #wm: Manager;
+  readonly #launches = new Map<number, Launch>();
+  #pending: Promise<void> = Promise.resolve();
+  #isRestored = false;
 
-  async function persist() {
-    const { processes } = system.snapshot();
+  readonly save = () => {
+    if (!this.#isRestored) {
+      return this.#pending;
+    }
+
+    const previous = this.#pending;
+
+    const next = async () => {
+      try {
+        await previous;
+      } catch {
+        await Promise.resolve();
+      }
+
+      await this.#persist();
+    };
+
+    this.#pending = next();
+
+    return this.#pending;
+  };
+
+  readonly exited = (pid: number) => {
+    const window = this.#wm.state().windows.find((item) => item.pid === pid);
+
+    if (!window) {
+      return;
+    }
+
+    this.#launches.delete(window.id);
+
+    this.#wm.step({
+      tag: "remove",
+      val: window.id,
+    });
+  };
+
+  readonly open = async (program: string, parameters: ReadonlyArray<string>, saved?: Placement) => {
+    const launch = {
+      program,
+      key: saved?.key ?? crypto.randomUUID(),
+      args: [...parameters],
+    };
+
+    const pid = await this.#kernel.call("spawn", program, parameters, {
+      window: launch.key,
+      ...(saved && { cwd: saved.cwd }),
+    });
+
+    this.#place(pid, launch, saved);
+
+    if (!(await this.#kernel.call("ready", pid))) {
+      this.exited(pid);
+      throw new Error(`Could not start ${program}`);
+    }
+
+    return pid;
+  };
+
+  readonly restore = async () => {
+    try {
+      const saved = savedDesk.safeParse(await this.#kernel.call("readState", "wm"));
+
+      if (saved.success) {
+        const windows = saved.data.windows.toSorted((a, b) => a.z - b.z);
+
+        for (const item of windows) {
+          await this.#reopen(item);
+        }
+
+        this.#wm.step({
+          tag: "switch-workspace",
+          val: saved.data.workspace,
+        });
+      }
+    } finally {
+      this.#isRestored = true;
+    }
+  };
+
+  constructor(kernel: Link<Control>, system: System, wm: Manager) {
+    this.#kernel = kernel;
+    this.#system = system;
+    this.#wm = wm;
+  }
+
+  async #persist() {
+    const { processes } = this.#system.snapshot();
     const cwds = new Map(processes.map((item) => [item.pid, item.cwd]));
 
-    const windows = wm.state().windows.flatMap((item) => {
-      const launch = launches.get(item.id);
+    const windows = this.#wm.state().windows.flatMap((item) => {
+      const launch = this.#launches.get(item.id);
       const { title, workspace, rect, state, z } = item;
       const cwd = cwds.get(item.pid) ?? "~";
 
@@ -37,41 +126,19 @@ export function createDesk(kernel: Link<Control>, system: System, wm: Manager) {
         : [];
     });
 
-    await kernel.call("writeState", "wm", {
-      workspace: wm.state().workspace,
+    await this.#kernel.call("writeState", "wm", {
+      workspace: this.#wm.state().workspace,
       windows,
     });
   }
 
-  function save() {
-    if (!isRestored) {
-      return pending;
-    }
-
-    const previous = pending;
-
-    async function next() {
-      try {
-        await previous;
-      } catch {
-        await Promise.resolve();
-      }
-
-      await persist();
-    }
-
-    pending = next();
-
-    return pending;
-  }
-
-  function place(pid: number, launch: Launch, saved?: Placement) {
-    const effects = wm.step({
+  #place(pid: number, launch: Launch, saved?: Placement) {
+    const effects = this.#wm.step({
       tag: "create",
       val: {
         pid,
         title: saved?.title ?? launch.program.split("/").at(-1) ?? launch.program,
-        workspace: saved?.workspace ?? wm.state().workspace,
+        workspace: saved?.workspace ?? this.#wm.state().workspace,
         ...(saved && { rect: saved.rect }),
       },
     });
@@ -84,10 +151,10 @@ export function createDesk(kernel: Link<Control>, system: System, wm: Manager) {
 
     const id = opened.val;
 
-    launches.set(id, launch);
+    this.#launches.set(id, launch);
 
     if (saved && saved.state !== "normal") {
-      wm.step({
+      this.#wm.step({
         tag: "set-state",
         val: {
           id,
@@ -97,76 +164,11 @@ export function createDesk(kernel: Link<Control>, system: System, wm: Manager) {
     }
   }
 
-  function exited(pid: number) {
-    const window = wm.state().windows.find((item) => item.pid === pid);
-
-    if (!window) {
-      return;
-    }
-
-    launches.delete(window.id);
-
-    wm.step({
-      tag: "remove",
-      val: window.id,
-    });
-  }
-
-  async function open(program: string, parameters: ReadonlyArray<string>, saved?: Placement) {
-    const launch = {
-      program,
-      key: saved?.key ?? crypto.randomUUID(),
-      args: [...parameters],
-    };
-
-    const pid = await kernel.call("spawn", program, parameters, {
-      window: launch.key,
-      ...(saved && { cwd: saved.cwd }),
-    });
-
-    place(pid, launch, saved);
-
-    if (!(await kernel.call("ready", pid))) {
-      exited(pid);
-      throw new Error(`Could not start ${program}`);
-    }
-
-    return pid;
-  }
-
-  async function reopen(saved: Placement) {
+  async #reopen(saved: Placement) {
     try {
-      await open(saved.program, saved.args, saved);
+      await this.open(saved.program, saved.args, saved);
     } catch {
       await Promise.resolve();
     }
   }
-
-  async function restore() {
-    try {
-      const saved = savedDesk.safeParse(await kernel.call("readState", "wm"));
-
-      if (saved.success) {
-        const windows = saved.data.windows.toSorted((a, b) => a.z - b.z);
-
-        for (const item of windows) {
-          await reopen(item);
-        }
-
-        wm.step({
-          tag: "switch-workspace",
-          val: saved.data.workspace,
-        });
-      }
-    } finally {
-      isRestored = true;
-    }
-  }
-
-  return {
-    open,
-    save,
-    restore,
-    exited,
-  };
 }
