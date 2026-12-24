@@ -39,10 +39,7 @@ export class Loader {
       return this.#archived(path);
     }
 
-    const [host, bytes] = await Promise.all([
-      this.#archived(appHost),
-      this.#source.file(path),
-    ]);
+    const [host, bytes] = await Promise.all([this.#archived(appHost), this.#source.file(path)]);
 
     const text = decode(bytes);
     const [imports] = parseModule(text);

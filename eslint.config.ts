@@ -222,13 +222,13 @@ export default defineConfig(
       "no-restricted-globals": [
         "error",
         {
-name: "document",
-message: "Only the display server touches the page.",
-},
+          name: "document",
+          message: "Only the display server touches the page.",
+        },
         {
-name: "window",
-message: "Only the display server touches the page.",
-},
+          name: "window",
+          message: "Only the display server touches the page.",
+        },
       ],
     },
   },
