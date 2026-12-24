@@ -4,9 +4,18 @@
   "printWidth": 100,
   "bracketSameLine": false,
   "endOfLine": "lf",
-  "plugins": ["prettier-plugin-toml", "@shopify/prettier-plugin-liquid"],
+  "objectWrap": "collapse",
+  "plugins": [
+    "prettier-plugin-toml",
+    "@shopify/prettier-plugin-liquid"
+  ],
   "overrides": [
-    { "files": "*.ts", "options": { "singleQuote": false } },
+    {
+      "files": "*.ts",
+      "options": {
+        "singleQuote": false
+      }
+    },
     {
       "files": "*.liquid",
       "options": {

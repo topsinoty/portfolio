@@ -1,12 +1,10 @@
 /node_modules
-/coverage
 /build
 /packages/*/build
 /test/fixtures/*/build
 /target
 __pycache__/
 /dist
-/.next
 
 .DS_Store
 *.pem
