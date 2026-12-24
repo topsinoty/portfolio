@@ -34,8 +34,12 @@ export function createHosts(driver: Driver) {
       const { port1, port2 } = new MessageChannel();
       const channel = link<Host>(port1);
 
+      terminate(key);
+
       const stop = driver.open(key, port2, () => {
-        terminate(key);
+        if (active.get(key)?.link === channel) {
+          terminate(key);
+        }
       });
 
       active.set(key, {
