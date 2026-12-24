@@ -74,9 +74,7 @@ component works; `test/fixtures/hello-rust` is a worked example in Rust.
    }
    ```
 
-   For a GitHub repo, attach both to a release tagged with the version. Elsewhere, serve
-   `<url>/release.json`; a source that keeps versions serves `<url>/<version>/release.json` and
-   `<url>/latest/release.json`.
+   Serve both from any host. `<url>` is the address of the `release.json` itself.
 
 4. In a terminal, `pkgm install <url>`, read what it asks for and answer `y`.
 

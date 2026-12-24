@@ -1,7 +1,6 @@
 use crate::metadata::{CatalogEntry, Release};
 use crate::validator::{address as valid_address, identifier, version};
 use serde::{Deserialize, Serialize};
-use url::Url;
 
 const LATEST: &str = "latest";
 
@@ -44,24 +43,8 @@ impl Source {
 }
 
 pub fn address(spec: &SourceSpec, pinned: Option<&str>) -> Option<String> {
-    if pinned.is_some_and(|pin| spec.version == LATEST || spec.version == pin) {
-        return None;
-    }
-    let url = Url::parse(&spec.url).ok()?;
-    let segments: Vec<&str> = url
-        .path_segments()?
-        .filter(|part| !part.is_empty())
-        .collect();
-    let base = spec.url.trim_end_matches('/');
-    Some(match (url.host_str(), segments.as_slice()) {
-        (Some("github.com"), [_, _]) if spec.version == LATEST => {
-            format!("{base}/releases/latest/download/release.json")
-        }
-        (Some("github.com"), [_, _]) => {
-            format!("{base}/releases/download/{}/release.json", spec.version)
-        }
-        _ => format!("{base}/{}/release.json", spec.version),
-    })
+    let held = pinned.is_some_and(|pin| spec.version == LATEST || spec.version == pin);
+    (!held).then(|| spec.url.clone())
 }
 
 pub fn accept(id: Option<&str>, spec: &SourceSpec, record: &str) -> Result<CatalogEntry, String> {
@@ -96,21 +79,14 @@ mod tests {
 
     #[test]
     fn addresses() {
-        let repo = "https://github.com/topsinoty/topsi-dmenu";
+        let url = "https://cdn.example/dmenu/release.json";
+        assert_eq!(address(&spec(url, "latest"), None).as_deref(), Some(url));
         assert_eq!(
-            address(&spec(repo, "latest"), None).as_deref(),
-            Some("https://github.com/topsinoty/topsi-dmenu/releases/latest/download/release.json")
+            address(&spec(url, "0.4.0"), Some("0.3.0")).as_deref(),
+            Some(url)
         );
-        assert_eq!(
-            address(&spec(&format!("{repo}/"), "0.4.0"), Some("0.3.0")).as_deref(),
-            Some("https://github.com/topsinoty/topsi-dmenu/releases/download/0.4.0/release.json")
-        );
-        assert_eq!(
-            address(&spec("https://cdn.example/dmenu/", "1.0.0"), None).as_deref(),
-            Some("https://cdn.example/dmenu/1.0.0/release.json")
-        );
-        assert_eq!(address(&spec(repo, "latest"), Some("0.4.0")), None);
-        assert_eq!(address(&spec(repo, "0.4.0"), Some("0.4.0")), None);
+        assert_eq!(address(&spec(url, "latest"), Some("0.4.0")), None);
+        assert_eq!(address(&spec(url, "0.4.0"), Some("0.4.0")), None);
     }
 
     #[test]

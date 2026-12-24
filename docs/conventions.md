@@ -67,10 +67,9 @@ RFC 2119. Lint enforces what it can (`eslint.config.ts`, `config/boundaries.ts`,
   their bindings from the same WIT with wit-bindgen and export through `topsi_core::component!`. At run time
   `@packages/<name>` loads `packages/<name>/build`, or for a package kept in its own repo the copy that pkgm installs
   into `node_modules/@packages/<name>` from the release that `pnpm lock` pinned.
-- A `[sources]` entry in `os/etc/packages.toml` is keyed by package id: `id = "<url>"` follows the latest release,
-  and `id = { url = "<url>", version = "<x.y.z>" }` holds one. A GitHub repo URL resolves through releases tagged
-  with the version; any other URL MUST serve `<url>/<version>/release.json` and `<url>/latest/release.json`. List a
-  sourced package in `boot` or `build` by id alone. `os/var/lib/pkgm/meta.json` is generated and MUST NOT be edited.
+- A `[sources]` entry in `os/etc/packages.toml` is keyed by package id and names the URL of a `release.json`:
+  `id = "<url>"` takes whatever version it serves, and `id = { url = "<url>", version = "<x.y.z>" }` refuses any
+  other. pkgm reads only that file and knows no host. List a sourced package in `boot` or `build` by id alone. `os/var/lib/pkgm/meta.json` is generated and MUST NOT be edited.
 - Import a package only as `@packages/<name>`. Its host adapter lives in `os/` with its owner. Import distro modules
   from the OS root, for example `~/lib/command`. Runtime paths such as `/bin/pkgm.ts` are filesystem paths.
 - A package's exports MUST match its interface WIT, and it MUST import only interfaces it declares in `requires` or

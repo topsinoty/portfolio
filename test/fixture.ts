@@ -21,7 +21,7 @@ export async function serveFixture() {
   );
 
   const files = new Map([
-    ["/latest/release.json", release],
+    ["/release.json", release],
     ["/hello.wasm", await readFile(`${folder}/build/package.wasm`)],
   ]);
 
@@ -38,7 +38,7 @@ export async function serveFixture() {
   await once(server, "listening");
 
   return {
-    source: fixtureOrigin,
+    source: `${fixtureOrigin}/release.json`,
     async close() {
       server.closeAllConnections();
       server.close();

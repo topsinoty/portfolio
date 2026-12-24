@@ -94,8 +94,7 @@ Defaults sit in `/etc/*.toml` and the visitor overrides them in `CONFIG_DIR`.
 
 pkgm owns packages: locking, installing, removing, listing, and the record of what is installed. The loader asks
 pkgm where an installed program is; it does not read pkgm's records itself. There is one install format:
-`pkgm install <url>` fetches the `release.json` that `<url>` resolves to (`<url>/latest/release.json`, or the
-latest GitHub release of a repo URL), which carries the package.toml fields inline and the URL of the
+`pkgm install <url>` fetches the `release.json` at `<url>`, which carries the package.toml fields inline and the URL of the
 wasm (`conventions.md`, Packages). pkgm checks the component against its contract and shows what it asks for. If
 the visitor agrees, pkgm records it.
 
