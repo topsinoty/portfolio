@@ -92,9 +92,9 @@ Defaults sit in `/etc/*.toml` and the visitor overrides them in `CONFIG_DIR`.
 
 ## Packages and installing
 
-pkgm owns packages: locking, installing, removing, listing, and the record of what is installed. The loader asks
-pkgm where an installed program is; it does not read pkgm's records itself. There is one install format:
-`pkgm install <url>` fetches the `release.json` at `<url>`, which carries the package.toml fields inline and the URL of the
+pkgm owns packages: locking, installing, removing, listing, and the record of what is installed. pkgm alone
+writes and reads those records; the loader only reads module files by the path it is given. There is one install
+format: `pkgm install <url>` fetches the `release.json` at `<url>`, which carries the package.toml fields inline and the URL of the
 wasm (`conventions.md`, Packages). pkgm checks the component against its contract and shows what it asks for. If
 the visitor agrees, pkgm records it.
 
@@ -107,7 +107,8 @@ the owner that coordinates it, and split only when a consumer needs its own vers
 ## Loading
 
 1. The bootloader reads the release index and the runtime plan from the pinned release.
-2. For each program the kernel spawns, the loader finds its artifact by path, in the release lock or through pkgm.
+2. For each program the kernel spawns, the loader finds its artifact by path, in the release lock or as an
+   installed module file.
 3. The loader links the artifact's imports to `data:` URLs of its dependencies and hands the entry to a host.
 4. Each step writes a journal line with its size and time.
 
