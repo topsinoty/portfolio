@@ -48,13 +48,7 @@ pub fn address(spec: &SourceSpec, pinned: Option<&str>) -> Option<String> {
 }
 
 pub fn accept(id: Option<&str>, spec: &SourceSpec, record: &str) -> Result<CatalogEntry, String> {
-    let mut value: serde_json::Value =
-        serde_json::from_str(record).map_err(|_| "INVALID_RELEASE")?;
-    if let Some(fields) = value.as_object_mut() {
-        fields.remove("repo");
-        fields.remove("commit");
-    }
-    let release: Release = serde_json::from_value(value).map_err(|_| "INVALID_RELEASE")?;
+    let release: Release = serde_json::from_str(record).map_err(|_| "INVALID_RELEASE")?;
     let entry = release.entry().ok_or("INVALID_RELEASE")?;
     let found = &entry.descriptor;
     if let Some(id) = id.filter(|id| *id != found.id) {
@@ -102,14 +96,14 @@ mod tests {
     #[test]
     fn accepts() {
         let record = r#"{"id":"picker","version":"1.0.0","format":"component",
-            "entry":"build/package.wasm","provides":["picker@1"],"wasm":"https://x.example/p.wasm"}"#
+            "provides":["picker@1"],"wasm":"https://x.example/p.wasm"}"#
             .to_owned();
         let latest = spec("https://x.example", "latest");
         let entry = accept(None, &latest, &record).unwrap();
         assert_eq!(entry.archive.url, "https://x.example/p.wasm");
         assert!(accept(Some("picker"), &latest, &record).is_ok());
         let legacy = record.replace(r#"p.wasm""#, r#"p.wasm","repo":"a/b","commit":"c""#);
-        assert!(accept(None, &latest, &legacy).is_ok());
+        assert!(accept(None, &latest, &legacy).is_err());
         assert!(accept(Some("other"), &latest, &record).is_err());
         assert!(accept(None, &spec("https://x.example", "2.0.0"), &record).is_err());
         let extra = record.replace(r#"p.wasm""#, r#"p.wasm","url":"x""#);

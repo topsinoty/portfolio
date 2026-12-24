@@ -22,7 +22,6 @@ export interface Descriptor {
   id: string,
   version: string,
   format: PackageFormat,
-  entry: string,
   provides: Array<string>,
   requires?: Array<string>,
   uses?: Array<string>,
@@ -35,7 +34,6 @@ export interface CatalogEntry {
   id: string,
   version: string,
   format: PackageFormat,
-  entry: string,
   provides: Array<string>,
   requires?: Array<string>,
   uses?: Array<string>,
@@ -142,7 +140,11 @@ export interface App {
   entry: CatalogEntry,
   granted: Grants,
 }
-export type Message = MessageResolve | MessageParse | MessageVerifyLock | MessagePackageKey | MessageLink | MessageModulePlan | MessageSourceAddress | MessageAcceptRelease | MessageAppRecord | MessageReadApp;
+export interface Describe {
+  granted: Grants,
+  interfaces: Array<[string, string]>,
+}
+export type Message = MessageResolve | MessageParse | MessageVerifyLock | MessagePackageKey | MessageLink | MessageModulePlan | MessageSourceAddress | MessageAcceptRelease | MessageAppRecord | MessageReadApp | MessageDescribe;
 export interface MessageResolve {
   tag: 'resolve',
   val: string,
@@ -183,7 +185,11 @@ export interface MessageReadApp {
   tag: 'read-app',
   val: string,
 }
-export type Effect = EffectResolved | EffectParsed | EffectPackageKey | EffectLinked | EffectFailed | EffectModulePlan | EffectSourceAddress | EffectAppRecord | EffectApp;
+export interface MessageDescribe {
+  tag: 'describe',
+  val: Describe,
+}
+export type Effect = EffectResolved | EffectParsed | EffectPackageKey | EffectLinked | EffectFailed | EffectModulePlan | EffectSourceAddress | EffectAppRecord | EffectApp | EffectDescribed;
 export interface EffectResolved {
   tag: 'resolved',
   val: string,
@@ -219,6 +225,10 @@ export interface EffectAppRecord {
 export interface EffectApp {
   tag: 'app',
   val: App,
+}
+export interface EffectDescribed {
+  tag: 'described',
+  val: string,
 }
 
 export class Instance implements Disposable {

@@ -1,7 +1,6 @@
 id = 'web-editor'
 version = '0.4.0'
 format = 'component'
-entry = 'build/package.wasm'
 provides = ['editor@1']
 requires = ['core@1']
 uses = []

@@ -44,7 +44,6 @@ impl From<Descriptor> for wit::Descriptor {
             id: item.id,
             version: item.version,
             format: item.format.into(),
-            entry: item.entry,
             provides: item.provides,
             requires: listed(item.requires),
             uses: listed(item.uses),
@@ -62,7 +61,6 @@ impl From<wit::Descriptor> for Descriptor {
             id: item.id,
             version: item.version,
             format: item.format.into(),
-            entry: item.entry,
             provides: item.provides,
             requires: item.requires.unwrap_or_default(),
             uses: item.uses.unwrap_or_default(),
@@ -86,7 +84,6 @@ impl From<CatalogEntry> for wit::CatalogEntry {
             id: item.id,
             version: item.version,
             format: item.format,
-            entry: item.entry,
             provides: item.provides,
             requires: item.requires,
             uses: item.uses,
@@ -191,7 +188,7 @@ mod tests {
     #[test]
     fn empty_lists_stay_absent_across_the_boundary() {
         let text = r#"{"id":"hello","version":"1.0.0","format":"component",
-            "entry":"build/package.wasm","provides":["app@1"],"commands":["hello"]}"#;
+            "provides":["app@1"],"commands":["hello"]}"#;
         let Some(Metadata::Descriptor(item)) = Metadata::parse("descriptor", text) else {
             panic!("descriptor");
         };

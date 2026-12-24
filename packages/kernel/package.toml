@@ -1,7 +1,6 @@
 id = 'kernel'
 version = '0.19.0'
 format = 'component'
-entry = 'build/package.wasm'
 provides = ['os@1', 'program@1']
 requires = ['core@1']
 uses = []

@@ -20,7 +20,6 @@ interface pkgm {
     id: string,
     version: string,
     format: package-format,
-    entry: string,
     provides: list<string>,
     requires: option<list<string>>,
     uses: option<list<string>>,
@@ -34,7 +33,6 @@ interface pkgm {
     id: string,
     version: string,
     format: package-format,
-    entry: string,
     provides: list<string>,
     requires: option<list<string>>,
     uses: option<list<string>>,
@@ -83,6 +81,8 @@ interface pkgm {
 
   record app { entry: catalog-entry, granted: grants }
 
+  record describe { granted: grants, interfaces: list<tuple<string, string>> }
+
   variant message {
     resolve(string),
     parse(parse),
@@ -94,6 +94,7 @@ interface pkgm {
     accept-release(accept-release),
     app-record(string),
     read-app(string),
+    describe(describe),
   }
 
   variant effect {
@@ -106,6 +107,7 @@ interface pkgm {
     source-address(option<string>),
     app-record(string),
     app(app),
+    described(string),
   }
 
   resource instance {

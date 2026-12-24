@@ -24,6 +24,10 @@ pub fn answer(message: Message) -> Result<Effect, String> {
         ),
         Message::AppRecord(entry) => Effect::AppRecord(installed::record(&entry)?),
         Message::ReadApp(record) => Effect::App(installed::read(&record)?.into()),
+        Message::Describe(wit::Describe {
+            granted,
+            interfaces,
+        }) => Effect::Described(installed::describe(&granted, &interfaces)?),
         Message::AcceptRelease(wit::AcceptRelease { id, source, record }) => {
             let entry = source::accept(id.as_deref(), &Source::from(source).spec(), &record)?;
             Effect::Parsed(Metadata::CatalogEntry(entry).into())

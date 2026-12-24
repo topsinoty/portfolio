@@ -1,7 +1,6 @@
 id = 'pkgm'
 version = '0.23.0'
 format = 'component'
-entry = 'build/package.wasm'
 provides = ['pkgm@1']
 requires = ['core@1']
 uses = []

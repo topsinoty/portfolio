@@ -1,4 +1,4 @@
-use crate::validator::{address, entry, identifier, major, memory, pair, scope, version};
+use crate::validator::{address, identifier, major, memory, pair, scope, version};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -8,7 +8,6 @@ pub struct Descriptor {
     pub id: String,
     pub version: String,
     pub format: PackageFormat,
-    pub entry: String,
     pub provides: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub requires: Vec<String>,
@@ -47,7 +46,6 @@ impl Descriptor {
         identifier(&self.id)
             && version(&self.version)
             && self.memory.as_deref().is_none_or(memory)
-            && entry(&self.entry)
             && !self.provides.is_empty()
             && self.requires.len() <= 64
             && self.uses.len() <= 64

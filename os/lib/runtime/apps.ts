@@ -1,5 +1,5 @@
 import type { pkgm as native } from "@packages/pkgm";
-import { parseDefinition, pkgm, type CatalogEntry } from "~/lib/runtime/pkgm";
+import { definitionValue, pkgm, type CatalogEntry } from "~/lib/runtime/pkgm";
 import { decode } from "~/lib/runtime/core";
 import type { FileSystem } from "~/lib/runtime/filesystem/types";
 
@@ -27,18 +27,14 @@ export function appsFolder(environment: Readonly<Record<string, string>>) {
   return environment["APPS_DIR"] ?? "/";
 }
 
-async function meaning(fs: Pick<FileSystem, "read">, name: string) {
+async function definition(fs: Pick<FileSystem, "read">, name: string): Promise<[string, string]> {
   const text = decode(await fs.read(`/share/interfaces/${name}.toml`));
 
-  return `  ${name}: ${parseDefinition(name, text).description}\n`;
+  return [name, JSON.stringify(definitionValue(name, text))];
 }
 
-export async function describe(fs: Pick<FileSystem, "read">, { read, write, uses }: AppGrants) {
-  const interfaces = await Promise.all(uses.map(async (name) => meaning(fs, name)));
+export async function describe(fs: Pick<FileSystem, "read">, granted: AppGrants) {
+  const interfaces = await Promise.all(granted.uses.map(async (name) => definition(fs, name)));
 
-  const paths = Object.entries({ read, write })
-    .filter(([, values]) => values.length > 0)
-    .map(([kind, values]) => `  ${kind}: ${values.join(", ")}\n`);
-
-  return [...paths, ...interfaces].join("");
+  return pkgm({ tag: "describe", val: { granted, interfaces } }, "described");
 }

@@ -48,18 +48,6 @@ pub fn memory(value: &str) -> bool {
     value.strip_suffix("MB").is_some_and(major)
 }
 
-pub fn entry(value: &str) -> bool {
-    !value.is_empty()
-        && !value.starts_with('/')
-        && !value.contains(['%', '?', '#'])
-        && value
-            .split('/')
-            .all(|part| !part.is_empty() && part != "." && part != "..")
-        && !value
-            .chars()
-            .any(|character| character < ' ' || character == '\\' || character == '\u{7f}')
-}
-
 pub fn address(value: &str) -> bool {
     Url::parse(value).is_ok()
 }
@@ -125,7 +113,7 @@ mod tests {
     fn apps_need_a_command_and_valid_scopes() {
         let app: Descriptor = serde_json::from_str(
             r#"{"id":"hello","version":"1.0.0","format":"component",
-            "entry":"build/package.wasm","provides":["app@1"],"requires":[],"uses":["display@1"],
+            "provides":["app@1"],"requires":[],"uses":["display@1"],
             "commands":["hello"],"read":["~"],"write":["~/.local/state/hello"]}"#,
         )
         .unwrap();

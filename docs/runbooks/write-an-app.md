@@ -21,7 +21,6 @@ component works; `test/fixtures/hello-rust` is a worked example in Rust.
    id = 'hello'
    version = '1.0.0'
    format = 'component'
-   entry = 'build/package.wasm'
    provides = ['app@1']
    requires = []
    commands = ['hello']

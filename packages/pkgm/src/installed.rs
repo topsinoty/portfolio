@@ -1,3 +1,4 @@
+use crate::definition::Definition;
 use crate::metadata::CatalogEntry;
 use crate::wit;
 use serde::{Deserialize, Serialize};
@@ -61,6 +62,22 @@ pub fn read(record: &str) -> Result<App, String> {
     Ok(App { entry, granted })
 }
 
+pub fn describe(granted: &wit::Grants, interfaces: &[(String, String)]) -> Result<String, String> {
+    let paths = [("read", &granted.read), ("write", &granted.write)]
+        .into_iter()
+        .filter(|(_, values)| !values.is_empty())
+        .map(|(kind, values)| format!("  {kind}: {}\n", values.join(", ")));
+    let meanings = interfaces
+        .iter()
+        .map(|(name, data)| {
+            Definition::parse(data)
+                .map(|item| format!("  {name}: {}\n", item.description))
+                .ok_or(format!("INVALID_METADATA: {name}"))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(paths.chain(meanings).collect())
+}
+
 impl From<App> for wit::App {
     fn from(App { entry, granted }: App) -> Self {
         Self {
@@ -79,7 +96,7 @@ mod tests {
     use super::*;
 
     const ENTRY: &str = r#"{"id":"hello","version":"1.0.0","format":"component",
-        "entry":"build/package.wasm","provides":["app@1"],"commands":["hello"],
+        "provides":["app@1"],"commands":["hello"],
         "read":["~"],"uses":["display@1"],"url":"https://x.example/hello.wasm"}"#;
 
     #[test]
@@ -96,5 +113,19 @@ mod tests {
         let library = ENTRY.replace(r#"["app@1"]"#, r#"["picker@1"]"#);
         assert!(record(&library).unwrap_err().starts_with("NOT_AN_APP"));
         assert!(read("{}").is_err());
+    }
+
+    #[test]
+    fn describes_what_an_app_asks_for() {
+        let granted = wit::Grants {
+            read: vec!["~".into()],
+            write: vec![],
+            uses: vec!["display@1".into()],
+        };
+        let display = r#"{"contract":"display@1","spec":{"name":"display","version":"1.0",
+            "access":"declared","description":"Draws a window"}}"#;
+        let text = describe(&granted, &[("display@1".into(), display.into())]).unwrap();
+        assert_eq!(text, "  read: ~\n  display@1: Draws a window\n");
+        assert!(describe(&granted, &[("display@1".into(), "{}".into())]).is_err());
     }
 }

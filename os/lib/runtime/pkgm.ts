@@ -114,8 +114,12 @@ export function verifyLock(bytes: Uint8Array, expected: Lock): Lock {
   return metadata(item, "lock");
 }
 
+export function definitionValue(contract: string, text: string) {
+  return { contract, spec: parseToml(text) };
+}
+
 export function parseDefinition(contract: string, text: string) {
-  return parseMetadata("definition", { contract, spec: parseToml(text) });
+  return parseMetadata("definition", definitionValue(contract, text));
 }
 
 export async function install(
