@@ -11,16 +11,15 @@ export async function releasePackage(tag: string) {
     throw new Error("Expected package-<id>@<exact version>");
   }
 
-  const { id, version, url } = item;
+  const { url, ...descriptor } = item;
 
   return new Map([
-    ["/package.zip", bytes],
+    [`/${item.id}.wasm`, bytes],
     [
       "/release.json",
       canonicalBytes({
-        id,
-        version,
-        url,
+        ...descriptor,
+        wasm: url,
       }),
     ],
   ]);

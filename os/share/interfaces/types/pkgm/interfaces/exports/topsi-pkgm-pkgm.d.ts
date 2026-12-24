@@ -45,11 +45,6 @@ export interface CatalogEntry {
   write?: Array<string>,
   url: string,
 }
-export interface Release {
-  id: string,
-  version: string,
-  url: string,
-}
 export interface SourceSpec {
   url: string,
   version: string,
@@ -89,16 +84,14 @@ export interface Lock {
  * 
  * ## `"catalog-entry"`
  * 
- * ## `"release"`
- * 
  * ## `"packages"`
  * 
  * ## `"lock"`
  * 
  * ## `"definition"`
  */
-export type MetadataKind = "descriptor" | "catalog-entry" | "release" | "packages" | "lock" | "definition";
-export type Metadata = MetadataDescriptor | MetadataCatalogEntry | MetadataRelease | MetadataPackages | MetadataLock | MetadataDefinition;
+export type MetadataKind = "descriptor" | "catalog-entry" | "packages" | "lock" | "definition";
+export type Metadata = MetadataDescriptor | MetadataCatalogEntry | MetadataPackages | MetadataLock | MetadataDefinition;
 export interface MetadataDescriptor {
   tag: 'descriptor',
   val: Descriptor,
@@ -106,10 +99,6 @@ export interface MetadataDescriptor {
 export interface MetadataCatalogEntry {
   tag: 'catalog-entry',
   val: CatalogEntry,
-}
-export interface MetadataRelease {
-  tag: 'release',
-  val: Release,
 }
 export interface MetadataPackages {
   tag: 'packages',
@@ -140,15 +129,11 @@ export interface SourceAddress {
   pinned?: string,
 }
 export interface AcceptRelease {
-  id: string,
+  id?: string,
   source: Source,
   record: string,
 }
-export interface Catalog {
-  release: Release,
-  descriptor: Descriptor,
-}
-export type Message = MessageResolve | MessageParse | MessageVerifyLock | MessagePackageKey | MessageLink | MessageModulePlan | MessageSourceAddress | MessageAcceptRelease | MessageCatalog | MessagePack | MessageUnpack;
+export type Message = MessageResolve | MessageParse | MessageVerifyLock | MessagePackageKey | MessageLink | MessageModulePlan | MessageSourceAddress | MessageAcceptRelease;
 export interface MessageResolve {
   tag: 'resolve',
   val: string,
@@ -181,19 +166,7 @@ export interface MessageAcceptRelease {
   tag: 'accept-release',
   val: AcceptRelease,
 }
-export interface MessageCatalog {
-  tag: 'catalog',
-  val: Catalog,
-}
-export interface MessagePack {
-  tag: 'pack',
-  val: Array<[string, Uint8Array]>,
-}
-export interface MessageUnpack {
-  tag: 'unpack',
-  val: Uint8Array,
-}
-export type Effect = EffectResolved | EffectParsed | EffectPackageKey | EffectLinked | EffectFailed | EffectModulePlan | EffectSourceAddress | EffectPacked | EffectUnpacked;
+export type Effect = EffectResolved | EffectParsed | EffectPackageKey | EffectLinked | EffectFailed | EffectModulePlan | EffectSourceAddress;
 export interface EffectResolved {
   tag: 'resolved',
   val: string,
@@ -221,14 +194,6 @@ export interface EffectModulePlan {
 export interface EffectSourceAddress {
   tag: 'source-address',
   val: string | undefined,
-}
-export interface EffectPacked {
-  tag: 'packed',
-  val: Uint8Array,
-}
-export interface EffectUnpacked {
-  tag: 'unpacked',
-  val: Array<[string, Uint8Array]>,
 }
 
 export class Instance implements Disposable {

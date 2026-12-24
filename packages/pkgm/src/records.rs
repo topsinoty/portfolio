@@ -1,6 +1,6 @@
 use crate::definition::{Access, Definition};
 use crate::metadata::{
-    Archive, CatalogEntry, Descriptor, Lock, LockKind, Metadata, PackageFormat, Packages, Release,
+    CatalogEntry, Descriptor, Lock, LockKind, Metadata, PackageFormat, Packages,
 };
 use crate::source::{Source, SourceSpec};
 use crate::topsi::core::types::Access as WitAccess;
@@ -15,7 +15,6 @@ impl From<Metadata> for wit::Metadata {
         match item {
             Metadata::Descriptor(value) => Self::Descriptor(value.into()),
             Metadata::CatalogEntry(value) => Self::CatalogEntry(value.into()),
-            Metadata::Release(value) => Self::Release(value.into()),
             Metadata::Packages(value) => Self::Packages(value.into()),
             Metadata::Lock(value) => Self::Lock(value.into()),
             Metadata::Definition(value) => Self::Definition(value.into()),
@@ -96,32 +95,6 @@ impl From<CatalogEntry> for wit::CatalogEntry {
             read: item.read,
             write: item.write,
             url: archive.url,
-        }
-    }
-}
-
-impl From<Release> for wit::Release {
-    fn from(
-        Release {
-            id,
-            version,
-            archive,
-        }: Release,
-    ) -> Self {
-        Self {
-            id,
-            version,
-            url: archive.url,
-        }
-    }
-}
-
-impl From<wit::Release> for Release {
-    fn from(item: wit::Release) -> Self {
-        Self {
-            id: item.id,
-            version: item.version,
-            archive: Archive { url: item.url },
         }
     }
 }

@@ -1,9 +1,9 @@
 import { once } from "node:events";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
+import { parse } from "smol-toml";
 import { encode } from "~/lib/runtime/core";
 import type { Page } from "playwright";
-import { pack } from "~/lib/runtime/packages";
 import { terminalText, type } from "./browsers.ts";
 
 export const fixtureOrigin = "http://127.0.0.1:4391";
@@ -11,24 +11,18 @@ export const fixtureOrigin = "http://127.0.0.1:4391";
 const folder = "test/fixtures/hello-rust";
 
 export async function serveFixture() {
-  const archive = pack(
-    new Map([
-      ["package.toml", await readFile(`${folder}/package.toml`)],
-      ["build/package.wasm", await readFile(`${folder}/build/package.wasm`)],
-    ]),
-  );
+  const descriptor = parse(await readFile(`${folder}/package.toml`, "utf8"));
 
   const release = encode(
     JSON.stringify({
-      id: "hello",
-      version: "1.0.0",
-      url: `${fixtureOrigin}/hello.zip`,
+      ...descriptor,
+      wasm: `${fixtureOrigin}/hello.wasm`,
     }),
   );
 
   const files = new Map([
     ["/latest/release.json", release],
-    ["/hello.zip", archive],
+    ["/hello.wasm", await readFile(`${folder}/build/package.wasm`)],
   ]);
 
   const server = createServer((request, response) => {

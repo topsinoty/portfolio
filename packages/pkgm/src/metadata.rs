@@ -94,29 +94,18 @@ impl CatalogEntry {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Release {
-    pub id: String,
-    pub version: String,
     #[serde(flatten)]
-    pub archive: Archive,
+    pub descriptor: Descriptor,
+    pub wasm: String,
 }
 
 impl Release {
-    pub fn valid(&self) -> bool {
-        identifier(&self.id) && version(&self.version) && self.archive.valid()
-    }
-
-    pub fn catalog(self, descriptor: Descriptor) -> Result<CatalogEntry, String> {
-        if descriptor.id != self.id || descriptor.version != self.version {
-            return Err(format!(
-                "WRONG_PACKAGE: {} is not {}",
-                descriptor.key(),
-                key(&self.id, &self.version)
-            ));
-        }
-        Ok(CatalogEntry {
-            descriptor,
-            archive: self.archive,
-        })
+    pub fn entry(self) -> Option<CatalogEntry> {
+        let entry = CatalogEntry {
+            descriptor: self.descriptor,
+            archive: Archive { url: self.wasm },
+        };
+        entry.valid().then_some(entry)
     }
 }
 
@@ -169,7 +158,6 @@ pub struct Lock {
 pub enum Metadata {
     Descriptor(Descriptor),
     CatalogEntry(CatalogEntry),
-    Release(Release),
     Packages(Packages),
     Lock(Lock),
     Definition(crate::definition::Definition),
@@ -186,10 +174,6 @@ impl Metadata {
                 .ok()
                 .filter(CatalogEntry::valid)
                 .map(Self::CatalogEntry),
-            "release" => serde_json::from_str::<Release>(data)
-                .ok()
-                .filter(Release::valid)
-                .map(Self::Release),
             "packages" => serde_json::from_str::<Packages>(data)
                 .ok()
                 .filter(Packages::valid)

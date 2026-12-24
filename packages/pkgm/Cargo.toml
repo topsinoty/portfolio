@@ -23,4 +23,3 @@ semver.workspace = true
 topsi-core = { path = "../core", default-features = false }
 url.workspace = true
 wit-bindgen = "0.64"
-zip = { version = "2", default-features = false, features = ["deflate"] }

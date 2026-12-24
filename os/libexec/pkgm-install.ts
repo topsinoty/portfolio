@@ -8,7 +8,6 @@ import { fetchPackage, runnable, type PackageIO } from "~/lib/runtime/install";
 import { transpiler, transpilerFiles, transpilerFolder } from "~/lib/runtime/transpile";
 import {
   appsDirectory,
-  archivePath,
   modulePath,
   recordPath,
   requested,
@@ -93,7 +92,7 @@ async function install(input: Invocation) {
     transpiler: async () => loadTranspiler(input),
   };
 
-  const { entry, archive } = await fetchPackage(id, source, address, io);
+  const { entry, wasm } = await fetchPackage(source, address, io, id);
 
   if (!entry.provides.includes("app@1")) {
     throw new UsageError(`${id} is not an app`);
@@ -108,7 +107,7 @@ async function install(input: Invocation) {
 
   context.stdout.write(`Preparing ${entry.id}\n`);
 
-  const module = await runnable(entry, archive, io);
+  const module = await runnable(wasm, io);
   const folder = appsFolder(input.context.env);
   const path = recordPath(folder, entry.id);
 
@@ -124,7 +123,6 @@ async function install(input: Invocation) {
     await context.fs.mkdir(folder);
   }
 
-  await context.fs.write(archivePath(path), archive);
   await context.fs.write(modulePath(path), module);
   await context.fs.write(path, record);
 

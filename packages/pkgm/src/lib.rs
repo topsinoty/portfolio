@@ -1,4 +1,3 @@
-mod archive;
 mod boundary;
 mod definition;
 mod linker;

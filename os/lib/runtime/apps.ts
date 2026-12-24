@@ -29,10 +29,6 @@ export function recordPath(directory: string, id: string) {
   return `${directory}/${id}.json`;
 }
 
-export function archivePath(path: string) {
-  return `${path.slice(0, -".json".length)}.zip`;
-}
-
 export function modulePath(path: string) {
   return `${path.slice(0, -".json".length)}.js`;
 }

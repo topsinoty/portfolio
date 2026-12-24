@@ -81,7 +81,7 @@ export async function bundle(
 export async function compilePackage(item: Descriptor): Promise<Uint8Array<ArrayBuffer>> {
   const component = new Uint8Array(await readFile(`packages/${item.id}/${item.entry}`));
 
-  await checkPackage(item, new Map([[item.entry, component]]), nodeIO);
+  await checkPackage(item, component, nodeIO);
 
   return component;
 }

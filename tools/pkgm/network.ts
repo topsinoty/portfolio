@@ -18,7 +18,7 @@ export async function download(address: string): Promise<Response> {
 const network: ArtifactSource = {
   async download(item) {
     try {
-      return new Response(await readFile(`${installed}/${item.id}/package.zip`));
+      return new Response(await readFile(`${installed}/${item.id}/component.wasm`));
     } catch {
       return download(item.url);
     }
@@ -47,11 +47,11 @@ export async function installPackages(
       }
 
       await mkdir(`${installed}/${item.id}`, { recursive: true });
-      await writeFile(`${installed}/${item.id}/package.zip`, bytes);
+      await writeFile(`${installed}/${item.id}/component.wasm`, bytes);
 
       await writeFile(
         `${installed}/${item.id}/index.js`,
-        await runnable(item, bytes, { transpiler: nodeTranspiler }),
+        await runnable(bytes, { transpiler: nodeTranspiler }),
       );
     }),
   );

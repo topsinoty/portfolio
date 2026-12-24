@@ -1,4 +1,4 @@
-use crate::metadata::Release;
+use crate::metadata::{CatalogEntry, Release};
 use crate::validator::{address as valid_address, identifier, version};
 use serde::{Deserialize, Serialize};
 use url::Url;
@@ -64,7 +64,7 @@ pub fn address(spec: &SourceSpec, pinned: Option<&str>) -> Option<String> {
     })
 }
 
-pub fn accept(id: &str, spec: &SourceSpec, record: &str) -> Result<Release, String> {
+pub fn accept(id: Option<&str>, spec: &SourceSpec, record: &str) -> Result<CatalogEntry, String> {
     let mut value: serde_json::Value =
         serde_json::from_str(record).map_err(|_| "INVALID_RELEASE")?;
     if let Some(fields) = value.as_object_mut() {
@@ -72,16 +72,15 @@ pub fn accept(id: &str, spec: &SourceSpec, record: &str) -> Result<Release, Stri
         fields.remove("commit");
     }
     let release: Release = serde_json::from_value(value).map_err(|_| "INVALID_RELEASE")?;
-    if !release.valid() {
-        return Err("INVALID_RELEASE".into());
+    let entry = release.entry().ok_or("INVALID_RELEASE")?;
+    let found = &entry.descriptor;
+    if let Some(id) = id.filter(|id| *id != found.id) {
+        return Err(format!("WRONG_PACKAGE: {} is not {id}", found.id));
     }
-    if release.id != id {
-        return Err(format!("WRONG_PACKAGE: {} is not {id}", release.id));
+    if spec.version != LATEST && found.version != spec.version {
+        return Err(format!("WRONG_VERSION: {}", found.key()));
     }
-    if spec.version != LATEST && release.version != spec.version {
-        return Err(format!("WRONG_VERSION: {id}@{}", release.version));
-    }
-    Ok(release)
+    Ok(entry)
 }
 
 #[cfg(test)]
@@ -126,31 +125,23 @@ mod tests {
 
     #[test]
     fn accepts() {
-        let record =
-            r#"{"id":"picker","version":"1.0.0","url":"https://x.example/p.zip"}"#.to_owned();
-        let release = accept("picker", &spec("https://x.example", "latest"), &record).unwrap();
-        let legacy = record.replace(r#"p.zip""#, r#"p.zip","repo":"a/b","commit":"c""#);
-        assert!(accept("picker", &spec("https://x.example", "latest"), &legacy).is_ok());
-        assert!(accept("other", &spec("https://x.example", "latest"), &record).is_err());
-        assert!(accept("picker", &spec("https://x.example", "2.0.0"), &record).is_err());
-        let extra = record.replace(r#"p.zip""#, r#"p.zip","entry":"x""#);
-        assert!(accept("picker", &spec("https://x.example", "latest"), &extra).is_err());
-        let plain = record.replace("https://x.example", "http://x.example");
-        assert!(accept("picker", &spec("https://x.example", "latest"), &plain).is_ok());
-        let broken = record.replace("https://x.example/p.zip", "not a url");
-        assert!(accept("picker", &spec("https://x.example", "latest"), &broken).is_err());
-        let descriptor: crate::metadata::Descriptor = serde_json::from_str(
-            r#"{"id":"picker","version":"1.0.0","format":"component",
-            "entry":"build/package.wasm","provides":["picker@1"],"requires":[],"uses":[],"commands":[],"memory":"4MB"}"#,
-        )
-        .unwrap();
-        let entry = release.clone().catalog(descriptor.clone()).unwrap();
-        assert!(entry.valid());
-        let other = crate::metadata::Descriptor {
-            version: "1.0.1".into(),
-            ..descriptor
-        };
-        assert!(release.catalog(other).is_err());
+        let record = r#"{"id":"picker","version":"1.0.0","format":"component",
+            "entry":"build/package.wasm","provides":["picker@1"],"wasm":"https://x.example/p.wasm"}"#
+            .to_owned();
+        let latest = spec("https://x.example", "latest");
+        let entry = accept(None, &latest, &record).unwrap();
+        assert_eq!(entry.archive.url, "https://x.example/p.wasm");
+        assert!(accept(Some("picker"), &latest, &record).is_ok());
+        let legacy = record.replace(r#"p.wasm""#, r#"p.wasm","repo":"a/b","commit":"c""#);
+        assert!(accept(None, &latest, &legacy).is_ok());
+        assert!(accept(Some("other"), &latest, &record).is_err());
+        assert!(accept(None, &spec("https://x.example", "2.0.0"), &record).is_err());
+        let extra = record.replace(r#"p.wasm""#, r#"p.wasm","url":"x""#);
+        assert!(accept(None, &latest, &extra).is_err());
+        let broken = record.replace("https://x.example/p.wasm", "not a url");
+        assert!(accept(None, &latest, &broken).is_err());
+        let invalid = record.replace(r#""provides":["picker@1"]"#, r#""provides":[]"#);
+        assert!(accept(None, &latest, &invalid).is_err());
     }
 
     #[test]

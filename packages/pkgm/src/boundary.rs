@@ -1,7 +1,7 @@
-use crate::metadata::{self, Lock, Metadata, Release};
+use crate::metadata::{self, Lock, Metadata};
 use crate::source::Source;
 use crate::wit::{self, Effect, Message};
-use crate::{archive, linker, resolver, source};
+use crate::{linker, resolver, source};
 
 pub fn answer(message: Message) -> Result<Effect, String> {
     Ok(match message {
@@ -23,21 +23,9 @@ pub fn answer(message: Message) -> Result<Effect, String> {
             source::address(&Source::from(source).spec(), pinned.as_deref()),
         ),
         Message::AcceptRelease(wit::AcceptRelease { id, source, record }) => {
-            let release = source::accept(&id, &Source::from(source).spec(), &record)?;
-            Effect::Parsed(Metadata::Release(release).into())
-        }
-        Message::Catalog(wit::Catalog {
-            release,
-            descriptor,
-        }) => {
-            let entry = Release::from(release).catalog(descriptor.into())?;
-            if !entry.valid() {
-                return Err("INVALID_RELEASE".into());
-            }
+            let entry = source::accept(id.as_deref(), &Source::from(source).spec(), &record)?;
             Effect::Parsed(Metadata::CatalogEntry(entry).into())
         }
-        Message::Pack(files) => Effect::Packed(archive::pack(files)?),
-        Message::Unpack(bytes) => Effect::Unpacked(archive::unpack(&bytes)?),
     })
 }
 
@@ -45,7 +33,6 @@ fn kind_name(kind: wit::MetadataKind) -> &'static str {
     match kind {
         wit::MetadataKind::Descriptor => "descriptor",
         wit::MetadataKind::CatalogEntry => "catalogEntry",
-        wit::MetadataKind::Release => "release",
         wit::MetadataKind::Packages => "packages",
         wit::MetadataKind::Lock => "lock",
         wit::MetadataKind::Definition => "definition",

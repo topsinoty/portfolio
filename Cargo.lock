@@ -942,7 +942,6 @@ dependencies = [
  "topsi-core",
  "url",
  "wit-bindgen",
- "zip",
 ]
 
 [[package]]

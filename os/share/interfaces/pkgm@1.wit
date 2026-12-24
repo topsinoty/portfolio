@@ -45,8 +45,6 @@ interface pkgm {
     url: string,
   }
 
-  record release { id: string, version: string, url: string }
-
   record source-spec { url: string, version: string }
 
   variant source { url(string), spec(source-spec) }
@@ -61,12 +59,11 @@ interface pkgm {
 
   record lock { version: u8, kind: lock-kind, packages: list<catalog-entry> }
 
-  enum metadata-kind { descriptor, catalog-entry, release, packages, lock, definition }
+  enum metadata-kind { descriptor, catalog-entry, packages, lock, definition }
 
   variant metadata {
     descriptor(descriptor),
     catalog-entry(catalog-entry),
-    release(release),
     packages(packages),
     lock(lock),
     definition(definition),
@@ -80,9 +77,7 @@ interface pkgm {
 
   record source-address { source: source, pinned: option<string> }
 
-  record accept-release { id: string, source: source, %record: string }
-
-  record catalog { release: release, descriptor: descriptor }
+  record accept-release { id: option<string>, source: source, %record: string }
 
   variant message {
     resolve(string),
@@ -93,9 +88,6 @@ interface pkgm {
     module-plan(string),
     source-address(source-address),
     accept-release(accept-release),
-    catalog(catalog),
-    pack(list<tuple<string, list<u8>>>),
-    unpack(list<u8>),
   }
 
   variant effect {
@@ -106,8 +98,6 @@ interface pkgm {
     failed(string),
     module-plan(string),
     source-address(option<string>),
-    packed(list<u8>),
-    unpacked(list<tuple<string, list<u8>>>),
   }
 
   resource instance {

@@ -35,7 +35,7 @@ export function compiler() {
         throw new Error(`MISSING_PACKAGE: ${item.id}`);
       }
 
-      const label = compile(`/packages/${item.id}`, await runnable(item, bytes, nodeIO), services);
+      const label = compile(`/packages/${item.id}`, await runnable(bytes, nodeIO), services);
 
       imports.set(`@packages/${item.id}`, label);
 

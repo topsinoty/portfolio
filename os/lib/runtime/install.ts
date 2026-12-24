@@ -1,6 +1,5 @@
 import { check } from "@packages/checker";
-import { decode, encode, fileOf, readResponse, type Files } from "~/lib/runtime/core";
-import { catalog, describe, entryOf, unpack } from "~/lib/runtime/packages";
+import { decode, encode, readResponse } from "~/lib/runtime/core";
 import { componentModule, type Transpiler } from "~/lib/runtime/transpile";
 import { acceptRelease, type Descriptor, type Source } from "~/lib/runtime/pkgm";
 
@@ -10,9 +9,13 @@ export interface PackageIO {
   transpiler(): Promise<Transpiler>;
 }
 
-export async function checkPackage(item: Descriptor, files: Files, io: PackageIO): Promise<void> {
+export async function checkPackage(
+  item: Descriptor,
+  wasm: Uint8Array,
+  io: PackageIO,
+): Promise<void> {
   const request = {
-    bytes: fileOf(files, item.entry),
+    bytes: wasm,
     interfaces: await io.interfaces(),
     provides: [...item.provides],
     granted: [...(item.requires ?? []), ...(item.uses ?? [])],
@@ -28,25 +31,22 @@ export async function checkPackage(item: Descriptor, files: Files, io: PackageIO
   }
 }
 
-export async function fetchPackage(id: string, source: Source, address: string, io: PackageIO) {
+export async function fetchPackage(source: Source, address: string, io: PackageIO, id?: string) {
   const text = decode(await readResponse(await io.download(address)));
-  const release = acceptRelease(id, source, text);
-  const archive = await readResponse(await io.download(release.url));
-  const files = unpack(archive);
-  const entry = catalog(release, describe(files));
+  const entry = acceptRelease(source, text, id);
+  const wasm = await readResponse(await io.download(entry.url));
 
-  await checkPackage(entry, files, io);
+  await checkPackage(entry, wasm, io);
 
   return {
     entry,
-    archive,
+    wasm,
   };
 }
 
 export async function runnable(
-  item: Pick<Descriptor, "entry">,
-  archive: Uint8Array,
+  wasm: Uint8Array,
   io: Pick<PackageIO, "transpiler">,
 ): Promise<Uint8Array> {
-  return encode(componentModule(await io.transpiler(), entryOf(item, archive)));
+  return encode(componentModule(await io.transpiler(), wasm));
 }

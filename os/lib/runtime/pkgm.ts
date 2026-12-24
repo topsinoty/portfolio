@@ -9,7 +9,6 @@ export type Definition = native.Definition;
 export type Descriptor = native.Descriptor;
 export type Packages = native.Packages;
 export type Lock = native.Lock;
-export type Release = native.Release;
 export type Source = native.Source["val"];
 
 export type Installation = Readonly<{
@@ -72,20 +71,20 @@ function metadata(item: native.Metadata, kind: native.MetadataKind) {
   return findTagged([item], kind).val;
 }
 
-export function acceptRelease(id: string, source: Source, record: string): Release {
+export function acceptRelease(source: Source, record: string, id?: string): CatalogEntry {
   const item = pkgm(
     {
       tag: "accept-release",
       val: {
-        id,
         record,
         source: tagged(source),
+        ...(id !== undefined && { id }),
       },
     },
     "parsed",
   );
 
-  return metadata(item, "release");
+  return metadata(item, "catalog-entry");
 }
 
 export function parseMetadata<Kind extends native.MetadataKind>(kind: Kind, value: unknown) {

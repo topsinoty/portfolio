@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { parse, stringify } from "smol-toml";
+import { parse } from "smol-toml";
 import { canonicalBytes, comparePaths, decode, encode } from "~/lib/runtime/core";
 import {
   packageKey,
@@ -13,7 +13,6 @@ import {
   type Packages,
   type Source,
 } from "~/lib/runtime/pkgm";
-import { pack } from "~/lib/runtime/packages";
 import { fetchPackage } from "~/lib/runtime/install";
 import { compilePackage, descriptors, nodeIO } from "@tools/pkgm/compile";
 import { installPackages } from "@tools/pkgm/network";
@@ -32,7 +31,7 @@ export function publishedEntry(item: Descriptor): CatalogEntry {
 
   return {
     ...item,
-    url: `https://github.com/${repository}/releases/download/${tag}/package.zip`,
+    url: `https://github.com/${repository}/releases/download/${tag}/${item.id}.wasm`,
   };
 }
 
@@ -55,7 +54,7 @@ async function release(
     throw new Error(`The source of ${id} changed. Run pnpm lock.`);
   }
 
-  return fetchPackage(id, source, address, nodeIO);
+  return fetchPackage(source, address, nodeIO, id);
 }
 
 async function sources(wanted: Packages, resolution: Resolution) {
@@ -76,18 +75,14 @@ async function sources(wanted: Packages, resolution: Resolution) {
   const external = fetched.map(({ entry }) => entry);
 
   const archive = new Map(
-    fetched.flatMap((item) => ("archive" in item ? [[item.entry.id, item.archive]] : [])),
+    fetched.flatMap((item) => ("wasm" in item ? [[item.entry.id, item.wasm]] : [])),
   );
 
   const compiled = await Promise.all(
     local.map(async (item) => {
-      const manifest = encode(stringify(item));
-      const files = new Map([[item.entry, await compilePackage(item)]]);
-      const bytes = pack(files.set("package.toml", manifest));
-
       const entry = publishedEntry(item);
 
-      archive.set(entry.id, bytes);
+      archive.set(entry.id, await compilePackage(item));
 
       return entry;
     }),

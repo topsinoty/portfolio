@@ -3,7 +3,6 @@ import { decode } from "~/lib/runtime/core";
 import { missing } from "~/lib/runtime/filesystem/missing";
 import {
   appsDirectory,
-  archivePath,
   installer,
   modulePath,
   parseApp,
@@ -28,7 +27,6 @@ async function remove(input: Invocation) {
   }
 
   await context.fs.remove(path);
-  await context.fs.remove(archivePath(path));
 
   if ((await context.fs.stat(modulePath(path))) !== missing) {
     await context.fs.remove(modulePath(path));
