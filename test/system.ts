@@ -17,6 +17,10 @@ import {
 } from "./browsers.ts";
 import { installHello, serveFixture } from "./fixture.ts";
 
+declare global {
+  var showJournal: (text: string) => void;
+}
+
 const reports = "build/reports/";
 const enterButton = "#enter-system";
 const runningSystem = "html[data-system=running]";
@@ -36,13 +40,19 @@ async function enter(page: Page) {
 }
 
 async function watchJournalScreen(page: Page) {
+  const screens: Array<string> = [];
+
+  await page.exposeFunction("showJournal", (text: string) => {
+    screens.push(text);
+  });
+
   await page.addInitScript((key) => {
     const observer = new MutationObserver((records) => {
       for (const { target } of records) {
-        const screen = target.parentElement?.closest("journal-screen");
+        const screen = target.parentElement?.closest(key);
 
         if (screen?.textContent) {
-          sessionStorage.setItem(key, screen.textContent);
+          globalThis.showJournal(screen.textContent);
         }
       }
     });
@@ -53,10 +63,12 @@ async function watchJournalScreen(page: Page) {
       characterData: true,
     });
   }, journalScreen);
+
+  return screens;
 }
 
-async function streamedJournal(page: Page) {
-  const screen = (await page.evaluate((key) => sessionStorage.getItem(key), journalScreen)) ?? "";
+function streamedJournal(screens: ReadonlyArray<string>) {
+  const screen = screens.find((text) => text.includes("Ready")) ?? "";
   const kernel = screen.indexOf("Kernel up with");
 
   assert.notEqual(kernel, -1, screen);
@@ -165,10 +177,11 @@ async function visit(browser: Browser, fixture: string) {
   });
 
   try {
-    await watchJournalScreen(page);
+    const screens = await watchJournalScreen(page);
+
     await page.goto(`${origin}/`);
     await enter(page);
-    await streamedJournal(page);
+    streamedJournal(screens);
     await useSiteLinks(page);
     await useTerminal(page);
     await accessible(page);
