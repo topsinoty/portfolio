@@ -1,11 +1,11 @@
 import { assembleRelease } from "~/lib/runtime/release";
-import { preparePackages, transpilerBytes } from "~/boot/node/pkgm";
-import { releaseIdOf, type SourceIdentity, type ReleaseOptions } from "~/boot/node/release";
-import { localOrigins } from "~/boot/node/site-worker";
-import { buildPages } from "~/boot/node/build";
-import { firmware } from "~/boot/node/firmware";
-import { installation } from "~/boot/node/installation";
-import { folder } from "~/boot/node/snapshot";
+import { preparePackages, transpilerBytes } from "@tools/pkgm";
+import { releaseIdOf, type SourceIdentity, type ReleaseOptions } from "@tools/release";
+import { localOrigins } from "@tools/site-worker";
+import { buildPages } from "@tools/build";
+import { firmware } from "@tools/firmware";
+import { installation } from "@tools/installation";
+import { folder } from "@tools/snapshot";
 import { transpilerFolder } from "~/lib/runtime/transpile";
 
 export async function buildSite(

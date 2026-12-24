@@ -4,8 +4,8 @@ import { parse } from "smol-toml";
 import { comparePaths } from "~/lib/runtime/core";
 import { parseMetadata, type Descriptor } from "~/lib/runtime/pkgm";
 import { checkPackage, type PackageIO } from "~/lib/runtime/install";
-import { download } from "~/boot/node/pkgm/network";
-import { nodeTranspiler } from "~/boot/node/pkgm/transpiler";
+import { download } from "@tools/pkgm/network";
+import { nodeTranspiler } from "@tools/pkgm/transpiler";
 
 export const nodeIO: PackageIO = {
   download,

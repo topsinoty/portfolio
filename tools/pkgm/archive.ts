@@ -1,6 +1,6 @@
 import { canonicalBytes } from "~/lib/runtime/core";
 import { packageKey } from "~/lib/runtime/pkgm";
-import { preparePackages } from "~/boot/node/pkgm/pins";
+import { preparePackages } from "@tools/pkgm/pins";
 
 export async function releasePackage(tag: string) {
   const { archive, packages } = await preparePackages();

@@ -273,7 +273,7 @@ export default defineConfig(
     },
   },
   {
-    files: ["os/**/*.ts"],
+    files: ["os/**/*.ts", "tools/**/*.ts"],
     rules: { "no-restricted-imports": ["error", { patterns: ["./*", "../*"] }] },
   },
   boundaries,

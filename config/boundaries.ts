@@ -6,7 +6,7 @@ const packages = readdirSync("packages", { withFileTypes: true })
   .map((entry) => entry.name);
 
 const entries = packages.map((name) => ({
-  target: ["./os/**", "./config/**", "./test/**"],
+  target: ["./os/**", "./tools/**", "./config/**", "./test/**"],
   from: `./packages/${name}`,
   except: ["./build/index.js"],
   message: `Import ${name} through @packages/${name}`,

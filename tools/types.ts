@@ -1,4 +1,4 @@
-import type { installation } from "~/boot/node/installation";
+import type { installation } from "@tools/installation";
 import type { Files } from "~/lib/runtime/core";
 import type { ReleaseInputs } from "~/lib/runtime/release";
 

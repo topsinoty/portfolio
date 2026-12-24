@@ -1,8 +1,8 @@
-import type { Handler, OriginMap, Running } from "~/boot/node/site-worker/types";
+import type { Handler, OriginMap, Running } from "@tools/site-worker/types";
 import { once } from "node:events";
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { Files } from "~/lib/runtime/core";
-import { createSiteWorker, type ReleaseStore } from "~/boot/node/site-worker/worker";
+import { createSiteWorker, type ReleaseStore } from "@tools/site-worker/worker";
 
 export const localOrigins: OriginMap = {
   site: "http://127.0.0.1:4390",

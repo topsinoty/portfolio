@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { checked } from "~/lib/runtime/core";
 import { install, type ArtifactSource, type CatalogEntry, type Lock } from "~/lib/runtime/pkgm";
 import { runnable } from "~/lib/runtime/install";
-import { nodeTranspiler } from "~/boot/node/pkgm/transpiler";
+import { nodeTranspiler } from "@tools/pkgm/transpiler";
 
 const installed = "node_modules/@packages";
 

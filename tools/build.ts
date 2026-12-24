@@ -1,7 +1,7 @@
 import type { Files } from "~/lib/runtime/core";
 import { build, type BuildOptions } from "~/lib/site/build/run";
 import { describeDiagnostic, siteInputs } from "~/lib/site/inputs";
-import { logger } from "~/boot/node/core";
+import { logger } from "@tools/core";
 
 export function buildPages(os: Files, options: BuildOptions) {
   const { ok, files, diagnostics } = build(siteInputs(os), options);

@@ -7,4 +7,4 @@ export const logger = createLogger({
     output.write(`${message}\n`);
   },
 });
-export * from "~/boot/node/core/git";
+export * from "@tools/core/git";

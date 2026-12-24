@@ -2,8 +2,8 @@ import { readFile } from "node:fs/promises";
 import { componentNew } from "@bytecodealliance/jco-transpile/wasm-tools";
 import { encode } from "~/lib/runtime/core/text";
 import { componentModule } from "~/lib/runtime/transpile";
-import { nodeTranspiler } from "~/boot/node/pkgm/transpiler";
-import { emit } from "~/boot/node/emit";
+import { nodeTranspiler } from "@tools/pkgm/transpiler";
+import { emit } from "@tools/emit";
 
 const [action = "", path = ""] = process.argv.slice(2);
 const tools = await nodeTranspiler();

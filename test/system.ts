@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { json } from "node:stream/consumers";
 import type { Browser, Page } from "playwright";
-import { logger } from "~/boot/node/core";
-import { sourceSchema } from "~/boot/node/release";
-import { localServices, startOrigins } from "~/boot/node/site-worker";
-import { buildSite } from "~/boot/node";
+import { logger } from "@tools/core";
+import { sourceSchema } from "@tools/release";
+import { localServices, startOrigins } from "@tools/site-worker";
+import { buildSite } from "@tools/index";
 import {
   accessible,
   focusedTty,

@@ -3,7 +3,7 @@ import { runnable } from "~/lib/runtime/install";
 import { compileModule } from "~/lib/runtime/compile";
 import type { Lock } from "~/lib/runtime/pkgm";
 import type { Archive, ModuleFile, Executable } from "~/lib/runtime/executable";
-import { bundle, nodeIO } from "~/boot/node/pkgm";
+import { bundle, nodeIO } from "@tools/pkgm";
 
 export function compiler() {
   const modules = new Map<string, ModuleFile>();

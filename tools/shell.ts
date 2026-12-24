@@ -1,8 +1,8 @@
-import type { Output } from "~/boot/node/types";
-import { installation } from "~/boot/node/installation";
-import { nodeHost } from "~/boot/node/node-host";
-import { preparePackages } from "~/boot/node/pkgm";
-import { folder } from "~/boot/node/snapshot";
+import type { Output } from "@tools/types";
+import { installation } from "@tools/installation";
+import { nodeHost } from "@tools/node-host";
+import { preparePackages } from "@tools/pkgm";
+import { folder } from "@tools/snapshot";
 
 const identity = {
   releaseId: "local",

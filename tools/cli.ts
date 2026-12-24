@@ -1,12 +1,12 @@
 import { json } from "node:stream/consumers";
 import * as z from "zod/mini";
-import { logger } from "~/boot/node/core";
-import { emit } from "~/boot/node/emit";
+import { logger } from "@tools/core";
+import { emit } from "@tools/emit";
 import { archiveOnly, install } from "~/lib/runtime/pkgm";
-import { preparePackages, releasePackage, resolvePackages } from "~/boot/node/pkgm";
-import { sourceSchema } from "~/boot/node/release";
-import { localOrigins, localServices, startOrigins } from "~/boot/node/site-worker";
-import { buildSite, folder, runLine } from "~/boot/node";
+import { preparePackages, releasePackage, resolvePackages } from "@tools/pkgm";
+import { sourceSchema } from "@tools/release";
+import { localOrigins, localServices, startOrigins } from "@tools/site-worker";
+import { buildSite, folder, runLine } from "@tools/index";
 
 const [action = "", first = ""] = process.argv.slice(2);
 

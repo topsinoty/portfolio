@@ -1,4 +1,4 @@
-import type { Inputs } from "~/boot/node/types";
+import type { Inputs } from "@tools/types";
 import { memoryBase } from "~/lib/runtime/filesystem";
 import type { Storage, Volume } from "~/lib/runtime/storage";
 

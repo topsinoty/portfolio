@@ -4,7 +4,7 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCES = ["os"]
+SOURCES = ["os", "tools"]
 TYPES = "os/share/interfaces/types/"
 
 
@@ -26,7 +26,7 @@ def imports():
             continue
         for dependency in module["dependencies"]:
             target = dependency["resolved"]
-            if target.startswith(("os/", "packages/")):
+            if target.startswith(("os/", "tools/", "packages/")):
                 edges.add((owner(module["source"]), owner(target)))
     return edges
 

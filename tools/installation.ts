@@ -5,7 +5,7 @@ import { implemented, makePlan, runtimeRoot } from "~/lib/runtime/distro";
 import { kernelCalls } from "~/lib/runtime/router";
 import { browserServices } from "~/boot/platform";
 import { appHost } from "~/lib/runtime/apps";
-import { compiler } from "~/boot/node/executables";
+import { compiler } from "@tools/executables";
 
 export async function installation(lock: Lock, archive: Files, os: Files) {
   const { artifacts } = await install(lock, archive, archiveOnly);

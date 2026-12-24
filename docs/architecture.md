@@ -120,17 +120,17 @@ of a package's rules.
 
 ## Where a change goes
 
-| Change                                            | Home                                                           |
-| ------------------------------------------------- | -------------------------------------------------------------- |
-| A new word in the docs                            | `docs/ontology.ttl` first, then the docs                       |
-| What a command does                               | Its own file in `os/bin`                                       |
-| Boot stages                                       | The stage's owner (see Boot sequence)                          |
-| Public pages: content, schemas, templates, styles | `os/srv/site`                                                  |
-| Defaults the visitor can override                 | `os/etc/*.toml`, overridden in `CONFIG_DIR`                    |
-| Package lists and pins                            | `os/etc/packages.toml`; generated `os/var/lib/pkgm/`           |
-| A new interface                                   | A definition in `os/share/interfaces` plus its one provider    |
-| Build tooling                                     | Its top-level folder (name open); Python drivers in `scripts/` |
-| Documentation                                     | `docs/` at the repository root                                 |
+| Change                                            | Home                                                        |
+| ------------------------------------------------- | ----------------------------------------------------------- |
+| A new word in the docs                            | `docs/ontology.ttl` first, then the docs                    |
+| What a command does                               | Its own file in `os/bin`                                    |
+| Boot stages                                       | The stage's owner (see Boot sequence)                       |
+| Public pages: content, schemas, templates, styles | `os/srv/site`                                               |
+| Defaults the visitor can override                 | `os/etc/*.toml`, overridden in `CONFIG_DIR`                 |
+| Package lists and pins                            | `os/etc/packages.toml`; generated `os/var/lib/pkgm/`        |
+| A new interface                                   | A definition in `os/share/interfaces` plus its one provider |
+| Build tooling                                     | `tools/`; Python drivers in `scripts/`                      |
+| Documentation                                     | `docs/` at the repository root                              |
 
 ## Today
 
@@ -148,6 +148,5 @@ The code still differs from this document in these ways:
   kernel registration. `os/lib/commands` is a second registry.
 - Display: parts are hand-built DOM functions, not Lit components.
 - Layout: `/home/visitor` and `~/.local/state` are written out in several files.
-- Build tooling still lives in `os/boot/node`.
 - Guards against the visitor's own client are still in the code: the origin check in `os/boot/host.ts`, the
   duplicate-process and duplicate-host guards, download size limits, and the bound on permission-prompt text.

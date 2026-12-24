@@ -15,7 +15,8 @@
         "./packages/*/build/index",
         "./node_modules/@packages/*/index"
       ],
-      "~/*": ["./os/*"]
+      "~/*": ["./os/*"],
+      "@tools/*": ["./tools/*"]
     },
     "resolveJsonModule": true,
     "isolatedModules": true,
@@ -41,6 +42,7 @@
   "include": [
     "packages/**/*.ts",
     "os/**/*.ts",
+    "tools/**/*.ts",
     "config/**/*.ts",
     "test/**/*.ts",
     "worker/**/*.ts",

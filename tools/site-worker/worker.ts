@@ -1,7 +1,7 @@
 import * as z from "zod/mini";
 import { canonicalBytes, contentType, decode, encode, sha256 } from "~/lib/runtime/core";
 import { verifyManifest } from "~/lib/runtime/release";
-import { relay } from "~/boot/node/site-worker/relay";
+import { relay } from "@tools/site-worker/relay";
 
 export type ReleaseStore = Readonly<{
   read: (path: string) => Promise<Uint8Array | undefined>;

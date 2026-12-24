@@ -1,7 +1,7 @@
-import type { Installed, Inputs } from "~/boot/node/types";
+import type { Installed, Inputs } from "@tools/types";
 import { Worker, MessagePort as NodePort } from "node:worker_threads";
 import { link } from "~/lib/runtime/core/port";
-import { readOnly } from "~/boot/node/storage";
+import { readOnly } from "@tools/storage";
 import { createLoader } from "~/boot/loader";
 import { powerOn } from "~/boot/machine";
 

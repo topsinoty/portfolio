@@ -15,8 +15,8 @@ import {
 } from "~/lib/runtime/pkgm";
 import { pack } from "~/lib/runtime/packages";
 import { fetchPackage } from "~/lib/runtime/install";
-import { compilePackage, descriptors, nodeIO } from "~/boot/node/pkgm/compile";
-import { installPackages } from "~/boot/node/pkgm/network";
+import { compilePackage, descriptors, nodeIO } from "@tools/pkgm/compile";
+import { installPackages } from "@tools/pkgm/network";
 
 const metaPath = "os/var/lib/pkgm/meta.json";
 const repository = "topsinoty/portfolio";

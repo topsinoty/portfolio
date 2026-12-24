@@ -13,11 +13,11 @@ def node(*args, data=None, **options):
 
 
 def host(operation, *args, **options):
-    node("os/boot/node/cli.ts", operation, *args, **options)
+    node("tools/cli.ts", operation, *args, **options)
 
 
 def transpile(operation, *args, **options):
-    node("os/boot/node/component.ts", operation, *args, **options)
+    node("tools/component.ts", operation, *args, **options)
 
 
 def publish(target, operation, *args, data=None):
