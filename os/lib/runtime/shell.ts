@@ -1,5 +1,5 @@
 import { link } from "~/lib/runtime/core/port";
-import { serveProgram, type Program } from "~/lib/program";
+import { serveProgram, type Program } from "~/lib/host";
 import type { Session } from "~/lib/runtime/ports";
 import { shellProgram, type ShellHandle } from "~/lib/runtime/sh";
 

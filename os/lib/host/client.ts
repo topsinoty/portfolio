@@ -8,8 +8,8 @@ import type {
   ProgramContext,
   SystemCalls,
 } from "~/lib/runtime/kernel";
-import { capability } from "~/lib/program/handle";
-import { control } from "~/lib/program/control";
+import { capability } from "~/lib/host/handle";
+import { control } from "~/lib/host/control";
 
 export function serveProgram(port: MessagePort, program: Program) {
   const channel = link<SystemCalls>(port);

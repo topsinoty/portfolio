@@ -1,5 +1,4 @@
 import * as z from "zod/mini";
-import type { Start } from "~/lib/runtime/executable";
 import { plan } from "~/lib/runtime/plan";
 
 export const outputFiles = z.map(z.string(), z.instanceof(Uint8Array));
@@ -26,10 +25,6 @@ export const indexSchema = z.array(
 );
 
 export const name = z.string();
-
-export const entryPoint = z.custom<Start>((value) => typeof value === "function");
-
-export const entrySchema = z.object({ start: entryPoint });
 
 export const strings = z.array(z.string());
 

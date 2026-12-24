@@ -1,5 +1,5 @@
 import { parentPort } from "node:worker_threads";
-import { serveHost } from "~/boot/serve-host";
+import { serveHost } from "~/lib/host/serve";
 
 parentPort?.once("message", (port: MessagePort) => {
   serveHost(port, () => process.memoryUsage().heapUsed);

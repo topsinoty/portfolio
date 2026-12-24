@@ -1,5 +1,5 @@
 import { Command } from "~/lib/command";
-import { call } from "~/lib/program";
+import { call } from "~/lib/host";
 
 export const { spec, run } = new Command(
   {

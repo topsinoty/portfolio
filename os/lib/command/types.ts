@@ -1,6 +1,6 @@
 import type { Plain } from "~/lib/runtime/core";
 import type { Grants } from "~/lib/runtime/kernel";
-import type { ProgramContext } from "~/lib/program";
+import type { ProgramContext } from "~/lib/host";
 import type { shell } from "@packages/shell";
 
 type ShellBinding = Plain<shell.Binding>;

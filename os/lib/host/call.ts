@@ -1,4 +1,4 @@
-import type { ProgramContext } from "~/lib/program";
+import type { ProgramContext } from "~/lib/host";
 
 export async function call(
   context: Pick<ProgramContext, "request">,

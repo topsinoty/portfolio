@@ -1,7 +1,7 @@
 import { check } from "@packages/checker";
 import * as z from "zod/mini";
 import { decode, encode, readResponse } from "~/lib/runtime/core";
-import { call, type ProgramContext } from "~/lib/program";
+import { call, type ProgramContext } from "~/lib/host";
 import {
   componentModule,
   transpiler,

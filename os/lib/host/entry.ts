@@ -1,4 +1,4 @@
-import { serveHost } from "~/boot/serve-host";
+import { serveHost } from "~/lib/host/serve";
 
 function heap() {
   if ("memory" in performance) {

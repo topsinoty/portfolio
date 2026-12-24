@@ -1,6 +1,6 @@
 import { messageOf } from "~/lib/runtime/core";
 import type { Registration } from "~/lib/runtime/kernel";
-import type { Program, ProgramContext } from "~/lib/program";
+import type { Program, ProgramContext } from "~/lib/host";
 import type { Binding } from "~/lib/command";
 import { shell } from "@packages/shell";
 import { system, type Call } from "~/lib/system/process";

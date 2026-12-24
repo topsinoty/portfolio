@@ -1,5 +1,5 @@
-export { serveProgram } from "~/lib/program/client";
-export { call } from "~/lib/program/call";
+export { serveProgram } from "~/lib/host/client";
+export { call } from "~/lib/host/call";
 export type {
   Calls,
   Cancel,

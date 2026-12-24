@@ -1,7 +1,7 @@
 import * as z from "zod/mini";
 import { messageOf } from "~/lib/runtime/core";
 import { missing } from "~/lib/runtime/filesystem/missing";
-import { call, serveProgram, type Program, type ProgramContext } from "~/lib/program";
+import { call, serveProgram, type Program, type ProgramContext } from "~/lib/host";
 
 const instance = z.custom<{ step(message: unknown): unknown }>(
   (value) => typeof value === "object" && Boolean(value) && "step" in new Object(value),

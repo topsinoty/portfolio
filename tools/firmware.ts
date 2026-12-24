@@ -10,7 +10,7 @@ export async function firmware(
   const payload = new Map<string, Uint8Array>();
 
   if (system) {
-    const host = await bundle("os/boot/host.ts");
+    const host = await bundle("os/lib/host/entry.ts");
 
     const runtime = canonicalBytes({
       plan: system.plan,

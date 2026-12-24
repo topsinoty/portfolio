@@ -45,7 +45,7 @@ export function compiler() {
     }
 
     const command = "/lib/command";
-    const program = "/lib/program";
+    const program = "/lib/host";
 
     imports.set(`~${program}`, await entry(`${program}/index.ts`));
     imports.set(`~${command}`, await entry(`${command}/index.ts`));

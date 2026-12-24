@@ -1,7 +1,11 @@
-import { entrySchema } from "~/boot/schema";
+import * as z from "zod/mini";
 import type { Pulse } from "~/lib/runtime/core";
 import { link } from "~/lib/runtime/core/port";
-import type { Host } from "~/lib/runtime/executable";
+import type { Host, Start } from "~/lib/runtime/executable";
+
+const entrySchema = z.object({
+  start: z.custom<Start>((value) => typeof value === "function"),
+});
 
 export function serveHost(port: MessagePort, heap: () => number | undefined) {
   const live = new Map<number, number>();

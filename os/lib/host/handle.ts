@@ -1,5 +1,5 @@
 import { link } from "~/lib/runtime/core/port";
-import type { Calls, Events, Handle } from "~/lib/program";
+import type { Calls, Events, Handle } from "~/lib/host";
 
 export function capability(port: MessagePort): Handle {
   const channel = link<Calls>(port);

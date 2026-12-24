@@ -1,4 +1,4 @@
-import type { Program } from "~/lib/program";
+import type { Program } from "~/lib/host";
 import { describeFailure, UsageError } from "~/lib/command/errors";
 import type { Command } from "~/lib/command/command";
 

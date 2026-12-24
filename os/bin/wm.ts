@@ -1,6 +1,6 @@
 import * as z from "zod/mini";
 import { Command } from "~/lib/command";
-import { call } from "~/lib/program";
+import { call } from "~/lib/host";
 
 const reloaded = z.object({ problem: z.optional(z.string()) });
 

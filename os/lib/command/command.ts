@@ -1,7 +1,7 @@
 import type { CommandSpec, Execute, Options } from "~/lib/command/types";
 import { decode, expandHome, normalize } from "~/lib/runtime/core";
 import { UsageError } from "~/lib/command/errors";
-import type { ProgramContext } from "~/lib/program";
+import type { ProgramContext } from "~/lib/host";
 
 function formsOf(spec: Options) {
   if (!spec.subcommands) {

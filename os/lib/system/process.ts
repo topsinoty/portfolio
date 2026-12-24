@@ -1,6 +1,6 @@
 import * as z from "zod/mini";
 import type { shell } from "@packages/shell";
-import { call, type ProgramContext } from "~/lib/program";
+import { call, type ProgramContext } from "~/lib/host";
 
 export type Call = shell.Call;
 export type Reply = shell.Reply;
