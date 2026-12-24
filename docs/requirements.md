@@ -34,7 +34,7 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
 - **R4.13** Only the display server MUST touch the page; display components MUST render only from the properties
   it gives them. — `eslint.config.ts` (page access; rendering only from properties _unverified_)
 - **R4.14** Every part MUST log to the kernel's journal, and during boot the display server MUST stream it on a
-  black screen. — `test/system.ts` (the screen _unverified_)
+  black screen. — `test/system.ts`
 
 ## 7. Releases
 

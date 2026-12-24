@@ -21,6 +21,7 @@ const reports = "build/reports/";
 const enterButton = "#enter-system";
 const runningSystem = "html[data-system=running]";
 const cv = "#workspace";
+const journalScreen = "journal-screen";
 const origin = testOrigins.site;
 
 const source = sourceSchema.parse(await json(process.stdin));
@@ -32,6 +33,34 @@ async function enter(page: Page) {
   await page.locator(enterButton).click();
   await page.locator(runningSystem).waitFor({ timeout: 30_000 });
   assert.equal(await page.locator(enterButton).isVisible(), false);
+}
+
+async function watchJournalScreen(page: Page) {
+  await page.addInitScript((key) => {
+    const observer = new MutationObserver((records) => {
+      for (const { target } of records) {
+        const screen = target.parentElement?.closest("journal-screen");
+
+        if (screen?.textContent) {
+          sessionStorage.setItem(key, screen.textContent);
+        }
+      }
+    });
+
+    observer.observe(document, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+  }, journalScreen);
+}
+
+async function streamedJournal(page: Page) {
+  const screen = (await page.evaluate((key) => sessionStorage.getItem(key), journalScreen)) ?? "";
+  const kernel = screen.indexOf("Kernel up with");
+
+  assert.notEqual(kernel, -1, screen);
+  assert.ok(kernel < screen.indexOf("Ready"), screen);
 }
 
 async function useSiteLinks(page: Page) {
@@ -136,8 +165,10 @@ async function visit(browser: Browser, fixture: string) {
   });
 
   try {
+    await watchJournalScreen(page);
     await page.goto(`${origin}/`);
     await enter(page);
+    await streamedJournal(page);
     await useSiteLinks(page);
     await useTerminal(page);
     await accessible(page);
