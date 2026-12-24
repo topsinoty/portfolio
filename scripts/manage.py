@@ -1,6 +1,7 @@
 import subprocess
 import sys
 
+import ontology
 import wasm
 from contracts import write as write_contracts
 from check import check
@@ -9,6 +10,8 @@ from source import identity
 
 
 def main(args):
+    if args and args[0] == "ontology":
+        return ontology.verify() if args[1:] == ["check"] else ontology.write()
     wasm.build()
     match args:
         case ["check"]:

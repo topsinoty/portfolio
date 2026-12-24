@@ -18,6 +18,8 @@
     "check:packages": "python3 scripts/manage.py validate",
     "lock": "python3 scripts/manage.py lock",
     "contracts": "python3 scripts/manage.py contracts",
+    "ontology": "python3 scripts/manage.py ontology",
+    "check:ontology": "python3 scripts/manage.py ontology check",
     "check:locks": "python3 scripts/manage.py validate",
     "package": "python3 scripts/manage.py package",
     "check:links": "python3 scripts/links.py",
