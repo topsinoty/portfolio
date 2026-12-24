@@ -1,10 +1,10 @@
 import * as z from "zod/mini";
-import { createCommand } from "~/lib/command";
+import { Command } from "~/lib/command";
 import { call } from "~/lib/program";
 
 const reloaded = z.object({ problem: z.optional(z.string()) });
 
-export const { spec, run } = createCommand(
+export const { spec, run } = new Command(
   {
     grants: { uses: ["window@1"] },
     name: "wm",

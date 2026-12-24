@@ -1,6 +1,5 @@
-import { createCommand, UsageError, type Execute, type Invocation } from "~/lib/command";
+import { Command, UsageError, type Execute, type Invocation } from "~/lib/command";
 import { decode } from "~/lib/runtime/core";
-import { describe, directory } from "~/lib/commands/apps";
 import { missing } from "~/lib/runtime/filesystem/missing";
 import {
   appsDirectory,
@@ -9,6 +8,8 @@ import {
   modulePath,
   parseApp,
   recordPath,
+  appsFolder,
+  describe,
 } from "~/lib/runtime/apps";
 
 async function install({ context, argument }: Invocation) {
@@ -20,7 +21,7 @@ async function install({ context, argument }: Invocation) {
 
 async function remove(input: Invocation) {
   const { context, argument } = input;
-  const path = recordPath(directory(input), argument(1));
+  const path = recordPath(appsFolder(input.context.env), argument(1));
 
   if ((await context.fs.stat(path)) === missing) {
     throw new UsageError(`${argument(1)} is not installed`);
@@ -40,7 +41,7 @@ async function listing(input: Invocation, id: string, text: string) {
   try {
     const { entry, grants } = parseApp(text);
 
-    return `${entry.id} ${entry.version}: ${(entry.commands ?? []).join(", ")}\n${await describe(input, grants)}\n`;
+    return `${entry.id} ${entry.version}: ${(entry.commands ?? []).join(", ")}\n${await describe(input.context.fs, grants)}\n`;
   } catch {
     return `${id}: installed before components, run pkgm remove ${id} and install it again\n`;
   }
@@ -48,7 +49,7 @@ async function listing(input: Invocation, id: string, text: string) {
 
 async function list(input: Invocation) {
   const { context } = input;
-  const folder = directory(input);
+  const folder = appsFolder(input.context.env);
 
   if ((await context.fs.stat(folder)) === missing) {
     return;
@@ -70,7 +71,7 @@ const actions = new Map<string, Execute>([
   ["list", list],
 ]);
 
-export const { spec, run } = createCommand(
+export const { spec, run } = new Command(
   {
     grants: {
       write: [appsDirectory],

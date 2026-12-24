@@ -1,7 +1,7 @@
-import { createCommand, response } from "~/lib/command";
+import { Command, response } from "~/lib/command";
 import { call } from "~/lib/program";
 
-export const { spec, run } = createCommand(
+export const { spec, run } = new Command(
   {
     grants: { uses: ["session@1"] },
     name: "reset",

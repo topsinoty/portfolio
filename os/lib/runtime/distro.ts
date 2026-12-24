@@ -1,6 +1,8 @@
 import type { Distro } from "~/lib/runtime/types";
+import type { Binding } from "~/lib/command";
+import type { Registration } from "~/lib/runtime/kernel";
+import { normalize } from "~/lib/runtime/core";
 import { shellDefinition } from "~/lib/runtime/sh";
-import { commandDefinition } from "~/lib/command";
 import { watchPolicy } from "~/lib/runtime/policy";
 import { plan } from "~/lib/runtime/plan";
 import { parse as parseToml } from "smol-toml";
@@ -41,6 +43,26 @@ function split(call: string) {
 
 export const runtimeRoot = "/lib/runtime";
 
+function bindings(folder: string, modules: Distro["bin"]): Array<Binding> {
+  return Object.values(modules).map(({ spec }) => ({
+    ...spec,
+    path: `${folder}/${spec.name}.ts`,
+    package: "distro",
+  }));
+}
+
+function registration(binding: Binding, version: string): Registration {
+  return {
+    name: normalize(binding.path),
+    package: binding.package,
+    version,
+    kind: "command",
+    system: true,
+    read: ["/"],
+    ...binding.grants,
+  };
+}
+
 export function makePlan(input: Distro) {
   const layout = layoutOf(input.layout);
   const policyFor = watchPolicy(input.watchdog, layout);
@@ -60,14 +82,16 @@ export function makePlan(input: Distro) {
   const byService = Map.groupBy(Object.entries(input.services), ([call]) => split(call).name);
   const offered = new Set(byService.keys());
 
-  function isUsable({ grants }: Distro["commands"][number]) {
+  function isUsable({ grants }: Binding) {
     return (grants?.uses ?? []).every((name) => offered.has(name));
   }
 
-  const usable = input.commands.filter((item) => isUsable(item));
+  const usable = bindings("/bin", input.bin).filter((item) => isUsable(item));
 
-  const commands = [...usable, ...input.programs.filter((item) => isUsable(item))].map((item) => ({
-    ...commandDefinition(item, shell.version),
+  const helpers = bindings("/libexec", input.libexec).filter((item) => isUsable(item));
+
+  const commands = [...usable, ...helpers].map((item) => ({
+    ...registration(item, shell.version),
     path: item.path,
     policy: policyFor(item.name),
   }));

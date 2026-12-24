@@ -1,25 +1,6 @@
-import { expandHome, messageOf, normalize, type Plain } from "~/lib/runtime/core";
-import type { Grants, Registration } from "~/lib/runtime/kernel";
-import type { Program, ProgramContext } from "~/lib/program";
-import type { shell } from "@packages/shell";
+import { messageOf } from "~/lib/runtime/core";
 
 export class UsageError extends Error {}
-
-type ShellBinding = Plain<shell.Binding>;
-
-export type CommandSpec = Readonly<
-  Omit<ShellBinding, "package" | "path" | "sources"> & {
-    sources?: ReadonlyArray<string>;
-    grants?: Grants;
-  }
->;
-
-export type Binding = CommandSpec & Pick<ShellBinding, "package" | "path">;
-
-export type Command = Readonly<{
-  spec: CommandSpec;
-  run: (parameters: ReadonlyArray<string>, context: ProgramContext) => Promise<number> | number;
-}>;
 
 type Subject = Readonly<{
   home: string;
@@ -27,14 +8,6 @@ type Subject = Readonly<{
   usage: string;
   args: ReadonlyArray<string>;
 }>;
-
-export function inHome(context: Pick<ProgramContext, "env">, path: string) {
-  return expandHome(path, context.env["HOME"] ?? "/");
-}
-
-export function resolvePath(value: string, context: Pick<ProgramContext, "env" | "cwd">) {
-  return normalize(inHome(context, value), context.cwd);
-}
 
 const explanations = new Map<string, (target: string, subject: Subject) => string>([
   ["NOT_FOUND", (target) => `${target} does not exist.`],
@@ -79,44 +52,4 @@ export function describeFailure(error: unknown, subject: Subject) {
   return explain
     ? `${subject.name}: ${explain(target, subject)}`
     : `${subject.name}: ${message}. Type man ${subject.name} for help.`;
-}
-
-export function commandProgram(command: Command): Program {
-  const { spec } = command;
-
-  return {
-    async start(context) {
-      context.ready();
-
-      try {
-        const code = await command.run(context.args, context);
-
-        context.exit(code);
-      } catch (error) {
-        context.stderr.write(
-          `${describeFailure(error, {
-            home: context.env["HOME"] ?? "/",
-            name: spec.name,
-            usage: spec.usage,
-            args: context.args,
-          })}\n`,
-        );
-
-        context.exit(error instanceof UsageError ? 2 : 1);
-      }
-    },
-    stop: () => undefined,
-  };
-}
-
-export function commandDefinition(binding: Binding, version: string): Registration {
-  return {
-    name: normalize(binding.path),
-    package: binding.package,
-    version,
-    kind: "command",
-    system: true,
-    read: ["/"],
-    ...binding.grants,
-  };
 }

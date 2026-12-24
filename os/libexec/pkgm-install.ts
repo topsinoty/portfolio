@@ -1,13 +1,20 @@
 import * as z from "zod/mini";
-import { createCommand, UsageError, type Invocation } from "~/lib/command";
+import { Command, UsageError, type Invocation } from "~/lib/command";
 import { call } from "~/lib/program";
 import { decode, encode } from "~/lib/runtime/core";
-import { describe, directory } from "~/lib/commands/apps";
 import { missing } from "~/lib/runtime/filesystem/missing";
 import { sourceAddress } from "~/lib/runtime/pkgm";
 import { fetchPackage, runnable, type PackageIO } from "~/lib/runtime/install";
 import { transpiler, transpilerFiles, transpilerFolder } from "~/lib/runtime/transpile";
-import { appsDirectory, archivePath, modulePath, recordPath, requested } from "~/lib/runtime/apps";
+import {
+  appsDirectory,
+  archivePath,
+  modulePath,
+  recordPath,
+  requested,
+  appsFolder,
+  describe,
+} from "~/lib/runtime/apps";
 
 const downloaded = z.object({
   status: z.int(),
@@ -93,7 +100,7 @@ async function install(input: Invocation) {
   }
 
   const asked = requested(entry);
-  const question = `${entry.id} ${entry.version} asks for:\n${(await describe(input, asked)) || "  nothing\n"}Install? [y/N] `;
+  const question = `${entry.id} ${entry.version} asks for:\n${(await describe(input.context.fs, asked)) || "  nothing\n"}Install? [y/N] `;
 
   if (!(await isAccepted(input, question))) {
     throw new UsageError("Not installed");
@@ -102,7 +109,7 @@ async function install(input: Invocation) {
   context.stdout.write(`Preparing ${entry.id}\n`);
 
   const module = await runnable(entry, archive, io);
-  const folder = directory(input);
+  const folder = appsFolder(input.context.env);
   const path = recordPath(folder, entry.id);
 
   const record = encode(
@@ -126,7 +133,7 @@ async function install(input: Invocation) {
   );
 }
 
-export const { spec, run } = createCommand(
+export const { spec, run } = new Command(
   {
     grants: {
       write: [appsDirectory],

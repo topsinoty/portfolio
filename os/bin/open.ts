@@ -1,7 +1,7 @@
-import { createCommand } from "~/lib/command";
+import { Command } from "~/lib/command";
 import { call } from "~/lib/program";
 
-export const { spec, run } = createCommand(
+export const { spec, run } = new Command(
   {
     grants: { uses: ["window@1"] },
     name: "open",

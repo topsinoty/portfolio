@@ -4,7 +4,7 @@ import type { Link } from "~/lib/runtime/core";
 import type { Platform } from "~/lib/runtime/ports";
 import type { mountFiles } from "~/lib/runtime/kernel/files";
 
-import type { Binding } from "~/lib/command";
+import type { Command } from "~/lib/command";
 import type { CatalogEntry, Definition } from "~/lib/runtime/pkgm";
 import type * as z from "zod/mini";
 import type { plan } from "~/lib/runtime/plan";
@@ -14,12 +14,14 @@ export type Plan = Readonly<z.infer<typeof plan>>;
 
 export type Installed = Plan["programs"][number];
 
+type Commands = Readonly<Record<string, Pick<Command, "spec">>>;
+
 export type Distro = Readonly<{
   watchdog: string;
   layout: string;
   packages: ReadonlyArray<CatalogEntry>;
-  commands: ReadonlyArray<Binding>;
-  programs: ReadonlyArray<Binding>;
+  bin: Commands;
+  libexec: Commands;
   services: Readonly<Record<string, string>>;
   terminals: boolean;
   definition: (name: string) => Definition;

@@ -1,5 +1,7 @@
 import * as z from "zod/mini";
-import { parseMetadata } from "~/lib/runtime/pkgm";
+import { parseDefinition, parseMetadata } from "~/lib/runtime/pkgm";
+import { decode } from "~/lib/runtime/core";
+import type { FileSystem } from "~/lib/runtime/filesystem/types";
 
 export const appHost = "/lib/runtime/app.ts";
 export const appsDirectory = "APPS_DIR";
@@ -66,4 +68,27 @@ export function parseApp(text: string) {
       uses: allowed(asked.uses, granted.uses),
     },
   };
+}
+
+export function appsFolder(environment: Readonly<Record<string, string>>) {
+  return environment["APPS_DIR"] ?? "/";
+}
+
+async function meaning(fs: Pick<FileSystem, "read">, name: string) {
+  const text = decode(await fs.read(`/share/interfaces/${name}.toml`));
+
+  return `  ${name}: ${parseDefinition(name, text).description}\n`;
+}
+
+export async function describe(fs: Pick<FileSystem, "read">, { read, write, uses }: AppGrants) {
+  const interfaces = await Promise.all(uses.map(async (name) => meaning(fs, name)));
+
+  const paths = Object.entries({
+    read,
+    write,
+  })
+    .filter(([, values]) => values.length > 0)
+    .map(([kind, values]) => `  ${kind}: ${values.join(", ")}\n`);
+
+  return [...paths, ...interfaces].join("");
 }
