@@ -99,10 +99,10 @@ export function createOverlay(base: Base, options: OverlayOptions = {}): FsAdapt
       ),
     indexed: (path) =>
       query("indexed", (request) => ({ tag: "indexed", val: { request, path } })).val,
-    reset: async (expected, ignored) => {
+    reset: async (expected) => {
       const answer = await ask("revision", (request) => ({
         tag: "reset",
-        val: { request, ignored, expected: expected.map((item) => changed(item)) },
+        val: { request, expected: expected.map((item) => changed(item)) },
       }));
 
       return answer.val;

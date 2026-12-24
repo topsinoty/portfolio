@@ -1,6 +1,6 @@
 import type { os } from "@packages/kernel";
 import type { SystemEvent, SystemState, ExitResult, SpawnOptions } from "~/lib/runtime/kernel";
-import type { FileMethods, FsStatus, StoredChange } from "~/lib/runtime/filesystem";
+import type { FsStatus } from "~/lib/runtime/filesystem";
 import type { HostMethods } from "~/lib/runtime/executable";
 import type { Plan } from "~/lib/runtime/types";
 
@@ -39,9 +39,3 @@ export interface Control {
 export interface Session {
   commands(): Plan["commands"];
 }
-
-export type FileClient = FileMethods &
-  Readonly<{
-    changes(): Readonly<{ revision: number; changes: ReadonlyArray<StoredChange> }>;
-    reset(expected: ReadonlyArray<StoredChange>, ignored: string): Promise<number>;
-  }>;

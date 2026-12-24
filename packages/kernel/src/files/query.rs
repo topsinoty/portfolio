@@ -53,23 +53,30 @@ impl Files {
             FilesMessage::Indexed { path, .. } => {
                 Answer::Indexed(self.index.iter().any(|item| item.path == *path))
             }
-            FilesMessage::Changes { .. } => Answer::Changes(volume.changes(false)?),
+            FilesMessage::Changes { .. } => Answer::Changes(self.visitor_changes()?),
             _ => return Err("NOT_A_QUERY"),
         })
+    }
+
+    fn visitor_changes(&self) -> Result<Vec<Change>> {
+        Ok(self
+            .volume
+            .changes(false)?
+            .into_iter()
+            .filter(|item| {
+                self.kept
+                    .as_deref()
+                    .is_none_or(|folder| !kept(item.path(), folder))
+            })
+            .collect())
     }
 
     pub(crate) fn reset(
         &mut self,
         request: u32,
         expected: Vec<Change>,
-        ignored: &str,
     ) -> Result<Vec<FilesEffect>> {
-        let current: Vec<Change> = self
-            .volume
-            .changes(false)?
-            .into_iter()
-            .filter(|item| !kept(item.path(), ignored))
-            .collect();
+        let current = self.visitor_changes()?;
         let known = |item: &Change| expected.iter().find(|change| change.path() == item.path());
         if current.len() != expected.len() || current.iter().any(|item| known(item) != Some(item)) {
             return Err("WORKSPACE_CHANGED");
@@ -86,17 +93,47 @@ impl Files {
     }
 }
 
-fn kept(path: &str, ignored: &str) -> bool {
-    path.starts_with(ignored) || ignored.starts_with(&format!("{path}/"))
+fn kept(path: &str, folder: &str) -> bool {
+    path == folder
+        || path.starts_with(&format!("{folder}/"))
+        || folder.starts_with(&format!("{path}/"))
 }
 
 #[cfg(test)]
 mod tests {
     use super::{kept, label};
+    use crate::files::model::Change;
+    use crate::files::store::Files;
+    use crate::files::{Answer, FilesMessage, State};
+    use topsi_core::Package;
 
     #[test]
-    fn reset_keeps_the_ignored_folder_and_its_parents() {
-        let state = "/home/visitor/.local/state/";
+    fn changes_leave_out_the_state_folder() {
+        let write = |path: &str| Change::Write {
+            path: path.into(),
+            value: vec![1],
+        };
+        let files = Files::new(State {
+            index: vec![],
+            directories: vec!["/s".into()],
+            kept: Some("/s".into()),
+            changes: vec![write("/s/a"), write("/b")],
+            revision: 1,
+            read_only: false,
+            error: None,
+            backend: Backend::Memory,
+            reason: None,
+        })
+        .unwrap();
+        let answer = files.answer(&FilesMessage::Changes { request: 1 }).unwrap();
+        assert!(
+            matches!(&answer, Answer::Changes(list) if list.len() == 1 && list[0].path() == "/b")
+        );
+    }
+
+    #[test]
+    fn keeps_the_state_folder_and_its_parents() {
+        let state = "/home/visitor/.local/state";
         assert!(kept("/home/visitor/.local/state/apps/a.json", state));
         assert!(kept("/home/visitor/.local/state", state));
         assert!(kept("/home/visitor/.local", state));

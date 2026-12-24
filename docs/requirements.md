@@ -141,7 +141,7 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
 ## 17. Local systems and apps
 
 - **R17.2** `reset` MUST discard every saved change outside `STATE_DIR` and return to the release. —
-  _unverified_
+  `packages/kernel/src/files/query.rs`, `test/system.ts`
 - **R17.4** Recovery MUST work even if the visitor deleted the shell, package manager or kernel, and MUST never run
   local code. — _unverified_
 - **R17.5** The system MUST NOT name any app. An app MUST install only from the terminal, after it shows what its

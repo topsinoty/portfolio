@@ -18,6 +18,8 @@ pub struct State {
     pub index: Vec<IndexedFile>,
     #[serde(default)]
     pub directories: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kept: Option<String>,
     #[serde(default)]
     pub changes: Vec<Change>,
     #[serde(default)]
@@ -67,7 +69,6 @@ pub enum FilesMessage {
     Reset {
         request: u32,
         expected: Vec<Change>,
-        ignored: String,
     },
     Commit {
         request: u32,

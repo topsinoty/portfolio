@@ -21,6 +21,7 @@ export function connect(base: Base, options: OverlayOptions) {
     changes: (options.changes ?? []).map((change) => changed(change)),
     revision: options.revision ?? 0,
     readOnly: options.readOnly ?? false,
+    ...(options.kept !== undefined && { kept: options.kept }),
     backend: options.backend ?? "memory",
     ...(options.reason !== undefined && { reason: options.reason }),
   });

@@ -12,6 +12,7 @@ export interface IndexedFile {
 export interface FilesState {
   index: Array<IndexedFile>,
   directories: Array<string>,
+  kept?: string,
   changes: Array<Change>,
   revision: number,
   readOnly: boolean,
@@ -35,7 +36,6 @@ export interface Paths {
 export interface Reset {
   request: number,
   expected: Array<Change>,
-  ignored: string,
 }
 export interface Commit {
   request: number,

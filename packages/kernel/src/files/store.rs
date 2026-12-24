@@ -21,6 +21,7 @@ struct Commit {
 pub struct Files {
     pub(crate) index: Vec<IndexedFile>,
     directories: Vec<String>,
+    pub(crate) kept: Option<String>,
     pub(crate) volume: Volume,
     pub(crate) error: Option<String>,
     pub(crate) backend: Backend,
@@ -199,6 +200,7 @@ impl Package for Files {
             volume: Volume::new(tree, state.changes, state.revision, state.read_only)?,
             index: state.index,
             directories: state.directories,
+            kept: state.kept,
             error: state.error,
             backend: state.backend,
             reason: state.reason,
@@ -246,12 +248,8 @@ impl Package for Files {
             | FilesMessage::RemoveTransaction { .. }
             | FilesMessage::TakeTransaction { .. }
             | FilesMessage::DropTransaction { .. }) => self.transaction(message),
-            FilesMessage::Reset {
-                request,
-                expected,
-                ignored,
-            } => Ok(self
-                .reset(request, expected, &ignored)
+            FilesMessage::Reset { request, expected } => Ok(self
+                .reset(request, expected)
                 .unwrap_or_else(|error| vec![reply(request, Err(error))])),
             FilesMessage::Stat { request, .. }
             | FilesMessage::List { request, .. }
@@ -268,6 +266,7 @@ impl Package for Files {
         State {
             index: self.index.clone(),
             directories: self.directories.clone(),
+            kept: self.kept.clone(),
             changes: self.volume.changes(false).unwrap_or_default(),
             revision: self.volume.revision,
             read_only: self.volume.read_only,

@@ -31,7 +31,7 @@ async function boot(
   const layout = resolveLayout(plan.layout);
   const driver = driverLinks(platform);
 
-  const files = await mountFiles(storage, layout.userHome, (next) => {
+  const files = await mountFiles(storage, layout, (next) => {
     hosts.revision(next);
     void apps.sync();
     kernel.log(`Workspace revision ${String(next.revision)}`);
@@ -61,9 +61,8 @@ async function boot(
         const display = await driver("display");
 
         return resetWorkspace({
-          stateDir: layout.stateDir,
           release: files.workspace().baseRelease,
-          changes: () => files.unsaved().changes,
+          changes: files.changes,
           reset: files.reset,
           choose: async (...parameters) => display.remote["choose"]?.(...parameters),
         });

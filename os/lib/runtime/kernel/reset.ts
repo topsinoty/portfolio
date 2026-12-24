@@ -4,19 +4,14 @@ import type { StoredChange } from "~/lib/runtime/filesystem";
 const answer = z.enum(["discard", "cancel"]);
 
 export type ResetParts = Readonly<{
-  stateDir: string;
   release: string;
   changes: () => ReadonlyArray<StoredChange>;
-  reset: (expected: ReadonlyArray<StoredChange>, ignored: string) => Promise<number>;
+  reset: (expected: ReadonlyArray<StoredChange>) => Promise<number>;
   choose: (...parameters: Array<unknown>) => Promise<unknown>;
 }>;
 
 export async function resetWorkspace(parts: ResetParts) {
-  const kept = `${parts.stateDir}/`;
-
-  const all = parts
-    .changes()
-    .filter(({ path }) => !path.startsWith(kept) && !kept.startsWith(`${path}/`));
+  const all = parts.changes();
 
   if (all.length === 0) {
     return { code: 0, output: "Nothing to reset" };
@@ -37,7 +32,7 @@ export async function resetWorkspace(parts: ResetParts) {
   }
 
   try {
-    await parts.reset(all, kept);
+    await parts.reset(all);
   } catch (error) {
     if (error instanceof Error && error.message === "WORKSPACE_CHANGED") {
       return { code: 1, error: "Changes arrived while the dialog was open. Review reset again." };

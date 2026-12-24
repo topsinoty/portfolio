@@ -296,6 +296,7 @@ interface files {
   record files-state {
     index: list<indexed-file>,
     directories: list<string>,
+    kept: option<string>,
     changes: list<change>,
     revision: u32,
     read-only: bool,
@@ -310,7 +311,7 @@ interface files {
 
   record paths { request: u32, revision: option<u32> }
 
-  record reset { request: u32, expected: list<change>, ignored: string }
+  record reset { request: u32, expected: list<change> }
 
   record commit { request: u32, expected: u32, edits: list<edit> }
 

@@ -144,6 +144,7 @@ mod tests {
                 size: 3,
             }],
             directories: vec!["/d".into()],
+            kept: Some("/s".into()),
             changes: vec![
                 Change::Write {
                     path: "/b".into(),

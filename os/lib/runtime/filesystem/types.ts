@@ -18,6 +18,7 @@ export type Base = Readonly<{
 export type { Edit, StoredChange } from "~/lib/runtime/filesystem/edits";
 export type OverlayOptions = Readonly<{
   backend?: Backend;
+  kept?: string;
   readOnly?: boolean;
   reason?: string;
   revision?: number;
@@ -61,7 +62,7 @@ export interface FsAdapter extends FileSystem {
   begin(baseRevision?: number): Promise<FsTransaction>;
   changes(): ReadonlyArray<StoredChange>;
   indexed(path: string): boolean;
-  reset(expected: ReadonlyArray<StoredChange>, ignored: string): Promise<number>;
+  reset(expected: ReadonlyArray<StoredChange>): Promise<number>;
 }
 
 export type FileMethods = ReturnType<typeof fileMethods>;

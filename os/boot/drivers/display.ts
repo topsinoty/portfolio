@@ -2,9 +2,9 @@ import * as z from "zod/mini";
 import type { Link } from "~/lib/runtime/core";
 import { link } from "~/lib/runtime/core/port";
 import { implemented } from "~/lib/runtime/distro";
-import { remoteFiles, type RemoteFiles } from "~/lib/runtime/filesystem";
+import { remoteFiles, type FileMethods, type RemoteFiles } from "~/lib/runtime/filesystem";
 import type { SystemEvent } from "~/lib/runtime/kernel";
-import type { Control, FileClient, Frame } from "~/lib/runtime/ports";
+import type { Control, Frame } from "~/lib/runtime/ports";
 import type { Display, System } from "~/boot/display/types";
 import { createDisplay } from "~/boot/display/display";
 import { loadStyles, pageParts } from "~/boot/display/page";
@@ -69,7 +69,7 @@ export function displayServer(parts: DisplayParts) {
 
     transcripts.resolve(await Transcripts.open(kernel));
     const first = await kernel.remote.snapshot();
-    const client = link<FileClient>(await kernel.remote.files());
+    const client = link<FileMethods>(await kernel.remote.files());
     const files = remoteFiles(() => client, first.storage);
 
     parts.undo.push(() => {

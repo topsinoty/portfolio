@@ -12,14 +12,14 @@ import type { Storage } from "~/lib/runtime/storage";
 
 export async function mountFiles(
   storage: Link<Storage>,
-  home: string,
+  { userHome, stateDir }: Readonly<{ userHome: string; stateDir: string }>,
   changed: (status: FsStatus) => void,
 ) {
   const { index, status, changes, manifest } = await storage.remote.mount();
 
   const base: Base = {
     index,
-    directories: [home],
+    directories: [userHome],
     read: async (path) => storage.remote.read(path),
   };
 
@@ -28,6 +28,7 @@ export async function mountFiles(
   const overlay = createOverlay(base, {
     ...status,
     changes,
+    kept: stateDir,
     freeBytes: () => free,
     async persist(expected, revision, items) {
       free = await storage.remote.save(expected, revision, items);
@@ -78,15 +79,11 @@ export async function mountFiles(
     remove: mutation(async (path: string) => overlay.remove(path)),
   };
 
-  const reset = mutation(async (expected: ReadonlyArray<StoredChange>, ignored: string) =>
-    overlay.reset(expected, ignored),
-  );
-
-  const unsaved = () => ({ revision: overlay.status().revision, changes: overlay.changes() });
+  const reset = mutation(async (expected: ReadonlyArray<StoredChange>) => overlay.reset(expected));
 
   return {
     fs,
-    unsaved,
+    changes: () => overlay.changes(),
     reset,
     workspace: () => ({
       ...overlay.status(),
@@ -96,7 +93,7 @@ export async function mountFiles(
     client() {
       const { port1, port2 } = new MessageChannel();
 
-      link(port1).expose({ ...fileMethods(fs), changes: unsaved, reset });
+      link(port1).expose(fileMethods(fs));
 
       return port2;
     },

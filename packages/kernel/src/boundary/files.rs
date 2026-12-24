@@ -14,6 +14,7 @@ pub fn state(value: State) -> wit::FilesState {
             })
             .collect(),
         directories: value.directories,
+        kept: value.kept,
         changes: value.changes.into_iter().map(Into::into).collect(),
         revision: value.revision,
         read_only: value.read_only,
@@ -34,6 +35,7 @@ pub fn restored(value: wit::FilesState) -> State {
             })
             .collect(),
         directories: value.directories,
+        kept: value.kept,
         changes: value.changes.into_iter().map(Into::into).collect(),
         revision: value.revision,
         read_only: value.read_only,
@@ -64,7 +66,6 @@ pub fn message(value: wit::FilesMessage) -> FilesMessage {
         W::Reset(reset) => FilesMessage::Reset {
             request: reset.request,
             expected: reset.expected.into_iter().map(Into::into).collect(),
-            ignored: reset.ignored,
         },
         W::Commit(commit) => FilesMessage::Commit {
             request: commit.request,
