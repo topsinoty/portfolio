@@ -216,6 +216,23 @@ export default defineConfig(
     languageOptions: { globals: { Compartment: "readonly" } },
   },
   {
+    files: ["os/boot/**/*.ts", "os/lib/**/*.ts"],
+    ignores: ["os/boot/display/**", "os/boot/drivers/display.ts"],
+    rules: {
+      "no-restricted-globals": [
+        "error",
+        {
+name: "document",
+message: "Only the display server touches the page.",
+},
+        {
+name: "window",
+message: "Only the display server touches the page.",
+},
+      ],
+    },
+  },
+  {
     files: ["os/lib/runtime/filesystem/missing.ts"],
     rules: { "unicorn/no-null": "off" },
   },
