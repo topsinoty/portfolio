@@ -68,7 +68,7 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
   (the package fields inline and the wasm URL) and MUST check the component against its contract. —
   `test/system.ts`, `packages/pkgm/src/source.rs`
 - **R10.8** pkgm MUST own the record of installed packages; the loader MUST ask pkgm, never read the records. —
-  `packages/pkgm/src/installed.rs`
+  _unverified_
 
 ## 11. Content and the site build
 
