@@ -200,7 +200,7 @@
     rdfs:subClassOf dul:InformationObject ;
     rdfs:subClassOf :Package ;
     skos:prefLabel "Module"@en ;
-    skos:definition "A package whose source lives in the site's own repository and ships inside its release: core, kernel and pkgm. Every other package is installed from its own published release."@en .
+    skos:definition "A package whose source lives in the site's own repository and ships inside its release: core, kernel, pkgm and transpile. Every other package is installed from its own published release."@en .
 
 :AccessPolicy a owl:Class ;
     rdfs:subClassOf dul:Description ;
@@ -217,6 +217,11 @@
     rdfs:subClassOf [ a owl:Restriction ; owl:onProperty dul:isPartOf ; owl:someValuesFrom :Pkgm ] ;
     skos:prefLabel "Checker"@en ;
     skos:definition "Checks a component's exports and imports against the interfaces it declares."@en .
+
+:Transpile a owl:Class ;
+    rdfs:subClassOf dul:Agent ;
+    skos:prefLabel "transpile"@en ;
+    skos:definition "The package that turns a component into one ES module that runs it, with js-component-bindgen. pkgm calls it at install; nothing loads it at boot."@en .
 
 :Lock a owl:Class ;
     rdfs:subClassOf dul:InformationObject ;

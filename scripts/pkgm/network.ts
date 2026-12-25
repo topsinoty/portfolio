@@ -1,7 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { install, type ArtifactSource, type CatalogEntry, type Lock } from "~/lib/runtime/pkgm";
 import { runnable } from "~/lib/runtime/install";
-import { nodeTranspiler } from "@scripts/pkgm/transpiler";
 
 const installed = "node_modules/@packages";
 
@@ -49,10 +48,7 @@ export async function installPackages(
       await mkdir(`${installed}/${item.id}`, { recursive: true });
       await writeFile(`${installed}/${item.id}/component.wasm`, bytes);
 
-      await writeFile(
-        `${installed}/${item.id}/index.js`,
-        await runnable(bytes, { transpiler: nodeTranspiler }),
-      );
+      await writeFile(`${installed}/${item.id}/index.js`, runnable(bytes));
     }),
   );
 }

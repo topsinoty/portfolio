@@ -4,7 +4,7 @@ import { promisify } from "node:util";
 import { componentEmbed, componentNew } from "@bytecodealliance/jco-transpile/wasm-tools";
 import { encode } from "~/lib/runtime/core/text";
 import { comparePaths } from "~/lib/runtime/core";
-import { nodeTranspiler } from "@scripts/pkgm/transpiler";
+import { callBindgen, generateTypes } from "@bytecodealliance/jco-transpile/component";
 import { emit, generate } from "@scripts/emit";
 
 const execute = promisify(execFile);
@@ -31,7 +31,6 @@ async function interfaceTypes() {
       ]),
     ),
   );
-  const tools = await nodeTranspiler();
   const files = new Map<string, Uint8Array>();
 
   const worlds = [...sources].filter(([, source]) => source.includes("\nworld "));
@@ -40,7 +39,9 @@ async function interfaceTypes() {
     const nested = [...sources].filter(([other]) => other !== name).map(([, text]) => nest(text));
     const witSource = [source, ...nested].join("\n");
     const component = await componentNew(await componentEmbed({ dummy: true, witSource }));
-    const generated = tools.generateTypes("index", { wit: { tag: "binary", val: component } });
+    const generated = await callBindgen(() =>
+      generateTypes("index", { wit: { tag: "binary", val: component } }),
+    );
 
     for (const [file, bytes] of generated) {
       files.set(`/${name.slice(0, -".wit".length)}/${file}`, bytes);

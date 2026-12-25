@@ -1,0 +1,7 @@
+id = 'transpile'
+version = '0.1.0'
+format = 'component'
+provides = ['transpile@1']
+requires = ['core@1']
+uses = []
+commands = []

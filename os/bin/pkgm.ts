@@ -69,7 +69,7 @@ async function install(input: Invocation) {
 
   context.stdout.write(`Preparing ${entry.id}\n`);
 
-  const module = await runnable(wasm, io);
+  const module = runnable(wasm);
   const folder = appsFolder(context.env);
   const path = recordPath(folder, entry.id);
 
@@ -157,7 +157,7 @@ async function setup({ context }: Invocation) {
     const wasm = await readResponse(await io.download(entry.url));
 
     await checkPackage(entry, wasm, io);
-    await context.fs.write(installedFile(stateDirectory, entry), await runnable(wasm, io));
+    await context.fs.write(installedFile(stateDirectory, entry), runnable(wasm));
     context.stdout.write(`Installed ${entry.id} ${entry.version}\n`);
   }
 }

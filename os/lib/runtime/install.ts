@@ -1,19 +1,12 @@
 import * as z from "zod/mini";
 import { decode, encode, readResponse } from "~/lib/runtime/core";
 import { call, type ProgramContext } from "~/lib/host";
-import {
-  componentModule,
-  transpiler,
-  transpilerFiles,
-  transpilerFolder,
-  type Transpiler,
-} from "~/lib/runtime/transpile";
 import { acceptRelease, pkgm, type Descriptor, type Source } from "~/lib/runtime/pkgm";
+import { transpile } from "~/lib/runtime/transpile";
 
 export interface PackageIO {
   download(address: string): Promise<Response>;
   interfaces(): Promise<Array<[string, string]>>;
-  transpiler(): Promise<Transpiler>;
 }
 
 export async function checkPackage(
@@ -42,11 +35,8 @@ export async function fetchPackage(source: Source, address: string, io: PackageI
   return { entry, wasm };
 }
 
-export async function runnable(
-  wasm: Uint8Array,
-  io: Pick<PackageIO, "transpiler">,
-): Promise<Uint8Array> {
-  return encode(componentModule(await io.transpiler(), wasm));
+export function runnable(wasm: Uint8Array): Uint8Array {
+  return encode(transpile(wasm));
 }
 
 const downloaded = z.object({ status: z.int(), body: z.instanceof(Uint8Array) });
@@ -73,18 +63,6 @@ export function contextIO(context: ProgramContext): PackageIO {
             decode(await context.fs.read(`${folder}/${name}`)),
           ]),
       );
-    },
-    async transpiler() {
-      context.stdout.write("Preparing the installer\n");
-
-      const files = await Promise.all(
-        transpilerFiles.map(async (name): Promise<[string, Uint8Array<ArrayBuffer>]> => [
-          name,
-          new Uint8Array(await context.fs.read(`${transpilerFolder}/${name}`)),
-        ]),
-      );
-
-      return transpiler(new Map(files));
     },
   };
 }

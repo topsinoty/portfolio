@@ -4,7 +4,7 @@ import { compileModule } from "~/lib/runtime/compile";
 import type { Lock } from "~/lib/runtime/pkgm";
 import type { Archive, ModuleFile, Executable } from "~/lib/runtime/executable";
 import type { Installed } from "~/lib/runtime/installed";
-import { bundle, nodeIO } from "@scripts/pkgm";
+import { bundle } from "@scripts/pkgm";
 
 export function compiler() {
   const modules = new Map<string, ModuleFile>();
@@ -33,7 +33,7 @@ export function compiler() {
         throw new Error(`MISSING_PACKAGE: ${item.id}`);
       }
 
-      const label = compile(`/packages/${item.id}`, await runnable(bytes, nodeIO), services);
+      const label = compile(`/packages/${item.id}`, runnable(bytes), services);
 
       if (installs.has(item.id)) {
         records.delete(label);
@@ -55,7 +55,7 @@ export function compiler() {
   }
 
   async function entry(path: string) {
-    const source = await bundle(`os${path}`, { external });
+    const source = await bundle(`os${path}`, { alias: {}, external });
 
     return compile(path, source, imports);
   }

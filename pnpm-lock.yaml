@@ -183,19 +183,13 @@ settings:
 
 packageExtensionsChecksum: sha256-o8Ez+LAHO5T8FF/7TSG8sjnN33maa3wQVy3Uy7bIErg=
 
-patchedDependencies:
-  '@bytecodealliance/jco-transpile@0.26.0': c0bed8af426d851192ca331e7627d80a938478a4fe33fd95242eeb26e01471b2
-
 importers:
 
   .:
     dependencies:
       '@bytecodealliance/jco-transpile':
         specifier: 0.26.0
-        version: 0.26.0(patch_hash=c0bed8af426d851192ca331e7627d80a938478a4fe33fd95242eeb26e01471b2)
-      '@bytecodealliance/preview2-shim':
-        specifier: 0.32.4
-        version: 0.32.4
+        version: 0.26.0
       comlink:
         specifier: 4.4.2
         version: 4.4.2
@@ -3224,7 +3218,7 @@ snapshots:
   '@bytecodealliance/componentize-js@0.25.1':
     dependencies:
       '@bytecodealliance/jco': 1.44.0
-      '@bytecodealliance/jco-transpile': 0.26.0(patch_hash=c0bed8af426d851192ca331e7627d80a938478a4fe33fd95242eeb26e01471b2)
+      '@bytecodealliance/jco-transpile': 0.26.0
       '@bytecodealliance/preview2-shim': 0.29.0
       '@bytecodealliance/weval': 0.5.2
       '@bytecodealliance/wizer': 10.0.0
@@ -3318,7 +3312,7 @@ snapshots:
     optionalDependencies:
       '@bytecodealliance/preview2-shim': 0.32.4
 
-  '@bytecodealliance/jco-transpile@0.26.0(patch_hash=c0bed8af426d851192ca331e7627d80a938478a4fe33fd95242eeb26e01471b2)':
+  '@bytecodealliance/jco-transpile@0.26.0':
     dependencies:
       '@bytecodealliance/preview2-shim': 0.32.4
       '@bytecodealliance/preview3-shim': 0.15.1
@@ -3332,7 +3326,7 @@ snapshots:
       '@bytecodealliance/componentize-js': 0.25.1
       '@bytecodealliance/componentize-js-0-19-3': '@bytecodealliance/componentize-js@0.19.3'
       '@bytecodealliance/jco-std': 0.12.3(@bytecodealliance/preview2-shim@0.32.4)
-      '@bytecodealliance/jco-transpile': 0.26.0(patch_hash=c0bed8af426d851192ca331e7627d80a938478a4fe33fd95242eeb26e01471b2)
+      '@bytecodealliance/jco-transpile': 0.26.0
       '@bytecodealliance/preview2-shim': 0.32.4
       '@bytecodealliance/preview3-shim': 0.15.1
       binaryen: 132.0.0

@@ -6,7 +6,6 @@ import { comparePaths } from "~/lib/runtime/core";
 import { parseMetadata, type Descriptor } from "~/lib/runtime/pkgm";
 import { checkPackage, type PackageIO } from "~/lib/runtime/install";
 import { download } from "@scripts/pkgm/network";
-import { nodeTranspiler } from "@scripts/pkgm/transpiler";
 
 export const nodeIO: PackageIO = {
   download,
@@ -23,7 +22,6 @@ export const nodeIO: PackageIO = {
         ]),
     );
   },
-  transpiler: nodeTranspiler,
 };
 
 export async function descriptors(): Promise<Array<Descriptor>> {
@@ -50,7 +48,7 @@ export async function descriptors(): Promise<Array<Descriptor>> {
 
 export async function bundle(
   entry: string,
-  options: Pick<BuildOptions, "external" | "define"> = {},
+  options: Pick<BuildOptions, "alias" | "external" | "define"> = {},
 ): Promise<Uint8Array<ArrayBuffer>> {
   const result = await build({
     alias: Object.fromEntries(moduleFiles()),

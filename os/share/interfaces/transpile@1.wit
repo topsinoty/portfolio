@@ -1,0 +1,24 @@
+/// Turn a component into one ES module that runs it
+package topsi:transpile@1.0.0;
+
+interface transpile {
+  variant message {
+    transpile(list<u8>),
+  }
+
+  variant effect {
+    transpiled(string),
+    failed(string),
+  }
+
+  resource instance {
+    create: static func() -> result<instance, string>;
+    restore: static func() -> result<instance, string>;
+    step: func(message: message) -> result<list<effect>, string>;
+    save: func();
+  }
+}
+
+world transpiler {
+  export transpile;
+}

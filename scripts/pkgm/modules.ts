@@ -1,4 +1,5 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { parse } from "smol-toml";
 import { fileURLToPath } from "node:url";
 import * as z from "zod/mini";
 
@@ -11,10 +12,22 @@ function locked(kind: string) {
   return lock.parse(JSON.parse(text)).packages;
 }
 
+const modules = new URL("../../modules/", import.meta.url);
+
+function descriptor(name: string) {
+  const file = new URL(`${name}/package.toml`, modules);
+
+  return existsSync(file) ? [catalogEntry.parse(parse(readFileSync(file, "utf8")))] : [];
+}
+
+function local() {
+  return readdirSync(modules).flatMap((name) => descriptor(name));
+}
+
 const providers = new Map(
-  ["boot", "build"]
-    .flatMap((kind) => locked(kind))
-    .flatMap(({ id, provides }) => provides.map((name): [string, string] => [name, id])),
+  [...locked("boot"), ...locked("build"), ...local()].flatMap(({ id, provides }) =>
+    provides.map((name): [string, string] => [name, id]),
+  ),
 );
 
 function built(id: string) {

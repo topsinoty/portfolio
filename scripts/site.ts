@@ -1,26 +1,18 @@
 import { assembleRelease } from "~/lib/runtime/release";
-import { preparePackages, transpilerBytes } from "@scripts/pkgm";
+import { preparePackages } from "@scripts/pkgm";
 import { releaseIdOf, type SourceIdentity } from "@scripts/release";
 import { localOrigins } from "@scripts/site-worker";
 import { buildPages } from "@scripts/build";
 import { firmware } from "@scripts/firmware";
 import { installation } from "@scripts/installation";
 import { folder } from "@scripts/snapshot";
-import { transpilerFolder } from "~/lib/runtime/transpile";
 import type { BuildOptions } from "~/lib/site/build/run";
 
 export async function buildSite(
   source: SourceIdentity,
   environment: Readonly<Record<string, string | undefined>>,
 ) {
-  const tools = await transpilerBytes();
-
-  const os = new Map([
-    ...(await folder("os")),
-    ...tools
-      .entries()
-      .map(([name, bytes]): [string, Uint8Array] => [`${transpilerFolder}/${name}`, bytes]),
-  ]);
+  const os = await folder("os");
 
   const { boot, archive } = await preparePackages();
   const hasSystem = boot.packages.length > 0;

@@ -5,11 +5,10 @@ import * as z from "zod/mini";
 import type { app as contract } from "@modules/app@1";
 import { logger } from "@scripts/core";
 import { nodeIO } from "@scripts/pkgm/compile";
-import { nodeTranspiler } from "@scripts/pkgm/transpiler";
 import { exampleKinds, examples } from "@scripts/examples";
-import { checkPackage } from "~/lib/runtime/install";
+import { checkPackage, runnable } from "~/lib/runtime/install";
+import { decode } from "~/lib/runtime/core";
 import { parseMetadata } from "~/lib/runtime/pkgm";
-import { componentModule } from "~/lib/runtime/transpile";
 
 type Step = (message: contract.Message) => Array<contract.Effect>;
 
@@ -69,7 +68,7 @@ async function instance(kind: string, language: string) {
 
   await checkPackage(descriptor, wasm, nodeIO);
 
-  const text = componentModule(await nodeTranspiler(), wasm);
+  const text = decode(runnable(wasm));
   const module: unknown = await import(`data:text/javascript,${encodeURIComponent(text)}`);
 
   return module;

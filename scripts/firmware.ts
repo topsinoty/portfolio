@@ -2,6 +2,7 @@ import { canonicalBytes } from "~/lib/runtime/core";
 import { moduleUrl } from "~/lib/runtime/executable";
 import type { installation } from "@scripts/installation";
 import { bundle } from "@scripts/pkgm";
+import { moduleFiles } from "@scripts/pkgm/modules";
 import { installedWorker } from "~/boot/installed";
 
 export async function firmware(
@@ -15,7 +16,17 @@ export async function firmware(
 
     const runtime = canonicalBytes({ plan: system.plan, archive: system.archive });
 
-    payload.set("/boot.js", await bundle("os/boot/boot.ts"));
+    const shared = new Map(
+      Object.entries(system.archive.services).flatMap(
+        ([service, label]): Array<[string, string]> =>
+          system.records.has(label)
+            ? [[`@modules/${service.slice("topsi:".length)}`, `.${moduleUrl(label)}`]]
+            : [],
+      ),
+    );
+    const alias = Object.fromEntries([...moduleFiles(), ...shared]);
+
+    payload.set("/boot.js", await bundle("os/boot/boot.ts", { alias, external: ["./_modules/*"] }));
     payload.set("/_hosts/host.js", host);
     payload.set("/_runtime.json", runtime);
 
