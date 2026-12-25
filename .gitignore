@@ -1,7 +1,6 @@
 /node_modules
 /build
 /modules/*/build
-/test/fixtures/*/build
 /target
 __pycache__/
 /dist
@@ -12,3 +11,4 @@ npm-debug.log*
 .env*
 *.tsbuildinfo
 .idea/
+/docs/examples/*/*/build

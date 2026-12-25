@@ -11,7 +11,7 @@ the system knowing it exists.
 
 **Prerequisites.** A package that builds to one WebAssembly component exporting `topsi:app/app@1.0.0`
 (`os/share/interfaces/app@1.wit`), in its own repo, with a place to publish release files. Any language that builds a
-component works; `test/fixtures/hello-rust` is a worked example in Rust.
+component works; `docs/examples/` has cowsay, screen and notes in TypeScript, Python and Rust.
 
 **Steps.**
 

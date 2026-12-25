@@ -54,7 +54,10 @@ export class WindowLayer extends LitElement {
   }
 
   #frame(window: manager.WindowInfo, isListed: boolean) {
-    const { rect, title } = window;
+    const { rect } = window;
+    const same = this.desk.windows.filter((item) => item.title === window.title);
+    const ordinal = same.indexOf(window) + 1;
+    const title = ordinal > 1 ? `${window.title} ${String(ordinal)}` : window.title;
     const isMaximized = window.state === "maximized";
     const isAway = window.workspace !== this.desk.workspace || window.state === "minimized";
 

@@ -37,6 +37,7 @@
   },
   "include": [
     "modules/**/*.ts",
+    "docs/examples/**/*.ts",
     "os/**/*.ts",
     "scripts/**/*.ts",
     "config/**/*.ts",

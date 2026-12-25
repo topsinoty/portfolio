@@ -1,0 +1,117 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { parse } from "smol-toml";
+import * as z from "zod/mini";
+import type { app as contract } from "@modules/app@1";
+import { logger } from "@scripts/core";
+import { nodeIO } from "@scripts/pkgm/compile";
+import { nodeTranspiler } from "@scripts/pkgm/transpiler";
+import { exampleKinds, examples } from "@scripts/examples";
+import { checkPackage } from "~/lib/runtime/install";
+import { parseMetadata } from "~/lib/runtime/pkgm";
+import { componentModule } from "~/lib/runtime/transpile";
+
+type Step = (message: contract.Message) => Array<contract.Effect>;
+
+const languages = ["rust", "ts", "py"];
+const escape = "\u{1B}";
+const erase = "\u{7F}";
+const bytes = (text: string) => new TextEncoder().encode(text);
+const init = (...words: Array<string>): contract.Message => ({
+  tag: "init",
+  val: { args: words, cwd: "/" },
+});
+const stdin = (text: string): contract.Message => ({ tag: "stdin", val: text });
+const answer = (id: number, value: contract.Value): contract.Message => ({
+  tag: "result",
+  val: { id, outcome: { tag: "value", val: value } },
+});
+const missing = (id: number): contract.Message => ({
+  tag: "result",
+  val: { id, outcome: { tag: "error", val: "NOT_FOUND" } },
+});
+
+const scripts: Readonly<Record<string, ReadonlyArray<ReadonlyArray<contract.Message>>>> = {
+  cowsay: [[init("hello", "world")], [init()]],
+  screen: [
+    [
+      init(),
+      { tag: "resize", val: { columns: 30, rows: 8 } },
+      stdin("a"),
+      stdin(`${escape}[A`),
+      stdin("q"),
+    ],
+  ],
+  notes: [
+    [init("add", "milk"), answer(1, { tag: "none" }), missing(2), answer(3, { tag: "none" })],
+    [
+      init("list"),
+      answer(1, { tag: "none" }),
+      answer(2, { tag: "bytes", val: bytes("milk\neggs\n") }),
+    ],
+    [
+      init(),
+      missing(1),
+      answer(2, { tag: "bytes", val: bytes("milk\n") }),
+      stdin(`tea${erase}a\r`),
+      stdin("x"),
+      stdin(escape),
+    ],
+  ],
+};
+
+async function instance(kind: string, language: string) {
+  const descriptor = parseMetadata(
+    "descriptor",
+    parse(await readFile(`${examples}/${kind}/package.toml`, "utf8")),
+  );
+  const wasm = new Uint8Array(await readFile(`${examples}/${kind}/${language}/build/package.wasm`));
+
+  await checkPackage(descriptor, wasm, nodeIO);
+
+  const text = componentModule(await nodeTranspiler(), wasm);
+  const module: unknown = await import(`data:text/javascript,${encodeURIComponent(text)}`);
+
+  return module;
+}
+
+type Running = Readonly<{ step: Step; save: () => Uint8Array }>;
+
+const exported = z.object({
+  app: z.object({
+    Instance: z.custom<{ create: () => Running }>(
+      (value) => typeof value === "function" && "create" in value,
+    ),
+  }),
+});
+
+function steps(module: unknown) {
+  return exported.parse(module).app.Instance.create;
+}
+
+const transcripts = new Map<string, ReadonlyArray<unknown>>();
+
+const kinds = await exampleKinds();
+
+for (const kind of kinds) {
+  for (const language of languages) {
+    const create = steps(await instance(kind, language));
+    const runs = (scripts[kind] ?? []).map((messages) => {
+      const running = create();
+      const effects = messages.map((message) => running.step(message));
+
+      return { effects, saved: [...running.save()] };
+    });
+    const expected = transcripts.get(kind);
+
+    if (expected === undefined) {
+      transcripts.set(kind, runs);
+    } else {
+      assert.deepEqual(runs, expected, `${kind} in ${language} differs from rust`);
+    }
+  }
+
+  logger.info(kind, "behaves the same in", languages.join(", "));
+}
+
+assert.ok(JSON.stringify(transcripts.get("cowsay")).includes("< hello world >"));

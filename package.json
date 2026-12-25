@@ -20,6 +20,7 @@
     "docs": "uv run --no-project --with-requirements docs/requirements.txt -- mkdocs serve",
     "check:locks": "node --import ./config/modules.ts scripts/cli.ts validate",
     "package": "node --import ./config/modules.ts scripts/cli.ts package",
+    "examples": "node --import ./config/modules.ts scripts/cli.ts examples",
     "check:links": "python3 scripts/links.py",
     "check:external": "python3 scripts/links.py --online",
     "lint:css": "stylelint --config config/stylelint.json 'os/**/*.css' 'modules/**/*.css' --allow-empty-input --max-warnings 0",
@@ -40,6 +41,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
+    "@bytecodealliance/componentize-js": "0.25.1",
     "@eslint/js": "10.0.1",
     "@shopify/prettier-plugin-liquid": "1.11.9",
     "@total-typescript/ts-reset": "0.6.1",

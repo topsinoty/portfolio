@@ -72,7 +72,18 @@ const commands: Readonly<Record<string, () => Promise<unknown>>> = {
     await check();
     await validate();
   },
-  system: async () => run("node", ["--import", "./config/modules.ts", "test/system.ts"]),
+  examples: async () => {
+    const { buildExamples } = await import("@scripts/examples");
+
+    await buildExamples();
+    await run("node", ["--import", "./config/modules.ts", "test/examples.ts"]);
+  },
+  system: async () => {
+    const { buildExamples } = await import("@scripts/examples");
+
+    await buildExamples();
+    await run("node", ["--import", "./config/modules.ts", "test/system.ts"]);
+  },
   storage: async () => run("node", ["--import", "./config/modules.ts", "test/storage.ts"]),
   site: async () => run("node", ["--import", "./config/modules.ts", "test/site.ts"]),
 };

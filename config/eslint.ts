@@ -65,7 +65,7 @@ export default defineConfig(
       "node_modules/**",
       "build/**",
       "modules/*/build/**",
-      "test/fixtures/*/build/**",
+      "docs/examples/*/*/build/**",
       "os/share/interfaces/types/**",
       "target/**",
       "dist/**",

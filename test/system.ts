@@ -13,7 +13,7 @@ import {
   type,
   viewport,
 } from "./browsers.ts";
-import { installHello, serveFixture } from "./fixture.ts";
+import { installExample, serveExamples, type Examples } from "./fixture.ts";
 
 declare global {
   var showJournal: (text: string) => void;
@@ -62,9 +62,19 @@ async function watchJournalScreen(page: Page) {
 
 function streamedJournal(screens: ReadonlyArray<string>) {
   const screen = screens.find((text) => text.includes("Ready")) ?? "";
-  const kernel = screen.indexOf("Kernel up with");
+  const order = [
+    "/lib/runtime/kernel/entry.ts: ",
+    "Read the file index",
+    "Kernel up with",
+    "Ready",
+  ].map((line) => screen.indexOf(line));
 
-  assert.ok(kernel !== -1 && kernel < screen.indexOf("Ready"), screen);
+  assert.ok(!order.includes(-1), screen);
+  assert.deepEqual(
+    order.toSorted((left, right) => left - right),
+    order,
+    screen,
+  );
 }
 
 async function useSiteLinks(page: Page) {
@@ -84,46 +94,69 @@ async function useTerminal(page: Page) {
   await terminalText(page, "command not found");
 }
 
-async function useApp(page: Page, fixture: string) {
-  await installHello(page, fixture);
-  await type(page, "hello read /var/log/system.log");
-  await terminalText(page, "Ready");
+async function freshTerminal(page: Page) {
+  const tabs = page.locator(".window-tabs li");
+  const before = await tabs.count();
 
-  const journal = await page.locator(focusedTty).innerText();
+  await page.getByRole("button", { name: "Open a terminal" }).click();
+  await tabs.nth(before).waitFor();
+  await page.locator(focusedTty).click();
+  await terminalText(page, "$");
+}
 
-  const order = [
-    "/lib/runtime/kernel/entry.ts: ",
-    "Read the file index",
-    "Kernel up with",
-    "Display started",
-    "Ready",
-  ].map((line) => journal.indexOf(line));
+async function useCowsay(page: Page, fixture: Examples) {
+  for (const language of ["rust", "ts", "py"]) {
+    await freshTerminal(page);
+    await installExample(page, fixture.source("cowsay", language), "cowsay");
+    await type(page, `cowsay hello ${language}`);
+    await terminalText(page, `< hello ${language} >`, 30_000);
+    await type(page, "pkgm remove cowsay");
+    await terminalText(page, "Removed cowsay");
+  }
+}
 
-  assert.deepEqual(
-    order.toSorted((left, right) => left - right),
-    order,
-    journal,
+async function useApps(page: Page, fixture: Examples) {
+  await useCowsay(page, fixture);
+  await freshTerminal(page);
+  await installExample(
+    page,
+    fixture.source("screen", "rust"),
+    "screen",
+    "display@1: A window of its own",
   );
-
-  assert.ok(!order.includes(-1), journal);
-  await type(page, "hello save");
-  await terminalText(page, "saved");
+  await type(page, "open screen");
+  await page
+    .locator('.window.focused[aria-label^="screen"]', { hasText: "q quits" })
+    .waitFor({ timeout: 30_000 });
+  await page.keyboard.type("a");
+  await page.locator('.window.focused[aria-label^="screen"]', { hasText: "key: a" }).waitFor();
   await page.keyboard.type("q");
-  await terminalText(page, "bye");
-  await type(page, "open hello from a window");
-  await page.locator(".window.focused", { hasText: "hello from a window" }).waitFor();
+  await page.locator('.window[aria-label^="screen"]').waitFor({ state: "detached" });
+  await freshTerminal(page);
+  await installExample(page, fixture.source("notes", "rust"), "notes", "STATE_DIR/notes");
+  await type(page, "notes add milk");
+  await terminalText(page, "added: milk");
+  await type(page, "notes list");
+  await terminalText(page, "- milk");
+  await type(page, "open notes");
+  await page.locator('.window.focused[aria-label^="notes"]', { hasText: "- milk" }).waitFor();
+  await page.keyboard.type("tea");
+  await page.locator('.window.focused[aria-label^="notes"]', { hasText: "> tea" }).waitFor();
 }
 
 async function useReset(page: Page) {
-  await page.locator(".window-tabs").getByRole("button", { name: "sh, workspace 1" }).click();
+  await page
+    .locator(".window-tabs")
+    .getByRole("button", { name: "sh, workspace 1" })
+    .first()
+    .click();
   await page.locator(focusedTty).click();
   await type(page, "reset");
-  await page.locator("dialog").getByRole("button", { name: "Discard changes" }).click();
-  await terminalText(page, "Reset to release");
-  await type(page, "hello read /home/visitor/notes/hello.txt");
-  await terminalText(page, "NOT_FOUND");
+  await terminalText(page, "Nothing to reset");
+  await type(page, "notes list");
+  await terminalText(page, "- milk");
   await type(page, "pkgm list");
-  await terminalText(page, "hello 1.0.0: hello");
+  await terminalText(page, "notes 1.0.0: notes");
 }
 
 function shown(expected: string) {
@@ -154,7 +187,7 @@ async function exit(page: Page) {
   assert.ok(await page.locator(cv).isVisible());
 }
 
-async function visit(browser: Browser, fixture: string) {
+async function visit(browser: Browser, fixture: Examples) {
   const context = await browser.newContext({ viewport, reducedMotion: "reduce" });
 
   const page = await context.newPage();
@@ -174,7 +207,7 @@ async function visit(browser: Browser, fixture: string) {
     await useSiteLinks(page);
     await useTerminal(page);
     await accessible(page);
-    await useApp(page, fixture);
+    await useApps(page, fixture);
     await page.screenshot({ path: `${reports}${name}-system-app.png` });
     await accessible(page);
     await useReset(page);
@@ -185,7 +218,7 @@ async function visit(browser: Browser, fixture: string) {
     logger.info(
       name,
       browser.version(),
-      "ran commands, installed and ran an app, reset, reloaded and exited",
+      "ran commands, ran the examples in Rust, TypeScript and Python, reset, reloaded and exited",
     );
   } catch (error) {
     logger.info(name, problems.join(", "), await page.locator("body").innerText());
@@ -197,11 +230,11 @@ async function visit(browser: Browser, fixture: string) {
 }
 
 const running = await startOrigins(localServices(files).handlers, testOrigins);
-const fixture = await serveFixture();
+const fixture = await serveExamples();
 
 try {
   await forBrowsers(async (browser) => {
-    await visit(browser, fixture.source);
+    await visit(browser, fixture);
   });
 } finally {
   await fixture.close();

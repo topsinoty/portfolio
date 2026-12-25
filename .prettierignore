@@ -4,10 +4,10 @@
 /pnpm-lock.yaml
 /os/var/lib/pkgm/meta.json
 modules/*/build
-test/fixtures/*/build
 target
 Cargo.lock
 **/Cargo.toml
 rust-toolchain.toml
 /os/share/interfaces/types/
 /os/share/schemas/
+/docs/examples/*/*/build/

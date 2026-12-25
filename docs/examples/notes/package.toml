@@ -1,0 +1,9 @@
+id = 'notes'
+version = '1.0.0'
+format = 'component'
+provides = ['app@1']
+requires = []
+commands = ['notes']
+read = ['STATE_DIR/notes']
+write = ['STATE_DIR/notes']
+uses = ['display@1']

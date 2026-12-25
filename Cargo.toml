@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["modules/core", "modules/kernel", "modules/pkgm", "test/fixtures/hello-rust"]
+members = ["modules/core", "modules/kernel", "modules/pkgm", "docs/examples/cowsay/rust", "docs/examples/screen/rust", "docs/examples/notes/rust"]
 
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }

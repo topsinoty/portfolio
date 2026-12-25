@@ -11,6 +11,7 @@ hooks:
   - docs/hooks.py
 exclude_docs: |
   *.py
+  examples/*/*/build/
   requirements.txt
   __pycache__/
 markdown_extensions:

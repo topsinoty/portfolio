@@ -138,4 +138,4 @@ of a package's rules.
 
 ## Today
 
-The code matches this document; no known gaps.
+- The host never calls an app's `save` or `restore`. After a reload an app window starts again from `create`, so state it keeps only in memory, such as a draft, is lost; files it wrote stay.
