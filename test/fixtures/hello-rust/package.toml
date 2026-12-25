@@ -1,9 +1,0 @@
-id = 'hello'
-version = '1.0.0'
-format = 'component'
-provides = ['app@1']
-requires = []
-commands = ['hello']
-read = ['~', '/srv/site/templates', '/var/log']
-write = ['~/notes']
-uses = ['display@1']

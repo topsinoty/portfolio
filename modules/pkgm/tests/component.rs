@@ -6,8 +6,8 @@ mod component {
     use wit_parser::{ManglingAndAbi, Resolve};
 
     const INTERFACES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../os/share/interfaces");
-    const CLOCKS: &str =
-        "package wasi:clocks@0.2.3;\ninterface wall-clock { now: func() -> u64; }\n";
+    const CLOCKS: &str = "package wasi:clocks@0.2.3;\ninterface wall-clock { now: func() -> u64; }\n\
+        interface types { type instant = u64; }\n";
 
     fn read(name: &str) -> String {
         fs::read_to_string(format!("{INTERFACES}/{name}")).unwrap()
@@ -82,6 +82,15 @@ mod component {
         );
         let error = check(&app("", ""), &want(), &["window@1".into()], &[]).unwrap_err();
         assert!(error.contains("which it does not provide"), "{error}");
+    }
+
+    #[test]
+    fn ignores_world_functions_and_imports_that_carry_only_types() {
+        let extra = app(
+            "  export app;",
+            "  import wasi:clocks/types@0.2.3;\n  export init: func();\n  export app;",
+        );
+        assert_eq!(check(&extra, &want(), &["app@1".into()], &[]), Ok(()));
     }
 
     #[test]

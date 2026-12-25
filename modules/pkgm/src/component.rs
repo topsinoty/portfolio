@@ -82,12 +82,9 @@ pub fn check(
     let world = have.worlds.get(world).ok_or("NOT_A_COMPONENT: no world")?;
     let compare = Compare { want, have: &have };
     let mut expected = provided(want, provides);
-    for (key, item) in &world.exports {
+    for item in world.exports.values() {
         let WorldItem::Interface { id, .. } = item else {
-            return Err(format!(
-                "CONTRACT_MISMATCH: exports {} outside an interface",
-                have.name_world_key(key)
-            ));
+            continue;
         };
         let (label, _) = names(&have, *id).ok_or("CONTRACT_MISMATCH: an unnamed export")?;
         let found = known(want, &label).filter(|_| expected.contains(&label));
@@ -126,7 +123,7 @@ pub fn check(
                 .interface(&label, want_interface, have_interface, false)
                 .map_err(|error| format!("CONTRACT_MISMATCH: {error}"))?;
         }
-        let types_only = typed.is_some() && have_interface.functions.is_empty();
+        let types_only = have_interface.functions.is_empty();
         if !types_only && !granted.contains(&name) {
             return Err(format!("UNDECLARED_IMPORTS: {label}, not declared"));
         }

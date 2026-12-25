@@ -1,5 +1,5 @@
-boot = ['kernel@0.20.0', 'shell', 'tty', 'wm', 'core@0.11.0', 'pkgm@0.26.0']
-build = ['kernel@0.20.0', 'shell', 'core@0.11.0', 'site-build', 'release', 'pkgm@0.26.0']
+boot = ['kernel@0.20.0', 'shell', 'tty', 'wm', 'core@0.11.0', 'pkgm@0.27.0']
+build = ['kernel@0.20.0', 'shell', 'core@0.11.0', 'site-build', 'release', 'pkgm@0.27.0']
 
 [sources]
 shell = { url = 'https://topsinoty.github.io/topsi-shell/0.12.0/release.json', version = '0.12.0' }
