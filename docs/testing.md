@@ -22,8 +22,8 @@ Which checks to run, and when a test earns its place. Script names are in `packa
 - Run everything through `mise exec node@26.15.1 pnpm@12.28.0 python@3.12 --`.
 - WebKit needs `WEBKIT_EXECUTABLE="$PWD/build/webkit/pw_run.sh"`; the suite needs both Chromium and WebKit.
 - The browser system suite builds in memory and serves apart from `pnpm dev`.
-- A fresh clone needs the network once: every command first installs the locked packages kept in their own
-  repositories (shell, tty, wm, site-build, release) into `node_modules/@packages`, then works offline.
+- A fresh clone needs the network once: `pnpm install` runs `pnpm modules`, which builds the local modules and installs the locked packages kept in their own
+  repositories (shell, tty, wm, site-build, release) into `node_modules/@packages`, then works offline. Run `pnpm modules` again after changing `modules/` or the locks.
 - `pnpm examples` and `pnpm test:system` need `uv`; the first run downloads `componentize-py`.
 - Every complete lint run also lints a deliberately invalid sample, proving the gate still rejects.
 - Fix a finding rather than suppressing it.

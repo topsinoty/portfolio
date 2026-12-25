@@ -8,7 +8,7 @@ can edit their own copy of the files that produce it.
 Requires [mise](https://mise.jdx.dev), Rust 1.99.1 and Python 3.12. Node and pnpm versions are pinned in `package.json`.
 
 ```sh
-mise exec node@26.15.1 pnpm@12.28.0 python@3.12 -- pnpm install --frozen-lockfile --ignore-scripts
+mise exec node@26.15.1 pnpm@12.28.0 python@3.12 -- pnpm install --frozen-lockfile
 ```
 
 ## Usage

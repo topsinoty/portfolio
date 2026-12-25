@@ -4,6 +4,7 @@ import paths from "node:path";
 import { componentize } from "@bytecodealliance/componentize-js";
 import { run } from "@scripts/core";
 import { bundle } from "@scripts/pkgm";
+import { buildWasm } from "@scripts/wasm";
 
 export const examples = "docs/examples";
 
@@ -70,6 +71,8 @@ export async function buildExamples() {
     await witFolder(wit);
 
     const kinds = await exampleKinds();
+
+    await buildWasm(kinds.map((kind) => `${examples}/${kind}/rust`));
 
     for (const kind of kinds) {
       await typescript(kind, wit, scratch);

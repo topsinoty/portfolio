@@ -20,7 +20,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm package "$GITHUB_REF_NAME"
       - uses: actions/upload-artifact@v4

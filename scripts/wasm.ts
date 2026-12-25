@@ -22,7 +22,7 @@ export async function workspaceMembers() {
   return workspace.parse(parse(text)).workspace.members;
 }
 
-export async function buildWasm() {
+export async function buildWasm(folders: ReadonlyArray<string>) {
   const registry = process.env["CARGO_HOME"] ?? `${homedir()}/.cargo`;
   const flags = [
     `--remap-path-prefix=${registry}=/cargo`,
@@ -30,8 +30,6 @@ export async function buildWasm() {
   ];
   const output = `${process.env["CARGO_TARGET_DIR"] ?? "target"}/${target}/release`;
   const tools = await nodeTranspiler();
-
-  const folders = await workspaceMembers();
 
   for (const folder of folders) {
     const manifest = await readFile(`${folder}/Cargo.toml`, "utf8");
@@ -51,4 +49,10 @@ export async function buildWasm() {
 
     await emit(files, `${folder}/build`);
   }
+}
+
+if (import.meta.main) {
+  const folders = await workspaceMembers();
+
+  await buildWasm(folders.filter((folder) => folder.startsWith("modules/")));
 }

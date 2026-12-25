@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import * as z from "zod/mini";
 import { parse } from "smol-toml";
 import { canonicalBytes, comparePaths, decode, encode } from "~/lib/runtime/core";
 import {
@@ -16,6 +17,7 @@ import {
 import { fetchPackage } from "~/lib/runtime/install";
 import { compilePackage, descriptors, nodeIO } from "@scripts/pkgm/compile";
 import { installPackages } from "@scripts/pkgm/network";
+import { generate } from "@scripts/emit";
 
 const metaPath = "os/var/lib/pkgm/meta.json";
 const repository = "topsinoty/portfolio";
@@ -135,4 +137,16 @@ export async function preparePackages() {
   verifyLock(bootLock, boot);
 
   return { packages, archive, build, boot };
+}
+
+if (import.meta.main) {
+  const resolution = process.argv.slice(2).at(-1);
+
+  if (resolution === undefined) {
+    await preparePackages();
+  } else {
+    const { pins } = await resolvePackages(z.enum(["lock", "update"]).parse(resolution));
+
+    await generate("os/var/lib/pkgm", pins, { isWritten: true });
+  }
 }

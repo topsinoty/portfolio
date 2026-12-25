@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "postinstall": "pnpm modules",
+    "modules": "node --import ./config/modules.ts scripts/wasm.ts && node --import ./config/modules.ts scripts/pkgm/pins.ts",
     "dev": "node --import ./config/modules.ts scripts/cli.ts dev",
     "build": "node --import ./config/modules.ts scripts/cli.ts build",
     "start": "node --import ./config/modules.ts scripts/cli.ts start",
@@ -15,7 +17,7 @@
     "check": "node --import ./config/modules.ts scripts/cli.ts check",
     "sh": "node --import ./config/modules.ts scripts/cli.ts sh",
     "check:packages": "node --import ./config/modules.ts scripts/cli.ts validate",
-    "lock": "node --import ./config/modules.ts scripts/cli.ts lock",
+    "lock": "node --import ./config/modules.ts scripts/wasm.ts && node --import ./config/modules.ts scripts/pkgm/pins.ts lock",
     "contracts": "node --import ./config/modules.ts scripts/cli.ts contracts",
     "docs": "uv run --no-project --with-requirements docs/requirements.txt -- mkdocs serve",
     "check:locks": "node --import ./config/modules.ts scripts/cli.ts validate",

@@ -8,7 +8,7 @@ type: task
 
 **When.** Before checking a change in a browser.
 
-**Prerequisites.** mise with Node and pnpm at the versions pinned in `package.json`; `pnpm install --frozen-lockfile --ignore-scripts` has run.
+**Prerequisites.** mise with Node and pnpm at the versions pinned in `package.json`; `pnpm install --frozen-lockfile` has run.
 
 **Steps.**
 
