@@ -1,5 +1,5 @@
 import { decode, type Files } from "~/lib/runtime/core";
-import { install, archiveOnly, parseDefinition, type Lock } from "~/lib/runtime/pkgm";
+import { install, archiveOnly, parseMetadata, type Lock } from "~/lib/runtime/pkgm";
 import * as bin from "~/bin";
 import { implemented, makePlan, runtimeRoot } from "~/lib/runtime/distro";
 import { kernelCalls, sessionCalls } from "~/lib/runtime/router";
@@ -28,6 +28,7 @@ export async function installation(lock: Lock, archive: Files, os: Files) {
     terminals: !isBuild,
     watchdog: source("/etc/watchdog.toml"),
     layout: source("/etc/layout.toml"),
+    access: source("/etc/access.toml"),
     packages: lock.packages,
     services: {
       ...implemented(kernelCalls, "kernel"),
@@ -37,7 +38,8 @@ export async function installation(lock: Lock, archive: Files, os: Files) {
         ...networkServices,
       }),
     },
-    definition: (name) => parseDefinition(name, source(`/share/interfaces/${name}.toml`)),
+    definition: (name) =>
+      parseMetadata("definition", { contract: name, wit: source(`/share/interfaces/${name}.wit`) }),
   });
 
   await builder.library(lock, artifacts);

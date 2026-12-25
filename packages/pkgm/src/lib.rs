@@ -1,7 +1,7 @@
 mod boundary;
 mod compare;
 pub mod component;
-mod definition;
+pub mod definition;
 mod installed;
 mod linker;
 mod metadata;

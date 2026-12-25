@@ -122,8 +122,8 @@ mod tests {
             write: vec![],
             uses: vec!["display@1".into()],
         };
-        let display = r#"{"contract":"display@1","spec":{"name":"display","version":"1.0",
-            "access":"declared","description":"Draws a window"}}"#;
+        let display = r#"{"contract":"display@1",
+            "wit":"/// Draws a window\npackage topsi:display@1.0.0;"}"#;
         let text = describe(&granted, &[("display@1".into(), display.into())]).unwrap();
         assert_eq!(text, "  read: ~\n  display@1: Draws a window\n");
         assert!(describe(&granted, &[("display@1".into(), "{}".into())]).is_err());

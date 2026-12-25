@@ -1,9 +1,9 @@
 #[cfg(test)]
 mod interfaces {
     use std::fs;
-    use std::path::{Path, PathBuf};
+    use std::path::PathBuf;
     use topsi_pkgm::component::interfaces;
-    use wit_parser::UnresolvedPackageGroup;
+    use topsi_pkgm::definition::Definition;
 
     const INTERFACES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../os/share/interfaces");
 
@@ -15,11 +15,6 @@ mod interfaces {
             .collect();
         paths.sort();
         paths
-    }
-
-    fn parse(path: &Path) -> UnresolvedPackageGroup {
-        UnresolvedPackageGroup::parse(path, &fs::read_to_string(path).unwrap())
-            .unwrap_or_else(|(map, error)| panic!("{}", error.render(&map)))
     }
 
     #[test]
@@ -39,27 +34,14 @@ mod interfaces {
     }
 
     #[test]
-    fn wit_and_toml_agree() {
-        for path in files("toml") {
-            let definition: toml::Table = fs::read_to_string(&path).unwrap().parse().unwrap();
-            let wit = path.with_extension("wit");
-            if !wit.exists() {
-                continue;
-            }
-            let name = parse(&wit).main.name;
-            let version = name.version.unwrap();
-            assert_eq!(name.namespace, "topsi", "{}", wit.display());
-            assert_eq!(
-                name.name,
-                definition["name"].as_str().unwrap(),
+    fn every_interface_has_a_definition() {
+        for path in files("wit") {
+            let contract = path.file_stem().unwrap().to_str().unwrap();
+            let data = serde_json::json!({ "contract": contract, "wit": fs::read_to_string(&path).unwrap() });
+            assert!(
+                Definition::parse(&data.to_string()).is_some(),
                 "{}",
-                wit.display()
-            );
-            assert_eq!(
-                format!("{}.{}", version.major, version.minor),
-                definition["version"].as_str().unwrap(),
-                "{}",
-                wit.display()
+                path.display()
             );
         }
     }

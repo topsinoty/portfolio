@@ -2,18 +2,7 @@
 package topsi:pkgm@1.0.0;
 
 interface pkgm {
-  use topsi:core/types@1.0.0.{access};
-
-  record definition-method { params: option<list<tuple<string, string>>>, %result: option<string> }
-
-  record definition {
-    name: string,
-    version: string,
-    access: access,
-    description: string,
-    methods: list<tuple<string, definition-method>>,
-    events: list<tuple<string, string>>,
-  }
+  record definition { name: string, version: string, description: string, methods: list<string> }
 
   enum package-format { component }
 

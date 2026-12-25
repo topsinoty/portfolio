@@ -1,9 +1,8 @@
-use crate::definition::{Access, Definition};
+use crate::definition::Definition;
 use crate::metadata::{
     CatalogEntry, Descriptor, Lock, LockKind, Metadata, PackageFormat, Packages,
 };
 use crate::source::{Source, SourceSpec};
-use crate::topsi::core::types::Access as WitAccess;
 use crate::wit;
 
 fn listed(items: Vec<String>) -> Option<Vec<String>> {
@@ -151,32 +150,8 @@ impl From<Definition> for wit::Definition {
         Self {
             name: item.name,
             version: item.version,
-            access: match item.access {
-                Access::System => WitAccess::System,
-                Access::Open => WitAccess::Open,
-                Access::Declared => WitAccess::Declared,
-                Access::Ask => WitAccess::Ask,
-            },
             description: item.description,
-            methods: item
-                .methods
-                .into_iter()
-                .map(|(name, method)| {
-                    let params = method.params.map(|params| params.into_iter().collect());
-                    (
-                        name,
-                        wit::DefinitionMethod {
-                            params,
-                            result: method.result,
-                        },
-                    )
-                })
-                .collect(),
-            events: item
-                .events
-                .into_iter()
-                .map(|(name, event)| (name, event.data))
-                .collect(),
+            methods: item.methods,
         }
     }
 }

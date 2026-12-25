@@ -1,16 +1,9 @@
 /** @module Interface topsi:pkgm/pkgm@1.0.0 **/
-export type Access = import('../topsi-core-types.js').Access;
-export interface DefinitionMethod {
-  params?: Array<[string, string]>,
-  result?: string,
-}
 export interface Definition {
   name: string,
   version: string,
-  access: Access,
   description: string,
-  methods: Array<[string, DefinitionMethod]>,
-  events: Array<[string, string]>,
+  methods: Array<string>,
 }
 /**
  * # Variants

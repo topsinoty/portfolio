@@ -91,9 +91,9 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
 - **R12.4** A grant that arrives after exit MUST be closed at once. — `packages/kernel/test/kernel.test.ts`
 - **R12.5** `/proc`, `/sys` and `/dev` MUST be read-only and made from kernel state. —
   `packages/kernel/test/kernel.test.ts`
-- **R12.6** Every interface MUST have a definition in `os/share/interfaces/{name}@{major}.toml` and a registered
-  provider before a program can open it; its access level MUST be open, declared, ask or system. —
-  `packages/pkgm/test/interfaces.test.ts` (providers _unverified_)
+- **R12.6** Every interface MUST have a definition in `os/share/interfaces/{name}@{major}.wit` and a registered
+  provider before a program can open it; its access level in `os/etc/access.toml` MUST be open, declared, ask or
+  system. — `packages/pkgm/tests/interfaces.rs` (providers _unverified_)
 
 ## 13. Filesystem
 

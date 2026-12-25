@@ -1,4 +1,0 @@
-name = 'core'
-version = '1.0'
-access = 'system'
-description = 'Byte, path and integrity primitives'

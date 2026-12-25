@@ -64,8 +64,10 @@ commands on `PATH`; pkgm registers installed ones. There is no second registry.
 
 ## Interfaces and providers
 
-Every interface, `os/share/interfaces/{name}@{major}.wit` plus its TOML, has exactly one provider, the package whose
-`package.toml` lists it in `provides`. The kernel routes each call to that provider, and the provider exposes typed methods. Nothing dispatches
+Every interface, `os/share/interfaces/{name}@{major}.wit`, has exactly one provider, the package whose
+`package.toml` lists it in `provides`. The WIT holds the whole definition: the package's `///` doc comment is its
+description, and the funcs of its `service` interface are the methods its port answers. The
+[access policy](ontology.ttl), `os/etc/access.toml`, gives each interface its access level. The kernel routes each call to that provider, and the provider exposes typed methods. Nothing dispatches
 interface calls through a table of strings. An interface that needs the page is provided by the display server or a
 driver. It does not go through a catch-all main-thread handler.
 

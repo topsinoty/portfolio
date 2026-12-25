@@ -1,5 +1,4 @@
 import { pkgm as native } from "@packages/pkgm";
-import { parse as parseToml } from "smol-toml";
 import * as z from "zod/mini";
 import { readResponse, type Files } from "~/lib/runtime/core";
 import { findTagged } from "~/lib/runtime/package";
@@ -117,14 +116,6 @@ export function verifyLock(bytes: Uint8Array, expected: Lock): Lock {
   );
 
   return metadata(item, "lock");
-}
-
-export function definitionValue(contract: string, text: string) {
-  return { contract, spec: parseToml(text) };
-}
-
-export function parseDefinition(contract: string, text: string) {
-  return parseMetadata("definition", definitionValue(contract, text));
 }
 
 export async function install(

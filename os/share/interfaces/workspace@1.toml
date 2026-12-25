@@ -1,9 +1,0 @@
-name = 'workspace'
-version = '1.0'
-access = 'open'
-description = "This session's release, saved revision and storage"
-
-[methods.status]
-
-[methods.effect]
-params = { path = 'string' }

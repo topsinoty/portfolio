@@ -20,6 +20,7 @@ type Commands = Readonly<Record<string, Pick<Command, "spec">>>;
 export type Distro = Readonly<{
   watchdog: string;
   layout: string;
+  access: string;
   packages: ReadonlyArray<CatalogEntry>;
   bin: Commands;
   services: Readonly<Record<string, string>>;

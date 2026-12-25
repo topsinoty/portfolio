@@ -5,6 +5,7 @@ import { normalize } from "~/lib/runtime/core";
 import { shellDefinition } from "~/lib/runtime/sh";
 import { watchPolicy } from "~/lib/runtime/policy";
 import { plan } from "~/lib/runtime/plan";
+import { service } from "~/lib/runtime/schema";
 import { parse as parseToml } from "smol-toml";
 import * as z from "zod/mini";
 
@@ -63,6 +64,7 @@ function registration(binding: Binding, version: string): Registration {
 export function makePlan(input: Distro) {
   const layout = layoutOf(input.layout);
   const policyFor = watchPolicy(input.watchdog, layout);
+  const accessOf = z.partialRecord(z.string(), service.shape.access).parse(parseToml(input.access));
   const packages = new Map(input.packages.map((item) => [item.id, item]));
 
   function descriptor(id: string) {
@@ -94,13 +96,14 @@ export function makePlan(input: Distro) {
   const services = byService
     .entries()
     .map(([name, calls]) => {
-      const { access, version, methods } = input.definition(name);
-      const declared = new Set(methods.map(([method]) => method));
+      const { version, methods } = input.definition(name);
+      const access = accessOf[name];
+      const declared = new Set(methods);
       const names = calls.map(([call]) => split(call).method);
       const providers = new Set(calls.map(([, provider]) => provider));
       const undeclared = names.filter((method) => !declared.has(method));
 
-      if (undeclared.length > 0 || providers.size !== 1) {
+      if (access === undefined || undeclared.length > 0 || providers.size !== 1) {
         throw new Error(`INVALID_SERVICE: ${name} ${undeclared.join(", ")}`);
       }
 

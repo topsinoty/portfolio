@@ -1,5 +1,4 @@
 use semver::Version;
-use serde_json::Value;
 use url::Url;
 
 pub fn identifier(value: &str) -> bool {
@@ -50,30 +49,6 @@ pub fn memory(value: &str) -> bool {
 
 pub fn address(value: &str) -> bool {
     Url::parse(value).is_ok()
-}
-
-pub fn definition(value: &Value) -> bool {
-    let Some(spec) = value.get("spec") else {
-        return false;
-    };
-    let Some(contract) = value.get("contract").and_then(Value::as_str) else {
-        return false;
-    };
-    let Some(name) = spec.get("name").and_then(Value::as_str) else {
-        return false;
-    };
-    let Some(version) = spec.get("version").and_then(Value::as_str) else {
-        return false;
-    };
-    let mut parts = version.split('.');
-    let major_part = parts.next().unwrap_or_default();
-    let minor = parts.next().unwrap_or_default();
-    parts.next().is_none()
-        && major(major_part)
-        && minor
-            .parse::<u64>()
-            .is_ok_and(|value| value <= 9_007_199_254_740_991 && value.to_string() == minor)
-        && contract == format!("{name}@{major_part}")
 }
 
 #[cfg(test)]

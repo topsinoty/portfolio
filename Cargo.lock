@@ -928,7 +928,6 @@ dependencies = [
  "semver",
  "serde",
  "serde_json",
- "toml",
  "topsi-core",
  "url",
  "wit-bindgen",

@@ -1,5 +1,5 @@
 import type { pkgm as native } from "@packages/pkgm";
-import { definitionValue, pkgm, type CatalogEntry } from "~/lib/runtime/pkgm";
+import { pkgm, type CatalogEntry } from "~/lib/runtime/pkgm";
 import { decode } from "~/lib/runtime/core";
 import type { FileSystem } from "~/lib/runtime/filesystem/types";
 
@@ -28,9 +28,9 @@ export function appsFolder(environment: Readonly<Record<string, string>>) {
 }
 
 async function definition(fs: Pick<FileSystem, "read">, name: string): Promise<[string, string]> {
-  const text = decode(await fs.read(`/share/interfaces/${name}.toml`));
+  const wit = decode(await fs.read(`/share/interfaces/${name}.wit`));
 
-  return [name, JSON.stringify(definitionValue(name, text))];
+  return [name, JSON.stringify({ contract: name, wit })];
 }
 
 export async function describe(fs: Pick<FileSystem, "read">, granted: AppGrants) {

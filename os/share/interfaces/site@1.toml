@@ -1,4 +1,0 @@
-name = 'site'
-version = '1.0'
-access = 'system'
-description = 'Build a CV from a frozen snapshot'
