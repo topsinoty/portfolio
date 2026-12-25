@@ -35,8 +35,8 @@
       "requires": [
         "core@1"
       ],
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-pkgm@0.27.0/pkgm.wasm",
-      "version": "0.27.0"
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-pkgm@0.28.0/pkgm.wasm",
+      "version": "0.28.0"
     },
     {
       "format": "component",
