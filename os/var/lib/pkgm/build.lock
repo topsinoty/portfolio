@@ -81,6 +81,18 @@
       ],
       "url": "https://topsinoty.github.io/topsi-site-build/0.8.0/package.wasm",
       "version": "0.8.0"
+    },
+    {
+      "format": "component",
+      "id": "transpile",
+      "provides": [
+        "transpile@1"
+      ],
+      "requires": [
+        "core@1"
+      ],
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-transpile@0.1.0/transpile.wasm",
+      "version": "0.1.0"
     }
   ],
   "version": 1
