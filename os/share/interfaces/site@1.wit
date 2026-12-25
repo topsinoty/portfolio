@@ -1,3 +1,4 @@
+/// Build a CV from a frozen snapshot
 package topsi:site@1.0.0;
 
 interface site {

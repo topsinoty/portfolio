@@ -1,0 +1,7 @@
+/// Process startup and cleanup
+package topsi:program@1.0.0;
+
+interface service {
+  start: func();
+  stop: func();
+}

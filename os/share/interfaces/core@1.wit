@@ -1,3 +1,4 @@
+/// Byte, path and integrity primitives
 package topsi:core@1.0.0;
 
 interface types {

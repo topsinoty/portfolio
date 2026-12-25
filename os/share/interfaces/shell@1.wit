@@ -1,3 +1,4 @@
+/// Parse commands and offer completions
 package topsi:shell@1.0.0;
 
 interface shell {
@@ -130,4 +131,10 @@ interface shell {
 
 world interpreter {
   export shell;
+}
+
+interface service {
+  execute: func();
+  complete: func();
+  interrupt: func();
 }

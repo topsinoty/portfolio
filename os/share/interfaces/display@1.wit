@@ -1,0 +1,2 @@
+/// A window of its own to draw text in and read keys from
+package topsi:display@1.0.0;

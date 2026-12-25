@@ -1,3 +1,4 @@
+/// Install verified packages from a lock
 package topsi:pkgm@1.0.0;
 
 interface pkgm {

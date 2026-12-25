@@ -1,3 +1,4 @@
+/// Open, edit and save workspace text with its save state and problems
 package topsi:editor@1.0.0;
 
 interface editor {
@@ -49,4 +50,9 @@ interface editor {
 
 world editing {
   export editor;
+}
+
+interface service {
+  open: func(path: string);
+  save: func();
 }

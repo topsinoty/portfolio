@@ -1,3 +1,4 @@
+/// A terminal that shows program output and sends typed keys
 package topsi:tty@1.0.0;
 
 interface tty {
@@ -66,4 +67,12 @@ interface tty {
 
 world terminal {
   export tty;
+}
+
+interface service {
+  attach: func();
+  input: func(data: string);
+  resize: func(columns: u32, rows: u32);
+  interrupt: func();
+  dispose: func();
 }

@@ -1,3 +1,4 @@
+/// Floating windows on workspaces, moved and focused with keys
 package topsi:window@1.0.0;
 
 interface manager {
@@ -107,4 +108,15 @@ interface manager {
 
 world window {
   export manager;
+}
+
+interface service {
+  create: func(pid: u32, title: string);
+  focus: func(id: u32);
+  move: func(id: u32);
+  set-state: func(id: u32, state: string);
+  close: func(id: u32);
+  %list: func();
+  reload: func();
+  open: func(program: string, args: list<string>);
 }

@@ -1,3 +1,4 @@
+/// Run programs and manage their resources
 package topsi:os@1.0.0;
 
 interface os {
@@ -393,4 +394,17 @@ interface files {
 world kernel {
   export os;
   export files;
+}
+
+interface service {
+  spawn: func();
+  kill: func();
+  wait: func();
+  ps: func();
+  mount: func();
+  snapshot: func();
+  subscribe: func();
+  register: func();
+  provide: func();
+  shutdown: func();
 }

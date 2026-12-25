@@ -1,3 +1,4 @@
+/// A program the visitor installs and runs as a command
 package topsi:app@1.0.0;
 
 interface app {
