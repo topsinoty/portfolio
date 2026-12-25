@@ -27,10 +27,13 @@ export const moduleFile = z.object({ label: z.string(), size: natural, imports: 
 
 export const executable = z.object({ entry: z.string(), target: z.exactOptional(z.string()) });
 
+export const installed = z.object({ id: z.string(), version: z.string() });
+
 export const archive = z.object({
   modules: z.array(moduleFile),
   paths: z.record(z.string(), executable),
   services: z.record(z.string(), z.string()),
+  installed: z.record(z.string(), installed),
 });
 
 export const runtimeSchema = z.object({ plan, archive });

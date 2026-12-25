@@ -3,11 +3,37 @@ import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { parse } from "smol-toml";
 import { encode } from "~/lib/runtime/core";
+import { parseMetadata } from "~/lib/runtime/pkgm";
+import { bootInstalls } from "~/lib/runtime/installed";
 import type { Page } from "playwright";
 import { exampleKinds, examples } from "@scripts/examples";
 import { terminalText, type } from "./browsers.ts";
 
 export const fixtureOrigin = "http://127.0.0.1:4391";
+
+export async function systemPackages() {
+  const lock = parseMetadata(
+    "lock",
+    JSON.parse(await readFile("os/var/lib/pkgm/boot.lock", "utf8")),
+  );
+  const packages = parseMetadata("packages", parse(await readFile("os/etc/packages.toml", "utf8")));
+  const installs = new Map(bootInstalls(lock, packages).map(({ url, id }) => [url, id]));
+  const downloads: Array<string> = [];
+
+  async function download(address: string) {
+    const id = installs.get(address);
+
+    if (id === undefined) {
+      return fetch(address);
+    }
+
+    downloads.push(id);
+
+    return new Response(await readFile(`node_modules/@packages/${id}/component.wasm`));
+  }
+
+  return { download, downloads, expected: installs.values().toArray() };
+}
 
 const languages = ["rust", "ts", "py"];
 

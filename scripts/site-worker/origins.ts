@@ -1,3 +1,4 @@
+import type { Download } from "@scripts/site-worker/relay";
 import type { Handler, OriginMap, Running } from "@scripts/site-worker/types";
 import { once } from "node:events";
 import { createServer, type IncomingMessage, type Server } from "node:http";
@@ -90,8 +91,8 @@ export async function startOrigins(
   };
 }
 
-export function localServices(distro: Files) {
-  const site = createSiteWorker(filesStore(distro));
+export function localServices(distro: Files, download?: Download) {
+  const site = createSiteWorker(filesStore(distro), download);
 
   return { site, handlers: { site: site.fetch } };
 }

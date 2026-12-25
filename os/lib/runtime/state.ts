@@ -9,7 +9,8 @@ export function createStateStore(
   path: string,
 ) {
   let loaded: Promise<Record<string, unknown>> | undefined;
-  let pending: Promise<void> = Promise.resolve();
+  let saving: Promise<unknown> = Promise.resolve();
+  let queued: Promise<void> | undefined;
 
   async function load() {
     const files = fs();
@@ -39,21 +40,21 @@ export function createStateStore(
       const state = await current();
 
       state[key] = value;
-      const bytes = encode(JSON.stringify(state));
-      const previous = pending;
 
       async function save() {
         try {
-          await previous;
+          await saving;
         } catch {
           await Promise.resolve();
         }
 
-        await fs().write(path, bytes);
+        queued = undefined;
+        saving = fs().write(path, encode(JSON.stringify(state)));
+        await saving;
       }
 
-      pending = save();
-      await pending;
+      queued ??= save();
+      await queued;
     },
   };
 }

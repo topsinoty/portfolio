@@ -27,13 +27,14 @@ Each stage has one owner and hands over to the next. The sequence is the guide t
 1. **Build** (build tooling, ahead of time): outputs the desktop as files (HTML, CSS, JS) next to the CV pages.
 2. **Power on** (bootloader): Enter system runs `boot.js`. It loads the kernel into memory, starts it in a host and
    exits. It reads no state, builds no display and wires no services.
-3. **Kernel init** (kernel): mounts the filesystem, starts the drivers, runs its checks, then starts the display
-   server. Every step writes to the journal.
+3. **Kernel init** (kernel): mounts the filesystem, starts the drivers, runs its checks, runs `pkgm setup`, then
+   starts the display server. Every step writes to the journal.
 4. **Display** (display server): first a black screen that streams the journal as it grows, then the desktop drawn
    from the session.
 
 What boot loads, in order: the release index, storage, the runtime plan, the host script, the kernel, the boot-lock
-packages (`os/var/lib/pkgm/boot.lock`) and the display styles.
+packages (`os/var/lib/pkgm/boot.lock`) and the display styles. The release carries only the boot-lock packages that
+`os/etc/packages.toml` builds from this repository. The ones it names under `[sources]` are installed instead.
 
 ## Layers
 
@@ -100,6 +101,11 @@ format: `pkgm install <url>` fetches the `release.json` at `<url>`, which carrie
 wasm (`conventions.md`, Packages). pkgm checks the component against its contract and shows what it asks for. If
 the visitor agrees, pkgm records it.
 
+`pkgm setup` installs the boot-lock packages that have a source, from the URL in the lock, into
+`STATE_DIR/packages/<id>@<version>.js`, and writes one journal line for each. It installs only the packages that
+are not there yet, so the first boot downloads them and later boots download nothing. `reset` keeps `STATE_DIR`, so
+a reset does not reinstall them.
+
 Each package's `provides` and `requires` form the dependency graph. Every package is a WebAssembly component that
 pkgm transpiles with jco, the same code in Node and in the browser. Imports never point upward: the kernel knows
 nothing above it, and the site build knows only its input files. Cargo dependencies enforce this, and
@@ -112,6 +118,9 @@ the owner that coordinates it, and split only when a consumer needs its own vers
 2. For each program the kernel spawns, the loader finds its artifact by path, in the release lock or as an
    installed module file.
 3. The loader links the artifact's imports to `data:` URLs of its dependencies and hands the entry to a host.
+   Modules that run in the page, tty and wm, can only load from a site address (`script-src 'self'`). For these
+   the page registers a service worker (`os/boot/installed.ts`) that answers `/installed/<path>` with the module
+   text, which the page reads from the filesystem.
 4. Each step writes a journal line with its size and time.
 
 ## Language boundary
@@ -138,4 +147,6 @@ of a package's rules.
 
 ## Today
 
+- Each save sends the whole change list from the kernel to storage, which includes the installed packages (about
+  2.5 MB). Saves stay correct, but each one costs more as the changes grow.
 - The host never calls an app's `save` or `restore`. After a reload an app window starts again from `create`, so state it keeps only in memory, such as a draft, is lost; files it wrote stay.

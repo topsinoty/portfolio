@@ -54,6 +54,7 @@ export function displayServer(parts: DisplayParts) {
   const listeners = new Set<(event: SystemEvent) => void>();
   const transcripts = Promise.withResolvers<Transcripts>();
   const screen = Promise.withResolvers<Display>();
+  const opened = Promise.withResolvers<RemoteFiles>();
   const state: { frame?: Frame; started?: Started } = {};
   const journal = showJournal(parts.settings.status);
 
@@ -77,8 +78,23 @@ export function displayServer(parts: DisplayParts) {
     return state.started;
   }
 
+  async function readFile(path: string) {
+    const { fs } = await opened.promise;
+
+    return fs.read(path);
+  }
+
   async function start() {
     const kernel = await parts.kernel;
+    const first = await kernel.remote.snapshot();
+    const client = link<FileMethods>(await kernel.remote.files());
+    const files = remoteFiles(() => client, first.storage);
+
+    parts.undo.push(() => {
+      client.close();
+    });
+    opened.resolve(files);
+
     const [terminalLoaded, windowLoaded] = await Promise.all([
       parts.module("tty@1"),
       parts.module("window@1"),
@@ -87,13 +103,6 @@ export function displayServer(parts: DisplayParts) {
     const windows = windowModule.parse(windowLoaded).manager;
 
     transcripts.resolve(await Transcripts.open(kernel, terminal));
-    const first = await kernel.remote.snapshot();
-    const client = link<FileMethods>(await kernel.remote.files());
-    const files = remoteFiles(() => client, first.storage);
-
-    parts.undo.push(() => {
-      client.close();
-    });
 
     const system: System = {
       snapshot: () => (state.frame ?? first).state,
@@ -146,7 +155,7 @@ export function displayServer(parts: DisplayParts) {
     announce: (text: string) => {
       state.started?.display.announce(text);
     },
-    file: async (path: string) => started().files.fs.read(path),
+    file: readFile,
     terminal: (pid: number, window: string | undefined, port: MessagePort) => {
       void (async () => {
         const [display, transcript] = await Promise.all([screen.promise, transcripts.promise]);

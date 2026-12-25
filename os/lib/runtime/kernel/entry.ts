@@ -1,4 +1,5 @@
 import type { Link } from "~/lib/runtime/core";
+import { installSystemPackages } from "~/lib/runtime/kernel/setup";
 import { link } from "~/lib/runtime/core/port";
 import {
   createKernel,
@@ -181,6 +182,8 @@ async function boot(
       if (plan.services.every(({ provider }) => provider !== "display")) {
         return;
       }
+
+      await installSystemPackages(kernel, output);
 
       const display = await driver("display");
 

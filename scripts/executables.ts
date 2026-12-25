@@ -3,6 +3,7 @@ import { runnable } from "~/lib/runtime/install";
 import { compileModule } from "~/lib/runtime/compile";
 import type { Lock } from "~/lib/runtime/pkgm";
 import type { Archive, ModuleFile, Executable } from "~/lib/runtime/executable";
+import type { Installed } from "~/lib/runtime/installed";
 import { bundle, nodeIO } from "@scripts/pkgm";
 
 export function compiler() {
@@ -12,6 +13,7 @@ export function compiler() {
   const imports = new Map<string, string>();
   const external = ["@modules/*"];
   const services = new Map<string, string>();
+  const installed = new Map<string, Installed>();
 
   function compile(label: string, bytes: Uint8Array, dependencies: ReadonlyMap<string, string>) {
     const { encoded, imports: found, size } = compileModule(bytes, dependencies);
@@ -23,7 +25,7 @@ export function compiler() {
     return label;
   }
 
-  async function library(lock: Lock, artifacts: Files) {
+  async function library(lock: Lock, artifacts: Files, installs: ReadonlySet<string>) {
     for (const item of lock.packages) {
       const bytes = artifacts.get(item.id);
 
@@ -32,6 +34,11 @@ export function compiler() {
       }
 
       const label = compile(`/packages/${item.id}`, await runnable(bytes, nodeIO), services);
+
+      if (installs.has(item.id)) {
+        records.delete(label);
+        installed.set(label, { id: item.id, version: item.version });
+      }
 
       for (const name of item.provides) {
         imports.set(`@modules/${name}`, label);
@@ -70,6 +77,7 @@ export function compiler() {
           .toSorted((a, b) => comparePaths(a.label, b.label)),
         paths: Object.fromEntries(targets),
         services: Object.fromEntries(services),
+        installed: Object.fromEntries(installed),
       };
     },
   };

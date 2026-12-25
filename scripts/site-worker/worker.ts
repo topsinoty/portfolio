@@ -1,6 +1,6 @@
 import * as z from "zod/mini";
 import { canonicalBytes, contentType, decode, encode } from "~/lib/runtime/core";
-import { relay } from "@scripts/site-worker/relay";
+import { relay, type Download } from "@scripts/site-worker/relay";
 import { installedWorker } from "~/boot/installed";
 
 export type ReleaseStore = Readonly<{
@@ -83,7 +83,7 @@ function isSafe(path: string) {
   return path.split("/").every((part) => !(part === ".." || part === ".")) && !path.includes("//");
 }
 
-export function createSiteWorker(store: ReleaseStore): SiteWorker {
+export function createSiteWorker(store: ReleaseStore, download: Download = fetch): SiteWorker {
   const headers = securityHeaders();
 
   function respond(status: number, body: Uint8Array | string, extra: Record<string, string>) {
@@ -178,7 +178,7 @@ export function createSiteWorker(store: ReleaseStore): SiteWorker {
       }
 
       if (pathname === "/_relay") {
-        const { status, body, type } = await relay(new URL(request.url));
+        const { status, body, type } = await relay(new URL(request.url), download);
 
         return respond(status, body, {
           "Content-Type": type,

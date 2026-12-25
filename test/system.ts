@@ -13,7 +13,7 @@ import {
   type,
   viewport,
 } from "./browsers.ts";
-import { installExample, serveExamples, type Examples } from "./fixture.ts";
+import { installExample, serveExamples, systemPackages, type Examples } from "./fixture.ts";
 
 declare global {
   var showJournal: (text: string) => void;
@@ -66,6 +66,7 @@ function streamedJournal(screens: ReadonlyArray<string>) {
     "/lib/runtime/kernel/entry.ts: ",
     "Read the file index",
     "Kernel up with",
+    "Installed ",
     "Ready",
   ].map((line) => screen.indexOf(line));
 
@@ -229,7 +230,8 @@ async function visit(browser: Browser, fixture: Examples) {
   }
 }
 
-const running = await startOrigins(localServices(files).handlers, testOrigins);
+const { download, downloads, expected } = await systemPackages();
+const running = await startOrigins(localServices(files, download).handlers, testOrigins);
 const fixture = await serveExamples();
 
 try {
@@ -240,3 +242,9 @@ try {
   await fixture.close();
   await running.close();
 }
+
+assert.deepEqual(
+  downloads.toSorted((left, right) => left.localeCompare(right)),
+  [...expected, ...expected].toSorted((left, right) => left.localeCompare(right)),
+  "each browser downloads every system package once, and not again after the reload",
+);

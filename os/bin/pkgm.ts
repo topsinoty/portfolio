@@ -1,7 +1,14 @@
 import { Command, UsageError, type Execute, type Invocation } from "~/lib/command";
-import { decode, encode } from "~/lib/runtime/core";
-import { sourceAddress } from "~/lib/runtime/pkgm";
-import { contextIO, fetchPackage, runnable } from "~/lib/runtime/install";
+import { decode, encode, readResponse } from "~/lib/runtime/core";
+import { parse } from "smol-toml";
+import { parseMetadata, sourceAddress } from "~/lib/runtime/pkgm";
+import {
+  bootInstalls,
+  installedFile,
+  installedFolder,
+  installedPlace,
+} from "~/lib/runtime/installed";
+import { checkPackage, contextIO, fetchPackage, runnable } from "~/lib/runtime/install";
 import { missing } from "~/lib/runtime/filesystem/missing";
 import {
   appsDirectory,
@@ -119,15 +126,52 @@ async function list(input: Invocation) {
   }
 }
 
+async function readFile(context: Invocation["context"], path: string) {
+  return decode(await context.fs.read(path));
+}
+
+async function setup({ context }: Invocation) {
+  const lockText = await readFile(context, "/var/lib/pkgm/boot.lock");
+  const packagesText = await readFile(context, "/etc/packages.toml");
+  const lock = parseMetadata("lock", JSON.parse(lockText));
+  const packages = parseMetadata("packages", parse(packagesText));
+  const stateDirectory = context.env["STATE_DIR"] ?? "/";
+  const folder = installedFolder(stateDirectory);
+  const wanted = bootInstalls(lock, packages);
+  const found = await Promise.all(
+    wanted.map(async (entry) => context.fs.stat(installedFile(stateDirectory, entry))),
+  );
+  const absent = wanted.filter((_entry, index) => found.at(index) === missing);
+
+  if (absent.length === 0) {
+    return;
+  }
+
+  const io = contextIO(context);
+
+  if ((await context.fs.stat(folder)) === missing) {
+    await context.fs.mkdir(folder);
+  }
+
+  for (const entry of absent) {
+    const wasm = await readResponse(await io.download(entry.url));
+
+    await checkPackage(entry, wasm, io);
+    await context.fs.write(installedFile(stateDirectory, entry), await runnable(wasm, io));
+    context.stdout.write(`Installed ${entry.id} ${entry.version}\n`);
+  }
+}
+
 const actions = new Map<string, Execute>([
   ["install", install],
   ["remove", remove],
   ["list", list],
+  ["setup", setup],
 ]);
 
 export const { spec, run } = new Command(
   {
-    grants: { write: [appsDirectory], uses: ["packages@1"] },
+    grants: { write: [appsDirectory, installedPlace], uses: ["packages@1"] },
     name: "pkgm",
     description: "Install, remove and list apps",
     subcommands: {
@@ -137,6 +181,9 @@ export const { spec, run } = new Command(
       },
       remove: { description: "Remove an installed app", parameters: ["id"] },
       list: { description: "List installed apps and what they were granted" },
+      setup: {
+        description: "Install the system packages the boot lock takes from their own sources",
+      },
     },
   },
   async (input) => {

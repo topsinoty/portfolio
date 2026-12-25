@@ -11,6 +11,7 @@ import { fetchBytes, network } from "~/boot/drivers/network";
 import { storageDriver } from "~/boot/drivers/storage";
 import { displayServer } from "~/boot/drivers/display";
 import { installedModules } from "~/boot/drivers/installed";
+import { installedFile } from "~/lib/runtime/installed";
 
 export type MachineParts = Readonly<{
   root: string;
@@ -37,7 +38,18 @@ export async function startMachine({ root, run, settings, exit }: MachineParts) 
 
   const storage = storageDriver({ root, log, release: settings.release, undo: run.undo });
   const loader = new Loader(runtime.archive, {
-    read: async ({ label }) => fetchBytes(`${root}${moduleUrl(label)}`),
+    async read({ label }) {
+      const item = runtime.archive.installed[label];
+
+      if (item === undefined) {
+        return fetchBytes(`${root}${moduleUrl(label)}`);
+      }
+
+      const linked = await kernel.promise;
+      const layout = await linked.remote.layout();
+
+      return display.file(installedFile(layout.stateDir, item));
+    },
     report: log.artifact,
     file: display.file,
   });
