@@ -44,7 +44,5 @@ export function describeFailure(error: unknown, subject: Subject) {
   const explain = explanations.get(message);
   const target = subject.args.findLast((value) => !value.startsWith("-")) ?? "";
 
-  return explain
-    ? `${subject.name}: ${explain(target, subject)}`
-    : `${subject.name}: ${message}. Type man ${subject.name} for help.`;
+  return explain ? `${subject.name}: ${explain(target, subject)}` : `${subject.name}: ${message}.`;
 }
