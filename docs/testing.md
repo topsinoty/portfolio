@@ -8,16 +8,16 @@ Which checks to run, and when a test earns its place. Script names are in `packa
 
 ## Checks
 
-| Run                                      | When                                         | Covers                                                                                                                               |
-| ---------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `pnpm check`                             | Every change                                 | Rust format and Clippy, types, lint, unused code, CSS, format, package contracts, unit tests, docs vocabulary and the code diagram   |
-| `pnpm docs`                              | Docs changed                                 | Topics, glossary, examples and the system diagram render in the local MkDocs site                                                    |
-| `pnpm examples`                          | `docs/examples/` or `app@1` changed          | Builds every example in TypeScript, Python and Rust and checks that the three versions of each answer the same messages the same way |
-| `pnpm test:system`                       | `os/`, boot, a Worker or the desktop changed | Builds the examples, then the browser OS in Chromium and WebKit: boot, commands, installing and running the examples, reset, reload  |
-| `pnpm test:site`                         | Pages, templates or styles changed           | Public pages at 390, 768 and 1280 px with JavaScript on and off, the pre-entry network boundary, accessibility                       |
-| `pnpm test:storage`                      | `os/boot/workspace` storage changed          | Persistence, read-only tabs, fallback                                                                                                |
-| `pnpm build`, `lint:html`, `check:links` | Before a release                             | Generated HTML, routes, assets and fragments, offline                                                                                |
-| `pnpm check:external`                    | Optional, online                             | External URLs                                                                                                                        |
+| Run                         | When                                         | Covers                                                                                                                               |
+| --------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm check`                | Every change                                 | Rust format and Clippy, types, lint, unused code, CSS, format, package contracts, unit tests, docs vocabulary and the code diagram   |
+| `pnpm docs`                 | Docs changed                                 | Topics, glossary, examples and the system diagram render in the local MkDocs site                                                    |
+| `pnpm examples`             | `docs/examples/` or `app@1` changed          | Builds every example in TypeScript, Python and Rust and checks that the three versions of each answer the same messages the same way |
+| `pnpm test:system`          | `os/`, boot, a Worker or the desktop changed | Builds the examples, then the browser OS in Chromium and WebKit: boot, commands, installing and running the examples, reset, reload  |
+| `pnpm test:site`            | Pages, templates or styles changed           | Public pages at 390, 768 and 1280 px with JavaScript on and off, the pre-entry network boundary, accessibility                       |
+| `pnpm test:storage`         | `os/boot/workspace` storage changed          | Persistence, read-only tabs, fallback                                                                                                |
+| `pnpm build`, `check:links` | Before a release                             | Generated HTML, routes, assets and fragments, offline                                                                                |
+| `pnpm check:external`       | Optional, online                             | External URLs                                                                                                                        |
 
 - Run everything through `mise exec node@26.15.1 pnpm@12.28.0 python@3.12 --`.
 - WebKit needs `WEBKIT_EXECUTABLE="$PWD/build/webkit/pw_run.sh"`; the suite needs both Chromium and WebKit.

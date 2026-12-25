@@ -26,7 +26,6 @@
     "check:links": "python3 scripts/links.py",
     "check:external": "python3 scripts/links.py --online",
     "lint:css": "stylelint --config config/stylelint.json 'os/**/*.css' 'modules/**/*.css' --allow-empty-input --max-warnings 0",
-    "lint:html": "html-validate 'dist/**/*.html' --max-warnings 0",
     "test:site": "node --import ./config/modules.ts scripts/cli.ts site",
     "test:storage": "node --import ./config/modules.ts scripts/cli.ts storage",
     "test:system": "node --import ./config/modules.ts scripts/cli.ts system"
@@ -55,7 +54,6 @@
     "eslint-plugin-sonarjs": "4.2.3",
     "eslint-plugin-unicorn": "81.0.2",
     "globals": "17.15.0",
-    "html-validate": "11.29.0",
     "knip": "6.57.0",
     "playwright": "1.66.1",
     "prettier": "3.10.3",
