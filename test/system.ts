@@ -93,6 +93,8 @@ async function useTerminal(page: Page) {
   await terminalText(page, "$");
   await type(page, "missing-command");
   await terminalText(page, "command not found");
+  await type(page, "pkgm lock");
+  await terminalText(page, "Kept /var/lib/pkgm/boot.lock", 60_000);
 }
 
 async function freshTerminal(page: Page) {
@@ -219,7 +221,7 @@ async function visit(browser: Browser, fixture: Examples) {
     logger.info(
       name,
       browser.version(),
-      "ran commands, ran the examples in Rust, TypeScript and Python, reset, reloaded and exited",
+      "ran commands, locked packages, ran the examples in Rust, TypeScript and Python, reset, reloaded and exited",
     );
   } catch (error) {
     logger.info(name, problems.join(", "), await page.locator("body").innerText());

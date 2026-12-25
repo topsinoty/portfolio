@@ -183,8 +183,12 @@ async function pin(input: Invocation) {
   );
 
   for (const [path, text] of files) {
-    await context.fs.write(path, encode(text));
-    context.stdout.write(`Wrote ${path}\n`);
+    if (text === (await readFile(context, path))) {
+      context.stdout.write(`Kept ${path}\n`);
+    } else {
+      await context.fs.write(path, encode(text));
+      context.stdout.write(`Wrote ${path}\n`);
+    }
   }
 }
 
