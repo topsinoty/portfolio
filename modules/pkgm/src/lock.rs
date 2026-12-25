@@ -142,3 +142,39 @@ pub fn lock(text: &str) -> Result<String, String> {
     ];
     serde_json::to_string(&files).map_err(|_| "INVALID_LOCK".into())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{fetches, lock};
+
+    const ENTRY: &str = r#"{"id":"cow","version":"1.0.0","format":"component","provides":["cow@1"],"url":"https://a.test/cow.wasm"}"#;
+
+    fn plan(version: &str, resolution: &str) -> String {
+        format!(
+            r#"{{"packages":{{"boot":["cow"],"build":[],"sources":{{"cow":{{"url":"https://a.test/release.json","version":"{version}"}}}}}},"catalog":[{ENTRY}],"resolution":"{resolution}"}}"#
+        )
+    }
+
+    #[test]
+    fn keeps_held_pins_and_fetches_changed_sources() {
+        assert_eq!(fetches(&plan("1.0.0", "pinned")).as_deref(), Ok("[]"));
+        assert_eq!(
+            fetches(&plan("2.0.0", "lock")).as_deref(),
+            Ok(r#"[{"id":"cow","address":"https://a.test/release.json"}]"#)
+        );
+        assert_eq!(
+            fetches(&plan("2.0.0", "pinned")),
+            Err("SOURCE_CHANGED: cow".into())
+        );
+    }
+
+    #[test]
+    fn pins_from_the_catalog_without_local_packages() {
+        let request =
+            plan("1.0.0", "lock").replace(r#","resolution""#, r#","fetched":[],"resolution""#);
+        let files = lock(&request).unwrap_or_default();
+        assert!(files.contains("meta.json") && files.contains("cow@1"));
+        let local = request.replace(r#""fetched""#, r#""local":[],"fetched""#);
+        assert_eq!(lock(&local), Err("NO_PUBLISHED_URL".into()));
+    }
+}
