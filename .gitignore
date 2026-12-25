@@ -7,8 +7,6 @@ __pycache__/
 
 .DS_Store
 *.pem
-npm-debug.log*
 .env*
-*.tsbuildinfo
 .idea/
 /docs/examples/*/*/build

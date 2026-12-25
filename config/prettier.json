@@ -1,9 +1,6 @@
 {
   "singleQuote": true,
-  "trailingComma": "all",
   "printWidth": 100,
-  "bracketSameLine": false,
-  "endOfLine": "lf",
   "objectWrap": "collapse",
   "plugins": ["prettier-plugin-toml", "@shopify/prettier-plugin-liquid"],
   "overrides": [
