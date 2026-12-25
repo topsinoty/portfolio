@@ -2,7 +2,7 @@ import { LitElement, html } from "lit";
 import { classMap } from "lit/directives/class-map.js";
 import { repeat } from "lit/directives/repeat.js";
 import { styleMap } from "lit/directives/style-map.js";
-import type { manager } from "@packages/wm";
+import type { manager } from "@modules/window@1";
 import { Drags, keyMove } from "~/boot/display/paint";
 
 const hint = "Drag to move. Arrow keys move, Shift and arrows resize.";

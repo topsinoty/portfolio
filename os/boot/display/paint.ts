@@ -1,4 +1,4 @@
-import type { manager } from "@packages/wm";
+import type { manager } from "@modules/window@1";
 import type { Drag } from "~/boot/display/types";
 
 const step = 16;

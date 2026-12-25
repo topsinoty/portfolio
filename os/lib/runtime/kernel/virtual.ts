@@ -1,6 +1,6 @@
 import type { KernelPorts } from "~/lib/runtime/kernel/types";
 import type { FileSystem } from "~/lib/runtime/filesystem";
-import type { os } from "@packages/kernel";
+import type { os } from "@modules/os@1";
 
 export function liveFiles(
   records: ReadonlyArray<os.VirtualFile>,

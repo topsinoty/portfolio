@@ -1,5 +1,6 @@
 import { readFile, readdir } from "node:fs/promises";
 import { build, type BuildOptions } from "esbuild";
+import { moduleFiles } from "@tools/pkgm/modules";
 import { parse } from "smol-toml";
 import { comparePaths } from "~/lib/runtime/core";
 import { parseMetadata, type Descriptor } from "~/lib/runtime/pkgm";
@@ -52,6 +53,7 @@ export async function bundle(
   options: Pick<BuildOptions, "external" | "define"> = {},
 ): Promise<Uint8Array<ArrayBuffer>> {
   const result = await build({
+    alias: Object.fromEntries(moduleFiles()),
     ...options,
     entryPoints: [entry],
     outdir: entry.slice(0, entry.lastIndexOf("/")),

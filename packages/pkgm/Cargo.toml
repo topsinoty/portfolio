@@ -24,6 +24,14 @@ topsi-core = { path = "../core", default-features = false }
 url.workspace = true
 wit-bindgen = "0.64"
 wit-parser = "0.264"
+schemars = { version = "1", optional = true }
+
+[features]
+schema = ["dep:schemars"]
+
+[[example]]
+name = "release-schema"
+required-features = ["schema"]
 
 [dev-dependencies]
 wit-component = { version = "0.264", features = ["dummy-module"] }

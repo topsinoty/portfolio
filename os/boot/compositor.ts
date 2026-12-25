@@ -1,4 +1,4 @@
-import { manager } from "@packages/wm";
+import { manager } from "@modules/window@1";
 import { listeners, type Link } from "~/lib/runtime/core";
 import type { FileSystem } from "~/lib/runtime/filesystem";
 import type { Control } from "~/lib/runtime/ports";

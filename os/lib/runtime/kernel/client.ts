@@ -1,5 +1,5 @@
 import { noop } from "~/lib/runtime/kernel/io";
-import { os } from "@packages/kernel";
+import { os } from "@modules/os@1";
 import { flatten, resourceCalls, type Port } from "~/lib/runtime/kernel/calls";
 import { findTagged } from "~/lib/runtime/package";
 

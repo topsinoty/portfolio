@@ -1,4 +1,4 @@
-import { pkgm as native } from "@packages/pkgm";
+import { pkgm as native } from "@modules/pkgm@1";
 import * as z from "zod/mini";
 import { readResponse, type Files } from "~/lib/runtime/core";
 import { findTagged } from "~/lib/runtime/package";

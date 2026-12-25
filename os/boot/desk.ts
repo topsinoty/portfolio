@@ -1,4 +1,4 @@
-import type { manager } from "@packages/wm";
+import type { manager } from "@modules/window@1";
 import type { Launch, Placement } from "~/lib/runtime/types";
 import { savedDesk } from "~/lib/runtime/schema";
 import type { Link } from "~/lib/runtime/core";

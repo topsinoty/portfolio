@@ -1,5 +1,5 @@
 import type * as Comlink from "comlink";
-import type { core } from "@packages/core";
+import type { core } from "@modules/core@1";
 
 export type Fault = core.Fault;
 export type Pulse = core.Pulse;

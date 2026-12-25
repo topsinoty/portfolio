@@ -6,6 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SOURCES = ["os", "tools"]
 TYPES = "os/share/interfaces/types/"
+PROVIDERS = {name: item["id"] for kind in ["boot", "build"] for item in json.loads((ROOT / f"os/var/lib/pkgm/{kind}.lock").read_text())["packages"] for name in item["provides"]}
 
 
 def run(*command):
@@ -14,7 +15,8 @@ def run(*command):
 
 def owner(path):
     if path.startswith(TYPES):
-        return "packages/" + path.removeprefix(TYPES).split("/")[0]
+        name = path.removeprefix(TYPES).split("/")[0]
+        return "packages/" + PROVIDERS[name] if name in PROVIDERS else TYPES.rstrip("/")
     return "/".join(path.split("/")[:-1][:3])
 
 

@@ -1,4 +1,4 @@
-import type { os } from "@packages/kernel";
+import type { os } from "@modules/os@1";
 import type { SystemEvent, SystemState, ExitResult, SpawnOptions } from "~/lib/runtime/kernel";
 import type { FsStatus } from "~/lib/runtime/filesystem";
 import type { HostMethods } from "~/lib/runtime/executable";

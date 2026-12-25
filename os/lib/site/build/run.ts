@@ -1,4 +1,4 @@
-import { site } from "@packages/site-build";
+import { site } from "@modules/site@1";
 import type { Files, Plain } from "~/lib/runtime/core";
 
 export type Profiles = "all" | ReadonlyArray<string>;

@@ -1,6 +1,6 @@
 import { link } from "~/lib/runtime/core/port";
 import { listeners } from "~/lib/runtime/core";
-import { tty } from "@packages/tty";
+import { tty } from "@modules/tty@1";
 import type { TerminalEvents, TerminalOutput } from "~/lib/runtime/types";
 
 export type Transcript = Readonly<{ replay: string; record(text: string): void }>;

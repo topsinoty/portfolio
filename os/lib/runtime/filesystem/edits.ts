@@ -1,4 +1,4 @@
-import type { files } from "@packages/kernel";
+import type { files } from "@modules/os@1";
 
 export type StoredChange = Readonly<
   | { type: "write"; path: string; value: Uint8Array }

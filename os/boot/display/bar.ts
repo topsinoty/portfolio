@@ -1,5 +1,5 @@
 import { LitElement, html } from "lit";
-import type { manager } from "@packages/wm";
+import type { manager } from "@modules/window@1";
 import type { FsStatus } from "~/lib/runtime/filesystem";
 import type { BarActions, System } from "~/boot/display/types";
 

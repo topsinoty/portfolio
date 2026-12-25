@@ -4,7 +4,7 @@ import { decode, expandHome, messageOf } from "~/lib/runtime/core";
 import type { FileSystem } from "~/lib/runtime/filesystem";
 import { missing } from "~/lib/runtime/filesystem/missing";
 import { modulePath, readApp } from "~/lib/runtime/apps";
-import type { os } from "@packages/kernel";
+import type { os } from "@modules/os@1";
 import { watchPolicy } from "~/lib/runtime/policy";
 import type { Installed, Plan } from "~/lib/runtime/types";
 

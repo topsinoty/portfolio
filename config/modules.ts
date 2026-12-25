@@ -1,5 +1,7 @@
 import { existsSync } from "node:fs";
 import { registerHooks } from "node:module";
+import { pathToFileURL } from "node:url";
+import { moduleFiles } from "../tools/pkgm/modules.ts";
 
 const roots = { "~/": "os", "@tools/": "tools" };
 
@@ -14,17 +16,9 @@ function local(specifier: string) {
     return existsSync(file) ? file : new URL(`${path}/index.ts`, import.meta.url);
   }
 
-  if (specifier.startsWith("@packages/")) {
-    const [, name, ...rest] = specifier.split("/");
+  const file = moduleFiles().get(specifier);
 
-    if (name && rest.length === 0) {
-      return [`../packages/${name}/build/index.js`, `../node_modules/@packages/${name}/index.js`]
-        .map((path) => new URL(path, import.meta.url))
-        .find((entry) => existsSync(entry));
-    }
-  }
-
-  return undefined;
+  return file === undefined ? undefined : pathToFileURL(file);
 }
 
 registerHooks({

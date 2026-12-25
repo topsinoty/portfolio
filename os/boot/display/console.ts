@@ -1,5 +1,5 @@
 import { LitElement, html } from "lit";
-import type { tty } from "@packages/tty";
+import type { tty } from "@modules/tty@1";
 import type { TerminalDisplay } from "~/boot/display/terminal";
 
 const announceMs = 700;

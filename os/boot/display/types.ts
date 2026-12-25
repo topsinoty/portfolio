@@ -1,4 +1,4 @@
-import type { manager } from "@packages/wm";
+import type { manager } from "@modules/window@1";
 import type { WindowLayer } from "~/boot/display/frames";
 import type { choose, download } from "~/boot/display/dialog";
 import type { Kernel } from "~/lib/runtime/kernel";

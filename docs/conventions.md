@@ -62,15 +62,16 @@ RFC 2119. Lint enforces what it can (`eslint.config.ts`, `config/boundaries.ts`,
   `packages/`. It exports the interface it provides, `os/share/interfaces/{name}@{major}.wit`, whose `instance`
   resource has `create`, `restore`, `step(message) -> effects` and `save`.
 - In TypeScript, messages and effects are `{ tag, val }`, with kebab-case tags as jco generates them.
-- Host code MUST be typed against a package's contract, `os/share/interfaces/types/<name>/`, never its build.
-  `pnpm contracts` generates it from the WIT with jco, and `pnpm check` refuses a stale one. Rust packages generate
+- Host code MUST be typed against an interface, `os/share/interfaces/types/<name>@<major>/`, never a package's build.
+  `pnpm contracts` generates it from the WIT alone with jco, and `pnpm check` refuses a stale one. Rust packages generate
   their bindings from the same WIT with wit-bindgen and export through `topsi_core::component!`. At run time
-  `@packages/<name>` loads `packages/<name>/build`, or for a package kept in its own repo the copy that pkgm installs
-  into `node_modules/@packages/<name>` from the release that `pnpm lock` pinned.
+  `@modules/<name>@<major>` loads the build of the locked package that provides that interface: `packages/<id>/build`,
+  or for a package kept in its own repo the copy that pkgm installs into `node_modules/@packages/<id>` from the
+  release that `pnpm lock` pinned. In the browser the import map resolves it the same way.
 - A `[sources]` entry in `os/etc/packages.toml` is keyed by package id and names the URL of a `release.json`:
   `id = "<url>"` takes whatever version it serves, and `id = { url = "<url>", version = "<x.y.z>" }` refuses any
   other. pkgm reads only that file and knows no host. List a sourced package in `boot` or `build` by id alone. `os/var/lib/pkgm/meta.json` is generated and MUST NOT be edited.
-- Import a package only as `@packages/<name>`. Its host adapter lives in `os/` with its owner. Import distro modules
+- Import a package only through the interface it provides, `@modules/<name>@<major>`. Its host adapter lives in `os/` with its owner. Import distro modules
   from the OS root, for example `~/lib/command`. Runtime paths such as `/bin/pkgm.ts` are filesystem paths.
 - A package's exports MUST match its interface WIT, and it MUST import only interfaces it declares in `requires` or
   `uses`. pkgm refuses a mismatch at `pnpm check:packages` and at `pkgm install`. The interface TOML keeps

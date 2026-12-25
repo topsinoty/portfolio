@@ -1,4 +1,4 @@
-import type { core } from "@packages/core";
+import type { core } from "@modules/core@1";
 import { createCore } from "~/lib/runtime/core/native";
 import type { Cancel, Monitor, Pulse, WatchPolicy } from "~/lib/runtime/core/types";
 

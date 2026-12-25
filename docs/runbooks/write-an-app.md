@@ -56,7 +56,7 @@ component works; `test/fixtures/hello-rust` is a worked example in Rust.
    it declares; pkgm refuses any other import and any export that does not match the WIT, naming the field.
 
 3. Publish the component and a `release.json` that MUST carry the `package.toml` fields inline plus `wasm`, the
-   component's URL:
+   component's URL, and MUST validate against `os/share/schemas/release.schema.json`:
 
    ```json
    {

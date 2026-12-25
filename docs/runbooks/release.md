@@ -16,6 +16,7 @@ type: task
 2. `.github/workflows/package-release.yml` runs `pnpm check`, then `pnpm package "<tag>"`, and publishes
    the built component with its `release.json` (the `package.toml` fields inline and the `wasm` URL).
 
-**Verify.** `release.json` names the published component, and `pkgm install` of its URL succeeds.
+**Verify.** `release.json` validates against `os/share/schemas/release.schema.json` and names the published
+component, and `pkgm install` of its URL succeeds.
 
 **Roll back.** Tags and files are never reused or replaced. Publish a new version and lock it.

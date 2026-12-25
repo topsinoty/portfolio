@@ -10,7 +10,7 @@ export function compiler() {
   const records = new Map<string, Uint8Array>();
   const targets = new Map<string, Executable>();
   const imports = new Map<string, string>();
-  const external = ["@packages/*"];
+  const external = ["@modules/*"];
   const services = new Map<string, string>();
 
   function compile(label: string, bytes: Uint8Array, dependencies: ReadonlyMap<string, string>) {
@@ -33,9 +33,8 @@ export function compiler() {
 
       const label = compile(`/packages/${item.id}`, await runnable(bytes, nodeIO), services);
 
-      imports.set(`@packages/${item.id}`, label);
-
       for (const name of item.provides) {
+        imports.set(`@modules/${name}`, label);
         services.set(`topsi:${name}`, label);
       }
     }

@@ -1,4 +1,4 @@
-import type { os as Native } from "@packages/kernel";
+import type { os as Native } from "@modules/os@1";
 import type { KernelMachine } from "~/lib/runtime/kernel/client";
 import type { Pulse, WatchPolicy, Fault, Files } from "~/lib/runtime/core";
 

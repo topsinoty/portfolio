@@ -1,4 +1,4 @@
-import { release } from "@packages/release";
+import { release } from "@modules/release@1";
 import type { Files, Plain } from "~/lib/runtime/core";
 
 export type SourceIdentity = Plain<release.SourceIdentity>;

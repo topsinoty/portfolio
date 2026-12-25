@@ -1,4 +1,4 @@
-import type { os } from "@packages/kernel";
+import type { os } from "@modules/os@1";
 import type { findTagged } from "~/lib/runtime/package";
 import type { Provider } from "~/lib/runtime/kernel/types";
 import { edited, editOf, type Edit } from "~/lib/runtime/filesystem/edits";

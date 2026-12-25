@@ -1,4 +1,4 @@
-import { tty } from "@packages/tty";
+import { tty } from "@modules/tty@1";
 import type { Link } from "~/lib/runtime/core";
 import type { Control } from "~/lib/runtime/ports";
 import { transcripts } from "~/lib/runtime/schema";

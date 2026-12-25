@@ -1,5 +1,5 @@
 import type { Files } from "~/lib/runtime/core";
-import type { site } from "@packages/site-build";
+import type { site } from "@modules/site@1";
 
 const roots = ["/srv/site/", "/var/lib/site/"];
 

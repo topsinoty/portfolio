@@ -4,7 +4,7 @@ pub mod component;
 pub mod definition;
 mod installed;
 mod linker;
-mod metadata;
+pub mod metadata;
 mod records;
 mod resolver;
 mod source;

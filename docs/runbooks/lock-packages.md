@@ -15,7 +15,7 @@ type: task
 1. If the package's behaviour or interface changed, bump its `version` in `package.toml` and the same entry in
    `os/etc/packages.toml`. A package leaving stub status moves from `0.0.1` to `0.1.0` or above. Keep its
    interface in `os/share/interfaces/{name}@{major}.wit` in step, and run `pnpm contracts` to refresh
-   `os/share/interfaces/types/{id}/`.
+   `os/share/interfaces/types/{name}@{major}/`.
 2. `pnpm lock`.
 3. Read the diff of `os/var/lib/pkgm/` (`meta.json`, `boot.lock`, `build.lock`).
 4. `pnpm check:locks`.

@@ -1,5 +1,5 @@
 import { messageOf } from "~/lib/runtime/core";
-import { files } from "@packages/kernel";
+import { files } from "@modules/os@1";
 import { changed, changeOf, editOf } from "~/lib/runtime/filesystem/edits";
 import type { Base, OverlayOptions } from "~/lib/runtime/filesystem/types";
 import { findTagged } from "~/lib/runtime/package";

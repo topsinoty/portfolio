@@ -1,4 +1,4 @@
-import type { pkgm as native } from "@packages/pkgm";
+import type { pkgm as native } from "@modules/pkgm@1";
 import { pkgm, type CatalogEntry } from "~/lib/runtime/pkgm";
 import { decode } from "~/lib/runtime/core";
 import type { FileSystem } from "~/lib/runtime/filesystem/types";

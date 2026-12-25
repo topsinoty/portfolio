@@ -10,11 +10,7 @@
     "module": "esnext",
     "moduleResolution": "bundler",
     "paths": {
-      "@packages/*": [
-        "./os/share/interfaces/types/*",
-        "./packages/*/build/index",
-        "./node_modules/@packages/*/index"
-      ],
+      "@modules/*": ["./os/share/interfaces/types/*"],
       "~/*": ["./os/*"],
       "@tools/*": ["./tools/*"]
     },

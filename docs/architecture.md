@@ -103,7 +103,7 @@ the visitor agrees, pkgm records it.
 Each package's `provides` and `requires` form the dependency graph. Every package is a WebAssembly component that
 pkgm transpiles with jco, the same code in Node and in the browser. Imports never point upward: the kernel knows
 nothing above it, and the site build knows only its input files. Cargo dependencies enforce this, and
-`config/boundaries.ts` keeps host code on `@packages/<name>`. A package is an installable artifact: keep code with
+`config/boundaries.ts` keeps host code on `@modules/<name>@<major>`. A package is an installable artifact: keep code with
 the owner that coordinates it, and split only when a consumer needs its own versioned contract.
 
 ## Loading

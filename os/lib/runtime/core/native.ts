@@ -1,4 +1,4 @@
-import { core as wit } from "@packages/core";
+import { core as wit } from "@modules/core@1";
 import { findTagged } from "~/lib/runtime/package";
 
 type Effect = wit.Effect;
