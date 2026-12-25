@@ -5,6 +5,7 @@ import { localOrigins } from "@scripts/site-worker";
 import { buildPages } from "@scripts/build";
 import { firmware } from "@scripts/firmware";
 import { installation } from "@scripts/installation";
+import { browserServices } from "~/boot/drivers/offered";
 import { folder } from "@scripts/snapshot";
 import type { BuildOptions } from "~/lib/site/build/run";
 
@@ -26,7 +27,7 @@ export async function buildSite(
 
   const releaseId = await releaseIdOf();
 
-  const release = hasSystem ? await installation(boot, archive, os) : undefined;
+  const release = hasSystem ? await installation(boot, archive, os, browserServices) : undefined;
 
   const runtime = await firmware(os, release);
 
