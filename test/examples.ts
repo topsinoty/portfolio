@@ -79,14 +79,14 @@ type Running = Readonly<{ step: Step; save: () => Uint8Array }>;
 
 const exported = z.object({
   app: z.object({
-    Instance: z.custom<{ create: () => Running }>(
-      (value) => typeof value === "function" && "create" in value,
+    Instance: z.custom<{ create: () => Running; restore: (state: Uint8Array) => Running }>(
+      (value) => typeof value === "function" && "create" in value && "restore" in value,
     ),
   }),
 });
 
 function steps(module: unknown) {
-  return exported.parse(module).app.Instance.create;
+  return exported.parse(module).app.Instance;
 }
 
 const transcripts = new Map<string, ReadonlyArray<unknown>>();
@@ -95,12 +95,14 @@ const kinds = await exampleKinds();
 
 for (const kind of kinds) {
   for (const language of languages) {
-    const create = steps(await instance(kind, language));
+    const app = steps(await instance(kind, language));
     const runs = (scripts[kind] ?? []).map((messages) => {
-      const running = create();
+      const running = app.create();
       const effects = messages.map((message) => running.step(message));
+      const saved = running.save();
+      const restored = app.restore(saved).step({ tag: "resize", val: { columns: 30, rows: 8 } });
 
-      return { effects, saved: [...running.save()] };
+      return { effects, saved: [...saved], restored };
     });
     const expected = transcripts.get(kind);
 
@@ -115,3 +117,4 @@ for (const kind of kinds) {
 }
 
 assert.ok(JSON.stringify(transcripts.get("cowsay")).includes("< hello world >"));
+assert.ok(JSON.stringify(transcripts.get("notes")).includes(String.raw`- milk\r\n- tea\r\n> x`));
