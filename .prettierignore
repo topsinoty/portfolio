@@ -3,7 +3,7 @@
 /build/
 /pnpm-lock.yaml
 /os/var/lib/pkgm/meta.json
-packages/*/build
+modules/*/build
 test/fixtures/*/build
 target
 Cargo.lock

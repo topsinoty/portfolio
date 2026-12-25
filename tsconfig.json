@@ -12,7 +12,7 @@
     "paths": {
       "@modules/*": ["./os/share/interfaces/types/*"],
       "~/*": ["./os/*"],
-      "@tools/*": ["./tools/*"]
+      "@scripts/*": ["./scripts/*"]
     },
     "resolveJsonModule": true,
     "isolatedModules": true,
@@ -36,13 +36,13 @@
     "allowUnusedLabels": false
   },
   "include": [
-    "packages/**/*.ts",
+    "modules/**/*.ts",
     "os/**/*.ts",
-    "tools/**/*.ts",
+    "scripts/**/*.ts",
     "config/**/*.ts",
     "test/**/*.ts",
     "worker/**/*.ts",
     "eslint.config.ts"
   ],
-  "exclude": ["node_modules", "packages/*/build"]
+  "exclude": ["node_modules", "modules/*/build"]
 }

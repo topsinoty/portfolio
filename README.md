@@ -22,7 +22,7 @@ mise exec node@26.15.1 pnpm@12.28.0 python@3.12 -- pnpm check   # the full gate
 
 - [Foundation](docs/foundation.md): what the system is and why.
 - [Architecture](docs/architecture.md): where the code lives.
-- [Ontology](docs/ontology.ttl): every word the docs use. `pnpm run docs` serves the docs, the glossary and a diagram
+- [Ontology](docs/ontology.ttl): every word the docs use. `pnpm docs` serves the docs (MkDocs), the glossary and a diagram
   drawn from the code.
 - [Requirements](docs/requirements.md): what it must do.
 - [Conventions](docs/conventions.md) and [testing](docs/testing.md): how to work here.

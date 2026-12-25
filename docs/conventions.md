@@ -5,7 +5,7 @@ type: reference
 # Conventions
 
 How code, types, dependencies, docs and commits are written here. The keywords MUST, MUST NOT, SHOULD and MAY follow
-RFC 2119. Lint enforces what it can (`eslint.config.ts`, `config/boundaries.ts`, `config/no-comments.ts`), and
+RFC 2119. Lint enforces what it can (`config/eslint.ts`, `config/boundaries.ts`, `config/no-comments.ts`), and
 `pnpm check` enforces the docs' vocabulary; the rest is checked in review.
 
 ## Code
@@ -23,7 +23,7 @@ RFC 2119. Lint enforces what it can (`eslint.config.ts`, `config/boundaries.ts`,
   it needs, and concrete drivers and configuration are supplied where the part is composed.
 - **One implementation.** Before writing a behaviour, search for it, not only for its name. Extend the existing code
   or move it to its owner.
-- **The owner is the folder.** Each part is one folder: `os/boot/<part>/`, `os/lib/<part>/` or `packages/<x>/`.
+- **The owner is the folder.** Each part is one folder: `os/boot/<part>/`, `os/lib/<part>/` or `modules/<x>/`.
   Import direction is enforced by `config/boundaries.ts` and Cargo.
 - **Smallest complete change.** When the current structure would force duplication or a workaround, restructure
   first, in its own commit.
@@ -59,13 +59,13 @@ RFC 2119. Lint enforces what it can (`eslint.config.ts`, `config/boundaries.ts`,
 ## Packages
 
 - A package MUST be a WebAssembly component and MUST hold no TypeScript; `pnpm check` refuses `.ts` under
-  `packages/`. It exports the interface it provides, `os/share/interfaces/{name}@{major}.wit`, whose `instance`
+  `modules/`. It exports the interface it provides, `os/share/interfaces/{name}@{major}.wit`, whose `instance`
   resource has `create`, `restore`, `step(message) -> effects` and `save`.
 - In TypeScript, messages and effects are `{ tag, val }`, with kebab-case tags as jco generates them.
 - Host code MUST be typed against an interface, `os/share/interfaces/types/<name>@<major>/`, never a package's build.
   `pnpm contracts` generates it from the WIT alone with jco, and `pnpm check` refuses a stale one. Rust packages generate
   their bindings from the same WIT with wit-bindgen and export through `topsi_core::component!`. At run time
-  `@modules/<name>@<major>` loads the build of the locked package that provides that interface: `packages/<id>/build`,
+  `@modules/<name>@<major>` loads the build of the locked package that provides that interface: `modules/<id>/build`,
   or for a package kept in its own repo the copy that pkgm installs into `node_modules/@packages/<id>` from the
   release that `pnpm lock` pinned. In the browser the import map resolves it the same way.
 - A `[sources]` entry in `os/etc/packages.toml` is keyed by package id and names the URL of a `release.json`:
@@ -93,7 +93,7 @@ something an existing one does. Display components use Lit.
 
 Package logic and state live behind the `Package` contract, portable across hosts and languages. TypeScript is a
 host adapter only and MUST NOT own logic. Python owns repo tooling and Git inspection. Browser bindings are generated
-from the package implementation by `scripts/wasm.py`. Each behaviour has one owner.
+from the package implementation by `scripts/wasm.ts`. Each behaviour has one owner.
 
 ## Docs
 
@@ -111,28 +111,33 @@ CommonMark in Git.
   no owners. `pnpm check` parses it with rdflib (`scripts/vocabulary.py`) and refuses a term without a DUL class,
   label or definition, and a doc that uses a hidden label outside code. Docs link to a term and MUST NOT redefine it.
 - **Structure is drawn, never written.** `docs/graph.py` builds the diagram from TypeScript imports
-  (dependency-cruiser), `cargo metadata` and each `package.toml`; `pnpm check` fails when it cannot.
-- **`pnpm run docs`** serves the docs as a local Streamlit app, `docs/app.py`: topics by type, the glossary and the
-  system diagram. Its Python dependencies are pinned in `docs/requirements.txt`.
+  (dependency-cruiser), `cargo metadata` and the locks, and `docs/hooks.py` writes it and the glossary into the
+  site; `pnpm check` runs `mkdocs build --strict` and fails when it cannot.
+- **`pnpm docs`** serves the docs with MkDocs and Material (`mkdocs.yml`). Its Python dependencies are pinned in
+  `docs/requirements.txt`. Examples live in `docs/examples/`, one folder per kind with `ts/`, `py/` and `rust/`.
+- **Languages for tooling.** Python where the whole job is Python (`scripts/links.py`, `scripts/vocabulary.py`, the
+  MkDocs hook), otherwise TypeScript commands of `scripts/cli.ts`. No Python only starts TypeScript.
 
-| Doc                            | Type      | Holds                                                             |
-| ------------------------------ | --------- | ----------------------------------------------------------------- |
-| `README.md`                    | none      | What this is, install, usage, links                               |
-| `AGENTS.md` (root and nested)  | none      | One-line rules and references only; it is sent with every request |
-| `docs/foundation.md`           | concept   | Purpose, principles, trust, capabilities                          |
-| `docs/architecture.md`         | concept   | How the system is built and who does what                         |
-| `docs/design.md`               | concept   | Visual language and interaction                                   |
-| `docs/ontology.ttl`            | reference | The docs' words, their definitions and DUL classes                |
-| `docs/app.py`, `docs/graph.py` | none      | The docs app and the diagram drawn from the code                  |
-| `docs/requirements.md`         | reference | Numbered requirements, each with its check                        |
-| `docs/conventions.md`          | reference | This file                                                         |
-| `docs/testing.md`              | reference | Which checks to run, and when a test earns its place              |
-| `docs/runbooks/`               | task      | One procedure per file                                            |
+| Doc                              | Type      | Holds                                                             |
+| -------------------------------- | --------- | ----------------------------------------------------------------- |
+| `README.md`                      | none      | What this is, install, usage, links                               |
+| `AGENTS.md` (root and nested)    | none      | One-line rules and references only; it is sent with every request |
+| `docs/foundation.md`             | concept   | Purpose, principles, trust, capabilities                          |
+| `docs/architecture.md`           | concept   | How the system is built and who does what                         |
+| `docs/design.md`                 | concept   | Visual language and interaction                                   |
+| `docs/ontology.ttl`              | reference | The docs' words, their definitions and DUL classes                |
+| `docs/hooks.py`, `docs/graph.py` | none      | The MkDocs hook and the diagram drawn from the code               |
+| `docs/requirements.md`           | reference | Numbered requirements, each with its check                        |
+| `docs/conventions.md`            | reference | This file                                                         |
+| `docs/testing.md`                | reference | Which checks to run, and when a test earns its place              |
+| `docs/runbooks/`                 | task      | One procedure per file                                            |
+| `docs/write-by-hand.md`          | reference | What is written by hand and what is generated                     |
+| `docs/examples/`                 | reference | The same apps in TypeScript, Python and Rust                      |
 
 - A doc MUST NOT copy a list the code holds (commands, routes, error codes, versions, tokens); it names the source.
 - Docs describe current behaviour and the target; history belongs in Git.
 - When restructuring, discard only duplicates, derivable lists and text verified obsolete against the code.
-- An allowlist of existing violations, such as the `max-lines` list in `eslint.config.ts`, only shrinks.
+- An allowlist of existing violations, such as the `max-lines` list in `config/eslint.ts`, only shrinks.
 
 ## Commits and review
 

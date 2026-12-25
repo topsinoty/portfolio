@@ -1,12 +1,16 @@
 import json
 import subprocess
-import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCES = ["os", "tools"]
+SOURCES = ["os", "scripts"]
 TYPES = "os/share/interfaces/types/"
-PROVIDERS = {name: item["id"] for kind in ["boot", "build"] for item in json.loads((ROOT / f"os/var/lib/pkgm/{kind}.lock").read_text())["packages"] for name in item["provides"]}
+LOCKED = {item["id"]: item for kind in ["boot", "build"] for item in json.loads((ROOT / f"os/var/lib/pkgm/{kind}.lock").read_text())["packages"]}
+PROVIDERS = {name: item["id"] for item in LOCKED.values() for name in item["provides"]}
+
+
+def home(id):
+    return f"modules/{id}" if (ROOT / "modules" / id).exists() else f"topsi-{id}"
 
 
 def run(*command):
@@ -16,7 +20,7 @@ def run(*command):
 def owner(path):
     if path.startswith(TYPES):
         name = path.removeprefix(TYPES).split("/")[0]
-        return "packages/" + PROVIDERS[name] if name in PROVIDERS else TYPES.rstrip("/")
+        return home(PROVIDERS[name]) if name in PROVIDERS else TYPES.rstrip("/")
     return "/".join(path.split("/")[:-1][:3])
 
 
@@ -28,7 +32,7 @@ def imports():
             continue
         for dependency in module["dependencies"]:
             target = dependency["resolved"]
-            if target.startswith(("os/", "tools/", "packages/")):
+            if target.startswith(("os/", "scripts/", "modules/")):
                 edges.add((owner(module["source"]), owner(target)))
     return edges
 
@@ -41,11 +45,9 @@ def crates():
 
 def interfaces():
     edges = set()
-    for manifest in sorted((ROOT / "packages").glob("*/package.toml")):
-        declared = tomllib.loads(manifest.read_text())
-        folder = manifest.parent.relative_to(ROOT).as_posix()
-        edges |= {(folder, name, "provides") for name in declared.get("provides", [])}
-        edges |= {(folder, name, "requires") for name in declared.get("requires", [])}
+    for id, item in LOCKED.items():
+        edges |= {(home(id), name, "provides") for name in item.get("provides", [])}
+        edges |= {(home(id), name, "requires") for name in item.get("requires", [])}
     return edges
 
 
@@ -54,12 +56,13 @@ def build():
     return sorted(edges | interfaces())
 
 
-def dot(edges):
+def mermaid(edges):
     named = sorted({name for source, target, _ in edges for name in (source, target)})
-    shapes = [f'  "{name}" [shape={"ellipse" if "@" in name else "box"}];' for name in named]
-    styles = {"imports": "solid", "provides": "bold", "requires": "dashed"}
-    lines = [f'  "{source}" -> "{target}" [style={styles[kind]}];' for source, target, kind in edges]
-    return "\n".join(["digraph system {", "  rankdir=LR;", *shapes, *lines, "}"])
+    ids = {name: f"n{index}" for index, name in enumerate(named)}
+    shapes = [f'  {ids[name]}(["{name}"])' if "@" in name else f'  {ids[name]}["{name}"]' for name in named]
+    arrows = {"imports": "-->", "provides": "==>", "requires": "-.->"}
+    lines = [f"  {ids[source]} {arrows[kind]} {ids[target]}" for source, target, kind in edges]
+    return "\n".join(["flowchart LR", *shapes, *lines])
 
 
 if __name__ == "__main__":

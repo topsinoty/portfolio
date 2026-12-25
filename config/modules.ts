@@ -1,9 +1,9 @@
 import { existsSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { pathToFileURL } from "node:url";
-import { moduleFiles } from "../tools/pkgm/modules.ts";
+import { moduleFiles } from "../scripts/pkgm/modules.ts";
 
-const roots = { "~/": "os", "@tools/": "tools" };
+const roots = { "~/": "os", "@scripts/": "scripts" };
 
 function local(specifier: string) {
   const root = Object.entries(roots).find(([prefix]) => specifier.startsWith(prefix));

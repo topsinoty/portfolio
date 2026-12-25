@@ -16,7 +16,7 @@ To present a CV that stands on its own, and to let anyone run and change the sys
 ## Terms
 
 Every word the docs use is defined once, in [`ontology.ttl`](ontology.ttl), an OWL vocabulary aligned to DOLCE
-(DUL). The docs use those words and do not redefine them. The structure of the code is not written down: `pnpm run docs`
+(DUL). The docs use those words and do not redefine them. The structure of the code is not written down: `pnpm docs`
 draws it from the code.
 
 ## Principles

@@ -1,0 +1,33 @@
+site_name: topsinoty.com
+docs_dir: docs
+site_dir: build/docs
+strict: true
+theme:
+  name: material
+  features:
+    - content.code.copy
+    - navigation.sections
+hooks:
+  - docs/hooks.py
+exclude_docs: |
+  *.py
+  requirements.txt
+  __pycache__/
+markdown_extensions:
+  - admonition
+  - tables
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.snippets:
+      base_path: [docs/examples]
+      check_paths: true
+  - pymdownx.tabbed:
+      alternate_style: true
+validation:
+  links:
+    not_found: warn
+    absolute_links: warn
+    unrecognized_links: warn

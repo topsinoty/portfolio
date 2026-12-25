@@ -1,11 +1,9 @@
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
-import { json } from "node:stream/consumers";
 import type { Browser, Page } from "playwright";
-import { logger } from "@tools/core";
-import { sourceSchema } from "@tools/release";
-import { localServices, startOrigins } from "@tools/site-worker";
-import { buildSite } from "@tools/index";
+import { identity, logger } from "@scripts/core";
+import { localServices, startOrigins } from "@scripts/site-worker";
+import { buildSite } from "@scripts/index";
 import {
   accessible,
   focusedTty,
@@ -27,7 +25,7 @@ const runningSystem = "html[data-system=running]";
 const cv = "#workspace";
 const origin = testOrigins.site;
 
-const source = sourceSchema.parse(await json(process.stdin));
+const source = await identity();
 const { files } = await buildSite(source, {});
 
 await mkdir(reports, { recursive: true });

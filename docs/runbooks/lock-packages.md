@@ -6,7 +6,8 @@ type: task
 
 **Purpose.** Pin the artifacts of changed packages so browsers and CI install exactly what was tested.
 
-**When.** After committing a change under `packages/`.
+**When.** After committing a change under `modules/`, or to take a new release of a package kept in its own
+repository (change its pin in `[sources]`, then run `pnpm lock update`).
 
 **Prerequisites.** The package change is committed and `pnpm check` passes.
 

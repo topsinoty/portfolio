@@ -1,0 +1,2 @@
+- Only core, kernel and pkgm live here; every other package is its own repository, `topsinoty/topsi-<id>`, pinned in `os/etc/packages.toml`.
+- Each module meets others only through its interface in `os/share/interfaces`. Lock changes follow docs/runbooks/lock-packages.md.

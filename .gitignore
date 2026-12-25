@@ -1,6 +1,6 @@
 /node_modules
 /build
-/packages/*/build
+/modules/*/build
 /test/fixtures/*/build
 /target
 __pycache__/

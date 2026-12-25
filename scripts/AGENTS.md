@@ -1,2 +1,2 @@
-- Python orchestrates. A `.ts` entry only calls a package barrel: aim for 50 lines; lint refuses more than 100.
-- Never reimplement package logic here.
+- Build tooling is TypeScript: each `pnpm` command is a command of `cli.ts`. Python only where the whole job is Python (`links.py`, `vocabulary.py`).
+- Never reimplement package logic here; call the package barrels and `os/lib`.

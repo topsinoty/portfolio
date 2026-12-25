@@ -1,7 +1,0 @@
-id = 'site-build'
-version = '0.8.0'
-format = 'component'
-provides = ['site@1']
-requires = ['core@1']
-uses = []
-commands = []

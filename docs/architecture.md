@@ -6,7 +6,7 @@ type: concept
 
 How the system is built and who does what. Why it exists is in `foundation.md`, what it must do is in
 `requirements.md`, and the words the docs use are defined in `ontology.ttl`. The owner of code is its folder, and
-`pnpm run docs` draws the parts and their interfaces from the code. Sections describe the target;
+`pnpm docs` draws the parts and their interfaces from the code. Sections describe the target;
 "Today" at the end lists where the code still differs.
 
 ## Two versions, one tree
@@ -133,7 +133,7 @@ of a package's rules.
 | Defaults the visitor can override                 | `os/etc/*.toml`, overridden in `CONFIG_DIR`                 |
 | Package lists and pins                            | `os/etc/packages.toml`; generated `os/var/lib/pkgm/`        |
 | A new interface                                   | A definition in `os/share/interfaces` plus its one provider |
-| Build tooling                                     | `tools/`; Python drivers in `scripts/`                      |
+| Build tooling                                     | `scripts/`, commands of `scripts/cli.ts`                    |
 | Documentation                                     | `docs/` at the repository root                              |
 
 ## Today

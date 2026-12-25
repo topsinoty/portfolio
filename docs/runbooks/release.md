@@ -4,7 +4,9 @@ type: task
 
 # Build and publish a package release
 
-**Purpose.** Publish one package release from a protected tag.
+**Purpose.** Publish one release of a module (core, kernel or pkgm) from a protected tag. A package kept in its own
+repository, `topsinoty/topsi-<id>`, is released there by tagging `v<version>`: its workflow publishes `package.wasm`
+and `release.json` to `https://topsinoty.github.io/topsi-<id>/<version>/` and to its GitHub release.
 
 **When.** A package is ready for a new exact version.
 

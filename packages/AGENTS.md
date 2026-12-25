@@ -1,2 +1,0 @@
-- Each package is a part of a layer in docs/architecture.md and meets others only through its interface (`os/share/interfaces`). Import across packages through `src/index.ts`; Node-only code through `node/index.ts`.
-- Lock changes follow docs/runbooks/lock-packages.md.

@@ -1,7 +1,0 @@
-{
-  "$schema": "./node_modules/knip/schema.json",
-  "entry": ["config/modules.ts", "os/**/*.ts", "tools/**/*.ts", "test/*.ts"],
-  "project": ["config/**/*.ts", "os/**/*.ts", "tools/**/*.ts", "test/**/*.ts"],
-  "ignoreExportsUsedInFile": true,
-  "ignoreDependencies": ["dependency-cruiser"]
-}

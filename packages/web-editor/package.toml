@@ -1,8 +1,0 @@
-id = 'web-editor'
-version = '0.4.0'
-format = 'component'
-provides = ['editor@1']
-requires = ['core@1']
-uses = []
-commands = []
-memory = '16MB'

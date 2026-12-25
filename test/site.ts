@@ -3,9 +3,9 @@ import { mkdir } from "node:fs/promises";
 import type { Browser, Page } from "playwright";
 import * as z from "zod/mini";
 import { decode } from "~/lib/runtime/core";
-import { logger } from "@tools/core";
-import { folder } from "@tools/index";
-import { localServices, startOrigins } from "@tools/site-worker";
+import { logger } from "@scripts/core";
+import { folder } from "@scripts/index";
+import { localServices, startOrigins } from "@scripts/site-worker";
 import { accessible, forBrowsers, testOrigins } from "./browsers.ts";
 
 const site = await folder("dist");
