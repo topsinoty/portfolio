@@ -196,6 +196,17 @@
     skos:prefLabel "Package"@en ;
     skos:definition "A WebAssembly component installed at an exact version."@en .
 
+:Module a owl:Class ;
+    rdfs:subClassOf dul:InformationObject ;
+    rdfs:subClassOf :Package ;
+    skos:prefLabel "Module"@en ;
+    skos:definition "A package whose source lives in the site's own repository and ships inside its release: core, kernel and pkgm. Every other package is installed from its own published release."@en .
+
+:AccessPolicy a owl:Class ;
+    rdfs:subClassOf dul:Description ;
+    skos:prefLabel "Access policy"@en ;
+    skos:definition "The system's rule for the access level each interface needs. It belongs to the distro, not to the interface."@en .
+
 :Pkgm a owl:Class ;
     rdfs:subClassOf dul:Agent ;
     skos:prefLabel "pkgm"@en ;
