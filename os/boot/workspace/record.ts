@@ -1,4 +1,4 @@
-import { natural } from "~/boot/schema";
+import { natural } from "~/lib/runtime/schema";
 import type {
   WorkspaceRecord,
   WorkspaceBase,

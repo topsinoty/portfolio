@@ -144,7 +144,7 @@ export interface Check {
   provides: Array<string>,
   granted: Array<string>,
 }
-export type Message = MessageResolve | MessageParse | MessageVerifyLock | MessagePackageKey | MessageLink | MessageModulePlan | MessageSourceAddress | MessageAcceptRelease | MessageAppRecord | MessageReadApp | MessageDescribe | MessageCheck;
+export type Message = MessageResolve | MessageParse | MessageVerifyLock | MessagePackageKey | MessageLink | MessageModulePlan | MessageArchive | MessageSourceAddress | MessageAcceptRelease | MessageAppRecord | MessageReadApp | MessageDescribe | MessageCheck;
 export interface MessageResolve {
   tag: 'resolve',
   val: string,
@@ -167,6 +167,10 @@ export interface MessageLink {
 }
 export interface MessageModulePlan {
   tag: 'module-plan',
+  val: string,
+}
+export interface MessageArchive {
+  tag: 'archive',
   val: string,
 }
 export interface MessageSourceAddress {
@@ -193,7 +197,7 @@ export interface MessageCheck {
   tag: 'check',
   val: Check,
 }
-export type Effect = EffectResolved | EffectParsed | EffectPackageKey | EffectLinked | EffectFailed | EffectModulePlan | EffectSourceAddress | EffectAppRecord | EffectApp | EffectDescribed | EffectChecked;
+export type Effect = EffectResolved | EffectParsed | EffectPackageKey | EffectLinked | EffectFailed | EffectModulePlan | EffectArchived | EffectSourceAddress | EffectAppRecord | EffectApp | EffectDescribed | EffectChecked;
 export interface EffectResolved {
   tag: 'resolved',
   val: string,
@@ -216,6 +220,10 @@ export interface EffectFailed {
 }
 export interface EffectModulePlan {
   tag: 'module-plan',
+  val: string,
+}
+export interface EffectArchived {
+  tag: 'archived',
   val: string,
 }
 export interface EffectSourceAddress {

@@ -1,30 +1,57 @@
 import { parse as parseModule } from "es-module-lexer/js";
-import { decode, encode } from "~/lib/runtime/core";
+import * as z from "zod/mini";
 import { pkgm } from "~/lib/runtime/pkgm";
+import { archive } from "~/lib/runtime/schema";
 
-export function linkModule(source: string, addresses: ReadonlyMap<string, string>): string {
+export function lexImports(source: string) {
   const [found] = parseModule(source);
 
+  return found.map((item) => ({
+    kind: item.type,
+    specifier: item.type === "import-meta" ? "" : item.specifier,
+    start: item.start,
+    end: item.end,
+  }));
+}
+
+export function linkModule(source: string, addresses: ReadonlyMap<string, string>): string {
   const request = JSON.stringify({
     source,
     addresses: Object.fromEntries(addresses),
-    imports: found.map((item) => ({
-      kind: item.type,
-      specifier: item.type === "import-meta" ? "" : item.specifier,
-      start: item.start,
-      end: item.end,
-    })),
+    imports: lexImports(source),
   });
 
   return pkgm({ tag: "link", val: request }, "linked");
 }
 
-export function compileModule(bytes: Uint8Array, dependencies: ReadonlyMap<string, string>) {
-  const source = decode(bytes);
-  const [found] = parseModule(source);
-  const encoded = encode(linkModule(source, dependencies));
+const record = z.tuple([z.string(), z.string()]);
 
-  const imports = new Set(found.flatMap((item) => dependencies.get(item.specifier ?? "") ?? []));
+const built = z.object({ archive, records: z.array(record) });
 
-  return { encoded, size: encoded.byteLength, imports: [...imports] };
+export type ArchivePackage = Readonly<{
+  id: string;
+  version: string;
+  provides: ReadonlyArray<string>;
+  install: boolean;
+  source: string;
+}>;
+
+export type ArchiveEntry = Readonly<{
+  path: string;
+  source: string;
+  library?: string;
+  adapter?: string;
+  program?: boolean;
+}>;
+
+export function buildArchive(
+  packages: ReadonlyArray<ArchivePackage>,
+  entries: ReadonlyArray<ArchiveEntry>,
+) {
+  const request = JSON.stringify({
+    packages: packages.map((item) => ({ ...item, imports: lexImports(item.source) })),
+    entries: entries.map((item) => ({ ...item, imports: lexImports(item.source) })),
+  });
+
+  return built.parse(JSON.parse(pkgm({ tag: "archive", val: request }, "archived")));
 }

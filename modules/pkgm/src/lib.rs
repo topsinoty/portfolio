@@ -1,3 +1,4 @@
+mod archive;
 mod boundary;
 mod compare;
 pub mod component;

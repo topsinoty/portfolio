@@ -3,7 +3,9 @@ import { parseMetadata, type Lock } from "~/lib/runtime/pkgm";
 import { bootInstalls } from "~/lib/runtime/installed";
 import { parse } from "smol-toml";
 import * as bin from "~/bin";
-import { implemented, makePlan } from "~/lib/runtime/distro";
+import { implemented, makePlan, runtimeRoot } from "~/lib/runtime/distro";
+import { appHost } from "~/lib/runtime/executable";
+import type { Plan } from "~/lib/runtime/types";
 import { kernelCalls, sessionCalls } from "~/lib/runtime/router";
 
 export type Offered = Readonly<Record<string, string>>;
@@ -43,4 +45,21 @@ export function systemPlan(os: Files, lock: Lock, offered: Offered) {
     definition: (name) =>
       parseMetadata("definition", { contract: name, wit: source(`/share/interfaces/${name}.wit`) }),
   });
+}
+
+export function systemEntries(plan: Plan, lock: Lock) {
+  const command = `${runtimeRoot}/command.ts`;
+
+  return [
+    { path: "/lib/host/index.ts", library: "~/lib/host" },
+    { path: "/lib/command/index.ts", library: "~/lib/command" },
+    { path: command },
+    { path: plan.kernel.path, program: true },
+    ...(lock.kind === "build" ? [] : [{ path: appHost, program: true }]),
+    ...plan.programs.map((item) => ({
+      path: item.path,
+      program: true,
+      ...(item.kind === "command" && { adapter: command }),
+    })),
+  ];
 }

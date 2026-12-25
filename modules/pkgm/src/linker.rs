@@ -9,10 +9,10 @@ struct ModulePlanRequest {
 }
 
 #[derive(Deserialize, serde::Serialize)]
-struct Executable {
-    entry: String,
+pub struct Executable {
+    pub entry: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    target: Option<String>,
+    pub target: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -81,8 +81,14 @@ struct Request {
     addresses: BTreeMap<String, String>,
 }
 
+impl Import {
+    pub fn specifier(&self) -> &str {
+        &self.specifier
+    }
+}
+
 #[derive(Deserialize)]
-struct Import {
+pub struct Import {
     kind: String,
     specifier: String,
     start: usize,
@@ -91,9 +97,17 @@ struct Import {
 
 pub fn link(text: &str) -> Result<String, String> {
     let request: Request = serde_json::from_str(text).map_err(|_| "INVALID_LINK_REQUEST")?;
+    link_imports(&request.source, &request.imports, &request.addresses)
+}
+
+pub fn link_imports(
+    source: &str,
+    imports: &[Import],
+    addresses: &BTreeMap<String, String>,
+) -> Result<String, String> {
     let mut result = String::new();
     let mut position = 0;
-    for item in request.imports {
+    for item in imports {
         if item.kind == "import-meta" {
             continue;
         }
@@ -103,22 +117,21 @@ pub fn link(text: &str) -> Result<String, String> {
         if item.start < position || item.end < item.start {
             return Err("INVALID_IMPORT_RANGE".into());
         }
-        let address = request
-            .addresses
+        let address = addresses
             .get(&item.specifier)
             .ok_or_else(|| format!("UNDECLARED_DEPENDENCY: {}", item.specifier))?;
-        let start = byte_index(&request.source, item.start).ok_or("INVALID_IMPORT_RANGE")?;
-        let end = byte_index(&request.source, item.end).ok_or("INVALID_IMPORT_RANGE")?;
-        let previous = byte_index(&request.source, position).ok_or("INVALID_IMPORT_RANGE")?;
-        result.push_str(&request.source[previous..start]);
+        let start = byte_index(source, item.start).ok_or("INVALID_IMPORT_RANGE")?;
+        let end = byte_index(source, item.end).ok_or("INVALID_IMPORT_RANGE")?;
+        let previous = byte_index(source, position).ok_or("INVALID_IMPORT_RANGE")?;
+        result.push_str(&source[previous..start]);
         result.push_str(address);
         position = item.end;
         if end < start {
             return Err("INVALID_IMPORT_RANGE".into());
         }
     }
-    let tail = byte_index(&request.source, position).ok_or("INVALID_IMPORT_RANGE")?;
-    result.push_str(&request.source[tail..]);
+    let tail = byte_index(source, position).ok_or("INVALID_IMPORT_RANGE")?;
+    result.push_str(&source[tail..]);
     Ok(result)
 }
 

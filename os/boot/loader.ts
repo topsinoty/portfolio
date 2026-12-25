@@ -1,4 +1,4 @@
-import { executable } from "~/boot/schema";
+import { executable } from "~/lib/runtime/schema";
 import * as z from "zod/mini";
 import type { Source } from "~/boot/types";
 import { decode, encode } from "~/lib/runtime/core";

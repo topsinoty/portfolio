@@ -1,7 +1,7 @@
 use crate::metadata::{self, Lock, Metadata};
 use crate::source::Source;
 use crate::wit::{self, Effect, Message};
-use crate::{component, installed, linker, resolver, source};
+use crate::{archive, component, installed, linker, resolver, source};
 
 pub fn answer(message: Message) -> Result<Effect, String> {
     Ok(match message {
@@ -19,6 +19,7 @@ pub fn answer(message: Message) -> Result<Effect, String> {
         }
         Message::Link(request) => Effect::Linked(linker::link(&request)?),
         Message::ModulePlan(request) => Effect::ModulePlan(linker::module_plan(&request)?),
+        Message::Archive(request) => Effect::Archived(archive::archive(&request)?),
         Message::SourceAddress(wit::SourceAddress { source, pinned }) => Effect::SourceAddress(
             source::address(&Source::from(source).spec(), pinned.as_deref()),
         ),
