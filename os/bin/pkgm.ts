@@ -10,6 +10,7 @@ import {
 } from "~/lib/runtime/installed";
 import { checkPackage, contextIO, fetchPackage, runnable } from "~/lib/runtime/install";
 import { missing } from "~/lib/runtime/filesystem/missing";
+import { lockFolder, lockPackages } from "~/lib/runtime/lock";
 import {
   appsDirectory,
   modulePath,
@@ -162,16 +163,42 @@ async function setup({ context }: Invocation) {
   }
 }
 
+async function pin(input: Invocation) {
+  const { context } = input;
+  const words = input.parameters.slice(1);
+  const isUpdate = words.join(" ") === "update";
+
+  if (!isUpdate && words.length > 0) {
+    throw new UsageError("Use pkgm lock [update]");
+  }
+
+  const resolution = isUpdate ? "update" : "lock";
+  const { files } = await lockPackages(
+    {
+      packages: await readFile(context, "/etc/packages.toml"),
+      meta: await readFile(context, `${lockFolder}/meta.json`),
+      resolution,
+    },
+    contextIO(context),
+  );
+
+  for (const [path, text] of files) {
+    await context.fs.write(path, encode(text));
+    context.stdout.write(`Wrote ${path}\n`);
+  }
+}
+
 const actions = new Map<string, Execute>([
   ["install", install],
   ["remove", remove],
   ["list", list],
   ["setup", setup],
+  ["lock", pin],
 ]);
 
 export const { spec, run } = new Command(
   {
-    grants: { write: [appsDirectory, installedPlace], uses: ["packages@1"] },
+    grants: { write: [appsDirectory, installedPlace, lockFolder], uses: ["packages@1"] },
     name: "pkgm",
     description: "Install, remove and list apps",
     subcommands: {
@@ -183,6 +210,10 @@ export const { spec, run } = new Command(
       list: { description: "List installed apps and what they were granted" },
       setup: {
         description: "Install the system packages the boot lock takes from their own sources",
+      },
+      lock: {
+        description: "Pin /etc/packages.toml into /var/lib/pkgm; update refetches every source",
+        args: true,
       },
     },
   },

@@ -16,6 +16,15 @@ pub fn resolve(text: &str) -> Result<String, String> {
         packages,
         catalog,
     } = serde_json::from_str(text).map_err(|_| "INVALID_REQUEST")?;
+    let lock = resolve_lock(kind, &packages, catalog)?;
+    serde_json::to_string(&lock).map_err(|_| "INVALID_LOCK".into())
+}
+
+pub fn resolve_lock(
+    kind: LockKind,
+    packages: &Packages,
+    catalog: Vec<CatalogEntry>,
+) -> Result<Lock, String> {
     if !packages.valid() {
         return Err("INVALID_PACKAGES".into());
     }
@@ -46,12 +55,11 @@ pub fn resolve(text: &str) -> Result<String, String> {
         resolved.push(found.clone());
     }
     let sorted = order(&resolved)?;
-    let lock = Lock {
+    Ok(Lock {
         version: 1,
         kind,
         packages: sorted.into_iter().cloned().collect(),
-    };
-    serde_json::to_string(&lock).map_err(|_| "INVALID_LOCK".into())
+    })
 }
 
 impl Lock {

@@ -17,7 +17,7 @@ repository (change its pin in `[sources]`, then run `pnpm lock update`).
    `os/etc/packages.toml`. A package leaving stub status moves from `0.0.1` to `0.1.0` or above. Keep its
    interface in `os/share/interfaces/{name}@{major}.wit` in step, and run `pnpm contracts` to refresh
    `os/share/interfaces/types/{name}@{major}/`.
-2. `pnpm lock`.
+2. `pnpm lock`. In the OS, `pkgm lock` writes the same files to `/var/lib/pkgm/`.
 3. Read the diff of `os/var/lib/pkgm/` (`meta.json`, `boot.lock`, `build.lock`).
 4. `pnpm check:locks`.
 5. Commit the locks on their own.

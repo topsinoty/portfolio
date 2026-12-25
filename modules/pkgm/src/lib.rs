@@ -5,6 +5,7 @@ pub mod component;
 pub mod definition;
 mod installed;
 mod linker;
+mod lock;
 pub mod metadata;
 mod records;
 mod resolver;

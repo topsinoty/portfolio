@@ -106,6 +106,10 @@ the visitor agrees, pkgm records it.
 are not there yet, so the first boot downloads them and later boots download nothing. `reset` keeps `STATE_DIR`, so
 a reset does not reinstall them.
 
+`pkgm lock` pins `/etc/packages.toml` into `/var/lib/pkgm/`, and `pkgm lock update` refetches every source.
+`pnpm lock` runs the same pkgm messages in Node, with the packages built from `modules/` added; in the browser
+the packages built here keep their pins from `meta.json`.
+
 Each package's `provides` and `requires` form the dependency graph. Every package is a WebAssembly component that
 pkgm turns into a module with the transpile package, the same code in Node and in the browser. Imports never point
 upward: the kernel knows nothing above it, and the site build knows only its input files. Cargo dependencies enforce

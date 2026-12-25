@@ -128,6 +128,7 @@ impl From<Packages> for wit::Packages {
                     .map(|(id, source)| (id, source.into()))
                     .collect()
             }),
+            published: item.published,
         }
     }
 }

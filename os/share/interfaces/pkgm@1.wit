@@ -41,6 +41,7 @@ interface pkgm {
     boot: list<string>,
     build: list<string>,
     sources: option<list<tuple<string, source>>>,
+    published: option<string>,
   }
 
   enum lock-kind { boot, build }
@@ -89,6 +90,8 @@ interface pkgm {
     link(string),
     module-plan(string),
     archive(string),
+    lock-fetches(string),
+    lock(string),
     source-address(source-address),
     accept-release(accept-release),
     app-record(string),
@@ -105,6 +108,8 @@ interface pkgm {
     failed(string),
     module-plan(string),
     archived(string),
+    lock-fetches(string),
+    locked(string),
     source-address(option<string>),
     app-record(string),
     app(app),

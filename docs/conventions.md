@@ -70,7 +70,8 @@ RFC 2119. Lint enforces what it can (`config/eslint.ts`, `config/boundaries.ts`,
   release that `pnpm lock` pinned. In the browser the import map resolves it the same way.
 - A `[sources]` entry in `os/etc/packages.toml` is keyed by package id and names the URL of a `release.json`:
   `id = "<url>"` takes whatever version it serves, and `id = { url = "<url>", version = "<x.y.z>" }` refuses any
-  other. pkgm reads only that file and knows no host. List a sourced package in `boot` or `build` by id alone. `os/var/lib/pkgm/meta.json` is generated and MUST NOT be edited.
+  other. pkgm reads only that file and knows no host. List a sourced package in `boot` or `build` by id alone.
+  `published` is the URL each package built in this repository is released at, with `{key}` and `{id}` filled in. `os/var/lib/pkgm/meta.json` is generated and MUST NOT be edited.
 - Import a package only through the interface it provides, `@modules/<name>@<major>`. Its host adapter lives in `os/` with its owner. Import distro modules
   from the OS root, for example `~/lib/command`. Runtime paths such as `/bin/pkgm.ts` are filesystem paths.
 - A package's exports MUST match its interface WIT, and it MUST import only interfaces it declares in `requires` or
