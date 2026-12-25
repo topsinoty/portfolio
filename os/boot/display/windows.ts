@@ -18,7 +18,7 @@ export async function showTerminal(
   transcript: Transcript,
 ) {
   const { windows, opened, announce } = shared;
-  const display = connectTerminal(port, transcript);
+  const display = connectTerminal(shared.options.tty, port, transcript);
   const opener = activeElement();
 
   await windowOf(shared, pid);

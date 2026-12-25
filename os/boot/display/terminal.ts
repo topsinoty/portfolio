@@ -1,6 +1,6 @@
 import { link } from "~/lib/runtime/core/port";
 import { listeners } from "~/lib/runtime/core";
-import { tty } from "@modules/tty@1";
+import type { tty } from "@modules/tty@1";
 import type { TerminalEvents, TerminalOutput } from "~/lib/runtime/types";
 
 export type Transcript = Readonly<{ replay: string; record(text: string): void }>;
@@ -12,10 +12,10 @@ export type KeyPress = Readonly<{
   metaKey: boolean;
 }>;
 
-export function connectTerminal(port: MessagePort, transcript: Transcript) {
+export function connectTerminal(terminal: typeof tty, port: MessagePort, transcript: Transcript) {
   const process = link<TerminalEvents>(port);
 
-  const instance = tty.Instance.create({ kind: "terminal", columns: 80, rows: 24 });
+  const instance = terminal.Instance.create({ kind: "terminal", columns: 80, rows: 24 });
 
   const changes = listeners<[string]>();
   const drawn: { frame?: tty.Frame } = {};

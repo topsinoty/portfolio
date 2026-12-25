@@ -1,4 +1,4 @@
-import { tty } from "@modules/tty@1";
+import type { tty } from "@modules/tty@1";
 import type { Link } from "~/lib/runtime/core";
 import type { Control } from "~/lib/runtime/ports";
 import { transcripts } from "~/lib/runtime/schema";
@@ -7,14 +7,14 @@ import type { Transcript } from "~/boot/display/terminal";
 const none: Transcript = { replay: "", record: () => undefined };
 
 export class Transcripts {
-  static async open(kernel: Link<Control>) {
+  static async open(kernel: Link<Control>, terminal: typeof tty) {
     const saved = transcripts.safeParse(await kernel.remote.readState("tty"));
 
-    return new Transcripts(kernel, saved.success ? saved.data : {});
+    return new Transcripts(kernel, terminal, saved.success ? saved.data : {});
   }
 
   readonly #kernel: Link<Control>;
-  readonly #store = tty.Instance.create({ kind: "transcript" });
+  readonly #store: tty.Instance;
   #isSaving = false;
 
   readonly get = (key: string | undefined): Transcript => {
@@ -39,8 +39,13 @@ export class Transcripts {
     };
   };
 
-  constructor(kernel: Link<Control>, saved: Readonly<Record<string, string>>) {
+  constructor(
+    kernel: Link<Control>,
+    terminal: typeof tty,
+    saved: Readonly<Record<string, string>>,
+  ) {
     this.#kernel = kernel;
+    this.#store = terminal.Instance.create({ kind: "transcript" });
 
     for (const [key, text] of Object.entries(saved)) {
       this.#record(key, text);

@@ -1,4 +1,4 @@
-import { manager } from "@modules/window@1";
+import type { manager } from "@modules/window@1";
 import { listeners, type Link } from "~/lib/runtime/core";
 import type { FileSystem } from "~/lib/runtime/filesystem";
 import type { Control } from "~/lib/runtime/ports";
@@ -6,9 +6,14 @@ import type { System, Windows } from "~/boot/display/types";
 import { Desk } from "~/boot/desk";
 import { readSources } from "~/lib/runtime/filesystem/sources";
 
-export async function createCompositor(kernel: Link<Control>, system: System, fs: FileSystem) {
+export async function createCompositor(
+  windowManager: typeof manager,
+  kernel: Link<Control>,
+  system: System,
+  fs: FileSystem,
+) {
   const layout = await kernel.remote.layout();
-  const wm = manager.Instance.create({ configDir: layout.configDir });
+  const wm = windowManager.Instance.create({ configDir: layout.configDir });
   const changed = listeners<[]>();
   const measured = Promise.withResolvers<undefined>();
 

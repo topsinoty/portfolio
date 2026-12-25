@@ -12,8 +12,20 @@ import { showJournal } from "~/boot/display/journal";
 import { createCompositor } from "~/boot/compositor";
 import { Transcripts } from "~/boot/transcripts";
 import type { BootSettings, Running } from "~/boot/types";
+import type { tty } from "@modules/tty@1";
+import type { manager } from "@modules/window@1";
 
 const opening = z.object({ program: z.string(), args: z.array(z.string()) });
+
+function instantiable<T>() {
+  return z.custom<T>(
+    (value) => typeof value === "object" && Boolean(value) && "Instance" in new Object(value),
+  );
+}
+
+const terminalModule = z.object({ tty: instantiable<typeof tty>() });
+
+const windowModule = z.object({ manager: instantiable<typeof manager>() });
 
 type Started = Readonly<{ display: Display; files: RemoteFiles; reload: () => Promise<unknown> }>;
 
@@ -35,6 +47,7 @@ export type DisplayParts = Readonly<{
   undo: Running["undo"];
   settings: BootSettings;
   exit: () => Promise<void>;
+  module: (name: string) => Promise<unknown>;
 }>;
 
 export function displayServer(parts: DisplayParts) {
@@ -66,8 +79,14 @@ export function displayServer(parts: DisplayParts) {
 
   async function start() {
     const kernel = await parts.kernel;
+    const [terminalLoaded, windowLoaded] = await Promise.all([
+      parts.module("tty@1"),
+      parts.module("window@1"),
+    ]);
+    const terminal = terminalModule.parse(terminalLoaded).tty;
+    const windows = windowModule.parse(windowLoaded).manager;
 
-    transcripts.resolve(await Transcripts.open(kernel));
+    transcripts.resolve(await Transcripts.open(kernel, terminal));
     const first = await kernel.remote.snapshot();
     const client = link<FileMethods>(await kernel.remote.files());
     const files = remoteFiles(() => client, first.storage);
@@ -87,7 +106,7 @@ export function displayServer(parts: DisplayParts) {
       },
     };
 
-    const compositor = await createCompositor(kernel, system, files.fs);
+    const compositor = await createCompositor(windows, kernel, system, files.fs);
     const styles = await loadStyles();
 
     parts.undo.push(() => {
@@ -102,6 +121,7 @@ export function displayServer(parts: DisplayParts) {
       page: pageParts(),
       commands: async () => kernel.remote.commands(),
       exit: parts.exit,
+      tty: terminal,
     });
 
     parts.undo.push(() => {

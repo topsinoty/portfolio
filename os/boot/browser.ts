@@ -10,6 +10,7 @@ import { drivers } from "~/boot/drivers";
 import { fetchBytes, network } from "~/boot/drivers/network";
 import { storageDriver } from "~/boot/drivers/storage";
 import { displayServer } from "~/boot/drivers/display";
+import { installedModules } from "~/boot/drivers/installed";
 
 export type MachineParts = Readonly<{
   root: string;
@@ -20,14 +21,28 @@ export type MachineParts = Readonly<{
 
 export async function startMachine({ root, run, settings, exit }: MachineParts) {
   const kernel = Promise.withResolvers<Link<Control>>();
+  const modules = Promise.withResolvers<(name: string) => Promise<unknown>>();
 
-  const display = displayServer({ exit, settings, kernel: kernel.promise, undo: run.undo });
+  const display = displayServer({
+    exit,
+    settings,
+    kernel: kernel.promise,
+    undo: run.undo,
+    module: async (name) => (await modules.promise)(name),
+  });
 
   const log = new BootLog(display.journal);
   const bytes = await fetchBytes(`${root}/_runtime.json`);
   const runtime = runtimeSchema.parse(JSON.parse(decode(bytes)));
 
   const storage = storageDriver({ root, log, release: settings.release, undo: run.undo });
+  const loader = new Loader(runtime.archive, {
+    read: async ({ label }) => fetchBytes(`${root}${moduleUrl(label)}`),
+    report: log.artifact,
+    file: display.file,
+  });
+
+  modules.resolve(await installedModules(loader, run.undo));
 
   const machine = await powerOn(
     runtime.plan,
@@ -39,11 +54,7 @@ export async function startMachine({ root, run, settings, exit }: MachineParts) 
       failed: display.announce,
       output: display.announce,
       journal: display.journal.journaled,
-      load: new Loader(runtime.archive, {
-        read: async ({ label }) => fetchBytes(`${root}${moduleUrl(label)}`),
-        report: log.artifact,
-        file: display.file,
-      }).load,
+      load: loader.load,
       open(name, port, failed) {
         const worker = new Worker(`${root}/_hosts/host.js`, { type: "module", name });
 

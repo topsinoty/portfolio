@@ -1,6 +1,7 @@
 import * as z from "zod/mini";
 import { canonicalBytes, contentType, decode, encode } from "~/lib/runtime/core";
 import { relay } from "@scripts/site-worker/relay";
+import { installedWorker } from "~/boot/installed";
 
 export type ReleaseStore = Readonly<{
   read: (path: string) => Promise<Uint8Array | undefined>;
@@ -121,6 +122,7 @@ export function createSiteWorker(store: ReleaseStore): SiteWorker {
       ...(kind && { "Content-Security-Policy": workerPolicies[kind] }),
       "Content-Type": contentType(filePath(stored)),
       "Cache-Control": cache,
+      ...(path === installedWorker && { "Service-Worker-Allowed": "/" }),
       ...(!isIndexed(path) && { "X-Robots-Tag": "noindex" }),
     });
   }

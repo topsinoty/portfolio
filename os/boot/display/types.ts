@@ -1,4 +1,5 @@
 import type { manager } from "@modules/window@1";
+import type { tty } from "@modules/tty@1";
 import type { WindowLayer } from "~/boot/display/frames";
 import type { choose, download } from "~/boot/display/dialog";
 import type { Kernel } from "~/lib/runtime/kernel";
@@ -45,6 +46,7 @@ export type DisplayOptions = Readonly<{
   page: PageParts;
   commands: () => Promise<ReadonlyArray<Binding>>;
   exit: () => Promise<void>;
+  tty: typeof tty;
   now?: () => number;
 }>;
 
