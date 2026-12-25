@@ -1,6 +1,6 @@
 import { runtimeSchema } from "~/boot/schema";
 import { decode, type Link } from "~/lib/runtime/core";
-import { moduleUrl } from "~/lib/runtime/executable";
+import { moduleUrl, releaseFiles } from "~/lib/runtime/layout";
 import type { Control } from "~/lib/runtime/ports";
 import { Loader } from "~/boot/loader";
 import { powerOn } from "~/boot/machine";
@@ -33,7 +33,7 @@ export async function startMachine({ root, run, settings, exit }: MachineParts) 
   });
 
   const log = new BootLog(display.journal);
-  const bytes = await fetchBytes(`${root}/_runtime.json`);
+  const bytes = await fetchBytes(`${root}${releaseFiles.runtime}`);
   const runtime = runtimeSchema.parse(JSON.parse(decode(bytes)));
 
   const storage = storageDriver({ root, log, release: settings.release, undo: run.undo });
@@ -68,7 +68,7 @@ export async function startMachine({ root, run, settings, exit }: MachineParts) 
       journal: display.journal.journaled,
       load: loader.load,
       open(name, port, failed) {
-        const worker = new Worker(`${root}/_hosts/host.js`, { type: "module", name });
+        const worker = new Worker(`${root}${releaseFiles.host}`, { type: "module", name });
 
         worker.addEventListener("error", failed);
         worker.postMessage(port, [port]);

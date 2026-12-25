@@ -1,4 +1,5 @@
 import type { SystemEntry } from "~/srv/site/types";
+import { releaseFiles, releaseRoot } from "~/lib/runtime/layout";
 
 const root = document.documentElement;
 const theme = document.querySelector("#theme");
@@ -93,7 +94,7 @@ async function firmware(release: string): Promise<SystemEntry> {
   const script = document.createElement("script");
   const { promise, resolve, reject } = Promise.withResolvers<undefined>();
 
-  script.src = `/releases/${encodeURIComponent(release)}/boot.js`;
+  script.src = `${releaseRoot(release)}${releaseFiles.boot}`;
   script.type = "module";
 
   script.addEventListener(
@@ -235,5 +236,3 @@ if (canStart && release && entry instanceof HTMLButtonElement) {
     enter();
   }
 }
-
-export {};

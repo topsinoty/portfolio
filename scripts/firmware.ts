@@ -1,5 +1,5 @@
-import { canonicalBytes } from "~/lib/runtime/core";
-import { moduleUrl } from "~/lib/runtime/executable";
+import { moduleUrl, modulesFolder } from "~/lib/runtime/layout";
+import { runtimeFiles } from "~/lib/runtime/release";
 import type { installation } from "@scripts/installation";
 import { bundle } from "@scripts/pkgm";
 import { moduleFiles } from "@scripts/pkgm/modules";
@@ -12,10 +12,6 @@ export async function firmware(
   const payload = new Map<string, Uint8Array>();
 
   if (system) {
-    const host = await bundle("os/lib/host/entry.ts");
-
-    const runtime = canonicalBytes({ plan: system.plan, archive: system.archive });
-
     const shared = new Map(
       Object.entries(system.archive.services).flatMap(
         ([service, label]): Array<[string, string]> =>
@@ -25,13 +21,16 @@ export async function firmware(
       ),
     );
     const alias = Object.fromEntries([...moduleFiles(), ...shared]);
+    const files = runtimeFiles({
+      boot: await bundle("os/boot/boot.ts", { alias, external: [`.${modulesFolder}/*`] }),
+      host: await bundle("os/lib/host/entry.ts"),
+      plan: system.plan,
+      archive: system.archive,
+      records: system.records,
+    });
 
-    payload.set("/boot.js", await bundle("os/boot/boot.ts", { alias, external: ["./_modules/*"] }));
-    payload.set("/_hosts/host.js", host);
-    payload.set("/_runtime.json", runtime);
-
-    for (const [label, bytes] of system.records) {
-      payload.set(moduleUrl(label), bytes);
+    for (const [path, bytes] of files) {
+      payload.set(path, bytes);
     }
   }
 

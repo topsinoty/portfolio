@@ -5,10 +5,6 @@ export type ModuleFile = Readonly<{ label: string; size: number; imports: Readon
 
 export const appHost = "/lib/runtime/app.ts";
 
-export function moduleUrl(label: string) {
-  return `/_modules${label}.js`;
-}
-
 export type Executable = Readonly<{ entry: string; target?: string }>;
 
 export type Archive = Readonly<{

@@ -7,6 +7,7 @@ import { logger } from "@scripts/core";
 import { folder } from "@scripts/index";
 import { localServices, startOrigins } from "@scripts/site-worker";
 import { accessible, forBrowsers, testOrigins } from "./browsers.ts";
+import { releaseFiles, releaseRoot } from "~/lib/runtime/layout";
 
 const site = await folder("dist");
 const reports = "build/reports/";
@@ -14,7 +15,7 @@ const origin = testOrigins.site;
 const pointer = z.object({ releaseId: z.string() });
 const built = site.get("/_build.json") ?? new Uint8Array();
 const { releaseId } = pointer.parse(JSON.parse(decode(built)));
-const release = `/releases/${releaseId}`;
+const release = releaseRoot(releaseId);
 
 const routes = site
   .keys()
@@ -73,7 +74,7 @@ function watch(page: Page, problems: Array<string>) {
 
   page.on("request", (request) => {
     const url = new URL(request.url());
-    const isRuntime = url.pathname.includes("/_os/") || url.pathname.endsWith("/boot.js");
+    const isRuntime = url.pathname.includes("/_os/") || url.pathname.endsWith(releaseFiles.boot);
 
     const isScript =
       request.resourceType() === "script" && !url.pathname.endsWith("/system-entry.js");

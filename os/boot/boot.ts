@@ -1,5 +1,6 @@
 import type { BootSettings, Running } from "~/boot/types";
 import { startMachine } from "~/boot/browser";
+import { releaseRoot } from "~/lib/runtime/layout";
 
 const state = { isRunning: false };
 
@@ -19,7 +20,7 @@ export async function boot(settings: BootSettings): Promise<void> {
   }
 
   state.isRunning = true;
-  const root = `/releases/${encodeURIComponent(settings.release)}`;
+  const root = releaseRoot(settings.release);
   const run: Running = { undo: [] };
   const exit = async () => exitSystem(run, settings);
 

@@ -1,6 +1,7 @@
 import * as z from "zod/mini";
 import { canonicalBytes, contentType, decode, encode } from "~/lib/runtime/core";
 import { relay, type Download } from "@scripts/site-worker/relay";
+import { releasesFolder } from "~/lib/runtime/layout";
 import { installedWorker } from "~/boot/installed";
 
 export type ReleaseStore = Readonly<{
@@ -19,7 +20,6 @@ const pointerSchema = z.object({ releaseId: z.string(), published: z.array(z.str
 const plainText = contentType("txt");
 const pointerPath = "/_build.json";
 const immutable = "public, max-age=31536000, immutable";
-const releasePrefix = "/releases/";
 const surprise = "/curious/";
 
 export function securityHeaders(): Record<string, string> {
@@ -58,7 +58,7 @@ function parsed<T>(bytes: Uint8Array, schema: z.ZodMiniType<T>): T {
 }
 
 function isIndexed(path: string) {
-  return ["/dev/", releasePrefix, "/r/"].every((prefix) => !path.startsWith(prefix));
+  return ["/dev/", releasesFolder, "/r/"].every((prefix) => !path.startsWith(prefix));
 }
 
 function filePath(path: string) {
@@ -135,7 +135,7 @@ export function createSiteWorker(store: ReleaseStore, download: Download = fetch
       throw new Error(`RELEASE_EXISTS: ${releaseId}`);
     }
 
-    if (!(await store.read(`${releasePrefix}${releaseId}/manifest.json`))) {
+    if (!(await store.read(`${releasesFolder}${releaseId}/manifest.json`))) {
       throw new Error(`RELEASE_NOT_FOUND: ${releaseId}`);
     }
 
@@ -191,7 +191,7 @@ export function createSiteWorker(store: ReleaseStore, download: Download = fetch
         return serve(pointerPath, pathname, "no-store");
       }
 
-      if (pathname.startsWith(releasePrefix)) {
+      if (pathname.startsWith(releasesFolder)) {
         return serve(pathname, pathname, immutable);
       }
 
@@ -216,7 +216,7 @@ export function createSiteWorker(store: ReleaseStore, download: Download = fetch
         });
       }
 
-      return serve(`${releasePrefix}${live.releaseId}${pathname}`, pathname, "no-cache");
+      return serve(`${releasesFolder}${live.releaseId}${pathname}`, pathname, "no-cache");
     },
   };
 }

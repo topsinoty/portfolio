@@ -1,4 +1,5 @@
 import type { PageParts } from "~/boot/display/types";
+import { releaseRoot } from "~/lib/runtime/layout";
 import { CvWorkspace } from "~/boot/display/workspace";
 
 function linkOf(event: MouseEvent, page: PageParts) {
@@ -30,7 +31,7 @@ export function navigateSite(page: PageParts, release: string, announce: (text: 
     const current = request;
 
     try {
-      const path = `/releases/${encodeURIComponent(release)}${url.pathname}`;
+      const path = `${releaseRoot(release)}${url.pathname}`;
       const response = await fetch(path);
 
       if (!response.ok || !response.headers.get("content-type")?.includes("text/html")) {

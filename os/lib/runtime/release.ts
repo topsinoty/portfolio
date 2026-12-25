@@ -1,5 +1,8 @@
 import { release } from "@modules/release@1";
-import type { Files, Plain } from "~/lib/runtime/core";
+import { canonicalBytes, type Files, type Plain } from "~/lib/runtime/core";
+import type { Archive } from "~/lib/runtime/executable";
+import type { Plan } from "~/lib/runtime/types";
+import { moduleUrl, releaseFiles } from "~/lib/runtime/layout";
 
 export type SourceIdentity = Plain<release.SourceIdentity>;
 export type ReleaseManifest = Plain<release.ManifestInput>;
@@ -11,6 +14,23 @@ export type ReleaseInput = Readonly<{
   os: Files;
   runtime: Files;
 }>;
+
+export type RuntimeParts = Readonly<{
+  boot: Uint8Array;
+  host: Uint8Array;
+  plan: Plan;
+  archive: Archive;
+  records: Files;
+}>;
+
+export function runtimeFiles({ boot, host, plan, archive, records }: RuntimeParts) {
+  return new Map([
+    [releaseFiles.boot, boot],
+    [releaseFiles.host, host],
+    [releaseFiles.runtime, canonicalBytes({ plan, archive })],
+    ...records.entries().map(([label, bytes]): [string, Uint8Array] => [moduleUrl(label), bytes]),
+  ]);
+}
 
 export function assembleRelease(parts: ReleaseInput): Map<string, Uint8Array> {
   const [effect] = release.Instance.create().step({
