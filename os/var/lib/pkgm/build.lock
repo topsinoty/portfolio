@@ -47,7 +47,7 @@
       "requires": [
         "core@1"
       ],
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-release@0.6.0/release.wasm",
+      "url": "https://topsinoty.github.io/topsi-release/0.6.0/package.wasm",
       "version": "0.6.0"
     },
     {
@@ -64,7 +64,7 @@
       "requires": [
         "core@1"
       ],
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-shell@0.12.0/shell.wasm",
+      "url": "https://topsinoty.github.io/topsi-shell/0.12.0/package.wasm",
       "uses": [
         "workspace@1"
       ],
@@ -79,7 +79,7 @@
       "requires": [
         "core@1"
       ],
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-site-build@0.8.0/site-build.wasm",
+      "url": "https://topsinoty.github.io/topsi-site-build/0.8.0/package.wasm",
       "version": "0.8.0"
     }
   ],

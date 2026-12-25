@@ -46,7 +46,7 @@
       "requires": [
         "core@1"
       ],
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-release@0.6.0/release.wasm",
+      "url": "https://topsinoty.github.io/topsi-release/0.6.0/package.wasm",
       "version": "0.6.0"
     },
     {
@@ -63,7 +63,7 @@
       "requires": [
         "core@1"
       ],
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-shell@0.12.0/shell.wasm",
+      "url": "https://topsinoty.github.io/topsi-shell/0.12.0/package.wasm",
       "uses": [
         "workspace@1"
       ],
@@ -78,7 +78,7 @@
       "requires": [
         "core@1"
       ],
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-site-build@0.8.0/site-build.wasm",
+      "url": "https://topsinoty.github.io/topsi-site-build/0.8.0/package.wasm",
       "version": "0.8.0"
     },
     {
@@ -90,21 +90,8 @@
       "requires": [
         "core@1"
       ],
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-tty@0.7.0/tty.wasm",
+      "url": "https://topsinoty.github.io/topsi-tty/0.7.0/package.wasm",
       "version": "0.7.0"
-    },
-    {
-      "format": "component",
-      "id": "web-editor",
-      "memory": "16MB",
-      "provides": [
-        "editor@1"
-      ],
-      "requires": [
-        "core@1"
-      ],
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-web-editor@0.4.0/web-editor.wasm",
-      "version": "0.4.0"
     },
     {
       "format": "component",
@@ -112,7 +99,7 @@
       "provides": [
         "window@1"
       ],
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-wm@0.8.0/wm.wasm",
+      "url": "https://topsinoty.github.io/topsi-wm/0.8.0/package.wasm",
       "version": "0.8.0"
     }
   ]
