@@ -111,7 +111,7 @@ impl Machine {
 
     pub fn chdir(&mut self, pid: u32, path: &str, info: Option<FileInfo>) -> Result<()> {
         let task = self.processes.live(pid)?;
-        if !(task.grants.system && task.grants.can_chdir) {
+        if !task.grants.chdirs() {
             return Err(crate::DENIED);
         }
         if info.is_none_or(|info| info.kind != Kind::Directory) {

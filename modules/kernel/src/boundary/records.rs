@@ -71,6 +71,7 @@ impl From<wit::Start> for Start {
             cwd: value.cwd,
             args: value.args,
             window: value.window,
+            stdio: value.stdio.into(),
         }
     }
 }
@@ -131,6 +132,7 @@ impl From<Task> for wit::Task {
             grants: value.grants.into(),
             caller: value.caller,
             outcome: value.outcome.map(Into::into),
+            stdio: value.stdio.into(),
         }
     }
 }
@@ -142,6 +144,7 @@ impl From<wit::Task> for Task {
             grants: value.grants.into(),
             caller: value.caller,
             outcome: value.outcome.map(Into::into),
+            stdio: value.stdio.into(),
         }
     }
 }

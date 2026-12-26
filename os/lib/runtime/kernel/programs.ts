@@ -48,6 +48,7 @@ export function createPrograms(options: KernelPorts, publish: (event: SystemEven
         ...(input.cwd !== undefined && { cwd: input.cwd }),
         args: [...(registration.publicArgs?.(parameters) ?? [])],
         ...(input.window !== undefined && { window: input.window }),
+        stdio: input.stdio ?? "inherit",
       },
       options.clock(),
     );

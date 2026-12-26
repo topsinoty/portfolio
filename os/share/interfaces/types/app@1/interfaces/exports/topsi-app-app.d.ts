@@ -42,7 +42,137 @@ export interface Answer {
   id: number,
   outcome: Outcome,
 }
-export type Message = MessageInit | MessageStdin | MessageResize | MessageStop | MessageResult;
+export interface Key {
+  key: string,
+  ctrl: boolean,
+  alt: boolean,
+  meta: boolean,
+  shift: boolean,
+}
+export interface SurfaceKey {
+  surface: number,
+  key: Key,
+}
+export interface SurfaceText {
+  surface: number,
+  text: string,
+}
+export interface SurfaceSize {
+  surface: number,
+  size: Size,
+}
+export interface SurfaceFocus {
+  surface: number,
+  focused: boolean,
+}
+export interface Surface {
+  id: number,
+  pid: number,
+  title: string,
+}
+export interface Area {
+  width: number,
+  height: number,
+}
+export interface Rect {
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+}
+export interface SurfaceRect {
+  surface: number,
+  rect: Rect,
+}
+/**
+ * # Variants
+ * 
+ * ## `"normal"`
+ * 
+ * ## `"maximized"`
+ * 
+ * ## `"minimized"`
+ */
+export type SurfaceState = "normal" | "maximized" | "minimized";
+export interface SurfaceStateChange {
+  surface: number,
+  state: SurfaceState,
+}
+export type Request = RequestMove | RequestFocus | RequestState | RequestClose | RequestWorkspace | RequestAction;
+export interface RequestMove {
+  tag: 'move',
+  val: SurfaceRect,
+}
+export interface RequestFocus {
+  tag: 'focus',
+  val: number,
+}
+export interface RequestState {
+  tag: 'state',
+  val: SurfaceStateChange,
+}
+export interface RequestClose {
+  tag: 'close',
+  val: number,
+}
+export interface RequestWorkspace {
+  tag: 'workspace',
+  val: number,
+}
+export interface RequestAction {
+  tag: 'action',
+  val: string,
+}
+export type Input = InputKey | InputPaste | InputResize | InputFocus | InputClose | InputOpened | InputClosed | InputTitled | InputArea | InputGrabbed | InputRequested;
+export interface InputKey {
+  tag: 'key',
+  val: SurfaceKey,
+}
+export interface InputPaste {
+  tag: 'paste',
+  val: SurfaceText,
+}
+export interface InputResize {
+  tag: 'resize',
+  val: SurfaceSize,
+}
+export interface InputFocus {
+  tag: 'focus',
+  val: SurfaceFocus,
+}
+export interface InputClose {
+  tag: 'close',
+  val: number,
+}
+export interface InputOpened {
+  tag: 'opened',
+  val: Surface,
+}
+export interface InputClosed {
+  tag: 'closed',
+  val: number,
+}
+export interface InputTitled {
+  tag: 'titled',
+  val: Surface,
+}
+export interface InputArea {
+  tag: 'area',
+  val: Area,
+}
+export interface InputGrabbed {
+  tag: 'grabbed',
+  val: string,
+}
+export interface InputRequested {
+  tag: 'requested',
+  val: Request,
+}
+export interface ChildOutput {
+  pid: number,
+  data: string,
+}
+export type Message = MessageInit | MessageStdin | MessageResize | MessageStop | MessageResult | MessageInput | MessageChild;
 export interface MessageInit {
   tag: 'init',
   val: Init,
@@ -61,6 +191,14 @@ export interface MessageStop {
 export interface MessageResult {
   tag: 'result',
   val: Answer,
+}
+export interface MessageInput {
+  tag: 'input',
+  val: Input,
+}
+export interface MessageChild {
+  tag: 'child',
+  val: ChildOutput,
 }
 export interface ServiceCall {
   id: number,

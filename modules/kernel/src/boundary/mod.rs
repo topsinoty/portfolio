@@ -124,6 +124,7 @@ mod tests {
                     cwd: Some("/".into()),
                     args: vec!["-i".into()],
                     window: None,
+                    stdio: crate::model::Stdio::Inherit,
                 },
                 now: 1.0,
             })

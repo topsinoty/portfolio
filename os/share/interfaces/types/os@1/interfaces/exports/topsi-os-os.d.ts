@@ -30,6 +30,14 @@ export type ProcessState = "starting" | "running" | "stopping";
 /**
  * # Variants
  * 
+ * ## `"inherit"`
+ * 
+ * ## `"pipe"`
+ */
+export type Stdio = "inherit" | "pipe";
+/**
+ * # Variants
+ * 
  * ## `"exit"`
  * 
  * ## `"killed"`
@@ -110,6 +118,7 @@ export interface Start {
   cwd?: string,
   args: Array<string>,
   window?: string,
+  stdio: Stdio,
 }
 export interface Process {
   info: Details,
@@ -120,6 +129,7 @@ export interface Task {
   grants: Grants,
   caller: number,
   outcome?: Exit,
+  stdio: Stdio,
 }
 export interface Processes {
   active: Array<[number, Task]>,
@@ -258,6 +268,10 @@ export interface Wait {
   caller: number,
   pid?: number,
 }
+export interface Pipe {
+  caller: number,
+  pid: number,
+}
 export interface Timers {
   pid: number,
   count: number,
@@ -317,7 +331,7 @@ export interface ResolveEdits {
   pid: number,
   edits: Array<Edit>,
 }
-export type Message = MessageAvailable | MessageLayout | MessageJournal | MessageSpawn | MessagePs | MessageReady | MessageTimeout | MessageWatchPolicy | MessageEvent | MessageSequence | MessageKill | MessageStop | MessageWait | MessageComplete | MessageForget | MessageTimers | MessageMeasure | MessageCwd | MessageLocate | MessageChdir | MessageRegister | MessageUnregister | MessageGenerated | MessageMount | MessageVisible | MessageResolve | MessageProvide | MessageWithdraw | MessageRelease | MessageReserve | MessageDeny | MessageConfirm | MessageActivate | MessageValid | MessageClose | MessageStat | MessageList | MessageVirtualFiles | MessageSnapshot | MessageResolveEdits;
+export type Message = MessageAvailable | MessageLayout | MessageJournal | MessageSpawn | MessagePs | MessageReady | MessageTimeout | MessageWatchPolicy | MessageEvent | MessageSequence | MessageKill | MessageStop | MessageWait | MessagePipe | MessageComplete | MessageForget | MessageTimers | MessageMeasure | MessageCwd | MessageLocate | MessageChdir | MessageRegister | MessageUnregister | MessageGenerated | MessageMount | MessageVisible | MessageResolve | MessageProvide | MessageWithdraw | MessageRelease | MessageReserve | MessageDeny | MessageConfirm | MessageActivate | MessageValid | MessageClose | MessageStat | MessageList | MessageVirtualFiles | MessageSnapshot | MessageResolveEdits;
 export interface MessageAvailable {
   tag: 'available',
 }
@@ -365,6 +379,10 @@ export interface MessageStop {
 export interface MessageWait {
   tag: 'wait',
   val: Wait,
+}
+export interface MessagePipe {
+  tag: 'pipe',
+  val: Pipe,
 }
 export interface MessageComplete {
   tag: 'complete',
@@ -493,7 +511,7 @@ export interface ResolvedEdits {
   prefix: string,
   edits: Array<Edit>,
 }
-export type Effect = EffectAvailable | EffectLayout | EffectJournaled | EffectSpawned | EffectProcesses | EffectReady | EffectTimedOut | EffectWatchPolicy | EffectEvent | EffectSequence | EffectKilled | EffectStopped | EffectWaited | EffectCompleted | EffectForgotten | EffectTimers | EffectMeasured | EffectCwd | EffectLocated | EffectChangedDirectory | EffectRegistered | EffectUnregistered | EffectGenerated | EffectMounted | EffectVisible | EffectResolved | EffectProvided | EffectRevoked | EffectReserved | EffectDenied | EffectConfirmed | EffectActivated | EffectValid | EffectClosed | EffectInfo | EffectEntries | EffectVirtualFiles | EffectSnapshot | EffectResolvedEdits;
+export type Effect = EffectAvailable | EffectLayout | EffectJournaled | EffectSpawned | EffectProcesses | EffectReady | EffectTimedOut | EffectWatchPolicy | EffectEvent | EffectSequence | EffectKilled | EffectStopped | EffectWaited | EffectPiped | EffectCompleted | EffectForgotten | EffectTimers | EffectMeasured | EffectCwd | EffectLocated | EffectChangedDirectory | EffectRegistered | EffectUnregistered | EffectGenerated | EffectMounted | EffectVisible | EffectResolved | EffectProvided | EffectRevoked | EffectReserved | EffectDenied | EffectConfirmed | EffectActivated | EffectValid | EffectClosed | EffectInfo | EffectEntries | EffectVirtualFiles | EffectSnapshot | EffectResolvedEdits;
 export interface EffectAvailable {
   tag: 'available',
 }
@@ -543,6 +561,10 @@ export interface EffectStopped {
 export interface EffectWaited {
   tag: 'waited',
   val: Exit | undefined,
+}
+export interface EffectPiped {
+  tag: 'piped',
+  val: boolean,
 }
 export interface EffectCompleted {
   tag: 'completed',

@@ -72,6 +72,9 @@ pub enum Effect {
     Waited {
         outcome: Option<Exit>,
     },
+    Piped {
+        allowed: bool,
+    },
     Completed {
         retain: bool,
     },

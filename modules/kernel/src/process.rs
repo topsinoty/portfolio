@@ -1,4 +1,4 @@
-use crate::model::{Executable, Exit, Grants, ProcessState, ProgramKind, Start, Task};
+use crate::model::{Executable, Exit, Grants, ProcessState, ProgramKind, Start, Stdio, Task};
 use crate::{DENIED, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -27,6 +27,7 @@ impl Processes {
             window: None,
             args: vec![],
             started_at: now,
+            stdio: Stdio::Inherit,
         };
         Self {
             active: BTreeMap::from([(1, Task::new(1, kernel, start))]),
@@ -55,7 +56,7 @@ impl Processes {
         self.available()?;
         if start.caller != 1 {
             let grants = &self.live(start.caller)?.grants;
-            if !(grants.system && grants.can_spawn) {
+            if !grants.spawns() {
                 return Err(DENIED);
             }
         }
@@ -133,6 +134,11 @@ impl Processes {
         Ok(None)
     }
 
+    pub fn pipe(&self, caller: u32, pid: u32) -> bool {
+        self.live(pid)
+            .is_ok_and(|task| task.caller == caller && task.stdio == Stdio::Pipe)
+    }
+
     pub fn complete(&mut self, pid: u32) -> Result<(Exit, bool)> {
         let outcome = self.task(pid)?.outcome.ok_or("BUSY")?;
         let task = self.active.remove(&pid).ok_or("NOT_FOUND")?;
@@ -152,17 +158,13 @@ impl Processes {
 }
 
 fn displays(grants: &crate::model::Grants) -> bool {
-    grants.system
-        || grants
-            .uses
-            .as_ref()
-            .is_some_and(|uses| uses.iter().any(|name| name == "display@1"))
+    grants.system || grants.uses("display@1")
 }
 
 #[cfg(test)]
 mod tests {
-    use super::displays;
-    use crate::model::Grants;
+    use super::{Processes, displays};
+    use crate::model::{Executable, Grants, ProgramKind, Reason, Start, Stdio};
 
     fn grants(system: bool, uses: Option<Vec<String>>) -> Grants {
         Grants {
@@ -174,6 +176,75 @@ mod tests {
             write: vec![],
             uses,
         }
+    }
+
+    fn launch(processes: &mut Processes, caller: u32, uses: &[&str], stdio: Stdio) -> u32 {
+        let executable = Executable {
+            name: "/bin/app".into(),
+            package: "app".into(),
+            version: "1.0.0".into(),
+            kind: ProgramKind::Command,
+            memory: None,
+        };
+        let start = Start {
+            grants: grants(
+                false,
+                Some(uses.iter().map(|name| (*name).into()).collect()),
+            ),
+            caller,
+            started_at: 0.0,
+            cwd: None,
+            args: vec![],
+            window: None,
+            stdio,
+        };
+        processes
+            .spawn(executable, start)
+            .unwrap_or_else(|error| panic!("{error}"))
+    }
+
+    #[test]
+    fn only_the_parent_writes_to_a_piped_child_until_it_exits() {
+        let mut processes = Processes::new("1".into(), 0.0);
+        let terminal = launch(&mut processes, 1, &["os@1"], Stdio::Inherit);
+        let shell = launch(&mut processes, terminal, &["os@1"], Stdio::Pipe);
+        let inherited = launch(&mut processes, terminal, &[], Stdio::Inherit);
+        assert!(processes.pipe(terminal, shell));
+        assert!(!processes.pipe(1, shell));
+        assert!(!processes.pipe(terminal, inherited));
+        let exit = Reason::Exit.exit(shell, Some(3.0));
+        assert!(
+            processes
+                .wait(terminal, shell)
+                .is_ok_and(|done| done.is_none())
+        );
+        assert!(processes.stop(exit).is_ok());
+        assert!(!processes.pipe(terminal, shell));
+        let completed = processes.complete(shell).map(|(outcome, _)| outcome.code);
+        assert_eq!(completed.ok(), Some(3));
+    }
+
+    #[test]
+    fn spawning_needs_os_or_a_system_grant() {
+        let mut processes = Processes::new("1".into(), 0.0);
+        let plain = launch(&mut processes, 1, &[], Stdio::Inherit);
+        let start = Start {
+            grants: Grants::default(),
+            caller: plain,
+            started_at: 0.0,
+            cwd: None,
+            args: vec![],
+            window: None,
+            stdio: Stdio::Pipe,
+        };
+        let executable = Executable {
+            name: "/bin/x".into(),
+            package: "x".into(),
+            version: "1.0.0".into(),
+            kind: ProgramKind::Command,
+            memory: None,
+        };
+        assert!(processes.spawn(executable, start).is_err());
     }
 
     #[test]

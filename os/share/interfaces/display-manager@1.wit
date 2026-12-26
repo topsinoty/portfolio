@@ -1,0 +1,33 @@
+/// Place, focus and arrange the surfaces of every program
+package topsi:display-manager@1.0.0;
+
+interface types {
+  record rect { x: f64, y: f64, w: f64, h: f64 }
+
+  enum surface-state { normal, maximized, minimized }
+
+  record placement { surface: u32, rect: rect, state: surface-state, workspace: u32, z: u32 }
+
+  record action { name: string, label: string }
+
+  record desk {
+    windows: list<placement>,
+    workspace: u32,
+    workspaces: u32,
+    page: u32,
+    min-width: u32,
+    focused: option<u32>,
+    actions: list<action>,
+  }
+
+  record grabs { modifier: string, keys: list<string> }
+}
+
+interface service {
+  use types.{desk, grabs};
+
+  subscribe: func();
+  arrange: func(desk: desk);
+  grab: func(grabs: grabs);
+  close: func(surface: u32);
+}

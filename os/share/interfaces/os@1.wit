@@ -10,6 +10,8 @@ interface os {
 
   enum process-state { starting, running, stopping }
 
+  enum stdio { inherit, pipe }
+
   enum reason { exit, killed, crash, timeout, hung, memory, shutdown }
 
   enum event-kind { starting, running, stopping, exited, caps, cwd, mounts, interfaces, log }
@@ -57,11 +59,12 @@ interface os {
     cwd: option<string>,
     args: list<string>,
     window: option<string>,
+    stdio: stdio,
   }
 
   record process { info: details, handles: list<string> }
 
-  record task { info: details, grants: grants, caller: u32, outcome: option<exit> }
+  record task { info: details, grants: grants, caller: u32, outcome: option<exit>, stdio: stdio }
 
   record processes {
     active: list<tuple<u32, task>>,
@@ -160,6 +163,8 @@ interface os {
 
   record wait { caller: u32, pid: option<f64> }
 
+  record pipe { caller: u32, pid: u32 }
+
   record timers { pid: u32, count: u32 }
 
   record measure { pid: u32, bytes: f64 }
@@ -200,6 +205,7 @@ interface os {
     kill(kill),
     stop(stop),
     wait(wait),
+    pipe(pipe),
     complete(u32),
     forget(u32),
     timers(timers),
@@ -253,6 +259,7 @@ interface os {
     killed,
     stopped(stopped),
     waited(option<exit>),
+    piped(bool),
     completed(bool),
     forgotten,
     timers,
@@ -400,6 +407,10 @@ interface service {
   spawn: func();
   kill: func();
   wait: func();
+  write: func(pid: u32, data: string);
+  chdir: func(path: string);
+  bindings: func();
+  clock: func();
   ps: func();
   mount: func();
   snapshot: func();

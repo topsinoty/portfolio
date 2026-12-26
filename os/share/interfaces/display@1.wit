@@ -1,2 +1,19 @@
-/// A window of its own to draw text in and read keys from
+/// A surface of its own to draw text in and read keys from
 package topsi:display@1.0.0;
+
+interface types {
+  record run { text: string, style: string }
+
+  record line { index: u32, before: list<run>, cursor: option<string>, after: list<run> }
+
+  record frame { dropped: u32, total: u32, lines: list<line> }
+}
+
+interface service {
+  use types.{frame};
+
+  open: func(title: string) -> u32;
+  draw: func(surface: u32, frame: frame);
+  title: func(surface: u32, title: string);
+  close: func(surface: u32);
+}

@@ -49,6 +49,7 @@ export type SpawnOptions = Partial<Streams> &
     env?: Readonly<Record<string, string>>;
     signal?: AbortSignal;
     window?: string;
+    stdio?: Native.Stdio;
   }>;
 export interface Sys extends Pick<Kernel, "wait" | "kill"> {
   spawn(...parameters: Parameters<Kernel["spawn"]>): Promise<Ticket>;

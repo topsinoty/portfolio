@@ -8,6 +8,14 @@ pub enum ProgramKind {
     Session,
 }
 
+#[derive(Clone, Copy, PartialEq, Serialize, Deserialize, Debug, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum Stdio {
+    #[default]
+    Inherit,
+    Pipe,
+}
+
 #[derive(Clone, Copy, PartialEq, Serialize, Deserialize, Debug)]
 #[serde(rename_all = "lowercase")]
 pub enum ProcessState {
@@ -69,6 +77,22 @@ pub struct Grants {
     pub uses: Option<Vec<String>>,
 }
 
+impl Grants {
+    pub fn uses(&self, name: &str) -> bool {
+        self.uses
+            .as_ref()
+            .is_some_and(|uses| uses.iter().any(|item| item == name))
+    }
+
+    pub fn spawns(&self) -> bool {
+        (self.system && self.can_spawn) || self.uses("os@1")
+    }
+
+    pub fn chdirs(&self) -> bool {
+        (self.system && self.can_chdir) || self.uses("os@1")
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Executable {
     pub name: String,
@@ -111,6 +135,8 @@ pub struct Start {
     pub args: Vec<String>,
     #[serde(default)]
     pub window: Option<String>,
+    #[serde(default)]
+    pub stdio: Stdio,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -126,6 +152,8 @@ pub struct Task {
     pub grants: Grants,
     pub caller: u32,
     pub outcome: Option<Exit>,
+    #[serde(default)]
+    pub stdio: Stdio,
 }
 
 impl Task {
@@ -159,6 +187,7 @@ impl Task {
             grants: start.grants,
             caller: start.caller,
             outcome: None,
+            stdio: start.stdio,
         }
     }
 }

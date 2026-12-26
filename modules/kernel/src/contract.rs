@@ -70,6 +70,10 @@ pub enum Message {
         #[serde(default, deserialize_with = "number")]
         code: Option<f64>,
     },
+    Pipe {
+        caller: u32,
+        pid: u32,
+    },
     Wait {
         caller: u32,
         #[serde(deserialize_with = "number")]

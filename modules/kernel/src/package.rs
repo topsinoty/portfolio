@@ -86,6 +86,9 @@ impl Package for Machine {
                 }
                 Effect::Stopped { outcome, children }
             }
+            Message::Pipe { caller, pid } => Effect::Piped {
+                allowed: self.processes.pipe(caller, pid),
+            },
             Message::Wait { caller, pid } => Effect::Waited {
                 outcome: self.wait(caller, pid).map_err(str::to_string)?,
             },

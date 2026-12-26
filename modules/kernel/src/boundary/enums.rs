@@ -1,5 +1,5 @@
 use crate::effect::EventKind;
-use crate::model::{ProcessState, ProgramKind, Reason};
+use crate::model::{ProcessState, ProgramKind, Reason, Stdio};
 use crate::services::{Access, Status};
 use crate::wit;
 use topsi_core::wit::types;
@@ -25,6 +25,7 @@ macro_rules! mirror {
 }
 
 mirror!(ProgramKind, wit::ProgramKind, [Command, Window, Session]);
+mirror!(Stdio, wit::Stdio, [Inherit, Pipe]);
 mirror!(
     ProcessState,
     wit::ProcessState,
