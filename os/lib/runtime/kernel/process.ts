@@ -7,8 +7,10 @@ import type {
   ProgramContext,
   StopReason,
   Client,
+  Delivery,
 } from "~/lib/runtime/kernel/types";
 import { bounded, cancelAll, channels, empty, noop, silent } from "~/lib/runtime/kernel/io";
+import { listeners } from "~/lib/runtime/core";
 
 export function createProcess(launch: ProcessStart, services: Services): Runtime {
   const { registration, pid, parentPid, args, options } = launch;
@@ -31,6 +33,7 @@ export function createProcess(launch: ProcessStart, services: Services): Runtime
   const fs = services.scope(pid, signal);
   let cancelDeadline: Cancel = noop;
   const layout = services.machine.layout();
+  const messages = listeners<[Delivery]>();
 
   async function cleanup(outcome: ExitResult) {
     await bounded(() => program.stop(outcome.reason), stopMs, schedule);
@@ -147,6 +150,16 @@ export function createProcess(launch: ProcessStart, services: Services): Runtime
       void stop("exit", code);
     },
     request: (key, reason) => services.request(owner, key, reason),
+    onMessage(listener) {
+      signal.throwIfAborted();
+      const cancel = messages.add(listener);
+
+      subscriptions.add(cancel);
+
+      return cancel;
+    },
+    ...(options.serve && { serve: options.serve.call }),
+    reply: options.serve?.reply ?? noop,
   };
 
   function cancelStart() {
@@ -178,5 +191,15 @@ export function createProcess(launch: ProcessStart, services: Services): Runtime
     });
   }
 
-  return { start, stop, ready: ready.promise, result: result.promise };
+  return {
+    start,
+    stop,
+    ready: ready.promise,
+    result: result.promise,
+    deliver(message) {
+      if (!signal.aborted) {
+        messages.emit(message);
+      }
+    },
+  };
 }

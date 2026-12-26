@@ -1,4 +1,5 @@
 import type { os as Native } from "@modules/os@1";
+import type { app } from "@modules/app@1";
 import type { KernelMachine } from "~/lib/runtime/kernel/client";
 import type { Pulse, WatchPolicy, Fault, Files } from "~/lib/runtime/core";
 
@@ -43,6 +44,8 @@ export interface Input {
   onInterrupt(listener: Cancel): Cancel;
 }
 export type Streams = Readonly<{ stdin: Input; stdout: Output; stderr: Output }>;
+export type Delivery = Extract<app.Message, { tag: "input" | "child" }>;
+export type Serving = Readonly<{ call: app.ServiceCall; reply(answer: app.Answer): void }>;
 export type SpawnOptions = Partial<Streams> &
   Readonly<{
     cwd?: string;
@@ -50,10 +53,12 @@ export type SpawnOptions = Partial<Streams> &
     signal?: AbortSignal;
     window?: string;
     stdio?: Native.Stdio;
+    serve?: Serving;
   }>;
 export interface Sys extends Pick<Kernel, "wait" | "kill"> {
   spawn(...parameters: Parameters<Kernel["spawn"]>): Promise<Ticket>;
   chdir(path: string): Promise<void>;
+  write(pid: number, data: string): Promise<void>;
 }
 export type ProcessInfo = Pick<Process, "pid" | "parentPid" | "args"> &
   Readonly<{ cwd: string; env: Record<string, string> }>;
@@ -67,6 +72,9 @@ export type ProgramContext = Streams &
     exit(code: number): void;
     request(name: string, reason?: string): Promise<Handle>;
     setTimer(callback: Cancel, ms: number): Cancel;
+    onMessage(listener: (message: Delivery) => void): Cancel;
+    serve?: app.ServiceCall;
+    reply(answer: app.Answer): void;
   }>;
 export interface Program {
   start(context: ProgramContext): void | Promise<void>;
@@ -121,6 +129,7 @@ export interface Kernel {
   provide(provider: Provider, ownerPid?: number): Cancel;
   measure(pid: number, bytes: number): void;
   log(text: string): void;
+  deliver(pid: number, message: Delivery): void;
   shutdown(): Promise<void>;
 }
 
@@ -134,7 +143,7 @@ export interface Calls {
   cancel(id: number): void;
 }
 
-export type Initial = ProcessInfo & Readonly<{ status: FsStatus }>;
+export type Initial = ProcessInfo & Readonly<{ status: FsStatus; serve?: app.ServiceCall }>;
 
 export interface ProcessMethods {
   start(initial: Initial): Promise<void>;
@@ -144,6 +153,7 @@ export interface ProcessMethods {
   interrupt(): void;
   timer(id: number): void;
   revision(status: FsStatus): void;
+  message(message: Delivery): void;
 }
 
 export type SystemCalls = ReturnType<typeof systemCalls>;
@@ -164,6 +174,7 @@ export type Runtime = Readonly<{
   result: Promise<ExitResult>;
   start(): void;
   stop(reason: StopReason, code?: number): Promise<ExitResult>;
+  deliver(message: Delivery): void;
 }>;
 
 export type Services = Readonly<{

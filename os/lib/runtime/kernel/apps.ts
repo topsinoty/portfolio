@@ -6,6 +6,7 @@ import { missing } from "~/lib/runtime/filesystem/missing";
 import { modulePath, readApp } from "~/lib/runtime/apps";
 import type { os } from "@modules/os@1";
 import { watchPolicy } from "~/lib/runtime/policy";
+import { brought } from "~/lib/runtime/kernel/serve";
 import type { Installed, Plan } from "~/lib/runtime/types";
 
 type Binding = Plan["commands"][number];
@@ -16,7 +17,8 @@ export type AppPorts = Readonly<{
   fs: () => FileSystem;
   layout: os.Layout;
   config: os.LayoutConfig;
-  register(program: Installed, binding: Binding): () => void;
+  register(program: Installed, binding?: Binding): () => void;
+  provide(program: string, definition: ReturnType<typeof brought>[number]): () => void;
   changed(): void;
   log(text: string): void;
 }>;
@@ -66,30 +68,37 @@ export function createApps(ports: AppPorts) {
     policyFor: ReturnType<typeof watchPolicy>,
   ) {
     const { entry, granted } = readApp(text);
+    const program = (name: string, policy: string): Installed => ({
+      ...granted,
+      path: modulePath(path),
+      name,
+      package: entry.id,
+      version: entry.version,
+      kind: "command",
+      policy: policyFor(policy),
+      ...(entry.memory !== undefined && { memory: entry.memory }),
+    });
+    const definitions = brought(entry);
+    const serving =
+      definitions.length === 0
+        ? []
+        : [
+            ports.register(program(modulePath(path), entry.id)),
+            ...definitions.map((definition) => ports.provide(modulePath(path), definition)),
+          ];
 
-    const stops = (entry.commands ?? []).map((name) => {
+    const commands = (entry.commands ?? []).map((name) => {
       const command = `${commandDirectory}/${name}`;
 
-      return ports.register(
-        {
-          ...granted,
-          path: modulePath(path),
-          name: command,
-          package: entry.id,
-          version: entry.version,
-          kind: "command",
-          policy: policyFor(name),
-          ...(entry.memory !== undefined && { memory: entry.memory }),
-        },
-        {
-          name,
-          package: entry.id,
-          path: command,
-          usage: name,
-          description: `${entry.id} ${entry.version}`,
-        },
-      );
+      return ports.register(program(command, name), {
+        name,
+        package: entry.id,
+        path: command,
+        usage: name,
+        description: `${entry.id} ${entry.version}`,
+      });
     });
+    const stops = [...serving, ...commands];
 
     active.set(path, {
       text,

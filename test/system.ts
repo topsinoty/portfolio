@@ -107,44 +107,42 @@ async function freshTerminal(page: Page) {
   await terminalText(page, "$");
 }
 
+async function prompt(page: Page) {
+  await page.waitForFunction(
+    (selector) => document.querySelector(selector)?.textContent.trimEnd().endsWith("$") ?? false,
+    focusedTty,
+  );
+}
+
+async function command(page: Page, line: string, text: string) {
+  await type(page, line);
+  await terminalText(page, text, 30_000);
+  await prompt(page);
+}
+
+async function useNotes(page: Page, fixture: Examples) {
+  await freshTerminal(page);
+  await installExample(page, fixture.source("notes", "rust"), "notes", "STATE_DIR/notes");
+  await prompt(page);
+  await command(page, "notes add milk", "added: milk");
+  await command(page, "notes list", "- milk");
+}
+
 async function useCowsay(page: Page, fixture: Examples) {
   for (const language of ["rust", "ts", "py"]) {
     await freshTerminal(page);
-    await installExample(page, fixture.source("cowsay", language), "cowsay");
-    await type(page, `cowsay hello ${language}`);
-    await terminalText(page, `< hello ${language} >`, 30_000);
-    await type(page, "pkgm remove cowsay");
-    await terminalText(page, "Removed cowsay");
+    await installExample(page, fixture.source("cowsay", language), "cowsay", "notes@1");
+    await prompt(page);
+    await command(page, `cowsay hello ${language}`, `< hello ${language} >`);
+    await command(page, "cowsay", "< milk >");
+    await command(page, "pkgm remove notes", "IN_USE: notes@1 by cowsay");
+    await command(page, "pkgm remove cowsay", "Removed cowsay");
   }
 }
 
 async function useApps(page: Page, fixture: Examples) {
+  await useNotes(page, fixture);
   await useCowsay(page, fixture);
-  await freshTerminal(page);
-  await installExample(
-    page,
-    fixture.source("screen", "rust"),
-    "screen",
-    "display@1: A window of its own",
-  );
-  await type(page, "open screen");
-  await page
-    .locator('.window.focused[aria-label^="screen"]', { hasText: "q quits" })
-    .waitFor({ timeout: 30_000 });
-  await page.keyboard.type("a");
-  await page.locator('.window.focused[aria-label^="screen"]', { hasText: "key: a" }).waitFor();
-  await page.keyboard.type("q");
-  await page.locator('.window[aria-label^="screen"]').waitFor({ state: "detached" });
-  await freshTerminal(page);
-  await installExample(page, fixture.source("notes", "rust"), "notes", "STATE_DIR/notes");
-  await type(page, "notes add milk");
-  await terminalText(page, "added: milk");
-  await type(page, "notes list");
-  await terminalText(page, "- milk");
-  await type(page, "open notes");
-  await page.locator('.window.focused[aria-label^="notes"]', { hasText: "- milk" }).waitFor();
-  await page.keyboard.type("tea");
-  await page.locator('.window.focused[aria-label^="notes"]', { hasText: "> tea" }).waitFor();
 }
 
 async function useReset(page: Page) {

@@ -12,6 +12,8 @@ import { createMounts } from "~/lib/runtime/kernel/mounts";
 import { createProcess } from "~/lib/runtime/kernel/process";
 import { createResources } from "~/lib/runtime/kernel/resources";
 import { createEvents } from "~/lib/runtime/kernel/events";
+import { listeners } from "~/lib/runtime/core";
+import { empty } from "~/lib/runtime/kernel/io";
 
 export function kernelCore(options: KernelPorts): Kernel {
   const { host } = options;
@@ -25,6 +27,7 @@ export function kernelCore(options: KernelPorts): Kernel {
   const { machine, register, launch } = createPrograms(options, events.publish);
   const active = new Map<number, Runtime>();
   const retained = new Map<number, Cancel>();
+  const pipes = new Map<number, (data: string) => void>();
   const resources = createResources(machine, journal, options.permission);
 
   const table = createMounts(machine, options);
@@ -46,6 +49,7 @@ export function kernelCore(options: KernelPorts): Kernel {
 
   function exited({ pid }: ExitResult) {
     active.delete(pid);
+    pipes.delete(pid);
 
     if (!machine.complete(pid)) {
       return;
@@ -78,6 +82,27 @@ export function kernelCore(options: KernelPorts): Kernel {
     return get(pid).stop("killed");
   }
 
+  function piped(child: number, parent: number): SpawnOptions {
+    const data = listeners<[string]>();
+    const output = {
+      write(text: string) {
+        active.get(parent)?.deliver({ tag: "child", val: { pid: child, data: text } });
+      },
+    };
+
+    pipes.set(child, data.emit);
+
+    return { stdin: { ...empty, onData: data.add }, stdout: output, stderr: output };
+  }
+
+  function write(caller: number, pid: number, data: string) {
+    if (!machine.pipe(caller, pid)) {
+      throw new Error("PERMISSION_DENIED");
+    }
+
+    pipes.get(pid)?.(data);
+  }
+
   function spawn(
     name: string,
     parameters: ReadonlyArray<string> = [],
@@ -88,7 +113,13 @@ export function kernelCore(options: KernelPorts): Kernel {
 
     try {
       const task = createProcess(
-        { registration, pid, parentPid, args: [...parameters], options: input },
+        {
+          registration,
+          pid,
+          parentPid,
+          args: [...parameters],
+          options: input.stdio === "pipe" ? { ...input, ...piped(pid, caller) } : input,
+        },
         {
           machine,
           options,
@@ -99,6 +130,9 @@ export function kernelCore(options: KernelPorts): Kernel {
               Promise.try(spawn, program, values, settings, pid),
             wait: (id) => wait(id, pid),
             kill: (id) => kill(id, pid),
+            write: async (id, data) => {
+              await Promise.try(write, pid, id, data);
+            },
           },
           scope: table.scope,
           request: resources.request,
@@ -151,6 +185,9 @@ export function kernelCore(options: KernelPorts): Kernel {
     subscribe: (listener) => events.subscribe(listener),
     log(text) {
       journal(text);
+    },
+    deliver(pid, message) {
+      active.get(pid)?.deliver(message);
     },
     mount(path, adapter) {
       table.mount(path, adapter);

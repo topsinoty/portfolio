@@ -28,6 +28,7 @@ export function control(channel: Link<SystemCalls>, initial: Initial) {
         options.cwd ?? cwd,
         options.env ?? initial.env,
         options.window,
+        options.stdio,
       );
 
       if (signal) {
@@ -57,6 +58,7 @@ export function control(channel: Link<SystemCalls>, initial: Initial) {
       }
     },
     kill: (pid) => channel.remote.kill(pid),
+    write: (pid, data) => channel.remote.pipe(pid, data),
   };
 
   return { sys, cwd: () => cwd };

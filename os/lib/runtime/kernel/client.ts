@@ -86,6 +86,7 @@ function processCalls({ run, call }: Port) {
         .val,
     wait: (caller: number, pid: number) =>
       call({ tag: "wait", val: { caller, pid } }, "waited").val,
+    pipe: (caller: number, pid: number) => call({ tag: "pipe", val: { caller, pid } }, "piped").val,
     complete: (pid: number) => call({ tag: "complete", val: pid }, "completed").val,
     forget: (pid: number) => {
       run({ tag: "forget", val: pid });

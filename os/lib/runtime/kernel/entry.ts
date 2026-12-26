@@ -19,6 +19,7 @@ import { resolveLayout } from "~/lib/runtime/kernel/client";
 import type { Storage } from "~/lib/runtime/storage";
 import { driverLinks } from "~/lib/runtime/kernel/drivers";
 import { resetWorkspace } from "~/lib/runtime/kernel/reset";
+import { provider as served } from "~/lib/runtime/kernel/serve";
 
 async function boot(
   plan: Plan,
@@ -131,7 +132,10 @@ async function boot(
     config: plan.layout,
     register(program, binding) {
       installed.set(program.name, program);
-      commands.push(binding);
+
+      if (binding) {
+        commands.push(binding);
+      }
 
       const cancel = kernel.register({
         ...program,
@@ -147,9 +151,13 @@ async function boot(
       return () => {
         cancel();
         installed.delete(program.name);
-        commands.splice(commands.indexOf(binding), 1);
+
+        if (binding) {
+          commands.splice(commands.indexOf(binding), 1);
+        }
       };
     },
+    provide: (program, definition) => kernel.provide(served(kernel, program, definition)),
     changed: () => {
       router.rebind();
     },

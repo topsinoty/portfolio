@@ -70,7 +70,15 @@ export function portHost(launch: (request: Launch) => Promise<() => void>) {
 
           processes.add(channel);
 
-          await channel.remote.start({ pid, parentPid, args, cwd, env, status: fs.status() });
+          await channel.remote.start({
+            pid,
+            parentPid,
+            args,
+            cwd,
+            env,
+            status: fs.status(),
+            ...(context.serve && { serve: context.serve }),
+          });
         },
         async stop(reason) {
           isStopped = true;

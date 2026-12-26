@@ -3,6 +3,7 @@ import { listeners } from "~/lib/runtime/core";
 import { remoteFiles, type RemoteFiles } from "~/lib/runtime/filesystem";
 import type {
   Cancel,
+  Delivery,
   ProcessMethods,
   Program,
   ProgramContext,
@@ -17,6 +18,7 @@ export function serveProgram(port: MessagePort, program: Program) {
   const data = listeners<[string]>();
   const resize = listeners<[number, number]>();
   const interrupt = listeners<[]>();
+  const messages = listeners<[Delivery]>();
   const timers = new Map<number, Cancel>();
   let lastTimer = 0;
   let files: RemoteFiles | undefined;
@@ -80,6 +82,11 @@ export function serveProgram(port: MessagePort, program: Program) {
           channel.send("exit", code);
         },
         request: async (name, reason) => capability(await channel.remote.request(name, reason)),
+        onMessage: messages.add,
+        ...(initial.serve && { serve: initial.serve }),
+        reply(answer) {
+          channel.send("reply", answer);
+        },
       };
 
       await program.start(context);
@@ -92,6 +99,7 @@ export function serveProgram(port: MessagePort, program: Program) {
     data: data.emit,
     resize: resize.emit,
     interrupt: interrupt.emit,
+    message: messages.emit,
     revision(status) {
       files?.update(status);
     },

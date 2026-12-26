@@ -1,7 +1,8 @@
 import * as z from "zod/mini";
 import { messageOf } from "~/lib/runtime/core";
-import { missing } from "~/lib/runtime/filesystem/missing";
-import { call, serveProgram, type Program, type ProgramContext } from "~/lib/host";
+import { link } from "~/lib/runtime/core/port";
+import { serveProgram, type Program, type ProgramContext } from "~/lib/host";
+import { fileRequest, perform, service, serviceCall } from "~/lib/runtime/requests";
 
 const instance = z.custom<{ step(message: unknown): unknown }>(
   (value) => typeof value === "object" && Boolean(value) && "step" in new Object(value),
@@ -15,74 +16,34 @@ const appModule = z.object({
   }),
 });
 
-const serviceCall = z.strictObject({
-  id: z.int(),
-  interface: z.string(),
-  method: z.string(),
-  args: z.string(),
-});
-
-const file = z.strictObject({
-  id: z.int(),
-  op: z.enum(["read", "write", "list", "stat", "mkdir", "remove"]),
-  path: z.string(),
-  value: z.optional(z.instanceof(Uint8Array)),
-});
-
 const writeEffect = z.strictObject({ tag: z.literal("write"), val: z.string() });
 
 const exitEffect = z.strictObject({ tag: z.literal("exit"), val: z.int() });
 
 const callEffect = z.strictObject({ tag: z.literal("call"), val: serviceCall });
 
-const fsEffect = z.strictObject({ tag: z.literal("fs"), val: file });
+const fsEffect = z.strictObject({ tag: z.literal("fs"), val: fileRequest });
 
-const appEffects = z.array(z.union([writeEffect, exitEffect, callEffect, fsEffect]));
+const repliedValue = z.union([
+  z.strictObject({ tag: z.literal("none") }),
+  z.strictObject({ tag: z.literal("json"), val: z.string() }),
+]);
 
-async function perform({ fs }: ProgramContext, { op, path, value }: z.infer<typeof file>) {
-  switch (op) {
-    case "read": {
-      return { tag: "bytes", val: await fs.read(path) };
-    }
+const replied = z.union([
+  z.strictObject({ tag: z.literal("error"), val: z.string() }),
+  z.strictObject({ tag: z.literal("value"), val: repliedValue }),
+]);
 
-    case "write": {
-      await fs.write(path, value ?? new Uint8Array());
+const replyEffect = z.strictObject({
+  tag: z.literal("reply"),
+  val: z.strictObject({ id: z.int(), outcome: replied }),
+});
 
-      return { tag: "none" };
-    }
+const appEffects = z.array(z.union([writeEffect, exitEffect, callEffect, fsEffect, replyEffect]));
 
-    case "list": {
-      return { tag: "entries", val: await fs.list(path) };
-    }
+type Bindings = () => Promise<unknown>;
 
-    case "stat": {
-      const info = await fs.stat(path);
-
-      return { tag: "info", val: info === missing ? undefined : info };
-    }
-
-    case "mkdir": {
-      await fs.mkdir(path);
-
-      return { tag: "none" };
-    }
-
-    case "remove": {
-      await fs.remove(path);
-
-      return { tag: "none" };
-    }
-  }
-}
-
-async function service(context: ProgramContext, request: z.infer<typeof serviceCall>) {
-  const parameters: unknown = JSON.parse(request.args);
-  const result = await call(context, request.interface, request.method, parameters);
-
-  return { tag: "json", val: result === undefined ? "null" : JSON.stringify(result) };
-}
-
-function connect(context: ProgramContext, create: () => unknown) {
+function connect(context: ProgramContext, create: () => unknown, bindings: Bindings) {
   const app = instance.parse(create());
 
   async function answer(id: number, work: () => Promise<unknown>) {
@@ -114,7 +75,13 @@ function connect(context: ProgramContext, create: () => unknown) {
       }
 
       case "call": {
-        void answer(effect.val.id, async () => service(context, effect.val));
+        void answer(effect.val.id, async () => service(context, effect.val, bindings));
+
+        return;
+      }
+
+      case "reply": {
+        context.reply(effect.val);
       }
     }
   }
@@ -130,12 +97,12 @@ function connect(context: ProgramContext, create: () => unknown) {
   return step;
 }
 
-function appProgram(create: () => unknown): Program {
+function appProgram(create: () => unknown, bindings: Bindings): Program {
   const session: { step?: (message: unknown) => void } = {};
 
   return {
     start(context) {
-      const step = connect(context, create);
+      const step = connect(context, create, bindings);
 
       session.step = step;
 
@@ -151,9 +118,15 @@ function appProgram(create: () => unknown): Program {
         step({ tag: "stop" });
       });
 
+      context.onMessage(step);
+
       context.ready();
 
-      step({ tag: "init", val: { args: [...context.args], cwd: context.cwd } });
+      step(
+        context.serve
+          ? { tag: "serve", val: context.serve }
+          : { tag: "init", val: { args: [...context.args], cwd: context.cwd } },
+      );
     },
     stop() {
       session.step?.({ tag: "stop" });
@@ -162,12 +135,14 @@ function appProgram(create: () => unknown): Program {
 }
 
 export function start(port: MessagePort, services: MessagePort, target: unknown) {
-  services.close();
-
+  const session = link<{ commands(): unknown }>(services);
   const { Instance } = appModule.parse(target).app;
 
   serveProgram(
     port,
-    appProgram(() => Instance.create()),
+    appProgram(
+      () => Instance.create(),
+      async () => session.remote.commands(),
+    ),
   );
 }

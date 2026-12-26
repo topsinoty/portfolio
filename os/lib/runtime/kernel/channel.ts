@@ -1,4 +1,6 @@
 import type { ProcessMethods, Cancel, ProgramContext, Ticket } from "~/lib/runtime/kernel/types";
+import type { app } from "@modules/app@1";
+import type { os } from "@modules/os@1";
 import { fileMethods } from "~/lib/runtime/filesystem";
 import type { Link } from "~/lib/runtime/core";
 import { grant } from "~/lib/runtime/kernel/handle";
@@ -18,6 +20,10 @@ export function systemCalls(context: ProgramContext, process: Link<ProcessMethod
 
   stdin.onInterrupt(() => {
     process.send("interrupt");
+  });
+
+  context.onMessage((message) => {
+    process.send("message", message);
   });
 
   return {
@@ -44,9 +50,11 @@ export function systemCalls(context: ProgramContext, process: Link<ProcessMethod
       cwd: string,
       environment: Record<string, string>,
       window?: string,
+      stdio: os.Stdio = "inherit",
     ) {
       const ticket = await sys.spawn(name, parameters, {
         ...(window !== undefined && { window }),
+        stdio,
         env: environment,
         cwd,
         stdin,
@@ -66,6 +74,10 @@ export function systemCalls(context: ProgramContext, process: Link<ProcessMethod
       return ticket ? ticket.ready : false;
     },
     wait: (pid: number) => sys.wait(pid),
+    pipe: (pid: number, data: string) => sys.write(pid, data),
+    reply: (answer: app.Answer) => {
+      context.reply(answer);
+    },
     kill: (pid: number) => sys.kill(pid),
     async cancel(pid: number) {
       try {

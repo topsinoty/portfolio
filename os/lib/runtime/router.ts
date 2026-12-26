@@ -38,7 +38,7 @@ export function createRouter(plan: Plan, ports: Ports) {
 
     const { signal } = process;
 
-    if (item.kind === "session") {
+    if (item.kind === "session" || item.uses?.includes("os@1")) {
       channel.expose({
         commands() {
           sessions.add(channel);
