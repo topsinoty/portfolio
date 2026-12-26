@@ -1,4 +1,4 @@
-import type { app as contract } from "@modules/app@1";
+import type * as contract from "topsi:app/app@1.0.0";
 
 const escape = "\u{1B}";
 

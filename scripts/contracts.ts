@@ -11,6 +11,7 @@ const execute = promisify(execFile);
 const interfaces = "os/share/interfaces";
 const types = `${interfaces}/types`;
 const schema = "os/share/schemas";
+const authoring = "os/share/wit";
 
 function nest(source: string) {
   const lines = source.split("\n");
@@ -51,6 +52,15 @@ async function interfaceTypes() {
   return files;
 }
 
+async function authoringWit() {
+  const [app, core] = await Promise.all([
+    readFile(`${interfaces}/app@1.wit`, "utf8"),
+    readFile(`${interfaces}/core@1.wit`, "utf8"),
+  ]);
+
+  return new Map([["/app@1.wit", encode(`${app}\n${nest(core)}`)]]);
+}
+
 async function releaseSchema() {
   const parameters = [
     "run",
@@ -72,6 +82,7 @@ export async function writeContracts() {
   await rm(types, { recursive: true, force: true });
   await emit(generated, types);
   await emit(await releaseSchema(), schema);
+  await emit(await authoringWit(), authoring);
 }
 
 export async function verifyContracts() {
@@ -88,4 +99,5 @@ export async function verifyContracts() {
 
   await generate(types, generated, { isWritten: false });
   await generate(schema, await releaseSchema(), { isWritten: false });
+  await generate(authoring, await authoringWit(), { isWritten: false });
 }

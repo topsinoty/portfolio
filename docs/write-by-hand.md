@@ -14,7 +14,8 @@ source and run the command again.
 | `modules/*/package.toml`, `os/etc/packages.toml` | `os/var/lib/pkgm/` (`boot.lock`, `build.lock`, `meta.json`) | `pnpm lock`             |
 | `docs/ontology.ttl`                              | `glossary.md` and the term links on every page              | `pnpm docs`             |
 | `docs/graph.py` and the locks                    | `system.md`, the system diagram                             | `pnpm docs`             |
-| `docs/examples/*/{ts,py,rust}/`                  | `docs/examples/*/*/build/package.wasm`                      | `pnpm examples`         |
+| `os/share/interfaces/{app,core}@1.wit`           | `os/share/wit/app@1.wit`                                    | `pnpm contracts`        |
+| `docs/examples/*/{ts,py,rust}/`                  | `docs/examples/*/*/build/package.wasm`                      | `pnpm test examples`    |
 | `os/`, `modules/`                                | `dist/`, the release served to browsers                     | `pnpm build`            |
 | `package.json`, `Cargo.toml`                     | `pnpm-lock.yaml`, `Cargo.lock`                              | `pnpm install`, `cargo` |
 

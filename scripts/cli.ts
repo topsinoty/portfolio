@@ -36,6 +36,22 @@ async function build() {
   logger.info("Built release", releaseId, "with", files.size, "files");
 }
 
+const node = async (file: string) => run("node", ["--import", "./config/modules.ts", file]);
+
+const suites: Readonly<Record<string, () => Promise<unknown>>> = {
+  examples: async () => {
+    await buildExamples();
+    await node("test/examples.ts");
+  },
+  system: async () => {
+    await buildExamples();
+    await node("test/system.ts");
+  },
+  storage: async () => node("test/storage.ts"),
+  site: async () => node("test/site.ts"),
+  external: async () => run("python3", ["scripts/links.py", "--online"]),
+};
+
 const commands: Readonly<Record<string, () => Promise<unknown>>> = {
   build,
   dev: async () => {
@@ -52,21 +68,23 @@ const commands: Readonly<Record<string, () => Promise<unknown>>> = {
   contracts: async () => {
     await writeContracts();
   },
-  validate,
   check: async () => {
     await check();
     await validate();
   },
-  examples: async () => {
-    await buildExamples();
-    await run("node", ["--import", "./config/modules.ts", "test/examples.ts"]);
+  test: async () => {
+    const chosen = first === "" ? Object.keys(suites) : [first];
+
+    for (const name of chosen) {
+      const suite = suites[name];
+
+      if (!suite) {
+        throw new Error(`Unknown suite ${name}, one of ${Object.keys(suites).join(", ")}`);
+      }
+
+      await suite();
+    }
   },
-  system: async () => {
-    await buildExamples();
-    await run("node", ["--import", "./config/modules.ts", "test/system.ts"]);
-  },
-  storage: async () => run("node", ["--import", "./config/modules.ts", "test/storage.ts"]),
-  site: async () => run("node", ["--import", "./config/modules.ts", "test/site.ts"]),
 };
 
 const command = commands[action];

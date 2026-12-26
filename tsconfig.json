@@ -36,13 +36,6 @@
     "allowUnreachableCode": false,
     "allowUnusedLabels": false
   },
-  "include": [
-    "modules/**/*.ts",
-    "docs/examples/**/*.ts",
-    "os/**/*.ts",
-    "scripts/**/*.ts",
-    "config/**/*.ts",
-    "test/**/*.ts"
-  ],
+  "include": ["modules/**/*.ts", "os/**/*.ts", "scripts/**/*.ts", "config/**/*.ts", "test/**/*.ts"],
   "exclude": ["node_modules", "modules/*/build"]
 }

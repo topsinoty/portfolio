@@ -3,6 +3,14 @@ name = "example-cowsay"
 edition = "2024"
 publish = false
 
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+
+[workspace]
+
 [lib]
 path = "src/lib.rs"
 crate-type = ["cdylib"]

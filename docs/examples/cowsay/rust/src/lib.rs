@@ -1,5 +1,5 @@
 wit_bindgen::generate!({
-    path: ["../../../../os/share/interfaces/core@1.wit", "../../../../os/share/interfaces/app@1.wit"],
+    path: "app@1.wit",
     world: "topsi:app/application",
     generate_all,
 });

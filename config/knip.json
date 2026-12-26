@@ -4,5 +4,7 @@
   "project": ["config/**/*.ts", "os/**/*.ts", "scripts/**/*.ts", "test/**/*.ts"],
   "ignoreExportsUsedInFile": true,
   "ignoreDependencies": ["dependency-cruiser"],
-  "ignoreBinaries": ["uv"]
+  "ignoreBinaries": ["uv"],
+  "eslint": { "config": ["config/eslint.ts"] },
+  "stylelint": { "config": ["config/stylelint.json"] }
 }

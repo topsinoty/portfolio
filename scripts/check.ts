@@ -10,6 +10,33 @@ export const documentation = [
   "--",
 ];
 
+const linters = [
+  ["tsc", "--noEmit"],
+  ["eslint", "--config", "config/eslint.ts", "--max-warnings", "0", "."],
+  ["knip", "--config", "config/knip.json", "--no-progress"],
+  [
+    "stylelint",
+    "--config",
+    "config/stylelint.json",
+    "os/**/*.css",
+    "modules/**/*.css",
+    "--allow-empty-input",
+    "--max-warnings",
+    "0",
+  ],
+  [
+    "prettier",
+    "--config",
+    "config/prettier.json",
+    "--ignore-path",
+    ".gitignore",
+    "--ignore-path",
+    "config/prettierignore",
+    "--check",
+    ".",
+  ],
+];
+
 const limits = [
   { pattern: "{scripts,docs}/**/*.py", limit: 100 },
   { pattern: "modules/*/src/**/*.rs", limit: 300 },
@@ -61,7 +88,9 @@ export async function check() {
   ]);
   await run("cargo", ["test", "--workspace", "--locked", "--quiet"]);
 
-  for (const command of ["typecheck", "lint", "lint:unused", "lint:css", "format:check"]) {
-    await run("pnpm", [command]);
+  for (const command of linters) {
+    await run("pnpm", ["exec", ...command]);
   }
+
+  await run("python3", ["scripts/links.py"]);
 }

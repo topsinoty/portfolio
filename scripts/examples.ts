@@ -1,23 +1,37 @@
-import { copyFile, mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import paths from "node:path";
 import { componentize } from "@bytecodealliance/componentize-js";
+import { componentNew } from "@bytecodealliance/jco-transpile/wasm-tools";
+import { parse } from "smol-toml";
+import * as z from "zod/mini";
 import { run } from "@scripts/core";
 import { bundle } from "@scripts/pkgm";
-import { buildWasm } from "@scripts/wasm";
 
 export const examples = "docs/examples";
 
 const world = "topsi:app/application";
-const interfaces = "os/share/interfaces";
+const wit = "os/share/wit/app@1.wit";
+const target = "wasm32-unknown-unknown";
+const crate = z.object({ package: z.object({ name: z.string() }) });
 
-async function witFolder(folder: string) {
-  await mkdir(`${folder}/deps/core`, { recursive: true });
-  await copyFile(`${interfaces}/app@1.wit`, `${folder}/app@1.wit`);
-  await copyFile(`${interfaces}/core@1.wit`, `${folder}/deps/core/core@1.wit`);
+async function rust(kind: string) {
+  const folder = `${examples}/${kind}/rust`;
+  const { name } = crate.parse(parse(await readFile(`${folder}/Cargo.toml`, "utf8"))).package;
+  const manifest = ["--manifest-path", `${folder}/Cargo.toml`];
+
+  await copyFile(wit, `${folder}/app@1.wit`);
+  await run("cargo", ["build", "--locked", "--release", "--target", target, ...manifest]);
+
+  const core = await readFile(
+    `${folder}/target/${target}/release/${name.replaceAll("-", "_")}.wasm`,
+  );
+
+  await mkdir(`${folder}/build`, { recursive: true });
+  await writeFile(`${folder}/build/package.wasm`, await componentNew(core));
 }
 
-async function typescript(kind: string, wit: string, scratch: string) {
+async function typescript(kind: string, scratch: string) {
   const sourcePath = `${scratch}/${kind}.js`;
 
   await writeFile(sourcePath, await bundle(`${examples}/${kind}/ts/app.ts`));
@@ -33,7 +47,7 @@ async function typescript(kind: string, wit: string, scratch: string) {
   await writeFile(`${examples}/${kind}/ts/build/package.wasm`, component);
 }
 
-async function python(kind: string, wit: string) {
+async function python(kind: string) {
   const folder = `${examples}/${kind}/py`;
   const tool = ["run", "--no-project", "--with", "componentize-py==0.26.0", "componentize-py"];
 
@@ -65,18 +79,14 @@ export async function exampleKinds() {
 
 export async function buildExamples() {
   const scratch = await mkdtemp(paths.join(tmpdir(), "examples-"));
-  const wit = `${scratch}/wit`;
+
+  const kinds = await exampleKinds();
 
   try {
-    await witFolder(wit);
-
-    const kinds = await exampleKinds();
-
-    await buildWasm(kinds.map((kind) => `${examples}/${kind}/rust`));
-
     for (const kind of kinds) {
-      await typescript(kind, wit, scratch);
-      await python(kind, wit);
+      await rust(kind);
+      await typescript(kind, scratch);
+      await python(kind);
     }
   } finally {
     await rm(scratch, { recursive: true, force: true });

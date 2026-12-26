@@ -19,9 +19,9 @@ repository (change its pin in `[sources]`, then run `pnpm lock update`).
    `os/share/interfaces/types/{name}@{major}/`.
 2. `pnpm lock`. In the OS, `pkgm lock` writes the same files to `/var/lib/pkgm/`.
 3. Read the diff of `os/var/lib/pkgm/` (`meta.json`, `boot.lock`, `build.lock`).
-4. `pnpm check:locks`.
+4. `pnpm check`.
 5. Commit the locks on their own.
 
-**Verify.** `pnpm check:locks` passes on the committed tree.
+**Verify.** `pnpm check` passes on the committed tree.
 
 **Roll back.** `git revert` the lock commit, then re-run the steps from the earlier package commit.

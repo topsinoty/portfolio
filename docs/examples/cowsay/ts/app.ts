@@ -1,4 +1,4 @@
-import type { app as contract } from "@modules/app@1";
+import type * as contract from "topsi:app/app@1.0.0";
 
 function cow(text: string) {
   const width = Array.from(text, String).length + 2;
