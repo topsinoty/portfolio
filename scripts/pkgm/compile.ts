@@ -5,7 +5,8 @@ import { parse } from "smol-toml";
 import { comparePaths } from "~/lib/runtime/core";
 import { parseMetadata, type Descriptor } from "~/lib/runtime/pkgm";
 import * as z from "zod/mini";
-import { checkPackage, type Interfaces, type PackageIO } from "~/lib/runtime/install";
+import { checkPackage, type PackageIO } from "~/lib/runtime/install";
+import type { Interfaces } from "~/lib/runtime/apps";
 import { download } from "@scripts/pkgm/network";
 
 const pair = z.tuple([z.string(), z.string()]);

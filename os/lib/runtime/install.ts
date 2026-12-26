@@ -4,8 +4,7 @@ import { decode, encode, readResponse } from "~/lib/runtime/core";
 import { call, type ProgramContext } from "~/lib/host";
 import { acceptRelease, pkgm, type CatalogEntry, type Source } from "~/lib/runtime/pkgm";
 import { transpile } from "~/lib/runtime/transpile";
-
-export type Interfaces = Array<[string, string]>;
+import { interfaceName, type Interfaces } from "~/lib/runtime/apps";
 
 export interface PackageIO {
   download(address: string): Promise<Response>;
@@ -14,10 +13,6 @@ export interface PackageIO {
 }
 
 type Checked = Pick<CatalogEntry, "id" | "provides" | "requires" | "uses" | "wit">;
-
-export function interfaceName(path: string) {
-  return (path.split("/").at(-1) ?? path).replace(".wit", "");
-}
 
 export async function checkPackage(item: Checked, wasm: Uint8Array, io: PackageIO) {
   const request = {

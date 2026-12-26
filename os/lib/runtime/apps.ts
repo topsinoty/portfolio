@@ -1,6 +1,5 @@
 import type { pkgm as native } from "@modules/pkgm@1";
 import { parseMetadata, pkgm, type CatalogEntry } from "~/lib/runtime/pkgm";
-import { interfaceName, type Interfaces } from "~/lib/runtime/install";
 import { missing } from "~/lib/runtime/filesystem/missing";
 import { decode } from "~/lib/runtime/core";
 import type { FileSystem } from "~/lib/runtime/filesystem/types";
@@ -8,6 +7,12 @@ import type { FileSystem } from "~/lib/runtime/filesystem/types";
 export const appsDirectory = "APPS_DIR";
 
 export type AppGrants = native.Grants;
+
+export type Interfaces = Array<[string, string]>;
+
+export function interfaceName(path: string) {
+  return (path.split("/").at(-1) ?? path).replace(".wit", "");
+}
 
 export function recordPath(directory: string, id: string) {
   return `${directory}/${id}.json`;
