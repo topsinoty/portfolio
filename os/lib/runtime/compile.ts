@@ -30,9 +30,7 @@ const built = z.object({ archive, records: z.array(record) });
 
 export type ArchivePackage = Readonly<{
   id: string;
-  version: string;
   provides: ReadonlyArray<string>;
-  install: boolean;
   source: string;
 }>;
 

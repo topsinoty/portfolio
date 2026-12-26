@@ -68,7 +68,7 @@ RFC 2119. Lint enforces what it can (`config/eslint.ts`, `config/boundaries.ts`,
   `@modules/<name>@<major>` loads the build of the locked package that provides that interface: `modules/<id>/build`,
   or for a package kept in its own repo the copy that pkgm installs into `node_modules/@packages/<id>` from the
   release that `pnpm lock` pinned. In the browser the import map resolves it the same way.
-- A `[sources]` entry in `os/etc/packages.toml` is keyed by package id and names the URL of a `release.json`:
+- A `[sources]` entry in `os/etc/packages.toml` is keyed by package id and names the URL of a released `package.toml`:
   `id = "<url>"` takes whatever version it serves, and `id = { url = "<url>", version = "<x.y.z>" }` refuses any
   other. pkgm reads only that file and knows no host. List a sourced package in `boot` or `build` by id alone.
   `published` is the URL each package built in this repository is released at, with `{key}` and `{id}` filled in. `os/var/lib/pkgm/meta.json` is generated and MUST NOT be edited.
@@ -77,8 +77,12 @@ RFC 2119. Lint enforces what it can (`config/eslint.ts`, `config/boundaries.ts`,
 - A package's exports MUST match its interface WIT, and it MUST import only interfaces it declares in `requires` or
   `uses`. pkgm refuses a mismatch at `pnpm check` and at `pkgm install`. The interface TOML keeps
   what WIT cannot say: access, description and port methods.
-- **Release format.** A release is one `release.json`: the package.toml fields inline (`id`, `version`, `format`,
-  `provides`, `requires`, `commands`, `read`, `write`, `uses`) plus `wasm`, the URL of the built component. There is
+- **Release format.** A release is the package's `package.toml` (`id`, `version`, `provides`, `requires`, `commands`,
+  `read`, `write`, `uses`) with `wasm`, the path of the built component relative to it, and `interfaces`, the folder
+  of WIT for the interfaces the package brings. pkgm refuses `MISSING_INTERFACE` when a package needs an interface
+  nothing provides, `INTERFACE_CONFLICT` when two define one name differently, and removing a package whose interface
+  is still named. Only `core`, `app`, `os`, `program`, `process`, `workspace`, `session`, `packages`, `display` and
+  `display-manager` live in `os/share/interfaces`; every other interface comes with its package. There is
   no archive and no hash. The OS transpiles the component at install and never compiles source. It checks only the
   contract; where a package is hosted and how it is built is its publisher's business.
 - Lock changes follow `runbooks/lock-packages.md`.

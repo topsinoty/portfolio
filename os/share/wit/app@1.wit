@@ -4,7 +4,7 @@ package topsi:app@1.0.0;
 interface app {
   use topsi:core/types@1.0.0.{directory-entry, file-info};
 
-  record init { args: list<string>, cwd: string }
+  record init { args: list<string>, cwd: string, env: list<tuple<string, string>> }
 
   record size { columns: u32, rows: u32 }
 

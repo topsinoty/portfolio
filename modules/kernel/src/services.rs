@@ -196,7 +196,7 @@ mod tests {
         let session = provider(Access::System);
         assert!(session.permits(&grants(true, Some(vec!["session@1".into()]))));
         assert!(!session.permits(&grants(true, None)));
-        assert!(!session.permits(&grants(true, Some(vec!["window@1".into()]))));
+        assert!(!session.permits(&grants(true, Some(vec!["display@1".into()]))));
         assert!(!session.permits(&grants(false, Some(vec!["session@1".into()]))));
         assert!(provider(Access::Open).permits(&grants(false, None)));
     }

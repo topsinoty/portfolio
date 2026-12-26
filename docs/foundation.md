@@ -83,4 +83,4 @@ draws it from the code.
 
 - Let the visitor edit any file in their own copy and keep it in browser storage.
 - Discard those edits with `reset`, which always returns to the published release.
-- Install packages from a `release.json` URL, checked against their contract.
+- Install packages from a released `package.toml` URL, checked against their contract.

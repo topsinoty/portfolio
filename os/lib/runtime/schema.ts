@@ -57,7 +57,6 @@ export const placement = z.object({
 
 export const savedDesk = z.object({ workspace: z.int(), windows: z.array(placement) });
 
-export const transcripts = z.record(z.string(), z.string());
 
 export const moduleFile = z.object({
   label: z.string(),
@@ -67,11 +66,8 @@ export const moduleFile = z.object({
 
 export const executable = z.object({ entry: z.string(), target: z.exactOptional(z.string()) });
 
-export const installed = z.object({ id: z.string(), version: z.string() });
-
 export const archive = z.object({
   modules: z.array(moduleFile),
   paths: z.record(z.string(), executable),
   services: z.record(z.string(), z.string()),
-  installed: z.record(z.string(), installed),
 });

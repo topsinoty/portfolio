@@ -32,7 +32,6 @@ export function systemPlan(os: Files, lock: Lock, offered: Offered) {
 
   return makePlan({
     bin,
-    terminals: !isBuild,
     watchdog: source("/etc/watchdog.toml"),
     layout: source("/etc/layout.toml"),
     access: source("/etc/access.toml"),

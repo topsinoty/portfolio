@@ -2,6 +2,21 @@ import * as Comlink from "comlink";
 import type { API, Link, Method } from "~/lib/runtime/core";
 import { guarded } from "~/lib/runtime/core/guard";
 
+const thrown = Comlink.transferHandlers.get("throw");
+
+if (thrown) {
+  Comlink.transferHandlers.set("throw", {
+    ...thrown,
+    serialize(input) {
+      const value: unknown = Reflect.get(new Object(input), "value");
+
+      return value instanceof Error
+        ? [{ isError: true, value: { name: value.name, message: value.message } }, []]
+        : thrown.serialize(input);
+    },
+  });
+}
+
 function marked(value: unknown) {
   return value instanceof MessagePort ? Comlink.transfer(value, [value]) : value;
 }

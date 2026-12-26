@@ -24,7 +24,6 @@ impl Processes {
             grants: Grants::default(),
             caller: 0,
             cwd: Some("/".into()),
-            window: None,
             args: vec![],
             started_at: now,
             stdio: Stdio::Inherit,
@@ -59,9 +58,6 @@ impl Processes {
             if !grants.spawns() {
                 return Err(DENIED);
             }
-        }
-        if start.window.is_some() && !displays(&start.grants) {
-            return Err(DENIED);
         }
         let pid = self.last_pid.checked_add(1).ok_or("PROCESS_LIMIT")?;
         self.last_pid = pid;
@@ -157,13 +153,9 @@ impl Processes {
     }
 }
 
-fn displays(grants: &crate::model::Grants) -> bool {
-    grants.system || grants.uses("display@1")
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{Processes, displays};
+    use super::Processes;
     use crate::model::{Executable, Grants, ProgramKind, Reason, Start, Stdio};
 
     fn grants(system: bool, uses: Option<Vec<String>>) -> Grants {
@@ -195,7 +187,6 @@ mod tests {
             started_at: 0.0,
             cwd: None,
             args: vec![],
-            window: None,
             stdio,
         };
         processes
@@ -234,7 +225,6 @@ mod tests {
             started_at: 0.0,
             cwd: None,
             args: vec![],
-            window: None,
             stdio: Stdio::Pipe,
         };
         let executable = Executable {
@@ -245,13 +235,5 @@ mod tests {
             memory: None,
         };
         assert!(processes.spawn(executable, start).is_err());
-    }
-
-    #[test]
-    fn only_system_programs_and_display_grants_get_windows() {
-        assert!(displays(&grants(true, None)));
-        assert!(displays(&grants(false, Some(vec!["display@1".into()]))));
-        assert!(!displays(&grants(false, Some(vec!["workspace@1".into()]))));
-        assert!(!displays(&grants(false, None)));
     }
 }

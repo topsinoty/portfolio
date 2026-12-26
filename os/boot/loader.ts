@@ -1,8 +1,7 @@
 import { executable } from "~/lib/runtime/schema";
 import * as z from "zod/mini";
 import type { Source } from "~/boot/types";
-import { decode, encode } from "~/lib/runtime/core";
-import { installedPrefix } from "~/boot/installed";
+import { decode } from "~/lib/runtime/core";
 import { linkModule } from "~/lib/runtime/compile";
 import { pkgm } from "~/lib/runtime/pkgm";
 import { appHost, type Archive, type ModuleFile, type Image } from "~/lib/runtime/executable";
@@ -57,33 +56,6 @@ export class Loader {
       size: host.size + bytes.byteLength,
       target: dataUrl(linkModule(text, new Map(addresses))),
     };
-  };
-
-  readonly label = (name: string): string => {
-    const label = this.#archive.services[`topsi:${name}`];
-
-    if (label === undefined) {
-      throw new Error(`UNKNOWN_MODULE: ${name}`);
-    }
-
-    return label;
-  };
-
-  readonly text = async (label: string): Promise<Uint8Array> => {
-    const item = this.#available.get(label);
-
-    if (!item) {
-      throw new Error(`UNRESOLVED_MODULE: ${label}`);
-    }
-
-    const source = await this.#source.report(item, async () =>
-      decode(await this.#source.read(item)),
-    );
-    const addresses = new Map(
-      item.imports.map((name): [string, string] => [name, `${installedPrefix}${name}`]),
-    );
-
-    return encode(linkModule(source, addresses));
   };
 
   constructor(archive: Archive, source: Source) {

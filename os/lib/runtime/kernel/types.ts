@@ -51,7 +51,6 @@ export type SpawnOptions = Partial<Streams> &
     cwd?: string;
     env?: Readonly<Record<string, string>>;
     signal?: AbortSignal;
-    window?: string;
     stdio?: Native.Stdio;
     serve?: Serving;
   }>;
@@ -86,7 +85,6 @@ export type Registration = Readonly<
   Native.Executable &
     Partial<Native.Grants> & {
       publicArgs?(parameters: ReadonlyArray<string>): ReadonlyArray<string>;
-      streams?(pid: number, signal: AbortSignal): Streams | undefined;
       create?(): Program;
     }
 >;

@@ -3,7 +3,6 @@ import { runtimeFiles } from "~/lib/runtime/release";
 import type { installation } from "@scripts/installation";
 import { bundle } from "@scripts/pkgm";
 import { moduleFiles } from "@scripts/pkgm/modules";
-import { installedWorker } from "~/boot/installed";
 
 export async function firmware(
   os: Map<string, Uint8Array>,
@@ -37,7 +36,6 @@ export async function firmware(
   const entry = await bundle("os/srv/site/entry.ts");
 
   os.set("/srv/site/assets/system-entry.js", entry);
-  os.set(`/srv/site${installedWorker}`, await bundle("os/boot/installed-entry.ts"));
 
   return payload;
 }

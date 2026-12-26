@@ -24,7 +24,7 @@ macro_rules! mirror {
     };
 }
 
-mirror!(ProgramKind, wit::ProgramKind, [Command, Window, Session]);
+mirror!(ProgramKind, wit::ProgramKind, [Command, Session]);
 mirror!(Stdio, wit::Stdio, [Inherit, Pipe]);
 mirror!(
     ProcessState,

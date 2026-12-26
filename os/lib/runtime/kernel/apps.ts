@@ -19,7 +19,6 @@ export type AppPorts = Readonly<{
   config: os.LayoutConfig;
   register(program: Installed, binding?: Binding): () => void;
   provide(program: string, definition: ReturnType<typeof brought>[number]): () => void;
-  changed(): void;
   log(text: string): void;
 }>;
 
@@ -134,10 +133,6 @@ export function createApps(ports: AppPorts) {
       } catch (error) {
         ports.log(`App ${path}: ${messageOf(error)}`);
       }
-    }
-
-    if (stale.length + fresh.length > 0) {
-      ports.changed();
     }
   }
 

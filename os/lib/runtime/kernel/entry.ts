@@ -1,10 +1,11 @@
 import type { Link } from "~/lib/runtime/core";
-import { installSystemPackages } from "~/lib/runtime/kernel/setup";
+import { startSession } from "~/lib/runtime/kernel/setup";
 import { link } from "~/lib/runtime/core/port";
 import {
   createKernel,
   schedule,
   supervise,
+  type Delivery,
   type Kernel,
   type SpawnOptions,
   type SystemEvent,
@@ -119,11 +120,7 @@ async function boot(
       platform.send("journal", line);
     },
     providers: router.providers,
-    programs: plan.programs.map((item) => ({
-      ...item,
-      system: true,
-      ...(item.terminal && { streams: router.streams }),
-    })),
+    programs: plan.programs.map((item) => ({ ...item, system: true })),
   });
 
   const apps = createApps({
@@ -145,7 +142,6 @@ async function boot(
         canChdir: false,
         read: program.read ?? [],
         write: program.write ?? [],
-        streams: router.windowStreams,
       });
 
       return () => {
@@ -158,9 +154,6 @@ async function boot(
       };
     },
     provide: (program, definition) => kernel.provide(served(kernel, program, definition)),
-    changed: () => {
-      router.rebind();
-    },
     log: (text) => {
       kernel.log(text);
     },
@@ -191,12 +184,7 @@ async function boot(
         return;
       }
 
-      await installSystemPackages(kernel, output);
-
-      const display = await driver("display");
-
-      await display.remote["start"]?.();
-      kernel.log("Display started");
+      await startSession({ kernel, output, sync: async () => apps.sync(), driver, commands });
     },
     files: () => files.client(),
     async run(name: string, parameters: ReadonlyArray<string>) {
@@ -204,11 +192,7 @@ async function boot(
 
       return kernel.wait(pid);
     },
-    spawn(
-      name: string,
-      parameters: ReadonlyArray<string>,
-      options: Pick<SpawnOptions, "cwd" | "window">,
-    ) {
+    spawn(name: string, parameters: ReadonlyArray<string>, options: Pick<SpawnOptions, "cwd">) {
       const { pid, ready } = kernel.spawn(name, parameters, options);
 
       starting.set(pid, ready);
@@ -223,6 +207,9 @@ async function boot(
       return (await ready) ?? false;
     },
     kill: async (pid: number) => kernel.kill(pid),
+    deliver: (pid: number, message: Delivery) => {
+      kernel.deliver(pid, message);
+    },
     readState: async (key: string) => state.read(key),
     writeState: async (key: string, value: unknown) => state.write(key, value),
     async shutdown() {
@@ -283,6 +270,9 @@ export function start(port: MessagePort, services: MessagePort) {
     spawn: (name, parameters, options) => active().spawn(name, parameters, options),
     ready: async (pid) => active().ready(pid),
     kill: async (pid) => active().kill(pid),
+    deliver: (pid, message) => {
+      active().deliver(pid, message);
+    },
     layout: () => active().layout(),
     readState: async (key) => active().readState(key),
     writeState: async (key, value) => active().writeState(key, value),

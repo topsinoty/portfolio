@@ -64,7 +64,7 @@ mod component {
 
     #[test]
     fn names_the_field_that_differs() {
-        let changed = app("cwd: string }", "cwd: u32 }");
+        let changed = app("cwd: string,", "cwd: u32,");
         let error = check(&changed, &want(), &["app@1".into()], &[]).unwrap_err();
         assert!(
             error.contains("init.cwd is string in the interface, u32 in the package"),

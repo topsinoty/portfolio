@@ -80,11 +80,13 @@ log, logger or copy of lines.
 
 ## Display
 
-The display server is the only part that touches the page. Its parts (bar, terminal view, windows, dialogs, the
+The display server is the only part that touches the page. Its parts (bar, surface view, windows, dialogs, the
 journal screen, the CV workspace) are Lit components. A component renders only from the properties the display
 server gives it, taken from the session or the journal. It owns no reactive state, so a reload redraws it exactly.
-The compositor, inside the display server, runs the wm package for windows, focus, workspaces and keys, and saves its
-part of the session through the kernel.
+It serves `display@1`, which lets an app open a surface, draw lines on it, title it and close it, and sends the
+surface's input to the app that owns it. It also serves `display-manager@1` to one app, the manager, which receives
+every surface event and decides placement, focus, workspaces and shortcuts. The wm app is the manager; tty and sh are
+apps too. Without a manager, each surface is shown maximized.
 
 ## Filesystem layout
 
@@ -97,12 +99,11 @@ Defaults sit in `/etc/*.toml` and the visitor overrides them in `CONFIG_DIR`.
 
 pkgm owns packages: locking, installing, removing, listing, and the record of what is installed. pkgm alone
 writes and reads those records; the loader only reads module files by the path it is given. There is one install
-format: `pkgm install <url>` fetches the `release.json` at `<url>`, which carries the package.toml fields inline and the URL of the
-wasm (`conventions.md`, Packages). pkgm checks the component against its contract and shows what it asks for. If
+format: `pkgm install <url>` fetches the `package.toml` at `<url>`, with the wasm and the interfaces it brings beside it (`conventions.md`, Packages). pkgm checks the component against its contract and shows what it asks for. If
 the visitor agrees, pkgm records it.
 
-`pkgm setup` installs the boot-lock packages that have a source, from the URL in the lock, into
-`STATE_DIR/packages/<id>@<version>.js`, and writes one journal line for each. It installs only the packages that
+`pkgm setup` installs the boot-lock packages that have a source, from the URL in the lock, as apps under
+`APPS_DIR`, and writes one journal line for each. The session then starts the wm app. It installs only the packages that
 are not there yet, so the first boot downloads them and later boots download nothing. `reset` keeps `STATE_DIR`, so
 a reset does not reinstall them.
 

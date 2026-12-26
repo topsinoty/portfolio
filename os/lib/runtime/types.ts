@@ -24,21 +24,8 @@ export type Distro = Readonly<{
   packages: ReadonlyArray<CatalogEntry>;
   bin: Commands;
   services: Readonly<Record<string, string>>;
-  terminals: boolean;
   definition: (name: string) => Definition;
 }>;
-
-export type TerminalSink = (pid: number, window: string | undefined, port: MessagePort) => void;
-
-export interface TerminalEvents {
-  data(text: string): void;
-  resize(columns: number, rows: number): void;
-  interrupt(): void;
-}
-
-export interface TerminalOutput {
-  write(text: string): void;
-}
 
 export type Ports = Readonly<{
   kernel: () => Pick<Kernel, "snapshot">;

@@ -1,4 +1,3 @@
-import * as z from "zod/mini";
 import type { Link } from "~/lib/runtime/core";
 import { link } from "~/lib/runtime/core/port";
 import { implemented } from "~/lib/runtime/distro";
@@ -9,51 +8,28 @@ import type { Display, System } from "~/boot/display/types";
 import { createDisplay } from "~/boot/display/display";
 import { loadStyles, pageParts } from "~/boot/display/page";
 import { showJournal } from "~/boot/display/journal";
-import { createCompositor } from "~/boot/compositor";
-import { Transcripts } from "~/boot/transcripts";
+import { Surfaces } from "~/boot/display/surfaces";
+import { surfaceCalls } from "~/boot/drivers/surface-calls";
 import type { BootSettings, Running } from "~/boot/types";
-import type { tty } from "@modules/tty@1";
-import type { manager } from "@modules/window@1";
 
-const opening = z.object({ program: z.string(), args: z.array(z.string()) });
-
-function instantiable<T>() {
-  return z.custom<T>(
-    (value) => typeof value === "object" && Boolean(value) && "Instance" in new Object(value),
-  );
-}
-
-const terminalModule = z.object({ tty: instantiable<typeof tty>() });
-
-const windowModule = z.object({ manager: instantiable<typeof manager>() });
-
-type Started = Readonly<{ display: Display; files: RemoteFiles; reload: () => Promise<unknown> }>;
-
-const windowCalls = {
-  async "window@1.open"(started: Started, parameters: unknown) {
-    const { program, args } = opening.parse(parameters);
-
-    return started.display.open(program, args);
-  },
-  async "window@1.reload"(started: Started) {
-    return started.reload();
-  },
-};
-
-export const displayServices = implemented(windowCalls, "display");
+export const displayServices = implemented(
+  surfaceCalls(() => {
+    throw new Error("UNAVAILABLE");
+  }),
+  "display",
+);
 
 export type DisplayParts = Readonly<{
   kernel: Promise<Link<Control>>;
   undo: Running["undo"];
   settings: BootSettings;
   exit: () => Promise<void>;
-  module: (name: string) => Promise<unknown>;
 }>;
 
 export function displayServer(parts: DisplayParts) {
+  type Started = Readonly<{ display: Display; files: RemoteFiles; surfaces: Surfaces }>;
+
   const listeners = new Set<(event: SystemEvent) => void>();
-  const transcripts = Promise.withResolvers<Transcripts>();
-  const screen = Promise.withResolvers<Display>();
   const opened = Promise.withResolvers<RemoteFiles>();
   const state: { frame?: Frame; started?: Started } = {};
   const journal = showJournal(parts.settings.status);
@@ -95,15 +71,6 @@ export function displayServer(parts: DisplayParts) {
     });
     opened.resolve(files);
 
-    const [terminalLoaded, windowLoaded] = await Promise.all([
-      parts.module("tty@1"),
-      parts.module("window@1"),
-    ]);
-    const terminal = terminalModule.parse(terminalLoaded).tty;
-    const windows = windowModule.parse(windowLoaded).manager;
-
-    transcripts.resolve(await Transcripts.open(kernel, terminal));
-
     const system: System = {
       snapshot: () => (state.frame ?? first).state,
       subscribe(listener) {
@@ -115,7 +82,9 @@ export function displayServer(parts: DisplayParts) {
       },
     };
 
-    const compositor = await createCompositor(windows, kernel, system, files.fs);
+    const surfaces = new Surfaces((pid, input) => {
+      kernel.send("deliver", pid, { tag: "input", val: input });
+    });
     const styles = await loadStyles();
 
     parts.undo.push(() => {
@@ -125,30 +94,24 @@ export function displayServer(parts: DisplayParts) {
     const display = createDisplay({
       system,
       fs: files.fs,
-      windows: compositor.windows,
+      surfaces,
       release: parts.settings.release,
       page: pageParts(),
-      commands: async () => kernel.remote.commands(),
       exit: parts.exit,
-      tty: terminal,
     });
 
     parts.undo.push(() => {
       display.dispose();
     });
 
-    state.started = { display, files, reload: async () => compositor.reload() };
-
-    screen.resolve(display);
+    state.started = { display, files, surfaces };
   }
 
   return {
     journal,
     driver: {
       start,
-      "window@1.open": async (parameters: unknown) =>
-        windowCalls["window@1.open"](started(), parameters),
-      "window@1.reload": async () => windowCalls["window@1.reload"](started()),
+      ...surfaceCalls(() => started().surfaces),
       choose: async (...parameters: Parameters<Display["choose"]>) =>
         started().display.choose(...parameters),
     },
@@ -156,16 +119,13 @@ export function displayServer(parts: DisplayParts) {
       state.started?.display.announce(text);
     },
     file: readFile,
-    terminal: (pid: number, window: string | undefined, port: MessagePort) => {
-      void (async () => {
-        const [display, transcript] = await Promise.all([screen.promise, transcripts.promise]);
-
-        await display.showTerminal(pid, port, transcript.get(window));
-      })();
-    },
     changed: (event: SystemEvent, next: Frame) => {
       state.frame = next;
       state.started?.files.update(next.storage);
+
+      if (event.kind === "exited") {
+        state.started?.surfaces.exited(event.pid);
+      }
 
       for (const listener of listeners) {
         listener(event);

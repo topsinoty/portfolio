@@ -49,11 +49,9 @@ export function systemCalls(context: ProgramContext, process: Link<ProcessMethod
       parameters: ReadonlyArray<string>,
       cwd: string,
       environment: Record<string, string>,
-      window?: string,
       stdio: os.Stdio = "inherit",
     ) {
       const ticket = await sys.spawn(name, parameters, {
-        ...(window !== undefined && { window }),
         stdio,
         env: environment,
         cwd,

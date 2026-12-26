@@ -1,5 +1,5 @@
 import { LitElement, html } from "lit";
-import type { manager } from "@modules/window@1";
+import type { Desk, Shown } from "~/boot/display/desk";
 import type { FsStatus } from "~/lib/runtime/filesystem";
 import type { BarActions, System } from "~/boot/display/types";
 
@@ -10,6 +10,7 @@ type Snapshot = ReturnType<System["snapshot"]>;
 export class TaskBar extends LitElement {
   static override readonly properties = {
     desk: { attribute: false },
+    windows: { attribute: false },
     snapshot: { attribute: false },
     status: { attribute: false },
     release: { attribute: false },
@@ -17,7 +18,8 @@ export class TaskBar extends LitElement {
     actions: { attribute: false },
   };
 
-  declare desk: manager.Desk;
+  declare desk: Desk;
+  declare windows: ReadonlyArray<Shown>;
   declare snapshot: Snapshot;
   declare status: FsStatus;
   declare release: string;
@@ -27,29 +29,21 @@ export class TaskBar extends LitElement {
   #space(name: string, index: number) {
     const space = index + 1;
 
-    const message: manager.Message = { tag: "switch-workspace", val: space };
-
     return html`<button
       type="button"
       aria-label=${`Workspace ${String(space)}, ${name}`}
       aria-pressed=${this.desk.workspace === space}
       @click=${() => {
-        this.actions.send(message);
+        this.actions.request({ tag: "workspace", val: space });
       }}
     >
       ${String(space)}
     </button>`;
   }
 
-  #tab(window: manager.WindowInfo) {
-    const isFocused = this.desk.focused === window.id;
-
-    const minimize: manager.Message = {
-      tag: "set-state",
-      val: { id: window.id, state: "minimized" },
-    };
-
-    const focus: manager.Message = { tag: "focus", val: window.id };
+  #tab(window: Shown) {
+    const { surface } = window;
+    const isFocused = this.desk.focused === surface;
 
     return html`<li>
       <button
@@ -58,7 +52,11 @@ export class TaskBar extends LitElement {
         aria-pressed=${isFocused}
         data-state=${window.state}
         @click=${() => {
-          this.actions.send(isFocused ? minimize : focus);
+          this.actions.request(
+            isFocused
+              ? { tag: "state", val: { surface, state: "minimized" } }
+              : { tag: "focus", val: surface },
+          );
         }}
       >
         ${window.title}
@@ -99,17 +97,20 @@ export class TaskBar extends LitElement {
         ${spaceNames.map((name, index) => this.#space(name, index))}
       </div>
       <ul class="window-tabs" aria-label="Windows">
-        ${this.desk.windows.map((window) => this.#tab(window))}
+        ${this.windows.map((window) => this.#tab(window))}
       </ul>
-      <button
-        type="button"
-        class="bar-button"
-        aria-label="Open a terminal"
-        aria-keyshortcuts="Alt+Enter"
-        @click=${actions.terminal}
-      >
-        Terminal
-      </button>
+      ${this.desk.actions.map(
+        ({ name, label }) =>
+          html`<button
+            type="button"
+            class="bar-button"
+            @click=${() => {
+              actions.request({ tag: "action", val: name });
+            }}
+          >
+            ${label}
+          </button>`,
+      )}
       <span class="bar-fact">${this.status.label ?? ""}</span>
       <span class="bar-fact" title=${`Release ${this.release}`}>${this.release.slice(0, 8)}</span>
       <details class="system-details">

@@ -6,12 +6,7 @@ import { bundle } from "@scripts/pkgm";
 
 type Bundle = Omit<ArchiveEntry, "source">;
 
-export async function archiveSystem(
-  lock: Lock,
-  artifacts: Files,
-  installs: ReadonlySet<string>,
-  entries: ReadonlyArray<Bundle>,
-) {
+export async function archiveSystem(lock: Lock, artifacts: Files, entries: ReadonlyArray<Bundle>) {
   const packages = lock.packages.map((item) => {
     const bytes = artifacts.get(item.id);
 
@@ -19,9 +14,9 @@ export async function archiveSystem(
       throw new Error(`MISSING_PACKAGE: ${item.id}`);
     }
 
-    const { id, version, provides } = item;
+    const { id, provides } = item;
 
-    return { id, version, provides, install: installs.has(id), source: decode(runnable(bytes)) };
+    return { id, provides, source: decode(runnable(bytes)) };
   });
   const modules = ["@modules/*"];
   const libraries = entries

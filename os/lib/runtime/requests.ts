@@ -20,10 +20,14 @@ const pid = z.object({ pid: z.int() });
 
 const words = z.array(z.string());
 
+const environment = z.record(z.string(), z.string());
+
 const spawnRequest = z.object({
   program: z.string(),
   args: z.optional(words),
   stdio: z.optional(z.enum(["inherit", "pipe"])),
+  cwd: z.optional(z.string()),
+  env: z.optional(environment),
 });
 
 type Bindings = () => Promise<unknown>;
@@ -75,6 +79,8 @@ async function system(context: ProgramContext, method: string, input: unknown, l
       const request = spawnRequest.parse(input);
       const ticket = await sys.spawn(request.program, request.args ?? [], {
         stdio: request.stdio ?? "inherit",
+        ...(request.cwd !== undefined && { cwd: request.cwd }),
+        ...(request.env !== undefined && { env: { ...context.env, ...request.env } }),
       });
 
       return ticket.pid;
@@ -105,7 +111,7 @@ async function system(context: ProgramContext, method: string, input: unknown, l
     }
 
     case "clock": {
-      return Date.now();
+      return { now: Date.now(), time: new Date().toTimeString().slice(0, 5) };
     }
   }
 

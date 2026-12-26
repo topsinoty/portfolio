@@ -2,12 +2,7 @@ import { Command, UsageError, type Execute, type Invocation } from "~/lib/comman
 import { decode, encode, readResponse } from "~/lib/runtime/core";
 import { parse } from "smol-toml";
 import { parseMetadata, sourceAddress } from "~/lib/runtime/pkgm";
-import {
-  bootInstalls,
-  installedFile,
-  installedFolder,
-  installedPlace,
-} from "~/lib/runtime/installed";
+import { bootInstalls } from "~/lib/runtime/installed";
 import { checkPackage, contextIO, fetchPackage, runnable } from "~/lib/runtime/install";
 import { missing } from "~/lib/runtime/filesystem/missing";
 import { lockFolder, lockPackages } from "~/lib/runtime/lock";
@@ -137,11 +132,10 @@ async function setup({ context }: Invocation) {
   const packagesText = await readFile(context, "/etc/packages.toml");
   const lock = parseMetadata("lock", JSON.parse(lockText));
   const packages = parseMetadata("packages", parse(packagesText));
-  const stateDirectory = context.env["STATE_DIR"] ?? "/";
-  const folder = installedFolder(stateDirectory);
+  const folder = appsFolder(context.env);
   const wanted = bootInstalls(lock, packages);
   const found = await Promise.all(
-    wanted.map(async (entry) => context.fs.stat(installedFile(stateDirectory, entry))),
+    wanted.map(async (entry) => context.fs.stat(recordPath(folder, entry.id))),
   );
   const absent = wanted.filter((_entry, index) => found.at(index) === missing);
 
@@ -157,9 +151,11 @@ async function setup({ context }: Invocation) {
 
   for (const entry of absent) {
     const wasm = await readResponse(await packageIO.download(entry.url));
+    const path = recordPath(folder, entry.id);
 
     await checkPackage(entry, wasm, packageIO);
-    await context.fs.write(installedFile(stateDirectory, entry), runnable(wasm));
+    await context.fs.write(modulePath(path), runnable(wasm));
+    await context.fs.write(path, encode(appRecord(entry)));
     context.stdout.write(`Installed ${entry.id} ${entry.version}\n`);
   }
 }
@@ -203,7 +199,7 @@ const actions = new Map<string, Execute>([
 
 export const { spec, run } = new Command(
   {
-    grants: { write: [appsDirectory, installedPlace, lockFolder], uses: ["packages@1"] },
+    grants: { write: [appsDirectory, lockFolder], uses: ["packages@1"] },
     name: "pkgm",
     description: "Install, remove and list apps",
     subcommands: {
@@ -213,9 +209,7 @@ export const { spec, run } = new Command(
       },
       remove: { description: "Remove an installed app", parameters: ["id"] },
       list: { description: "List installed apps and what they were granted" },
-      setup: {
-        description: "Install the system packages the boot lock takes from their own sources",
-      },
+      setup: { description: "Install the apps the boot lock takes from their own sources" },
       lock: {
         description: "Pin /etc/packages.toml into /var/lib/pkgm; update refetches every source",
         args: true,

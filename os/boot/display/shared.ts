@@ -5,69 +5,18 @@ export function activeElement(): Element | undefined {
   return document.activeElement ?? undefined;
 }
 
-export async function focusWindow(shared: Shared, id: number | undefined) {
-  const pid = shared.wm.desk().windows.find((item) => item.id === id)?.pid;
-  const content = pid === undefined ? undefined : await shared.windows.content(pid);
+export async function focusWindow(shared: Shared, surface: number) {
+  const view = await shared.windows.content(surface);
 
-  const target = ["textarea", ".tty", "input", "button"]
-    .map((selector) => content?.querySelector<HTMLElement>(selector))
-    .find((found) => found !== null && found !== undefined);
-
-  target?.focus();
+  view?.focus();
 }
 
 export async function keepFocus(shared: Shared) {
   const active = activeElement();
+  const { focused } = shared.surfaces.desk;
 
-  if (active === undefined || active === document.body) {
-    await focusWindow(shared, shared.wm.desk().focused);
-  }
-}
-
-export function forget(shared: Shared) {
-  const { wm, opened, options, announce, isAlive } = shared;
-
-  const gone = opened
-    .entries()
-    .filter(([pid]) => wm.desk().windows.every((item) => item.pid !== pid) && !isAlive(pid));
-
-  for (const [pid, entry] of gone) {
-    entry.cleanup();
-    opened.delete(pid);
-    announce("Window closed");
-
-    const next = wm.desk().focused;
-
-    if (next !== undefined) {
-      void focusWindow(shared, next);
-    } else if (entry.opener instanceof HTMLElement && entry.opener.isConnected) {
-      entry.opener.focus();
-    } else {
-      options.page.main.focus();
-    }
-  }
-}
-
-export async function windowOf(shared: Shared, pid: number) {
-  const { wm } = shared;
-  const { promise, resolve } = Promise.withResolvers<number>();
-
-  const check = () => {
-    const window = wm.desk().windows.find((item) => item.pid === pid);
-
-    if (window) {
-      resolve(window.id);
-    }
-  };
-
-  const stop = wm.subscribe(check);
-
-  check();
-
-  try {
-    return await promise;
-  } finally {
-    stop();
+  if (focused !== undefined && (active === undefined || active === document.body)) {
+    await focusWindow(shared, focused);
   }
 }
 

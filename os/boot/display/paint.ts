@@ -1,12 +1,9 @@
-import type { manager } from "@modules/window@1";
+import type { Rect, Shown } from "~/boot/display/desk";
 import type { Drag } from "~/boot/display/types";
 
 const step = 16;
 
-export function keyMove(
-  event: KeyboardEvent,
-  rect: manager.Rect,
-): Partial<manager.Rect> | undefined {
+export function keyMove(event: KeyboardEvent, rect: Rect): Rect | undefined {
   const moves = new Map([
     ["ArrowLeft", [-step, 0]],
     ["ArrowRight", [step, 0]],
@@ -20,31 +17,33 @@ export function keyMove(
     return undefined;
   }
 
-  return event.shiftKey ? { w: rect.w + dx, h: rect.h + dy } : { x: rect.x + dx, y: rect.y + dy };
+  return event.shiftKey
+    ? { ...rect, w: rect.w + dx, h: rect.h + dy }
+    : { ...rect, x: rect.x + dx, y: rect.y + dy };
 }
 
-export function dragged(drag: Drag, event: PointerEvent): Partial<manager.Rect> {
+export function dragged(drag: Drag, event: PointerEvent): Rect {
   const dx = event.clientX - drag.startX;
   const dy = event.clientY - drag.startY;
 
   return drag.mode === "move"
-    ? { x: drag.rect.x + dx, y: drag.rect.y + dy }
-    : { w: drag.rect.w + dx, h: drag.rect.h + dy };
+    ? { ...drag.rect, x: drag.rect.x + dx, y: drag.rect.y + dy }
+    : { ...drag.rect, w: drag.rect.w + dx, h: drag.rect.h + dy };
 }
 
 export class Drags {
   readonly #pointer: { drag?: Drag } = {};
-  readonly #send: (message: manager.Message) => void;
+  readonly #send: (surface: number, rect: Rect) => void;
 
   readonly finish = () => {
     delete this.#pointer.drag;
   };
 
-  constructor(send: (message: manager.Message) => void) {
+  constructor(send: (surface: number, rect: Rect) => void) {
     this.#send = send;
   }
 
-  begin(window: manager.WindowInfo, mode: Drag["mode"], event: PointerEvent) {
+  begin(window: Shown, mode: Drag["mode"], event: PointerEvent) {
     const target = event.currentTarget;
 
     if (!(target instanceof HTMLElement) || event.button !== 0) {
@@ -56,7 +55,7 @@ export class Drags {
 
     this.#pointer.drag = {
       mode,
-      id: window.id,
+      id: window.surface,
       startX: event.clientX,
       startY: event.clientY,
       rect: window.rect,
@@ -67,7 +66,7 @@ export class Drags {
     const { drag } = this.#pointer;
 
     if (drag) {
-      this.#send({ tag: "move", val: { id: drag.id, rect: dragged(drag, event) } });
+      this.#send(drag.id, dragged(drag, event));
     }
   }
 }

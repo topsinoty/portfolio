@@ -6,9 +6,7 @@ use topsi_core::paths::compare_paths;
 #[derive(Deserialize)]
 struct Package {
     id: String,
-    version: String,
     provides: Vec<String>,
-    install: bool,
     source: String,
     imports: Vec<Import>,
 }
@@ -39,18 +37,11 @@ struct ModuleFile {
     imports: Vec<String>,
 }
 
-#[derive(Serialize)]
-struct Installed {
-    id: String,
-    version: String,
-}
-
 #[derive(Serialize, Default)]
 struct Archive {
     modules: Vec<ModuleFile>,
     paths: BTreeMap<String, Executable>,
     services: BTreeMap<String, String>,
-    installed: BTreeMap<String, Installed>,
 }
 
 #[derive(Serialize)]
@@ -102,14 +93,6 @@ pub fn archive(text: &str) -> Result<String, String> {
         let label = format!("/packages/{}", item.id);
         let services = builder.archive.services.clone();
         builder.compile(&label, &item.source, &item.imports, &services)?;
-        if item.install {
-            builder.records.remove(&label);
-            let installed = Installed {
-                id: item.id.clone(),
-                version: item.version.clone(),
-            };
-            builder.archive.installed.insert(label.clone(), installed);
-        }
         for name in &item.provides {
             addresses.insert(format!("@modules/{name}"), label.clone());
             builder

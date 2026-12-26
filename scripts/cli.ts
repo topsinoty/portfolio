@@ -2,7 +2,7 @@ import { identity, logger, run } from "@scripts/core";
 import { publish } from "@scripts/emit";
 import { preparePackages, releasePackage } from "@scripts/pkgm";
 import { localOrigins, localServices, startOrigins } from "@scripts/site-worker";
-import { buildSite, folder, runLine } from "@scripts/index";
+import { buildSite, folder } from "@scripts/index";
 import { writeContracts } from "@scripts/contracts";
 import { check } from "@scripts/check";
 import { buildExamples } from "@scripts/examples";
@@ -59,9 +59,6 @@ const commands: Readonly<Record<string, () => Promise<unknown>>> = {
     await serve();
   },
   start: serve,
-  sh: async () => {
-    process.exitCode = await runLine("os", first, process.stdout);
-  },
   package: async () => {
     await publish("build/package", await releasePackage(first));
   },
@@ -90,7 +87,7 @@ const commands: Readonly<Record<string, () => Promise<unknown>>> = {
 const command = commands[action];
 
 if (!command) {
-  throw new Error(`Unknown command ${action}, e.g. pnpm sh "ls /"`);
+  throw new Error(`Unknown command ${action}, e.g. pnpm build`);
 }
 
 await command();

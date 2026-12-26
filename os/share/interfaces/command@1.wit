@@ -1,6 +1,0 @@
-/// Command arguments and exit status
-package topsi:command@1.0.0;
-
-interface service {
-  run: func();
-}

@@ -125,7 +125,10 @@ function appProgram(create: () => unknown, bindings: Bindings): Program {
       step(
         context.serve
           ? { tag: "serve", val: context.serve }
-          : { tag: "init", val: { args: [...context.args], cwd: context.cwd } },
+          : {
+              tag: "init",
+              val: { args: [...context.args], cwd: context.cwd, env: Object.entries(context.env) },
+            },
       );
     },
     stop() {

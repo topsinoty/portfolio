@@ -228,10 +228,10 @@
     skos:prefLabel "Lock"@en ;
     skos:definition "A file that pins every package to an exact version."@en .
 
-:ReleaseJson a owl:Class ;
+:ReleasePackageToml a owl:Class ;
     rdfs:subClassOf dul:InformationObject ;
-    skos:prefLabel "release.json"@en ;
-    skos:definition "The one install format: the package.toml fields inline plus the URL of the wasm, served at <url>/release.json."@en .
+    skos:prefLabel "release package.toml"@en ;
+    skos:definition "The one install format: a package's package.toml served at <url>, with the wasm path and the interfaces folder relative to it."@en .
 
 :App a owl:Class ;
     rdfs:subClassOf dul:Agent ;

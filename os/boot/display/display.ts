@@ -4,10 +4,9 @@ import { WindowSpace } from "~/boot/display/space";
 import { TaskBar } from "~/boot/display/bar";
 import { choose, download } from "~/boot/display/dialog";
 import { exitWhenIdle, requestExit } from "~/boot/display/exit";
-import { shortcuts } from "~/boot/display/keys";
+import { focusDesk, shortcuts } from "~/boot/display/keys";
 import { navigateSite } from "~/boot/display/site";
-import { attempt, forget, keepFocus } from "~/boot/display/shared";
-import { openProgram, openTerminal, showTerminal } from "~/boot/display/windows";
+import { attempt, keepFocus } from "~/boot/display/shared";
 
 export function createDisplay(options: DisplayOptions): Display {
   const { system, fs, page } = options;
@@ -18,35 +17,24 @@ export function createDisplay(options: DisplayOptions): Display {
   page.bar.before(space, layer);
   document.documentElement.dataset["system"] = "running";
 
-  const wm = options.windows;
+  const { surfaces } = options;
 
   layer.className = "display-layer";
-  layer.desk = wm.desk();
-
-  layer.send = (message) => {
-    wm.send(message);
-  };
+  layer.surfaces = surfaces;
 
   const area = new ResizeObserver(() => {
-    wm.send({ tag: "resize", val: { width: layer.clientWidth, height: layer.clientHeight } });
+    surfaces.resize({ width: layer.clientWidth, height: layer.clientHeight });
   });
 
   area.observe(layer);
 
-  const isAlive = (pid: number) => system.snapshot().processes.some((item) => item.pid === pid);
-
-  layer.isAlive = isAlive;
-
   const shared: Shared = {
     options,
-    wm,
-    isAlive,
+    surfaces,
     windows: layer,
-    opened: new Map(),
     announce(text) {
       space.spoken = text;
     },
-    terminals: new Map(),
   };
 
   const bar = new TaskBar();
@@ -54,16 +42,16 @@ export function createDisplay(options: DisplayOptions): Display {
   bar.release = options.release;
 
   bar.actions = {
-    send: (message) => {
-      wm.send(message);
+    request: (request) => {
+      surfaces.request(request);
     },
-    terminal: attempt(shared, openTerminal),
     exit: attempt(shared, requestExit),
     fullscreen: () => void document.documentElement.requestFullscreen().catch(() => undefined),
   };
 
   function drawBar() {
-    bar.desk = wm.desk();
+    bar.desk = surfaces.desk;
+    bar.windows = surfaces.shown();
     bar.snapshot = system.snapshot();
     bar.status = fs.status();
     bar.canFullscreen = document.fullscreenElement === null && document.fullscreenEnabled;
@@ -74,18 +62,18 @@ export function createDisplay(options: DisplayOptions): Display {
   document.addEventListener("fullscreenchange", drawBar);
 
   function showSpace() {
-    const { workspace, page: pinned } = wm.desk();
+    const { workspace, page: pinned } = surfaces.desk;
     const isPage = workspace === pinned;
 
     page.main.hidden = !isPage;
     space.isPage = isPage;
   }
 
-  const query = () => matchMedia(`(min-width: ${String(wm.desk().minWidth)}px)`);
+  const query = () => matchMedia(`(min-width: ${String(surfaces.desk.minWidth)}px)`);
   let size = query();
 
   function fit() {
-    space.minWidth = wm.desk().minWidth;
+    space.minWidth = surfaces.desk.minWidth;
     space.isWide = size.matches;
   }
 
@@ -100,18 +88,36 @@ export function createDisplay(options: DisplayOptions): Display {
     fit();
   }
 
-  const stopWm = wm.subscribe(() => {
-    layer.desk = wm.desk();
-    forget(shared);
-    void keepFocus(shared);
+  const last = { ids: new Set<number>(), focused: surfaces.desk.focused };
+
+  const stopDesk = surfaces.changed.add(() => {
+    const ids = new Set(surfaces.shown().map((item) => item.surface));
+    const { focused } = surfaces.desk;
+
+    if (ids.difference(last.ids).size > 0) {
+      shared.announce("Window opened");
+    }
+
+    if (last.ids.difference(ids).size > 0) {
+      shared.announce("Window closed");
+    }
+
+    layer.requestUpdate();
     showSpace();
     refit();
     drawBar();
+
+    if (focused !== last.focused || ids.size < last.ids.size) {
+      focusDesk(shared);
+    } else {
+      void keepFocus(shared);
+    }
+
+    last.ids = ids;
+    last.focused = focused;
   });
 
   const stopKernel = system.subscribe(() => {
-    layer.requestUpdate();
-    forget(shared);
     drawBar();
   });
 
@@ -128,24 +134,16 @@ export function createDisplay(options: DisplayOptions): Display {
   return {
     choose,
     download,
-    openTerminal: async (line) => openTerminal(shared, line),
-    open: async (command, parameters) => openProgram(shared, command, parameters),
     announce: shared.announce,
-    showTerminal: async (pid, port, transcript) => showTerminal(shared, pid, port, transcript),
     dispose() {
       document.removeEventListener("keydown", keys, { capture: true });
       size.removeEventListener("change", fit);
       stopIdle();
-      stopWm();
+      stopDesk();
       stopKernel();
       stopSite();
       area.disconnect();
 
-      for (const item of shared.opened.values()) {
-        item.cleanup();
-      }
-
-      shared.opened.clear();
       document.removeEventListener("fullscreenchange", drawBar);
       bar.remove();
       page.main.hidden = false;

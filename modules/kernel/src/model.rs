@@ -4,7 +4,6 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "lowercase")]
 pub enum ProgramKind {
     Command,
-    Window,
     Session,
 }
 
@@ -117,8 +116,6 @@ pub struct Details {
     pub cwd: String,
     pub timers: u32,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub window: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub declared_memory: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub measured_bytes: Option<f64>,
@@ -133,8 +130,6 @@ pub struct Start {
     #[serde(default)]
     pub cwd: Option<String>,
     pub args: Vec<String>,
-    #[serde(default)]
-    pub window: Option<String>,
     #[serde(default)]
     pub stdio: Stdio,
 }
@@ -178,7 +173,6 @@ impl Task {
             args: start.args,
             started_at: start.started_at,
             cwd: start.cwd.unwrap_or_default(),
-            window: start.window,
             measured_bytes: None,
             timers: 0,
         };

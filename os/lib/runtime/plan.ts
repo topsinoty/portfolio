@@ -17,9 +17,8 @@ export const program = z.object({
   package: word,
   version: word,
   memory: z.exactOptional(word),
-  kind: z.enum(["session", "command", "window"]),
+  kind: z.enum(["session", "command"]),
   policy,
-  terminal: optional,
 });
 
 export const plan = z.object({

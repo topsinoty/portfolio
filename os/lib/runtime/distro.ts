@@ -2,7 +2,6 @@ import type { Distro } from "~/lib/runtime/types";
 import type { Binding } from "~/lib/command";
 import type { Registration } from "~/lib/runtime/kernel";
 import { normalize } from "~/lib/runtime/core";
-import { shellDefinition } from "~/lib/runtime/sh";
 import { watchPolicy } from "~/lib/runtime/policy";
 import { plan } from "~/lib/runtime/plan";
 import { service } from "~/lib/runtime/schema";
@@ -67,17 +66,12 @@ export function makePlan(input: Distro) {
   const accessOf = z.partialRecord(z.string(), service.shape.access).parse(parseToml(input.access));
   const packages = new Map(input.packages.map((item) => [item.id, item]));
 
-  function descriptor(id: string) {
-    const item = packages.get(id);
+  const kernel = packages.get("kernel");
 
-    if (!item) {
-      throw new Error(`PACKAGE_NOT_INSTALLED: ${id}`);
-    }
-
-    return item;
+  if (!kernel) {
+    throw new Error("PACKAGE_NOT_INSTALLED: kernel");
   }
 
-  const shell = descriptor("shell");
   const byService = Map.groupBy(Object.entries(input.services), ([call]) => split(call).name);
   const offered = new Set(byService.keys());
 
@@ -88,7 +82,7 @@ export function makePlan(input: Distro) {
   const usable = bindings("/bin", input.bin).filter((item) => isUsable(item));
 
   const commands = usable.map((item) => ({
-    ...registration(item, shell.version),
+    ...registration(item, kernel.version),
     path: item.path,
     policy: policyFor(item.name),
   }));
@@ -113,21 +107,12 @@ export function makePlan(input: Distro) {
 
   return plan.parse({
     kernel: {
-      version: descriptor("kernel").version,
+      version: kernel.version,
       path: `${runtimeRoot}/kernel/entry.ts`,
       policy: policyFor("kernel"),
     },
     commands: usable,
-    programs: [
-      ...commands,
-      {
-        ...shellDefinition(shell.version),
-        path: `${runtimeRoot}/shell.ts`,
-        ...(shell.memory !== undefined && { memory: shell.memory }),
-        policy: policyFor(shell.id),
-        terminal: input.terminals,
-      },
-    ],
+    programs: commands,
     services,
     layout,
   });

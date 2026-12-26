@@ -1,6 +1,7 @@
 import { link } from "~/lib/runtime/core/port";
 import { listeners } from "~/lib/runtime/core";
-import { remoteFiles, type RemoteFiles } from "~/lib/runtime/filesystem";
+import { remoteFiles } from "~/lib/runtime/filesystem/port";
+import type { RemoteFiles } from "~/lib/runtime/filesystem";
 import type {
   Cancel,
   Delivery,

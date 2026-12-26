@@ -1,33 +1,21 @@
-import type { manager } from "@modules/window@1";
-import type { tty } from "@modules/tty@1";
+import type { app } from "@modules/app@1";
 import type { WindowLayer } from "~/boot/display/frames";
 import type { choose, download } from "~/boot/display/dialog";
 import type { Kernel } from "~/lib/runtime/kernel";
-import type { TerminalDisplay, Transcript } from "~/boot/display/terminal";
-
 import type { FileSystem } from "~/lib/runtime/filesystem";
-import type { Binding } from "~/lib/command";
-
-export type Windows = Readonly<{
-  desk(): manager.Desk;
-  subscribe(listener: () => void): () => void;
-  send(message: manager.Message): void;
-  open(program: string, parameters: ReadonlyArray<string>): Promise<number>;
-  exec(program: string, parameters: ReadonlyArray<string>): Promise<void>;
-  key(key: string): Promise<manager.Desk>;
-}>;
+import type { Rect } from "~/boot/display/desk";
+import type { Surfaces } from "~/boot/display/surfaces";
 
 export type Drag = Readonly<{
   id: number;
   mode: "move" | "resize";
   startX: number;
   startY: number;
-  rect: manager.Rect;
+  rect: Rect;
 }>;
 
 export type BarActions = Readonly<{
-  send: (message: manager.Message) => void;
-  terminal: () => void;
+  request: (request: app.Request) => void;
   exit: () => void;
   fullscreen: () => void;
 }>;
@@ -40,34 +28,24 @@ export type PageParts = Readonly<{ main: HTMLElement; bar: HTMLElement; tasks: H
 
 export type DisplayOptions = Readonly<{
   system: System;
-  windows: Windows;
+  surfaces: Surfaces;
   fs: FileSystem;
   release: string;
   page: PageParts;
-  commands: () => Promise<ReadonlyArray<Binding>>;
   exit: () => Promise<void>;
-  tty: typeof tty;
   now?: () => number;
 }>;
 
-export type Opened = Readonly<{ cleanup: () => void; opener: Element | undefined }>;
-
 export type Shared = Readonly<{
   options: DisplayOptions;
-  wm: Windows;
+  surfaces: Surfaces;
   windows: WindowLayer;
-  opened: Map<number, Opened>;
-  isAlive: (pid: number) => boolean;
   announce: (text: string) => void;
-  terminals: Map<number, PromiseWithResolvers<TerminalDisplay>>;
 }>;
 
 export interface Display {
-  openTerminal(line?: string): Promise<number | undefined>;
-  open(command: string, parameters: ReadonlyArray<string>): Promise<void>;
   announce(text: string): void;
   choose: typeof choose;
   download: typeof download;
-  showTerminal(pid: number, port: MessagePort, transcript: Transcript): Promise<void>;
   dispose(): void;
 }

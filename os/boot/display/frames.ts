@@ -1,39 +1,33 @@
 import { LitElement, html } from "lit";
 import { classMap } from "lit/directives/class-map.js";
 import { repeat } from "lit/directives/repeat.js";
-import { styleMap } from "lit/directives/style-map.js";
-import type { manager } from "@modules/window@1";
+import type { Shown } from "~/boot/display/desk";
+import type { Surfaces } from "~/boot/display/surfaces";
 import { Drags, keyMove } from "~/boot/display/paint";
+import "~/boot/display/surface";
 
 const hint = "Drag to move. Arrow keys move, Shift and arrows resize.";
 
 export class WindowLayer extends LitElement {
-  static override readonly properties = {
-    desk: { attribute: false },
-    isAlive: { attribute: false },
-    send: { attribute: false },
-  };
+  static override readonly properties = { surfaces: { attribute: false } };
 
-  readonly #known = new Map<number, manager.WindowInfo>();
-  readonly #drags = new Drags((message) => {
-    this.send(message);
+  readonly #drags = new Drags((surface, rect) => {
+    this.surfaces.request({ tag: "move", val: { surface, rect } });
   });
 
-  declare desk: manager.Desk;
-  declare isAlive: (pid: number) => boolean;
-  declare send: (message: manager.Message) => void;
+  declare surfaces: Surfaces;
 
-  #state(window: manager.WindowInfo, state: manager.WindowState) {
-    this.send({ tag: "set-state", val: { id: window.id, state } });
+  #state({ surface }: Shown, state: Shown["state"]) {
+    this.surfaces.request({ tag: "state", val: { surface, state } });
   }
 
-  #toggle(window: manager.WindowInfo) {
+  #toggle(window: Shown) {
     this.#state(window, window.state === "maximized" ? "normal" : "maximized");
   }
 
-  #press(window: manager.WindowInfo, event: PointerEvent) {
-    if (this.desk.focused !== window.id) {
-      this.send({ tag: "focus", val: window.id });
+  #press(window: Shown, event: PointerEvent) {
+    if (this.surfaces.desk.focused !== window.surface) {
+      this.surfaces.request({ tag: "focus", val: window.surface });
     }
 
     if (event.altKey) {
@@ -41,7 +35,7 @@ export class WindowLayer extends LitElement {
     }
   }
 
-  #key(window: manager.WindowInfo, event: KeyboardEvent) {
+  #key(window: Shown, event: KeyboardEvent) {
     const change = keyMove(event, window.rect);
 
     if (!change) {
@@ -50,36 +44,26 @@ export class WindowLayer extends LitElement {
 
     event.preventDefault();
 
-    this.send({ tag: "move", val: { id: window.id, rect: change } });
+    this.surfaces.request({ tag: "move", val: { surface: window.surface, rect: change } });
   }
 
-  #frame(window: manager.WindowInfo, isListed: boolean) {
-    const { rect } = window;
-    const same = this.desk.windows.filter((item) => item.title === window.title);
+  #frame(window: Shown, shown: ReadonlyArray<Shown>) {
+    const { desk } = this.surfaces;
+    const same = shown.filter((item) => item.title === window.title);
     const ordinal = same.indexOf(window) + 1;
     const title = ordinal > 1 ? `${window.title} ${String(ordinal)}` : window.title;
     const isMaximized = window.state === "maximized";
-    const isAway = window.workspace !== this.desk.workspace || window.state === "minimized";
-
-    const place = isMaximized
-      ? { inset: "0" }
-      : {
-          left: `${String(rect.x)}px`,
-          top: `${String(rect.y)}px`,
-          width: `${String(rect.w)}px`,
-          height: `${String(rect.h)}px`,
-        };
+    const isAway = window.workspace !== desk.workspace || window.state === "minimized";
 
     return html`<section
       class=${classMap({
         window: true,
-        focused: window.id === this.desk.focused,
+        focused: window.surface === desk.focused,
         maximized: isMaximized,
       })}
-      style=${styleMap({ zIndex: String(window.z + 10), ...place })}
-      data-pid=${String(window.pid)}
+      data-surface=${String(window.surface)}
       aria-label=${title}
-      ?hidden=${!isListed || isAway}
+      ?hidden=${isAway}
       @pointerdown=${{
         handleEvent: (event: PointerEvent) => {
           this.#press(window, event);
@@ -131,14 +115,20 @@ export class WindowLayer extends LitElement {
             type="button"
             aria-label=${`Close ${title}`}
             @click=${() => {
-              this.send({ tag: "close", val: window.id });
+              this.surfaces.request({ tag: "close", val: window.surface });
             }}
           >
             ×
           </button>
         </div>
       </header>
-      <div class="window-body"></div>
+      <div class="window-body">
+        <surface-view
+          .surfaces=${this.surfaces}
+          .surface=${window.surface}
+          .label=${title}
+        ></surface-view>
+      </div>
       <div
         class="window-resize"
         aria-hidden="true"
@@ -149,12 +139,13 @@ export class WindowLayer extends LitElement {
     </section>`;
   }
 
-  async content(pid: number) {
+  async content(surface: number) {
     await this.updateComplete;
 
     return (
-      this.querySelector<HTMLElement>(`[data-pid="${CSS.escape(String(pid))}"] > .window-body`) ??
-      undefined
+      this.querySelector<HTMLElement>(
+        `[data-surface="${CSS.escape(String(surface))}"] surface-view`,
+      ) ?? undefined
     );
   }
 
@@ -162,32 +153,29 @@ export class WindowLayer extends LitElement {
     return this;
   }
 
-  override willUpdate() {
-    const listed = new Set(this.desk.windows.map((item) => item.pid));
+  override updated() {
+    for (const { surface, rect, state, z } of this.surfaces.shown()) {
+      const frame = this.querySelector<HTMLElement>(
+        `[data-surface="${CSS.escape(String(surface))}"]`,
+      );
+      const pixels = (value: number) => (state === "maximized" ? "" : `${String(value)}px`);
 
-    for (const window of this.desk.windows) {
-      this.#known.set(window.pid, window);
-    }
-
-    for (const pid of this.#known.keys()) {
-      if (!listed.has(pid) && !this.isAlive(pid)) {
-        this.#known.delete(pid);
-      }
+      frame?.style.setProperty("z-index", String(z + 10));
+      frame?.style.setProperty("inset", state === "maximized" ? "0" : "");
+      frame?.style.setProperty("left", pixels(rect.x));
+      frame?.style.setProperty("top", pixels(rect.y));
+      frame?.style.setProperty("width", pixels(rect.w));
+      frame?.style.setProperty("height", pixels(rect.h));
     }
   }
 
   override render() {
-    const listed = new Set(this.desk.windows.map((item) => item.pid));
-
-    const windows = this.#known
-      .values()
-      .toArray()
-      .toSorted((left, right) => left.pid - right.pid);
+    const shown = this.surfaces.shown().toSorted((left, right) => left.surface - right.surface);
 
     return repeat(
-      windows,
-      (window) => window.pid,
-      (window) => this.#frame(window, listed.has(window.pid)),
+      shown,
+      (window) => window.surface,
+      (window) => this.#frame(window, shown),
     );
   }
 }

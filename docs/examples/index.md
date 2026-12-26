@@ -11,8 +11,8 @@ answers differently. The system test then installs them in a browser.
 | App      | Shows                                                                       | Run it                         |
 | -------- | --------------------------------------------------------------------------- | ------------------------------ |
 | `cowsay` | Arguments in, text out, exit code                                           | `cowsay hello`                 |
-| `screen` | A window of its own (`display@1`): draws, reacts to keys, redraws on resize | `open screen`                  |
-| `notes`  | Files under `STATE_DIR/notes`, a command mode and an interactive mode       | `notes add milk`, `open notes` |
+| `screen` | A window of its own (`display@1`): draws, reacts to keys, redraws on resize | `screen`                       |
+| `notes`  | Files under `STATE_DIR/notes`, a command mode and an interactive mode       | `notes add milk`, `notes list` |
 
 ## Start your own
 

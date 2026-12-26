@@ -65,8 +65,8 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
 - **R10.4** A package's exports MUST match its interface WIT, and it MUST import only interfaces it declares. —
   `pnpm check`, `modules/pkgm/tests/component.rs`
 - **R10.6** A stub MUST be versioned `0.0.1` and never fake output. — `pnpm check`
-- **R10.7** `pkgm install <url>` MUST be the only install path: it MUST read only the `release.json` at `<url>`
-  (the package fields inline and the wasm URL) and MUST check the component against its contract. —
+- **R10.7** `pkgm install <url>` MUST be the only install path: it MUST read only the `package.toml` at `<url>`
+  (the package fields, the wasm path and the interfaces it brings) and MUST check the component against its contract. —
   `test/system.ts`, `modules/pkgm/src/source.rs`
 - **R10.8** pkgm alone MUST write and read the install records; the loader MUST only read module files by path. —
   `config/boundaries.ts`
@@ -111,7 +111,6 @@ _unverified_ until one exists. Numbers group requirements by topic and are never
 - **R14.3** Exit codes MUST follow 0, 1, 2, 126, 127 and 130. — `topsinoty/topsi-shell: src/tests/steps.rs`
 - **R14.4** Every error MUST say what went wrong and what to type next. — _unverified_
 - **R14.5** The prompt MUST stay under 5 KB compressed and render in under 5 ms. — `topsinoty/topsi-shell: src/prompt/tests.rs`
-- **R14.6** The same shell MUST run on the checkout through `pnpm sh`. — `test/sh.test.ts`
 - **R14.7** The shell MUST look up builtins, then `/bin`, `/bin`, `/bin` and `~/.local/bin`. —
   _unverified_
 

@@ -1,5 +1,11 @@
 import type { os } from "@modules/os@1";
-import type { SystemEvent, SystemState, ExitResult, SpawnOptions } from "~/lib/runtime/kernel";
+import type {
+  Delivery,
+  SystemEvent,
+  SystemState,
+  ExitResult,
+  SpawnOptions,
+} from "~/lib/runtime/kernel";
 import type { FsStatus } from "~/lib/runtime/filesystem";
 import type { HostMethods } from "~/lib/runtime/executable";
 import type { Plan } from "~/lib/runtime/types";
@@ -8,7 +14,6 @@ export type Frame = Readonly<{ state: SystemState; storage: FsStatus }>;
 
 export interface Platform extends HostMethods {
   driver(name: string, pid: number): MessagePort;
-  terminal(pid: number, window: string | undefined, port: MessagePort): void;
   output(text: string): void;
   changed(event: SystemEvent, frame: Frame): void;
   failed(message: string): void;
@@ -24,10 +29,11 @@ export interface Control {
   spawn(
     name: string,
     parameters: ReadonlyArray<string>,
-    options: Pick<SpawnOptions, "cwd" | "window">,
+    options: Pick<SpawnOptions, "cwd">,
   ): number;
   ready(pid: number): Promise<boolean>;
   kill(pid: number): Promise<ExitResult>;
+  deliver(pid: number, message: Delivery): void;
   layout(): os.Layout;
   readState(key: string): Promise<unknown>;
   writeState(key: string, value: unknown): Promise<void>;

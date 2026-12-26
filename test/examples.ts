@@ -18,7 +18,7 @@ const erase = "\u{7F}";
 const bytes = (text: string) => new TextEncoder().encode(text);
 const init = (...words: Array<string>): contract.Message => ({
   tag: "init",
-  val: { args: words, cwd: "/" },
+  val: { args: words, cwd: "/", env: [] },
 });
 const stdin = (text: string): contract.Message => ({ tag: "stdin", val: text });
 const answer = (id: number, value: contract.Value): contract.Message => ({

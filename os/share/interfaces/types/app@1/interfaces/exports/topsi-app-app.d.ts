@@ -4,6 +4,7 @@ export type FileInfo = import('../topsi-core-types.js').FileInfo;
 export interface Init {
   args: Array<string>,
   cwd: string,
+  env: Array<[string, string]>,
 }
 export interface Size {
   columns: number,

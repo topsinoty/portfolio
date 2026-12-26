@@ -1,18 +1,18 @@
 import type { Plain } from "~/lib/runtime/core";
 import type { Grants } from "~/lib/runtime/kernel";
 import type { ProgramContext } from "~/lib/host";
-import type { shell } from "@modules/shell@1";
+import type { os } from "@modules/os@1";
 
-type ShellBinding = Plain<shell.Binding>;
+type OsBinding = Plain<os.Binding>;
 
 export type CommandSpec = Readonly<
-  Omit<ShellBinding, "package" | "path" | "sources"> & {
+  Omit<OsBinding, "package" | "path" | "sources"> & {
     sources?: ReadonlyArray<string>;
     grants?: Grants;
   }
 >;
 
-export type Binding = CommandSpec & Pick<ShellBinding, "package" | "path">;
+export type Binding = CommandSpec & Pick<OsBinding, "package" | "path">;
 
 type Positionals = Readonly<{ parameters?: ReadonlyArray<string>; args?: boolean }>;
 

@@ -70,7 +70,6 @@ impl From<wit::Start> for Start {
             started_at: value.started_at,
             cwd: value.cwd,
             args: value.args,
-            window: value.window,
             stdio: value.stdio.into(),
         }
     }
@@ -89,7 +88,6 @@ impl From<Details> for wit::Details {
             started_at: value.started_at,
             cwd: value.cwd,
             timers: value.timers,
-            window: value.window,
             declared_memory: value.declared_memory,
             measured_bytes: value.measured_bytes,
         }
@@ -109,7 +107,6 @@ impl From<wit::Details> for Details {
             started_at: value.started_at,
             cwd: value.cwd,
             timers: value.timers,
-            window: value.window,
             declared_memory: value.declared_memory,
             measured_bytes: value.measured_bytes,
         }

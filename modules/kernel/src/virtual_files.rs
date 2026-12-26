@@ -29,13 +29,10 @@ pub fn collect(machine: &Machine) -> Result<(Vec<VirtualFile>, Vec<String>)> {
             path: format!("{prefix}status"),
             bytes: serde_jcs::to_vec(&status).map_err(|_| "INVALID_JSON")?,
         });
-        let mut caps = serde_json::json!({
+        let caps = serde_json::json!({
             "handles": &process.handles,
             "timers": process.info.timers,
         });
-        if let (Some(window), Some(fields)) = (process.info.window.as_ref(), caps.as_object_mut()) {
-            fields.insert("window".to_string(), serde_json::json!(window));
-        }
         files.push(VirtualFile {
             path: format!("{prefix}caps"),
             bytes: serde_jcs::to_vec(&caps).map_err(|_| "INVALID_JSON")?,

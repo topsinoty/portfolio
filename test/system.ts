@@ -89,6 +89,7 @@ async function useSiteLinks(page: Page) {
 }
 
 async function useTerminal(page: Page) {
+  await page.getByRole("button", { name: "Open a terminal" }).waitFor();
   await page.keyboard.press("Alt+Enter");
   await terminalText(page, "$");
   await type(page, "missing-command");
@@ -140,9 +141,28 @@ async function useCowsay(page: Page, fixture: Examples) {
   }
 }
 
+async function useScreen(page: Page, fixture: Examples) {
+  const screen = '.window.focused[aria-label^="screen"]';
+
+  await freshTerminal(page);
+  await installExample(
+    page,
+    fixture.source("screen", "rust"),
+    "screen",
+    "display@1: A surface of its own",
+  );
+  await type(page, "screen");
+  await page.locator(screen, { hasText: "q quits" }).waitFor({ timeout: 30_000 });
+  await page.keyboard.type("a");
+  await page.locator(screen, { hasText: "key: a" }).waitFor();
+  await page.keyboard.type("q");
+  await page.locator('.window[aria-label^="screen"]').waitFor({ state: "detached" });
+}
+
 async function useApps(page: Page, fixture: Examples) {
   await useNotes(page, fixture);
   await useCowsay(page, fixture);
+  await useScreen(page, fixture);
 }
 
 async function useReset(page: Page) {
@@ -151,6 +171,7 @@ async function useReset(page: Page) {
     .getByRole("button", { name: "sh, workspace 1" })
     .first()
     .click();
+  await page.locator('.window.focused[aria-label="sh"]').waitFor();
   await page.locator(focusedTty).click();
   await type(page, "reset");
   await terminalText(page, "Nothing to reset");

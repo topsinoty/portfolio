@@ -12,11 +12,18 @@ export type WatchPolicy = import('../topsi-core-types.js').WatchPolicy;
  * 
  * ## `"command"`
  * 
- * ## `"window"`
- * 
  * ## `"session"`
  */
-export type ProgramKind = "command" | "window" | "session";
+export type ProgramKind = "command" | "session";
+export interface Binding {
+  name: string,
+  description: string,
+  usage: string,
+  "package": string,
+  path: string,
+  subcommands?: Array<[string, string]>,
+  sources: Array<string>,
+}
 /**
  * # Variants
  * 
@@ -107,7 +114,6 @@ export interface Details {
   startedAt: number,
   cwd: string,
   timers: number,
-  window?: string,
   declaredMemory?: string,
   measuredBytes?: number,
 }
@@ -117,7 +123,6 @@ export interface Start {
   startedAt: number,
   cwd?: string,
   args: Array<string>,
-  window?: string,
   stdio: Stdio,
 }
 export interface Process {

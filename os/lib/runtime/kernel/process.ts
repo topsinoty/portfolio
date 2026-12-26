@@ -107,8 +107,6 @@ export function createProcess(launch: ProcessStart, services: Services): Runtime
     return cancel;
   }
 
-  const streams = registration.streams?.(pid, signal) ?? options;
-
   const context: ProgramContext = {
     pid,
     parentPid,
@@ -127,9 +125,9 @@ export function createProcess(launch: ProcessStart, services: Services): Runtime
       APPS_DIR: layout.appsDir,
       ...options.env,
     },
-    stdin: channels(streams.stdin ?? empty, subscriptions, signal),
-    stdout: streams.stdout ?? silent,
-    stderr: streams.stderr ?? silent,
+    stdin: channels(options.stdin ?? empty, subscriptions, signal),
+    stdout: options.stdout ?? silent,
+    stderr: options.stderr ?? silent,
     sys: {
       ...services.sys,
       async chdir(path) {

@@ -123,7 +123,6 @@ mod tests {
                     started_at: 1.0,
                     cwd: Some("/".into()),
                     args: vec!["-i".into()],
-                    window: None,
                     stdio: crate::model::Stdio::Inherit,
                 },
                 now: 1.0,

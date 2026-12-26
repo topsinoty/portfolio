@@ -56,25 +56,22 @@ can copy into an empty repository and build with public tools.
    a text grid, so an app draws by writing text with terminal escapes. The component may import only the interfaces
    it declares; pkgm refuses any other import and any export that does not match the WIT, naming the field.
 
-3. Publish the component and a `release.json` that MUST carry the `package.toml` fields inline plus `wasm`, the
-   component's URL, and MUST validate against `os/share/schemas/release.schema.json`:
+3. Publish the component next to its `package.toml`, which MUST name `wasm`, the component's path relative to it,
+   and, when the app brings interfaces of its own, `interfaces`, the folder of their WIT. It MUST validate against
+   `os/share/schemas/release.schema.json`:
 
-   ```json
-   {
-     "id": "hello",
-     "version": "1.0.0",
-     "format": "component",
-     "provides": ["app@1"],
-     "requires": [],
-     "commands": ["hello"],
-     "read": ["~"],
-     "write": ["STATE_DIR/hello"],
-     "uses": ["display@1", "workspace@1"],
-     "wasm": "https://…/hello.wasm"
-   }
+   ```toml
+   id = "hello"
+   version = "1.0.0"
+   provides = ["app@1"]
+   commands = ["hello"]
+   read = ["~"]
+   write = ["STATE_DIR/hello"]
+   uses = ["display@1", "workspace@1"]
+   wasm = "package.wasm"
    ```
 
-   Serve both from any host. `<url>` is the address of the `release.json` itself.
+   Serve them from any host. `<url>` is the address of the `package.toml` itself.
 
 4. In a terminal, `pkgm install <url>`, read what it asks for and answer `y`.
 

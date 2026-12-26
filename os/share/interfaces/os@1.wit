@@ -6,7 +6,17 @@ interface os {
     access, backend, change, directory-entry, edit, file-info, fs-status, watch-policy,
   };
 
-  enum program-kind { command, window, session }
+  enum program-kind { command, session }
+
+  record binding {
+    name: string,
+    description: string,
+    usage: string,
+    %package: string,
+    path: string,
+    subcommands: option<list<tuple<string, string>>>,
+    sources: list<string>,
+  }
 
   enum process-state { starting, running, stopping }
 
@@ -47,7 +57,6 @@ interface os {
     started-at: f64,
     cwd: string,
     timers: u32,
-    window: option<string>,
     declared-memory: option<string>,
     measured-bytes: option<f64>,
   }
@@ -58,7 +67,6 @@ interface os {
     started-at: f64,
     cwd: option<string>,
     args: list<string>,
-    window: option<string>,
     stdio: stdio,
   }
 
@@ -404,12 +412,14 @@ world kernel {
 }
 
 interface service {
+  use os.{binding};
+
   spawn: func();
   kill: func();
   wait: func();
   write: func(pid: u32, data: string);
   chdir: func(path: string);
-  bindings: func();
+  bindings: func() -> list<binding>;
   clock: func();
   ps: func();
   mount: func();
