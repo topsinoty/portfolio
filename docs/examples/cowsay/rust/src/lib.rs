@@ -4,7 +4,9 @@ wit_bindgen::generate!({
     generate_all,
 });
 
-use exports::topsi::app::app::{Effect, Guest, GuestInstance, Instance, Message};
+use exports::topsi::app::app::{
+    Answer, Effect, Guest, GuestInstance, Instance, Message, Outcome, ServiceCall, Value,
+};
 
 struct Cowsay;
 
@@ -27,6 +29,14 @@ fn cow(text: &str) -> String {
     lines.map(|line| format!("{line}\r\n")).concat()
 }
 
+fn latest(outcome: Outcome) -> String {
+    let found = match outcome {
+        Outcome::Value(Value::Json(text)) => serde_json::from_str::<Option<String>>(&text).ok(),
+        _ => None,
+    };
+    found.flatten().unwrap_or_else(|| "moo".into())
+}
+
 impl GuestInstance for Cowsay {
     fn create() -> Result<Instance, String> {
         Ok(Instance::new(Cowsay))
@@ -38,12 +48,18 @@ impl GuestInstance for Cowsay {
 
     fn step(&self, message: Message) -> Result<Vec<Effect>, String> {
         Ok(match message {
-            Message::Init(init) if init.args.is_empty() => {
-                vec![Effect::Write(cow("moo")), Effect::Exit(0)]
-            }
+            Message::Init(init) if init.args.is_empty() => vec![Effect::Call(ServiceCall {
+                id: 1,
+                interface: "notes@1".into(),
+                method: "latest".into(),
+                args: "{}".into(),
+            })],
             Message::Init(init) => vec![Effect::Write(cow(&init.args.join(" "))), Effect::Exit(0)],
+            Message::Result(Answer { id: 1, outcome }) => {
+                vec![Effect::Write(cow(&latest(outcome))), Effect::Exit(0)]
+            }
             Message::Stop => vec![Effect::Exit(130)],
-            Message::Stdin(_) | Message::Resize(_) | Message::Result(_) => Vec::new(),
+            _ => Vec::new(),
         })
     }
 

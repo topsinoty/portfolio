@@ -1,5 +1,7 @@
 import type { pkgm as native } from "@modules/pkgm@1";
-import { pkgm, type CatalogEntry } from "~/lib/runtime/pkgm";
+import { parseMetadata, pkgm, type CatalogEntry } from "~/lib/runtime/pkgm";
+import { interfaceName, type Interfaces } from "~/lib/runtime/install";
+import { missing } from "~/lib/runtime/filesystem/missing";
 import { decode } from "~/lib/runtime/core";
 import type { FileSystem } from "~/lib/runtime/filesystem/types";
 
@@ -27,14 +29,46 @@ export function appsFolder(environment: Readonly<Record<string, string>>) {
   return environment["APPS_DIR"] ?? "/";
 }
 
-async function definition(fs: Pick<FileSystem, "read">, name: string): Promise<[string, string]> {
-  const wit = decode(await fs.read(`/share/interfaces/${name}.wit`));
+export async function appRecords(fs: Pick<FileSystem, "read" | "list" | "stat">, folder: string) {
+  if ((await fs.stat(folder)) === missing) {
+    return [];
+  }
 
-  return [name, JSON.stringify({ contract: name, wit })];
+  const listed = await fs.list(folder);
+
+  return Promise.all(
+    listed
+      .filter(({ name }) => name.endsWith(".json"))
+      .map(async ({ name }) => decode(await fs.read(`${folder}/${name}`))),
+  );
 }
 
-export async function describe(fs: Pick<FileSystem, "read">, granted: AppGrants) {
-  const interfaces = await Promise.all(granted.uses.map(async (name) => definition(fs, name)));
+export async function installedInterfaces(
+  fs: Pick<FileSystem, "read" | "list" | "stat">,
+  folder: string,
+  except?: string,
+): Promise<Interfaces> {
+  const text = decode(await fs.read("/var/lib/pkgm/boot.lock"));
+  const lock = parseMetadata("lock", JSON.parse(text));
+  const records = await appRecords(fs, folder);
+  const apps = records.map((record) => readApp(record).entry);
+  const others = [...lock.packages, ...apps].filter(({ id }) => id !== except);
+
+  return others.flatMap(({ wit = [] }) =>
+    wit.map(([name, source]): [string, string] => [`${name}.wit`, source]),
+  );
+}
+
+export function describe(granted: AppGrants, known: Interfaces) {
+  const texts = new Map(known.map(([path, text]) => [interfaceName(path), text]));
+  const interfaces = granted.uses.map((name): [string, string] => [
+    name,
+    JSON.stringify({ contract: name, wit: texts.get(name) ?? "" }),
+  ]);
 
   return pkgm({ tag: "describe", val: { granted, interfaces } }, "described");
+}
+
+export function removable(id: string, records: Array<string>) {
+  pkgm({ tag: "removable", val: { id, records } }, "removable");
 }

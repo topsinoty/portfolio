@@ -62,6 +62,30 @@ pub fn read(record: &str) -> Result<App, String> {
     Ok(App { entry, granted })
 }
 
+pub fn removable(id: &str, records: &[String]) -> Result<(), String> {
+    let apps = records
+        .iter()
+        .map(|text| read(text).map(|app| app.entry))
+        .collect::<Result<Vec<_>, _>>()?;
+    let (leaving, staying): (Vec<_>, Vec<_>) = apps
+        .into_iter()
+        .partition(|entry| entry.descriptor.id == id);
+    let brings = |entry: &CatalogEntry, name: &str| entry.wit.iter().any(|(item, _)| item == name);
+    for (name, _) in leaving.iter().flat_map(|entry| &entry.wit) {
+        let still_brought = staying.iter().any(|entry| brings(entry, name));
+        let user = staying.iter().find(|entry| {
+            let item = &entry.descriptor;
+            [&item.provides, &item.requires, &item.uses]
+                .iter()
+                .any(|names| names.contains(name))
+        });
+        if let Some(user) = user.filter(|_| !still_brought) {
+            return Err(format!("IN_USE: {name} by {}", user.descriptor.id));
+        }
+    }
+    Ok(())
+}
+
 pub fn describe(granted: &wit::Grants, interfaces: &[(String, String)]) -> Result<String, String> {
     let paths = [("read", &granted.read), ("write", &granted.write)]
         .into_iter()
@@ -113,6 +137,28 @@ mod tests {
         let library = ENTRY.replace(r#"["app@1"]"#, r#"["picker@1"]"#);
         assert!(record(&library).unwrap_err().starts_with("NOT_AN_APP"));
         assert!(read("{}").is_err());
+    }
+
+    fn installed(id: &str, provides: &str, extra: &str) -> String {
+        let entry = ENTRY
+            .replace(r#""hello""#, &format!(r#""{id}""#))
+            .replace(r#"["app@1"]"#, provides)
+            .replace(r#""url""#, &format!(r#"{extra}"url""#));
+        record(&entry).unwrap()
+    }
+
+    #[test]
+    fn refuses_to_remove_an_interface_another_app_still_names() {
+        let picker = r#""wit":[["picker@1","package topsi:picker@1.0.0;"]],"#;
+        let provider = installed("pick", r#"["app@1","picker@1"]"#, picker);
+        let user = installed("use", r#"["app@1"]"#, r#""requires":["picker@1"],"#);
+        let records = [provider.clone(), user];
+        assert_eq!(
+            removable("pick", &records).unwrap_err(),
+            "IN_USE: picker@1 by use"
+        );
+        assert!(removable("use", &records).is_ok());
+        assert!(removable("pick", &[provider]).is_ok());
     }
 
     #[test]

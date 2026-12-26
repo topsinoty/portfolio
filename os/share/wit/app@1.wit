@@ -67,6 +67,8 @@ interface app {
 
   record child-output { pid: u32, data: string }
 
+  record service-call { id: u32, %interface: string, method: string, args: string }
+
   variant message {
     init(init),
     stdin(string),
@@ -75,9 +77,8 @@ interface app {
     %result(answer),
     input(input),
     child(child-output),
+    serve(service-call),
   }
-
-  record service-call { id: u32, %interface: string, method: string, args: string }
 
   enum file-op { read, write, %list, stat, mkdir, remove }
 
@@ -88,6 +89,7 @@ interface app {
     exit(s32),
     call(service-call),
     fs(file-request),
+    reply(answer),
   }
 
   resource instance {

@@ -1,4 +1,5 @@
-import { canonicalBytes } from "~/lib/runtime/core";
+import { stringify } from "smol-toml";
+import { encode } from "~/lib/runtime/core";
 import { packageKey } from "~/lib/runtime/pkgm";
 import { preparePackages } from "@scripts/pkgm/pins";
 
@@ -11,10 +12,16 @@ export async function releasePackage(tag: string) {
     throw new Error("Expected package-<id>@<exact version>");
   }
 
-  const { url, ...descriptor } = item;
+  const { wit = [], ...entry } = item;
+  const record = {
+    ...Object.fromEntries(Object.entries(entry).filter(([key]) => key !== "url")),
+    ...(wit.length > 0 && { interfaces: "." }),
+    wasm: `${item.id}.wasm`,
+  };
 
   return new Map([
     [`/${item.id}.wasm`, bytes],
-    ["/release.json", canonicalBytes({ ...descriptor, wasm: url })],
+    ["/package.toml", encode(stringify(record))],
+    ...wit.map(([name, text]): [string, Uint8Array] => [`/${name}.wit`, encode(text)]),
   ]);
 }

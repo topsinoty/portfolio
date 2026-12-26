@@ -17,6 +17,7 @@ interface pkgm {
     memory: option<string>,
     read: option<list<string>>,
     write: option<list<string>>,
+    interfaces: option<string>,
   }
 
   record catalog-entry {
@@ -30,7 +31,9 @@ interface pkgm {
     memory: option<string>,
     read: option<list<string>>,
     write: option<list<string>>,
+    interfaces: option<string>,
     url: string,
+    wit: option<list<tuple<string, string>>>,
   }
 
   record source-spec { url: string, version: string }
@@ -66,7 +69,17 @@ interface pkgm {
 
   record source-address { source: source, pinned: option<string> }
 
-  record accept-release { id: option<string>, source: source, %record: string }
+  record accept-release {
+    id: option<string>,
+    source: source,
+    address: string,
+    %record: string,
+    available: list<string>,
+  }
+
+  record accepted { entry: catalog-entry, fetch: list<tuple<string, string>> }
+
+  record removable { id: string, records: list<string> }
 
   record grants { read: list<string>, write: list<string>, uses: list<string> }
 
@@ -78,6 +91,7 @@ interface pkgm {
     id: string,
     bytes: list<u8>,
     interfaces: list<tuple<string, string>>,
+    brought: list<tuple<string, string>>,
     provides: list<string>,
     granted: list<string>,
   }
@@ -98,6 +112,7 @@ interface pkgm {
     read-app(string),
     describe(describe),
     check(check),
+    removable(removable),
   }
 
   variant effect {
@@ -115,6 +130,8 @@ interface pkgm {
     app(app),
     described(string),
     checked,
+    accepted(accepted),
+    removable,
   }
 
   resource instance {

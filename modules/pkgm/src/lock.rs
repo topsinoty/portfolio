@@ -1,4 +1,4 @@
-use crate::metadata::{Archive, CatalogEntry, Descriptor, LockKind, Packages};
+use crate::metadata::{Archive, CatalogEntry, Descriptor, LockKind, Packages, Wit};
 use crate::resolver::resolve_lock;
 use crate::source::address;
 use serde::{Deserialize, Serialize};
@@ -58,7 +58,7 @@ struct Request {
     #[serde(flatten)]
     plan: Plan,
     #[serde(default)]
-    local: Option<Vec<Descriptor>>,
+    local: Option<Vec<(Descriptor, Wit)>>,
     fetched: Vec<CatalogEntry>,
 }
 
@@ -72,13 +72,14 @@ pub fn fetches(text: &str) -> Result<String, String> {
     serde_json::to_string(&plan.fetches()?).map_err(|_| "INVALID_LOCK_REQUEST".into())
 }
 
-fn published(template: &str, item: Descriptor) -> CatalogEntry {
+fn published(template: &str, (item, wit): (Descriptor, Wit)) -> CatalogEntry {
     let url = template
         .replace("{key}", &item.key())
         .replace("{id}", &item.id);
     CatalogEntry {
         descriptor: item,
         archive: Archive { url },
+        wit,
     }
 }
 
@@ -98,7 +99,10 @@ pub fn lock(text: &str) -> Result<String, String> {
     let sources = &plan.packages.sources;
     let mut packages: Vec<CatalogEntry> = match local {
         Some(local) => {
-            if let Some(both) = local.iter().find(|item| sources.contains_key(&item.id)) {
+            if let Some((both, _)) = local
+                .iter()
+                .find(|(item, _)| sources.contains_key(&item.id))
+            {
                 return Err(format!("LOCAL_AND_SOURCED: {}", both.id));
             }
             let template = plan

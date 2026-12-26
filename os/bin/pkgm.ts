@@ -18,8 +18,17 @@ import {
   appRecord,
   recordPath,
   appsFolder,
+  appRecords,
   describe,
+  installedInterfaces,
+  removable,
 } from "~/lib/runtime/apps";
+
+function io(context: Invocation["context"]) {
+  const folder = appsFolder(context.env);
+
+  return contextIO(context, async (except) => installedInterfaces(context.fs, folder, except));
+}
 
 async function isAccepted({ context }: Invocation, question: string) {
   const line = { text: "" };
@@ -53,8 +62,8 @@ async function install(input: Invocation) {
     throw new UsageError(`No release found at ${source}`);
   }
 
-  const io = contextIO(context);
-  const { entry, wasm } = await fetchPackage(source, address, io);
+  const packageIO = io(context);
+  const { entry, wasm } = await fetchPackage(source, address, packageIO);
 
   if (!entry.provides.includes("app@1")) {
     throw new UsageError(`${entry.id} is not an app`);
@@ -62,7 +71,7 @@ async function install(input: Invocation) {
 
   const record = appRecord(entry);
   const { granted } = readApp(record);
-  const question = `${entry.id} ${entry.version} asks for:\n${(await describe(context.fs, granted)) || "  nothing\n"}Install? [y/N] `;
+  const question = `${entry.id} ${entry.version} asks for:\n${describe(granted, await packageIO.interfaces()) || "  nothing\n"}Install? [y/N] `;
 
   if (!(await isAccepted(input, question))) {
     throw new UsageError("Not installed");
@@ -88,11 +97,14 @@ async function install(input: Invocation) {
 
 async function remove(input: Invocation) {
   const { context, argument } = input;
-  const path = recordPath(appsFolder(input.context.env), argument(1));
+  const folder = appsFolder(input.context.env);
+  const path = recordPath(folder, argument(1));
 
   if ((await context.fs.stat(path)) === missing) {
     throw new UsageError(`${argument(1)} is not installed`);
   }
+
+  removable(argument(1), await appRecords(context.fs, folder));
 
   await context.fs.remove(path);
 
@@ -103,27 +115,16 @@ async function remove(input: Invocation) {
   context.stdout.write(`Removed ${argument(1)}\n`);
 }
 
-async function listing(input: Invocation, text: string) {
-  const { entry, granted } = readApp(text);
+async function list({ context }: Invocation) {
+  const known = await io(context).interfaces();
+  const records = await appRecords(context.fs, appsFolder(context.env));
 
-  return `${entry.id} ${entry.version}: ${(entry.commands ?? []).join(", ")}\n${await describe(input.context.fs, granted)}\n`;
-}
+  for (const text of records) {
+    const { entry, granted } = readApp(text);
 
-async function list(input: Invocation) {
-  const { context } = input;
-  const folder = appsFolder(input.context.env);
-
-  if ((await context.fs.stat(folder)) === missing) {
-    return;
-  }
-
-  const listed = await context.fs.list(folder);
-  const records = listed.filter(({ name }) => name.endsWith(".json"));
-
-  for (const { name } of records) {
-    const text = decode(await context.fs.read(`${folder}/${name}`));
-
-    context.stdout.write(await listing(input, text));
+    context.stdout.write(
+      `${entry.id} ${entry.version}: ${(entry.commands ?? []).join(", ")}\n${describe(granted, known)}\n`,
+    );
   }
 }
 
@@ -148,16 +149,16 @@ async function setup({ context }: Invocation) {
     return;
   }
 
-  const io = contextIO(context);
+  const packageIO = io(context);
 
   if ((await context.fs.stat(folder)) === missing) {
     await context.fs.mkdir(folder);
   }
 
   for (const entry of absent) {
-    const wasm = await readResponse(await io.download(entry.url));
+    const wasm = await readResponse(await packageIO.download(entry.url));
 
-    await checkPackage(entry, wasm, io);
+    await checkPackage(entry, wasm, packageIO);
     await context.fs.write(installedFile(stateDirectory, entry), runnable(wasm));
     context.stdout.write(`Installed ${entry.id} ${entry.version}\n`);
   }
@@ -179,7 +180,7 @@ async function pin(input: Invocation) {
       meta: await readFile(context, `${lockFolder}/meta.json`),
       resolution,
     },
-    contextIO(context),
+    io(context),
   );
 
   for (const [path, text] of files) {

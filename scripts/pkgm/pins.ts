@@ -1,9 +1,9 @@
 import { readFile } from "node:fs/promises";
 import * as z from "zod/mini";
 import { encode } from "~/lib/runtime/core";
-import { lockFolder, lockPackages, type Resolution } from "~/lib/runtime/lock";
+import { lockFolder, lockPackages, type Local, type Resolution } from "~/lib/runtime/lock";
 import { parseMeta, parseMetadata, verifyLock } from "~/lib/runtime/pkgm";
-import { compilePackage, descriptors, nodeIO } from "@scripts/pkgm/compile";
+import { compilePackage, descriptors, localWit, nodeIO } from "@scripts/pkgm/compile";
 import { installPackages } from "@scripts/pkgm/network";
 import { generate } from "@scripts/emit";
 
@@ -16,7 +16,9 @@ export async function resolvePackages(resolution: Resolution) {
       packages: await readFile("os/etc/packages.toml", "utf8"),
       meta: await readFile(`${lockPath}/meta.json`, "utf8"),
       resolution,
-      local,
+      local: await Promise.all(
+        local.map(async (item): Promise<Local> => [item, await localWit(item)]),
+      ),
     },
     nodeIO,
   );

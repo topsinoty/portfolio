@@ -62,16 +62,28 @@ function metadata(item: native.Metadata, kind: native.MetadataKind) {
   return findTagged([item], kind).val;
 }
 
-export function acceptRelease(source: Source, record: string, id?: string): CatalogEntry {
-  const item = pkgm(
+export type Release = Readonly<{
+  source: Source;
+  address: string;
+  record: unknown;
+  available: ReadonlyArray<string>;
+  id?: string | undefined;
+}>;
+
+export function acceptRelease({ source, address, record, available, id }: Release) {
+  return pkgm(
     {
       tag: "accept-release",
-      val: { record, source: tagged(source), ...(id !== undefined && { id }) },
+      val: {
+        source: tagged(source),
+        address,
+        record: JSON.stringify(record),
+        available: [...available],
+        ...(id !== undefined && { id }),
+      },
     },
-    "parsed",
+    "accepted",
   );
-
-  return metadata(item, "catalog-entry");
 }
 
 export function parseMetadata<Kind extends native.MetadataKind>(kind: Kind, value: unknown) {

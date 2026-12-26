@@ -50,6 +50,7 @@ impl From<Descriptor> for wit::Descriptor {
             memory: item.memory,
             read: listed(item.read),
             write: listed(item.write),
+            interfaces: item.interfaces,
         }
     }
 }
@@ -67,6 +68,7 @@ impl From<wit::Descriptor> for Descriptor {
             memory: item.memory,
             read: item.read.unwrap_or_default(),
             write: item.write.unwrap_or_default(),
+            interfaces: item.interfaces,
         }
     }
 }
@@ -76,6 +78,7 @@ impl From<CatalogEntry> for wit::CatalogEntry {
         CatalogEntry {
             descriptor,
             archive,
+            wit,
         }: CatalogEntry,
     ) -> Self {
         let item = wit::Descriptor::from(descriptor);
@@ -90,7 +93,9 @@ impl From<CatalogEntry> for wit::CatalogEntry {
             memory: item.memory,
             read: item.read,
             write: item.write,
+            interfaces: item.interfaces,
             url: archive.url,
+            wit: (!wit.is_empty()).then_some(wit),
         }
     }
 }

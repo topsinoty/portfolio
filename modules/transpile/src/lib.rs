@@ -1,7 +1,7 @@
 pub mod module;
 
 wit_bindgen::generate!({
-    path: ["../../os/share/interfaces/core@1.wit", "../../os/share/interfaces/transpile@1.wit"],
+    path: ["../../os/share/interfaces/core@1.wit", "wit/transpile@1.wit"],
     world: "topsi:transpile/transpiler",
     generate_all,
 });

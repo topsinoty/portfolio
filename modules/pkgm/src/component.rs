@@ -20,6 +20,35 @@ pub fn interfaces(sources: &[(String, String)]) -> Result<Resolve, String> {
     }
 }
 
+fn stem(path: &str) -> &str {
+    let file = path.rsplit('/').next().unwrap_or(path);
+    file.strip_suffix(".wit").unwrap_or(file)
+}
+
+pub fn available(
+    interfaces: &[(String, String)],
+    brought: &[(String, String)],
+    named: &[String],
+) -> Result<Vec<(String, String)>, String> {
+    let mut sources = interfaces.to_vec();
+    for (name, text) in brought {
+        match interfaces.iter().find(|(path, _)| stem(path) == name) {
+            Some((_, known)) if known != text => {
+                return Err(format!("INTERFACE_CONFLICT: {name}"));
+            }
+            Some(_) => {}
+            None => sources.push((format!("{name}.wit"), text.clone())),
+        }
+    }
+    if let Some(name) = named
+        .iter()
+        .find(|name| !sources.iter().any(|(path, _)| stem(path) == name.as_str()))
+    {
+        return Err(format!("MISSING_INTERFACE: {name}"));
+    }
+    Ok(sources)
+}
+
 fn compatible(version: Option<&semver::Version>) -> String {
     match version {
         Some(version) if version.major == 0 => format!("@0.{}", version.minor),
@@ -129,4 +158,40 @@ pub fn check(
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::available;
+
+    fn pair(name: &str, text: &str) -> (String, String) {
+        (name.into(), text.into())
+    }
+
+    #[test]
+    fn brings_interfaces_and_refuses_missing_or_conflicting_ones() {
+        let os = [pair(
+            "/share/interfaces/app@1.wit",
+            "package topsi:app@1.0.0;",
+        )];
+        let picker = [pair("picker@1", "package topsi:picker@1.0.0;")];
+        let named = |names: &[&str]| {
+            names
+                .iter()
+                .map(|name| (*name).to_string())
+                .collect::<Vec<_>>()
+        };
+        let merged = available(&os, &picker, &named(&["app@1", "picker@1"])).unwrap();
+        assert_eq!(merged.len(), 2);
+        assert_eq!(
+            available(&os, &[], &named(&["picker@1"])).unwrap_err(),
+            "MISSING_INTERFACE: picker@1"
+        );
+        assert!(available(&merged, &picker, &named(&["picker@1"])).is_ok());
+        let other = [pair("picker@1", "package topsi:picker@1.1.0;")];
+        assert_eq!(
+            available(&merged, &other, &[]).unwrap_err(),
+            "INTERFACE_CONFLICT: picker@1"
+        );
+    }
 }

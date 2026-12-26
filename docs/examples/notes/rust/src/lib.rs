@@ -15,11 +15,12 @@ const MADE: u32 = 1;
 const READ: u32 = 2;
 const WRITTEN: u32 = 3;
 
-#[derive(PartialEq)]
+#[derive(Clone, Copy, PartialEq)]
 enum Mode {
     Live,
     Add,
     List,
+    Serve(u32),
 }
 
 struct Book {
@@ -42,6 +43,14 @@ fn fs(id: u32, op: FileOp, path: &str, text: Option<String>) -> Effect {
         op,
         path: path.into(),
         value: text.map(String::into_bytes),
+    })
+}
+
+fn reply(id: u32, notes: &[String]) -> Effect {
+    let latest = serde_json::to_string(&notes.last()).unwrap_or_default();
+    Effect::Reply(Answer {
+        id,
+        outcome: Outcome::Value(Value::Json(latest)),
     })
 }
 
@@ -98,6 +107,7 @@ impl Book {
                         vec![self.store()]
                     }
                     Mode::Live => vec![self.render()],
+                    Mode::Serve(id) => vec![reply(id, &self.notes)],
                 }
             }
             (WRITTEN, Mode::Add) => vec![
@@ -166,7 +176,15 @@ impl GuestInstance for Notes {
             Message::Stdin(data) => book.typed(&data),
             Message::Stop => vec![Effect::Exit(130)],
             Message::Resize(_) if book.mode == Mode::Live => vec![book.render()],
-            Message::Resize(_) => Vec::new(),
+            Message::Serve(call) if call.method == "latest" => {
+                book.mode = Mode::Serve(call.id);
+                vec![fs(READ, FileOp::Read, FILE, None)]
+            }
+            Message::Serve(call) => vec![Effect::Reply(Answer {
+                id: call.id,
+                outcome: Outcome::Error("NOT_FOUND".into()),
+            })],
+            _ => Vec::new(),
         })
     }
 

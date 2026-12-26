@@ -6,7 +6,7 @@ import { encode } from "~/lib/runtime/core";
 import { parseMetadata } from "~/lib/runtime/pkgm";
 import { bootInstalls } from "~/lib/runtime/installed";
 import type { Page } from "playwright";
-import { exampleKinds, examples } from "@scripts/examples";
+import { exampleKinds, examples, exampleWit } from "@scripts/examples";
 import { terminalText, type } from "./browsers.ts";
 
 export const fixtureOrigin = "http://127.0.0.1:4391";
@@ -37,14 +37,20 @@ export async function systemPackages() {
 
 const languages = ["rust", "ts", "py"];
 
+async function interfaceFiles(kind: string, base: string) {
+  const wit = await exampleWit(kind);
+
+  return wit.map(([name, text]): [string, Uint8Array] => [`${base}/wit/${name}.wit`, encode(text)]);
+}
+
 async function released(kind: string, language: string): Promise<Array<[string, Uint8Array]>> {
-  const descriptor = parse(await readFile(`${examples}/${kind}/package.toml`, "utf8"));
+  const descriptor = await readFile(`${examples}/${kind}/package.toml`, "utf8");
   const base = `/${kind}/${language}`;
-  const release = { ...descriptor, wasm: `${fixtureOrigin}${base}/package.wasm` };
 
   return [
-    [`${base}/release.json`, encode(JSON.stringify(release))],
+    [`${base}/package.toml`, encode(`${descriptor}wasm = 'package.wasm'\n`)],
     [`${base}/package.wasm`, await readFile(`${examples}/${kind}/${language}/build/package.wasm`)],
+    ...(await interfaceFiles(kind, base)),
   ];
 }
 
@@ -68,7 +74,7 @@ export async function serveExamples() {
   await once(server, "listening");
 
   return {
-    source: (kind: string, language: string) => `${fixtureOrigin}/${kind}/${language}/release.json`,
+    source: (kind: string, language: string) => `${fixtureOrigin}/${kind}/${language}/package.toml`,
     async close() {
       server.closeAllConnections();
       server.close();

@@ -4,25 +4,53 @@ import { moduleFiles } from "@scripts/pkgm/modules";
 import { parse } from "smol-toml";
 import { comparePaths } from "~/lib/runtime/core";
 import { parseMetadata, type Descriptor } from "~/lib/runtime/pkgm";
-import { checkPackage, type PackageIO } from "~/lib/runtime/install";
+import * as z from "zod/mini";
+import { checkPackage, type Interfaces, type PackageIO } from "~/lib/runtime/install";
 import { download } from "@scripts/pkgm/network";
 
-export const nodeIO: PackageIO = {
-  download,
-  async interfaces() {
-    const names = await readdir("os/share/interfaces");
+const pair = z.tuple([z.string(), z.string()]);
+const recordedEntry = z.object({ id: z.string(), wit: z.optional(z.array(pair)) });
+const recorded = z.object({ packages: z.array(recordedEntry) });
 
-    return Promise.all(
-      names
-        .filter((name) => name.endsWith(".wit"))
-        .toSorted(comparePaths)
-        .map(async (name): Promise<[string, string]> => [
-          name,
-          await readFile(`os/share/interfaces/${name}`, "utf8"),
-        ]),
-    );
-  },
-};
+async function system(): Promise<Interfaces> {
+  const names = await readdir("os/share/interfaces");
+
+  return Promise.all(
+    names
+      .filter((name) => name.endsWith(".wit"))
+      .toSorted(comparePaths)
+      .map(async (name): Promise<[string, string]> => [
+        name,
+        await readFile(`os/share/interfaces/${name}`, "utf8"),
+      ]),
+  );
+}
+
+export async function systemInterfaces(except?: string): Promise<Interfaces> {
+  const meta = recorded.parse(JSON.parse(await readFile("os/var/lib/pkgm/meta.json", "utf8")));
+  const brought = meta.packages
+    .filter(({ id }) => id !== except)
+    .flatMap(({ wit = [] }) => wit.map(([name, text]): [string, string] => [`${name}.wit`, text]));
+
+  return [...(await system()), ...brought];
+}
+
+export const nodeIO: PackageIO = { download, system, interfaces: systemInterfaces };
+
+export async function localWit(item: Descriptor): Promise<Array<[string, string]>> {
+  const folder = item.interfaces;
+
+  if (folder === undefined) {
+    return [];
+  }
+
+  return Promise.all(
+    item.provides.map(async (name): Promise<[string, string]> => [
+      name,
+      await readFile(`modules/${item.id}/${folder}/${name}.wit`, "utf8"),
+    ]),
+  );
+}
 
 export async function descriptors(): Promise<Array<Descriptor>> {
   const entries = await readdir("modules", { withFileTypes: true });
@@ -81,7 +109,7 @@ export async function bundle(
 export async function compilePackage(item: Descriptor): Promise<Uint8Array<ArrayBuffer>> {
   const component = new Uint8Array(await readFile(`modules/${item.id}/build/package.wasm`));
 
-  await checkPackage(item, component, nodeIO);
+  await checkPackage({ ...item, wit: await localWit(item) }, component, nodeIO);
 
   return component;
 }

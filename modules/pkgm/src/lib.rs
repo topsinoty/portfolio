@@ -13,7 +13,7 @@ mod source;
 mod validator;
 
 wit_bindgen::generate!({
-    path: ["../../os/share/interfaces/core@1.wit", "../../os/share/interfaces/pkgm@1.wit"],
+    path: ["../../os/share/interfaces/core@1.wit", "wit/pkgm@1.wit"],
     world: "topsi:pkgm/package-manager",
     generate_all,
 });

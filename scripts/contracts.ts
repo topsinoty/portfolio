@@ -3,9 +3,9 @@ import { readFile, readdir, rm } from "node:fs/promises";
 import { promisify } from "node:util";
 import { componentEmbed, componentNew } from "@bytecodealliance/jco-transpile/wasm-tools";
 import { encode } from "~/lib/runtime/core/text";
-import { comparePaths } from "~/lib/runtime/core";
 import { callBindgen, generateTypes } from "@bytecodealliance/jco-transpile/component";
 import { emit, generate } from "@scripts/emit";
+import { systemInterfaces } from "@scripts/pkgm/compile";
 
 const execute = promisify(execFile);
 const interfaces = "os/share/interfaces";
@@ -22,16 +22,7 @@ function nest(source: string) {
 }
 
 async function interfaceTypes() {
-  const entries = await readdir(interfaces);
-  const names = entries.filter((name) => name.endsWith(".wit")).toSorted(comparePaths);
-  const sources = new Map(
-    await Promise.all(
-      names.map(async (name): Promise<[string, string]> => [
-        name,
-        await readFile(`${interfaces}/${name}`, "utf8"),
-      ]),
-    ),
-  );
+  const sources = new Map(await systemInterfaces());
   const files = new Map<string, Uint8Array>();
 
   const worlds = [...sources].filter(([, source]) => source.includes("\nworld "));

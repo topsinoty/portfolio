@@ -113,7 +113,7 @@ fn order(packages: &[CatalogEntry]) -> Result<Vec<&CatalogEntry>, String> {
         }
         for service in &item.provides {
             let providers = services.entry(service).or_default();
-            if !providers.is_empty() && !["program@1", "command@1"].contains(&service.as_str()) {
+            if !providers.is_empty() && !["program@1", "app@1"].contains(&service.as_str()) {
                 return Err(format!("MULTIPLE_PROVIDERS: {service}"));
             }
             providers.push(&item.id);

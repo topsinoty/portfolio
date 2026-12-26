@@ -22,6 +22,8 @@ pub struct Descriptor {
     pub read: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub write: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub interfaces: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -30,6 +32,8 @@ pub struct Descriptor {
 pub enum PackageFormat {
     Component,
 }
+
+pub type Wit = Vec<(String, String)>;
 
 pub fn key(id: &str, version: &str) -> String {
     format!("{id}@{version}")
@@ -61,6 +65,10 @@ impl Descriptor {
                 paths.len() <= 64 && unique(paths.iter()) && paths.iter().all(|path| scope(path))
             })
             && (!self.app() || !self.commands.is_empty())
+            && self
+                .interfaces
+                .as_deref()
+                .is_none_or(|folder| !folder.is_empty())
     }
 }
 
@@ -71,6 +79,8 @@ pub struct CatalogEntry {
     pub descriptor: Descriptor,
     #[serde(flatten)]
     pub archive: Archive,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub wit: Wit,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -87,7 +97,12 @@ impl Archive {
 
 impl CatalogEntry {
     pub fn valid(&self) -> bool {
-        self.descriptor.valid() && self.archive.valid()
+        self.descriptor.valid()
+            && self.archive.valid()
+            && self
+                .wit
+                .iter()
+                .all(|(name, _)| self.descriptor.provides.contains(name))
     }
 }
 
@@ -105,6 +120,7 @@ impl Release {
         let entry = CatalogEntry {
             descriptor: self.descriptor,
             archive: Archive { url: self.wasm },
+            wit: Vec::new(),
         };
         entry.valid().then_some(entry)
     }

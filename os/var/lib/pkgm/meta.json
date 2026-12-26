@@ -19,8 +19,8 @@
       "requires": [
         "core@1"
       ],
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-kernel@0.20.0/kernel.wasm",
-      "version": "0.20.0"
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-kernel@0.21.0/kernel.wasm",
+      "version": "0.21.0"
     },
     {
       "commands": [
@@ -28,14 +28,21 @@
       ],
       "format": "component",
       "id": "pkgm",
+      "interfaces": "wit",
       "provides": [
         "pkgm@1"
       ],
       "requires": [
         "core@1"
       ],
-      "url": "https://github.com/topsinoty/portfolio/releases/download/package-pkgm@0.29.0/pkgm.wasm",
-      "version": "0.29.0"
+      "url": "https://github.com/topsinoty/portfolio/releases/download/package-pkgm@0.30.0/pkgm.wasm",
+      "version": "0.30.0",
+      "wit": [
+        [
+          "pkgm@1",
+          "/// Install verified packages from a lock\npackage topsi:pkgm@1.0.0;\n\ninterface pkgm {\n  record definition { name: string, version: string, description: string, methods: list<string> }\n\n  enum package-format { component }\n\n  record descriptor {\n    id: string,\n    version: string,\n    format: package-format,\n    provides: list<string>,\n    requires: option<list<string>>,\n    uses: option<list<string>>,\n    commands: option<list<string>>,\n    memory: option<string>,\n    read: option<list<string>>,\n    write: option<list<string>>,\n    interfaces: option<string>,\n  }\n\n  record catalog-entry {\n    id: string,\n    version: string,\n    format: package-format,\n    provides: list<string>,\n    requires: option<list<string>>,\n    uses: option<list<string>>,\n    commands: option<list<string>>,\n    memory: option<string>,\n    read: option<list<string>>,\n    write: option<list<string>>,\n    interfaces: option<string>,\n    url: string,\n    wit: option<list<tuple<string, string>>>,\n  }\n\n  record source-spec { url: string, version: string }\n\n  variant source { url(string), spec(source-spec) }\n\n  record packages {\n    boot: list<string>,\n    build: list<string>,\n    sources: option<list<tuple<string, source>>>,\n    published: option<string>,\n  }\n\n  enum lock-kind { boot, build }\n\n  record lock { version: u8, kind: lock-kind, packages: list<catalog-entry> }\n\n  enum metadata-kind { descriptor, catalog-entry, packages, lock, definition }\n\n  variant metadata {\n    descriptor(descriptor),\n    catalog-entry(catalog-entry),\n    packages(packages),\n    lock(lock),\n    definition(definition),\n  }\n\n  record parse { kind: metadata-kind, value: string }\n\n  record verify-lock { expected: string, bytes: list<u8> }\n\n  record package-key { id: string, version: string }\n\n  record source-address { source: source, pinned: option<string> }\n\n  record accept-release {\n    id: option<string>,\n    source: source,\n    address: string,\n    %record: string,\n    available: list<string>,\n  }\n\n  record accepted { entry: catalog-entry, fetch: list<tuple<string, string>> }\n\n  record removable { id: string, records: list<string> }\n\n  record grants { read: list<string>, write: list<string>, uses: list<string> }\n\n  record app { entry: catalog-entry, granted: grants }\n\n  record describe { granted: grants, interfaces: list<tuple<string, string>> }\n\n  record check {\n    id: string,\n    bytes: list<u8>,\n    interfaces: list<tuple<string, string>>,\n    brought: list<tuple<string, string>>,\n    provides: list<string>,\n    granted: list<string>,\n  }\n\n  variant message {\n    resolve(string),\n    parse(parse),\n    verify-lock(verify-lock),\n    package-key(package-key),\n    link(string),\n    module-plan(string),\n    archive(string),\n    lock-fetches(string),\n    lock(string),\n    source-address(source-address),\n    accept-release(accept-release),\n    app-record(string),\n    read-app(string),\n    describe(describe),\n    check(check),\n    removable(removable),\n  }\n\n  variant effect {\n    resolved(string),\n    parsed(metadata),\n    package-key(string),\n    linked(string),\n    failed(string),\n    module-plan(string),\n    archived(string),\n    lock-fetches(string),\n    locked(string),\n    source-address(option<string>),\n    app-record(string),\n    app(app),\n    described(string),\n    checked,\n    accepted(accepted),\n    removable,\n  }\n\n  resource instance {\n    create: static func() -> result<instance, string>;\n    restore: static func() -> result<instance, string>;\n    step: func(message: message) -> result<list<effect>, string>;\n    save: func();\n  }\n}\n\nworld package-manager {\n  export pkgm;\n}\n"
+        ]
+      ]
     },
     {
       "format": "component",
@@ -84,6 +91,7 @@
     {
       "format": "component",
       "id": "transpile",
+      "interfaces": "wit",
       "provides": [
         "transpile@1"
       ],
@@ -91,7 +99,13 @@
         "core@1"
       ],
       "url": "https://github.com/topsinoty/portfolio/releases/download/package-transpile@0.1.0/transpile.wasm",
-      "version": "0.1.0"
+      "version": "0.1.0",
+      "wit": [
+        [
+          "transpile@1",
+          "/// Turn a component into one ES module that runs it\npackage topsi:transpile@1.0.0;\n\ninterface transpile {\n  variant message {\n    transpile(list<u8>),\n  }\n\n  variant effect {\n    transpiled(string),\n    failed(string),\n  }\n\n  resource instance {\n    create: static func() -> result<instance, string>;\n    restore: static func() -> result<instance, string>;\n    step: func(message: message) -> result<list<effect>, string>;\n    save: func();\n  }\n}\n\nworld transpiler {\n  export transpile;\n}\n"
+        ]
+      ]
     },
     {
       "format": "component",

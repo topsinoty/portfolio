@@ -25,4 +25,5 @@ unimplemented = "deny"
 unreachable = "deny"
 
 [dependencies]
+serde_json = "1"
 wit-bindgen = "0.64"

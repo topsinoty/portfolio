@@ -68,26 +68,26 @@ mod tests {
         Definition::parse(&serde_json::json!({ "contract": contract, "wit": wit }).to_string())
     }
 
-    const WINDOW: &str = "/// Floating windows\npackage topsi:window@1.2.0;\n\
-        interface manager { use topsi:core/types@1.0.0.{kind}; }\n\
-        interface service { set-state: func(id: u32); %list: func(); }\n";
+    const PICKER: &str = "/// Pick one item\npackage topsi:picker@1.2.0;\n\
+        interface types { use topsi:core/types@1.0.0.{kind}; }\n\
+        interface service { set-choice: func(id: u32); %list: func(); }\n";
 
     #[test]
     fn reads_the_description_version_and_service_methods() {
-        let Some(item) = parse("window@1", WINDOW) else {
+        let Some(item) = parse("picker@1", PICKER) else {
             panic!("definition");
         };
-        assert_eq!(item.description, "Floating windows");
+        assert_eq!(item.description, "Pick one item");
         assert_eq!(item.version, "1.2");
         assert_eq!(
             item.methods,
-            vec!["setState".to_string(), "list".to_string()]
+            vec!["setChoice".to_string(), "list".to_string()]
         );
     }
 
     #[test]
     fn refuses_another_contract_or_no_description() {
-        assert_eq!(parse("tty@1", WINDOW), None);
-        assert_eq!(parse("window@1", "package topsi:window@1.0.0;"), None);
+        assert_eq!(parse("other@1", PICKER), None);
+        assert_eq!(parse("picker@1", "package topsi:picker@1.0.0;"), None);
     }
 }

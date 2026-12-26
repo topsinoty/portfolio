@@ -43,4 +43,4 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "$GITHUB_REF_NAME" --notes "Package from $GITHUB_SHA" \
-            ./*.wasm release.json
+            ./*.wasm ./*.wit package.toml

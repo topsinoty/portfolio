@@ -5,7 +5,7 @@ import * as z from "zod/mini";
 import type { app as contract } from "@modules/app@1";
 import { logger } from "@scripts/core";
 import { nodeIO } from "@scripts/pkgm/compile";
-import { exampleKinds, examples } from "@scripts/examples";
+import { exampleKinds, examples, exampleWit } from "@scripts/examples";
 import { checkPackage, runnable } from "~/lib/runtime/install";
 import { decode } from "~/lib/runtime/core";
 import { parseMetadata } from "~/lib/runtime/pkgm";
@@ -30,15 +30,25 @@ const missing = (id: number): contract.Message => ({
   val: { id, outcome: { tag: "error", val: "NOT_FOUND" } },
 });
 
+const json = (text: string) => answer(1, { tag: "json", val: text });
+const key = (name: string): contract.Message => ({
+  tag: "input",
+  val: {
+    tag: "key",
+    val: { surface: 7, key: { key: name, ctrl: false, alt: false, meta: false, shift: false } },
+  },
+});
+
 const scripts: Readonly<Record<string, ReadonlyArray<ReadonlyArray<contract.Message>>>> = {
-  cowsay: [[init("hello", "world")], [init()]],
+  cowsay: [[init("hello", "world")], [init(), json('"tea"')], [init(), missing(1)]],
   screen: [
     [
       init(),
-      { tag: "resize", val: { columns: 30, rows: 8 } },
-      stdin("a"),
-      stdin(`${escape}[A`),
-      stdin("q"),
+      json("7"),
+      { tag: "input", val: { tag: "resize", val: { surface: 7, size: { columns: 30, rows: 8 } } } },
+      key("a"),
+      key("ArrowUp"),
+      key("q"),
     ],
   ],
   notes: [
@@ -56,8 +66,20 @@ const scripts: Readonly<Record<string, ReadonlyArray<ReadonlyArray<contract.Mess
       stdin("x"),
       stdin(escape),
     ],
+    [
+      { tag: "serve", val: { id: 5, interface: "notes@1", method: "latest", args: "{}" } },
+      answer(2, { tag: "bytes", val: bytes("milk\ntea\n") }),
+    ],
   ],
 };
+
+async function allBrought(except?: string): Promise<Array<[string, string]>> {
+  const kinds = await exampleKinds();
+  const others = kinds.filter((kind) => kind !== except);
+  const found = await Promise.all(others.map(async (kind) => exampleWit(kind)));
+
+  return found.flat().map(([name, text]) => [`${name}.wit`, text]);
+}
 
 async function instance(kind: string, language: string) {
   const descriptor = parseMetadata(
@@ -66,7 +88,16 @@ async function instance(kind: string, language: string) {
   );
   const wasm = new Uint8Array(await readFile(`${examples}/${kind}/${language}/build/package.wasm`));
 
-  await checkPackage(descriptor, wasm, nodeIO);
+  const wit = await exampleWit(kind);
+  const io = {
+    ...nodeIO,
+    interfaces: async (except?: string) => [
+      ...(await nodeIO.interfaces(except)),
+      ...(await allBrought(except)),
+    ],
+  };
+
+  await checkPackage({ ...descriptor, wit }, wasm, io);
 
   const text = decode(runnable(wasm));
   const module: unknown = await import(`data:text/javascript,${encodeURIComponent(text)}`);
@@ -116,4 +147,7 @@ for (const kind of kinds) {
 }
 
 assert.ok(JSON.stringify(transcripts.get("cowsay")).includes("< hello world >"));
+assert.ok(JSON.stringify(transcripts.get("cowsay")).includes("< tea >"));
+assert.ok(JSON.stringify(transcripts.get("screen")).includes("key: ArrowUp"));
+assert.ok(JSON.stringify(transcripts.get("notes")).includes(String.raw`\"tea\"`));
 assert.ok(JSON.stringify(transcripts.get("notes")).includes(String.raw`- milk\r\n- tea\r\n> x`));

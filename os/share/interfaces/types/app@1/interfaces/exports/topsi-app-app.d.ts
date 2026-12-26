@@ -172,7 +172,13 @@ export interface ChildOutput {
   pid: number,
   data: string,
 }
-export type Message = MessageInit | MessageStdin | MessageResize | MessageStop | MessageResult | MessageInput | MessageChild;
+export interface ServiceCall {
+  id: number,
+  "interface": string,
+  method: string,
+  args: string,
+}
+export type Message = MessageInit | MessageStdin | MessageResize | MessageStop | MessageResult | MessageInput | MessageChild | MessageServe;
 export interface MessageInit {
   tag: 'init',
   val: Init,
@@ -200,11 +206,9 @@ export interface MessageChild {
   tag: 'child',
   val: ChildOutput,
 }
-export interface ServiceCall {
-  id: number,
-  "interface": string,
-  method: string,
-  args: string,
+export interface MessageServe {
+  tag: 'serve',
+  val: ServiceCall,
 }
 /**
  * # Variants
@@ -228,7 +232,7 @@ export interface FileRequest {
   path: string,
   value?: Uint8Array,
 }
-export type Effect = EffectWrite | EffectExit | EffectCall | EffectFs;
+export type Effect = EffectWrite | EffectExit | EffectCall | EffectFs | EffectReply;
 export interface EffectWrite {
   tag: 'write',
   val: string,
@@ -244,6 +248,10 @@ export interface EffectCall {
 export interface EffectFs {
   tag: 'fs',
   val: FileRequest,
+}
+export interface EffectReply {
+  tag: 'reply',
+  val: Answer,
 }
 
 export class Instance implements Disposable {

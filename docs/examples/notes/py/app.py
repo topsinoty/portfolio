@@ -1,4 +1,9 @@
+import gc
+import json
+
 from wit.exports.topsi.app_v1 import app
+
+gc.disable()
 
 FOLDER = "/home/visitor/.local/state/notes"
 FILE = FOLDER + "/notes.txt"
@@ -11,9 +16,7 @@ def fs(id, op, path, text=None):
 
 class Instance(app.Instance):
     def __init__(self, mode, draft="", notes=None):
-        self.mode = mode
-        self.draft = draft
-        self.notes = notes or []
+        self.mode, self.draft, self.notes = mode, draft, notes or []
 
     @classmethod
     def create(cls):
@@ -48,6 +51,9 @@ class Instance(app.Instance):
             if self.mode == "add":
                 self.notes.append(self.draft)
                 return [self.store()]
+            if isinstance(self.mode, int):
+                latest = app.Value_Json(json.dumps((self.notes or [None])[-1]))
+                return [app.Effect_Reply(app.Answer(self.mode, app.Outcome_Value(latest)))]
             return [self.render()]
         if answer.id == WRITTEN and self.mode == "add":
             return [app.Effect_Write(f"added: {self.draft}\r\n"), app.Effect_Exit(0)]
@@ -59,8 +65,7 @@ class Instance(app.Instance):
             if character == "\x1b":
                 return [app.Effect_Exit(0)]
             if character == "\r" and self.draft:
-                self.notes.append(self.draft)
-                self.draft = ""
+                self.notes, self.draft = [*self.notes, self.draft], ""
                 effects.append(self.store())
             elif character == "\x7f":
                 self.draft = self.draft[:-1]
@@ -77,7 +82,14 @@ class Instance(app.Instance):
             return self.typed(message.value)
         if isinstance(message, app.Message_Stop):
             return [app.Effect_Exit(130)]
-        return [self.render()] if self.mode == "live" else []
+        if isinstance(message, app.Message_Serve) and message.value.method == "latest":
+            self.mode = message.value.id
+            return [fs(READ, app.FileOp.READ, FILE)]
+        if isinstance(message, app.Message_Serve):
+            return [app.Effect_Reply(app.Answer(message.value.id, app.Outcome_Error("NOT_FOUND")))]
+        if isinstance(message, app.Message_Resize) and self.mode == "live":
+            return [self.render()]
+        return []
 
     def save(self):
         return "\n".join([self.draft, *self.notes]).encode()

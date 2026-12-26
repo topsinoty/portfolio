@@ -35,21 +35,40 @@ pub fn answer(message: Message) -> Result<Effect, String> {
             id,
             bytes,
             interfaces,
+            brought,
             provides,
             granted,
         }) => {
+            let named = [provides.as_slice(), granted.as_slice()].concat();
+            let sources = component::available(&interfaces, &brought, &named)
+                .map_err(|reason| format!("{id}: {reason}"))?;
             component::check(
                 &bytes,
-                &component::interfaces(&interfaces)?,
+                &component::interfaces(&sources)?,
                 &provides,
                 &granted,
             )
             .map_err(|reason| format!("{id}: {reason}"))?;
             Effect::Checked
         }
-        Message::AcceptRelease(wit::AcceptRelease { id, source, record }) => {
-            let entry = source::accept(id.as_deref(), &Source::from(source).spec(), &record)?;
-            Effect::Parsed(Metadata::CatalogEntry(entry).into())
+        Message::AcceptRelease(wit::AcceptRelease {
+            id,
+            source,
+            address,
+            record,
+            available,
+        }) => {
+            let spec = Source::from(source).spec();
+            let (entry, fetch) =
+                source::accept(id.as_deref(), &spec, &address, &record, &available)?;
+            Effect::Accepted(wit::Accepted {
+                entry: entry.into(),
+                fetch,
+            })
+        }
+        Message::Removable(wit::Removable { id, records }) => {
+            installed::removable(&id, &records)?;
+            Effect::Removable
         }
     })
 }

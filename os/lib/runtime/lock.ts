@@ -7,11 +7,13 @@ export const lockFolder = "/var/lib/pkgm";
 
 export type Resolution = "pinned" | "lock" | "update";
 
+export type Local = [Descriptor, Array<[string, string]>];
+
 export type LockInput = Readonly<{
   packages: string;
   meta: string;
   resolution: Resolution;
-  local?: ReadonlyArray<Descriptor>;
+  local?: ReadonlyArray<Local>;
 }>;
 
 const fetches = z.array(z.object({ id: z.string(), address: z.string() }));

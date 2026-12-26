@@ -22,6 +22,7 @@ export interface Descriptor {
   memory?: string,
   read?: Array<string>,
   write?: Array<string>,
+  interfaces?: string,
 }
 export interface CatalogEntry {
   id: string,
@@ -34,7 +35,9 @@ export interface CatalogEntry {
   memory?: string,
   read?: Array<string>,
   write?: Array<string>,
+  interfaces?: string,
   url: string,
+  wit?: Array<[string, string]>,
 }
 export interface SourceSpec {
   url: string,
@@ -123,7 +126,17 @@ export interface SourceAddress {
 export interface AcceptRelease {
   id?: string,
   source: Source,
+  address: string,
   record: string,
+  available: Array<string>,
+}
+export interface Accepted {
+  entry: CatalogEntry,
+  fetch: Array<[string, string]>,
+}
+export interface Removable {
+  id: string,
+  records: Array<string>,
 }
 export interface Grants {
   read: Array<string>,
@@ -142,10 +155,11 @@ export interface Check {
   id: string,
   bytes: Uint8Array,
   interfaces: Array<[string, string]>,
+  brought: Array<[string, string]>,
   provides: Array<string>,
   granted: Array<string>,
 }
-export type Message = MessageResolve | MessageParse | MessageVerifyLock | MessagePackageKey | MessageLink | MessageModulePlan | MessageArchive | MessageLockFetches | MessageLock | MessageSourceAddress | MessageAcceptRelease | MessageAppRecord | MessageReadApp | MessageDescribe | MessageCheck;
+export type Message = MessageResolve | MessageParse | MessageVerifyLock | MessagePackageKey | MessageLink | MessageModulePlan | MessageArchive | MessageLockFetches | MessageLock | MessageSourceAddress | MessageAcceptRelease | MessageAppRecord | MessageReadApp | MessageDescribe | MessageCheck | MessageRemovable;
 export interface MessageResolve {
   tag: 'resolve',
   val: string,
@@ -206,7 +220,11 @@ export interface MessageCheck {
   tag: 'check',
   val: Check,
 }
-export type Effect = EffectResolved | EffectParsed | EffectPackageKey | EffectLinked | EffectFailed | EffectModulePlan | EffectArchived | EffectLockFetches | EffectLocked | EffectSourceAddress | EffectAppRecord | EffectApp | EffectDescribed | EffectChecked;
+export interface MessageRemovable {
+  tag: 'removable',
+  val: Removable,
+}
+export type Effect = EffectResolved | EffectParsed | EffectPackageKey | EffectLinked | EffectFailed | EffectModulePlan | EffectArchived | EffectLockFetches | EffectLocked | EffectSourceAddress | EffectAppRecord | EffectApp | EffectDescribed | EffectChecked | EffectAccepted | EffectRemovable;
 export interface EffectResolved {
   tag: 'resolved',
   val: string,
@@ -261,6 +279,13 @@ export interface EffectDescribed {
 }
 export interface EffectChecked {
   tag: 'checked',
+}
+export interface EffectAccepted {
+  tag: 'accepted',
+  val: Accepted,
+}
+export interface EffectRemovable {
+  tag: 'removable',
 }
 
 export class Instance implements Disposable {

@@ -1,4 +1,4 @@
-import { copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { copyFile, glob, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import paths from "node:path";
 import { componentize } from "@bytecodealliance/componentize-js";
@@ -66,6 +66,17 @@ async function python(kind: string) {
     `${folder}/build/package.wasm`,
     "app",
   ]);
+}
+
+export async function exampleWit(kind: string): Promise<Array<[string, string]>> {
+  const files = await Array.fromAsync(glob(`${examples}/${kind}/wit/*.wit`));
+
+  return Promise.all(
+    files.map(async (file): Promise<[string, string]> => [
+      paths.basename(file, ".wit"),
+      await readFile(file, "utf8"),
+    ]),
+  );
 }
 
 export async function exampleKinds() {

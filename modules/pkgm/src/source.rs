@@ -47,8 +47,24 @@ pub fn address(spec: &SourceSpec, pinned: Option<&str>) -> Option<String> {
     (!held).then(|| spec.url.clone())
 }
 
-pub fn accept(id: Option<&str>, spec: &SourceSpec, record: &str) -> Result<CatalogEntry, String> {
-    let release: Release = serde_json::from_str(record).map_err(|_| "INVALID_RELEASE")?;
+fn joined(base: &url::Url, path: &str) -> Result<url::Url, String> {
+    base.join(path)
+        .map_err(|_| format!("INVALID_RELEASE: {path}"))
+}
+
+pub type Accepted = (CatalogEntry, Vec<(String, String)>);
+
+pub fn accept(
+    id: Option<&str>,
+    spec: &SourceSpec,
+    address: &str,
+    record: &str,
+    available: &[String],
+) -> Result<Accepted, String> {
+    let base = url::Url::parse(address).map_err(|_| "INVALID_RELEASE")?;
+    let mut release: Release = serde_json::from_str(record).map_err(|_| "INVALID_RELEASE")?;
+    release.wasm = joined(&base, &release.wasm)?.into();
+    let folder = release.descriptor.interfaces.take();
     let entry = release.entry().ok_or("INVALID_RELEASE")?;
     let found = &entry.descriptor;
     if let Some(id) = id.filter(|id| *id != found.id) {
@@ -57,7 +73,20 @@ pub fn accept(id: Option<&str>, spec: &SourceSpec, record: &str) -> Result<Catal
     if spec.version != LATEST && found.version != spec.version {
         return Err(format!("WRONG_VERSION: {}", found.key()));
     }
-    Ok(entry)
+    let fetch = match folder {
+        Some(folder) => {
+            let root = joined(&base, &format!("{}/", folder.trim_end_matches('/')))?;
+            let brought = found
+                .provides
+                .iter()
+                .filter(|name| !available.contains(name));
+            brought
+                .map(|name| Ok((name.clone(), joined(&root, &format!("{name}.wit"))?.into())))
+                .collect::<Result<_, String>>()?
+        }
+        None => Vec::new(),
+    };
+    Ok((entry, fetch))
 }
 
 #[cfg(test)]
@@ -73,7 +102,7 @@ mod tests {
 
     #[test]
     fn addresses() {
-        let url = "https://cdn.example/dmenu/release.json";
+        let url = "https://cdn.example/dmenu/package.toml";
         assert_eq!(address(&spec(url, "latest"), None).as_deref(), Some(url));
         assert_eq!(
             address(&spec(url, "0.4.0"), Some("0.3.0")).as_deref(),
@@ -93,25 +122,52 @@ mod tests {
         assert!(serde_json::from_str::<Source>(r#"{"url":"https://x","tag":"1"}"#).is_err());
     }
 
+    fn accepted(record: &str, available: &[&str]) -> Result<Accepted, String> {
+        let names: Vec<String> = available.iter().map(|name| (*name).into()).collect();
+        accept(
+            None,
+            &spec("https://x.example", "latest"),
+            "https://x.example/picker/1.0.0/package.toml",
+            record,
+            &names,
+        )
+    }
+
+    const RECORD: &str = r#"{"id":"picker","version":"1.0.0","format":"component",
+        "provides":["app@1","picker@1"],"commands":["picker"],"wasm":"p.wasm"}"#;
+
     #[test]
     fn accepts() {
-        let record = r#"{"id":"picker","version":"1.0.0","format":"component",
-            "provides":["picker@1"],"wasm":"https://x.example/p.wasm"}"#
-            .to_owned();
+        let (entry, fetch) = accepted(RECORD, &[]).unwrap();
+        assert_eq!(entry.archive.url, "https://x.example/picker/1.0.0/p.wasm");
+        assert!(fetch.is_empty());
         let latest = spec("https://x.example", "latest");
-        let entry = accept(None, &latest, &record).unwrap();
-        assert_eq!(entry.archive.url, "https://x.example/p.wasm");
-        assert!(accept(Some("picker"), &latest, &record).is_ok());
-        let legacy = record.replace(r#"p.wasm""#, r#"p.wasm","repo":"a/b","commit":"c""#);
-        assert!(accept(None, &latest, &legacy).is_err());
-        assert!(accept(Some("other"), &latest, &record).is_err());
-        assert!(accept(None, &spec("https://x.example", "2.0.0"), &record).is_err());
-        let extra = record.replace(r#"p.wasm""#, r#"p.wasm","url":"x""#);
-        assert!(accept(None, &latest, &extra).is_err());
-        let broken = record.replace("https://x.example/p.wasm", "not a url");
-        assert!(accept(None, &latest, &broken).is_err());
-        let invalid = record.replace(r#""provides":["picker@1"]"#, r#""provides":[]"#);
-        assert!(accept(None, &latest, &invalid).is_err());
+        let address = "https://x.example/package.toml";
+        assert!(accept(Some("picker"), &latest, address, RECORD, &[]).is_ok());
+        assert!(accept(Some("other"), &latest, address, RECORD, &[]).is_err());
+        let pinned = spec("https://x.example", "2.0.0");
+        assert!(accept(None, &pinned, address, RECORD, &[]).is_err());
+        let legacy = RECORD.replace(r#"p.wasm""#, r#"p.wasm","repo":"a/b""#);
+        assert!(accepted(&legacy, &[]).is_err());
+        let absolute = RECORD.replace("p.wasm", "https://cdn.example/p.wasm");
+        let (entry, _) = accepted(&absolute, &[]).unwrap();
+        assert_eq!(entry.archive.url, "https://cdn.example/p.wasm");
+        let invalid = RECORD.replace(r#""provides":["app@1","picker@1"]"#, r#""provides":[]"#);
+        assert!(accepted(&invalid, &[]).is_err());
+    }
+
+    #[test]
+    fn fetches_the_interfaces_it_brings_relative_to_the_record() {
+        let record = RECORD.replace(r#""wasm""#, r#""interfaces":"wit","wasm""#);
+        let (entry, fetch) = accepted(&record, &["app@1"]).unwrap();
+        assert_eq!(entry.descriptor.interfaces, None);
+        assert_eq!(
+            fetch,
+            vec![(
+                "picker@1".to_string(),
+                "https://x.example/picker/1.0.0/wit/picker@1.wit".to_string()
+            )]
+        );
     }
 
     #[test]

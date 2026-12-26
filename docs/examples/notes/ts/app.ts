@@ -8,7 +8,7 @@ const made = 1;
 const read = 2;
 const written = 3;
 
-type Mode = "live" | "add" | "list";
+type Mode = "live" | "add" | "list" | number;
 
 function fs(id: number, op: contract.FileOp, path: string, text?: string): contract.Effect {
   return {
@@ -84,6 +84,17 @@ class Instance {
         return [this.#store()];
       }
 
+      if (typeof this.#mode === "number") {
+        const latest = JSON.stringify(this.#notes.at(-1) ?? null);
+
+        return [
+          {
+            tag: "reply",
+            val: { id: this.#mode, outcome: { tag: "value", val: { tag: "json", val: latest } } },
+          },
+        ];
+      }
+
       return [this.#render()];
     }
 
@@ -139,6 +150,25 @@ class Instance {
 
       case "resize": {
         return this.#mode === "live" ? [this.#render()] : [];
+      }
+
+      case "serve": {
+        if (message.val.method !== "latest") {
+          return [
+            {
+              tag: "reply",
+              val: { id: message.val.id, outcome: { tag: "error", val: "NOT_FOUND" } },
+            },
+          ];
+        }
+
+        this.#mode = message.val.id;
+
+        return [fs(read, "read", file)];
+      }
+
+      default: {
+        return [];
       }
     }
   }
