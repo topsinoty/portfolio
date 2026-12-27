@@ -1,56 +1,105 @@
-mod boundary;
-mod contract;
-mod control;
-mod effect;
-pub mod files;
-mod layout;
-pub use effect::{EventKind, SystemEvent};
+mod authority;
+mod epoch;
+mod invoke;
 mod leases;
-mod model;
-mod mount_list;
-mod package;
-mod paths;
+mod outcome;
 mod process;
-mod services;
-mod virtual_files;
-mod watchdog;
+mod route;
+mod schedule;
 
-const JOURNAL_LINES: usize = 1000;
-const DENIED: &str = "PERMISSION_DENIED";
-type Result<T> = std::result::Result<T, &'static str>;
+pub use epoch::{Capacity, Epoch};
+pub use invoke::{CONTROLLER, Request};
+pub use os_contracts::os::types::types::{
+    Bounds, Cause, Contract, End, Error, Id, Limits, Reason, Right, State,
+};
+pub use outcome::{decode, failure, name};
+pub use process::Staged;
+pub use route::{Delivery, LOCAL, local};
+pub use schedule::Turn;
 
-use process::Processes;
+pub type Outcome<T> = Result<T, Error>;
 
-pub struct Machine {
-    processes: Processes,
-    layout: layout::Layout,
-    journal: std::collections::VecDeque<(u32, String)>,
-    mounts: std::collections::BTreeSet<String>,
-    services: services::Services,
-    sequence: u32,
-    programs: std::collections::BTreeSet<String>,
+/// Who a call comes from, as the execution boundary authenticated it (I02).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Caller {
+    Controller,
+    Loader,
+    Process(Id),
 }
 
-wit_bindgen::generate!({
-    path: ["../../os/share/interfaces/core@1.wit", "../../os/share/interfaces/os@1.wit"],
-    world: "topsi:os/kernel",
-    with: { "topsi:core/types@1.0.0": topsi_core::wit::types },
-    generate_all,
-});
-
-use exports::topsi::os::files as files_wit;
-use exports::topsi::os::os as wit;
-
-struct Exported;
-
-mod machine_export {
-    use crate::exports::topsi::os::os;
-    topsi_core::component!(crate::boundary::Kernel, os, in crate::Exported);
+/// The platform mechanisms the kernel drives (os.platform#Platform).
+pub trait Platform {
+    fn probe(&mut self) -> Outcome<(Vec<Id>, Vec<Id>, Bounds)>;
+    fn prepare(&mut self, profile: &str, image: &[u8]) -> Outcome<Id>;
+    fn dispatch(
+        &mut self,
+        domain: &str,
+        thread: &str,
+        budget: u64,
+    ) -> Outcome<(Cause, Option<i32>)>;
+    fn receive(&mut self, domain: &str, thread: &str)
+    -> Outcome<(Option<Id>, Option<Id>, Vec<u8>)>;
+    fn transfer(
+        &mut self,
+        domain: &str,
+        thread: &str,
+        entry: Option<&str>,
+        payload: &[u8],
+    ) -> Outcome<()>;
+    fn interrupt(&mut self, domain: &str) -> Outcome<()>;
+    fn discard(&mut self, domain: &str) -> Outcome<()>;
+    fn now(&mut self) -> Outcome<u64>;
 }
 
-mod files_export {
-    use crate::exports::topsi::os::files;
-    topsi_core::component!(crate::boundary::Volume, files, in crate::Exported);
+pub fn reject<T>(reason: Reason) -> Outcome<T> {
+    Err(os_contracts::rejected(reason))
 }
 
-export!(Exported);
+/// The kernel: at most one live epoch at a time.
+#[derive(Default)]
+pub struct Kernel {
+    epoch: Option<Epoch>,
+}
+
+impl Kernel {
+    pub fn initialize(
+        &mut self,
+        caller: &Caller,
+        epoch: &str,
+        policy: &str,
+        capacity: Capacity,
+    ) -> Outcome<()> {
+        if *caller != Caller::Controller {
+            return reject(Reason::Denied);
+        }
+        if self.epoch.is_some() {
+            return reject(Reason::Conflict);
+        }
+        self.epoch = Some(Epoch::new(epoch, policy, capacity));
+        Ok(())
+    }
+
+    pub fn halt(
+        &mut self,
+        caller: &Caller,
+        epoch: &str,
+        platform: &mut dyn Platform,
+    ) -> Outcome<()> {
+        if *caller != Caller::Controller {
+            return reject(Reason::Denied);
+        }
+        match self.epoch.take() {
+            Some(live) if live.id == epoch => live.reclaim(platform),
+            other => {
+                self.epoch = other;
+                reject(Reason::Closed)
+            }
+        }
+    }
+
+    pub fn epoch(&mut self) -> Outcome<&mut Epoch> {
+        self.epoch
+            .as_mut()
+            .map_or_else(|| reject(Reason::Closed), Ok)
+    }
+}

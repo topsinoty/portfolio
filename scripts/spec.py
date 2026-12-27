@@ -34,12 +34,12 @@ def regenerate():
 
 
 def main():
+    changed = regenerate()
     for command in CHECKS:
         run(command)
-    changed = regenerate()
+    run([sys.executable, "-B", "tools/selftest.py"])
     if changed:
         sys.exit("spec/ derived files were out of date and are now regenerated: " + ", ".join(changed))
-    run([sys.executable, "-B", "tools/selftest.py"])
 
 
 if __name__ == "__main__":

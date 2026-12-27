@@ -1,7 +1,7 @@
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use js_component_bindgen::{
-    InstantiationMode, TranspileConfig, TranspileOpts, transpile_with_config,
+    AsyncMode, InstantiationMode, TranspileConfig, TranspileOpts, transpile_with_config,
 };
 use std::collections::BTreeMap;
 
@@ -13,6 +13,10 @@ pub fn module(component: &[u8]) -> Result<String, String> {
         instantiation_mode: Some(InstantiationMode::Async),
         no_typescript: true,
         nodejs_compat_disabled: true,
+        async_mode: Some(AsyncMode::JavaScriptPromiseIntegration {
+            imports: vec!["*".into()],
+            exports: vec!["*".into()],
+        }),
         ..Default::default()
     };
     let config = TranspileConfig::builder()
@@ -21,13 +25,6 @@ pub fn module(component: &[u8]) -> Result<String, String> {
         .build();
     let generated =
         transpile_with_config(component, config).map_err(|error| format!("{error:#}"))?;
-
-    if !generated.imports.is_empty() {
-        return Err(format!(
-            "UNSUPPORTED_IMPORTS: {}",
-            generated.imports.join(", ")
-        ));
-    }
 
     let glue = generated
         .files
@@ -44,18 +41,10 @@ pub fn module(component: &[u8]) -> Result<String, String> {
         .collect();
     let cores = serde_json::to_string(&cores).map_err(|error| error.to_string())?;
 
-    let names: Vec<&str> = generated
-        .exports
-        .iter()
-        .map(|(name, _)| name.as_str())
-        .filter(|name| !name.contains(':'))
-        .collect();
-
     Ok([
         source,
         format!("const cores = {cores};"),
-        "const root = await instantiate((path) => WebAssembly.compile(Uint8Array.fromBase64(cores[path])), {});".into(),
-        format!("export const {{ {} }} = root;", names.join(", ")),
+        "export const start = (imports) => instantiate((path) => WebAssembly.compile(Uint8Array.fromBase64(cores[path])), imports);".into(),
         String::new(),
     ]
     .join("\n"))

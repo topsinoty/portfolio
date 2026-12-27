@@ -10,3 +10,4 @@ rust-toolchain.toml
 **/spec/CORE-API.md
 **/spec/REFERENCE.md
 **/spec/conformance/template.json
+**/os/share/contracts/**

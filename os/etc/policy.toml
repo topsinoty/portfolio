@@ -1,0 +1,2 @@
+id = 'desktop'
+approve = [{ target = 'os.process#Process', action = 'Origin' }]

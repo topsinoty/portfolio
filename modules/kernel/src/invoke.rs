@@ -1,0 +1,101 @@
+use crate::epoch::Call;
+use crate::outcome::failure;
+use crate::{Caller, Epoch, Id, Outcome, Platform, Reason, reject};
+
+/// One operation of a contract with its encoded input.
+pub struct Request<'a> {
+    pub service: &'a str,
+    pub operation: &'a str,
+    pub payload: &'a [u8],
+}
+
+/// The consumer named on a call the boot controller makes.
+pub const CONTROLLER: &str = "controller";
+
+impl Epoch {
+    /// Start a handler thread at the operation shape ID and record the call it serves.
+    pub fn deliver(
+        &mut self,
+        consumer: &str,
+        caller_thread: &str,
+        provider: &str,
+        request: &Request,
+        platform: &mut dyn Platform,
+    ) -> Outcome<Id> {
+        let entry = format!(
+            "{}#{}",
+            request.service.split('#').next().unwrap_or_default(),
+            request.operation
+        );
+        let handler =
+            self.fork_thread(&Caller::Loader, provider, &entry, request.payload, platform)?;
+        let call = self.fresh("call");
+        if let Some(found) = self.threads.get_mut(&handler) {
+            found.call = Some(call.clone());
+        }
+        let tick = platform.now()?;
+        let record = Call {
+            consumer: consumer.to_owned(),
+            caller_thread: caller_thread.to_owned(),
+            provider: provider.to_owned(),
+            handler: Some(handler),
+            delivered: false,
+            tick,
+        };
+        self.calls.insert(call.clone(), record);
+        self.settle();
+        Ok(call)
+    }
+
+    /// The boot controller calls a provider directly. Its outcome is kept until the controller takes it.
+    pub fn invoke(
+        &mut self,
+        caller: &Caller,
+        provider: &str,
+        request: &Request,
+        platform: &mut dyn Platform,
+    ) -> Outcome<Id> {
+        if !matches!(caller, Caller::Controller) {
+            return reject(Reason::Denied);
+        }
+        if request.payload.len() as u64 > self.capacity.max_payload_bytes {
+            return reject(Reason::Exhausted);
+        }
+        self.deliver(CONTROLLER, "", provider, request, platform)
+    }
+
+    /// The controller gave up waiting: forget the call, so a late outcome is dropped.
+    pub fn abandon(&mut self, call: &str) {
+        self.calls.remove(call);
+        self.results.remove(call);
+    }
+
+    pub fn take(&mut self, call: &str) -> Option<Vec<u8>> {
+        self.results.remove(call)
+    }
+
+    /// Give a finished or failed call's outcome to whoever made it.
+    pub fn reply(
+        &mut self,
+        call: &str,
+        record: &Call,
+        payload: &[u8],
+        platform: &mut dyn Platform,
+    ) -> Outcome<()> {
+        if record.consumer == CONTROLLER {
+            self.results.insert(call.to_owned(), payload.to_vec());
+            return Ok(());
+        }
+        self.answer(&record.caller_thread, payload, platform)
+    }
+
+    pub fn fail(
+        &mut self,
+        call: &str,
+        record: &Call,
+        error: &crate::Error,
+        platform: &mut dyn Platform,
+    ) -> Outcome<()> {
+        self.reply(call, record, &failure(error), platform)
+    }
+}

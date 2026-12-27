@@ -1,0 +1,24 @@
+package os:files@0.4.0;
+
+/// The single file interface shared by every consumer.
+interface files {
+    use os:types/types@0.4.0.{byte-count, entries, error, id};
+    /// Set and return the canonical working directory of the caller.
+    chdir: func(path: id) -> result<id, error>;
+    /// Retain a stable filesystem revision for a session commit.
+    checkpoint: func() -> result<id, error>;
+    /// List immediate children sorted by name.
+    %list: func(path: id) -> result<entries, error>;
+    /// Return a snapshot of the file contents.
+    read: func(path: id) -> result<list<u8>, error>;
+    /// Restore a complete revision before releasing session clients.
+    restore: func(revision: id) -> result<_, error>;
+    record stat-output {
+        directory: bool,
+        size: byte-count,
+    }
+    /// Inspect type and byte length. Directories report zero.
+    stat: func(path: id) -> result<stat-output, error>;
+    /// Atomically create or replace a file in an existing directory.
+    write: func(data: list<u8>, path: id) -> result<_, error>;
+}

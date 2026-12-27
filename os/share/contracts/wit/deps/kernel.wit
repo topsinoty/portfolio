@@ -1,0 +1,24 @@
+package os:kernel@0.4.1;
+
+/// Privileged mechanisms for isolation, authority, communication and accounting.
+interface kernel {
+    use os:types/types@0.4.0.{amount, contract, error, id, right};
+    /// Apply a policy-approved right to the exact subject in this epoch.
+    grant: func(right: right) -> result<id, error>;
+    /// Reclaim all remaining kernel state.
+    halt: func(epoch: id) -> result<_, error>;
+    /// Establish epoch state and the trusted loader context.
+    initialize: func(epoch: id, policy: id) -> result<_, error>;
+    /// Connect an authorized typed import to the matching export.
+    link: func(alias: id, consumer: id, contract: contract, provider: id) -> result<_, error>;
+    /// Invalidate the lease and restore capacity.
+    release: func(lease: id) -> result<_, error>;
+    /// Reserve capacity atomically within the process limit.
+    reserve: func(amount: amount, process: id, %resource: id) -> result<id, error>;
+    /// Invalidate the grant and dependent bindings before returning.
+    revoke: func(grant: id) -> result<_, error>;
+    /// Dispatch eligible threads for up to budget ticks. The platform calls it whenever an event may make a thread eligible.
+    run: func(budget: amount) -> result<bool, error>;
+    /// Close that route and resolve outstanding calls.
+    unlink: func(alias: id, consumer: id) -> result<_, error>;
+}

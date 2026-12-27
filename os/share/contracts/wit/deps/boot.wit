@@ -1,0 +1,10 @@
+package os:boot@0.4.0;
+
+/// Controller retained for orderly shutdown and recovery.
+interface boot {
+    use os:types/types@0.4.0.{error, id, plan};
+    /// Stop consumers before providers and release the epoch.
+    shutdown: func(epoch: id) -> result<_, error>;
+    /// Return only after every required role has exactly one ready provider.
+    start: func(plan: plan) -> result<id, error>;
+}

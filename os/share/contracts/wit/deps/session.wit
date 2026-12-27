@@ -1,0 +1,10 @@
+package os:session@0.4.0;
+
+/// The desktop profile owns exactly one committed session.
+interface session {
+    use os:types/types@0.4.0.{error, snapshot};
+    /// Return the last committed revision or an empty result on first use.
+    restore: func() -> result<option<snapshot>, error>;
+    /// Commit a complete revision and the matching file checkpoint.
+    save: func(snapshot: snapshot) -> result<_, error>;
+}

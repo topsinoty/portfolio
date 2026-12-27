@@ -1,0 +1,72 @@
+id = 'browser-component'
+specification = '0.4.1'
+
+[execution]
+images = ['wasm-component']
+readiness = 'The initial thread instantiates the image. Its return makes the exports callable, and it then serves until the process stops.'
+entry = 'Each export of the image is an entry. A typed import suspends the calling thread through JSPI and traps to the kernel.'
+link-verification = 'Prepare checks the imports and exports of the image against its manifest before any instruction runs.'
+threads = 'A thread is one entry invocation in its domain. Threads of one domain never run in parallel.'
+interruption = 'Prepare adds a yield import at every loop header and function entry. The yield traps when the budget is spent.'
+lanes = 1
+
+[artifact]
+encoding = 'A wasm component with top-level custom sections os-manifest (one) and os-bundle (one per contract). The image is the component without them.'
+manifest = 'TOML'
+identity = 'SHA-256 of the exact manifest bytes'
+pin = 'sha256'
+release-source = 'The catalog built from spec/, pinned by the plan'
+max-artifact-bytes = 33554432
+types = 'An import of the os:types package carries only shared types and no calls, so it is not a contract import.'
+unknown-fields = 'reject'
+duplicate-fields = 'reject'
+
+[transport]
+abi = 'Component Model canonical ABI'
+payload = 'JSON, UTF-8, of the modeled values: structures keyed by member name, enums by value, blobs as base64 strings, so the payload bound holds the largest artifact. Arguments are the input structure. An outcome is {"ok": output structure} or {"err": {"rejected": {"reason": REASON}}} or {"err": {"interrupted": {"outcome": OUTCOME}}}.'
+alias = 'An import alias is the import name of its contract in the image, so each contract is imported once.'
+deadline = 'Until images are instrumented, Dispatch ignores its budget, and a dispatch still running after transition-ticks faults its domain.'
+serving = 'A process handles one call at a time. The next handler starts when the delivered one returns. Acyclic imports keep this free of deadlock.'
+operation = 'A trap names the operation as modeled. A handler thread enters at the operation shape ID, such as os.files#Read.'
+errors = 'The Error variant of os.types: rejected with a reason, or interrupted with an outcome'
+sharing = 'Values are copied. Nothing is shared between domains.'
+queue-capacity = 64
+max-payload-bytes = 50331648
+cancellation = 'A cancelled waiting call returns Interrupted.CANCELLED when no effect began.'
+
+[clock]
+ticks-per-second = 1000
+origin = 'performance.timeOrigin + performance.now() of the kernel Worker, in milliseconds since the Unix epoch, so no reboot reuses an epoch tick'
+suspension = 'Ticks keep advancing while the tab is hidden.'
+overflow = 'A deadline above 2^53 ticks is rejected with INVALID.'
+interrupt-ticks = 50
+transition-ticks = 5000
+
+[limits]
+memory-bytes = 268435456
+threads = 16
+outstanding-calls = 64
+
+[capacity]
+memory-bytes = 2147483648
+threads = 512
+outstanding-calls = 2048
+leases = 4096
+control-reserve-threads = 4
+scheduling = 'Round robin over READY threads in admission order, one lane, budget of interrupt-ticks.'
+fairness = 'A READY thread is dispatched before any thread runs twice.'
+
+[security]
+boundary = 'One dedicated Worker per domain. A domain reaches nothing but its own imports.'
+mediation = 'Every import traps to the kernel, which checks the link and grant before delivery.'
+decision-makers = ['os.authorization#Authorization']
+revocation = 'Revoke closes every link that relies on the grant before it returns.'
+excluded-threats = 'The visitor controls their own tab and may change any of its code.'
+
+[failure]
+fault = 'A trap, an exception or a lost Worker ends the thread with FAULT.'
+shutdown = 'Consumers before providers, then the loader, then the kernel.'
+recovery = 'Within transition-ticks per step.'
+cleanup = 'Each discarded domain is a terminated Worker. Leases return to capacity.'
+quarantine = 'A failed cleanup denies a new boot until reset.'
+reset = 'The reset program discards the saved state and reboots.'

@@ -1,0 +1,8 @@
+package os:display@0.4.0;
+
+/// Only the display provider may write to presentation facilities.
+interface display {
+    use os:types/types@0.4.0.{error, id, terminals, windows};
+    /// Present one consistent frame in supplied back-to-front order.
+    present: func(focused: option<id>, terminals: terminals, windows: windows) -> result<_, error>;
+}

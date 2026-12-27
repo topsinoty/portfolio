@@ -1,0 +1,16 @@
+package os:packages@0.4.0;
+
+/// Optional package manager implemented as an ordinary module.
+interface packages {
+    use os:types/types@0.4.0.{error, id, ids, manifest};
+    /// Read an installed manifest.
+    describe: func(module: id) -> result<manifest, error>;
+    /// Retain a verified complete artifact without execution.
+    install: func(artifact: list<u8>) -> result<id, error>;
+    /// Return installed IDs in lexical order.
+    list-installed: func() -> result<ids, error>;
+    /// Release the inactive installation and unreferenced contents.
+    remove: func(module: id) -> result<_, error>;
+    /// Stage from retained bytes and request activation.
+    start: func(module: id) -> result<id, error>;
+}

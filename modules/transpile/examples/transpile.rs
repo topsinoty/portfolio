@@ -4,6 +4,6 @@ fn main() -> std::io::Result<()> {
         return Err(std::io::ErrorKind::InvalidInput.into());
     };
     let module =
-        topsi_transpile::module::module(&std::fs::read(input)?).map_err(std::io::Error::other)?;
+        os_transpile::module::module(&std::fs::read(input)?).map_err(std::io::Error::other)?;
     std::fs::write(output, module)
 }

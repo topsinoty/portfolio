@@ -1,0 +1,92 @@
+[
+  {
+    "service": "os.authorization#Authorization",
+    "version": "0.4.0",
+    "pin": "sha256:08bf77932cef35684b5237f02798304969fbe1a5578574966e22dbebe88ddda0",
+    "interface": "os:authorization/authorization@0.4.0"
+  },
+  {
+    "service": "os.boot#Boot",
+    "version": "0.4.0",
+    "pin": "sha256:65ea78a277e0e18f97f69c3940ab45b8825d7fe2e6f920fe1174798c09d91e28",
+    "interface": "os:boot/boot@0.4.0"
+  },
+  {
+    "service": "os.catalog#Catalog",
+    "version": "0.4.0",
+    "pin": "sha256:5b2f1d8d7f824c2ec2688d479d4bda9677eea417c44ec03a8f7b5b7f187b6c92",
+    "interface": "os:catalog/catalog@0.4.0"
+  },
+  {
+    "service": "os.display#Display",
+    "version": "0.4.0",
+    "pin": "sha256:80b8ba25ee59dcdf75741b554487d046f9ce572c91db6aa94da7939fd91019f9",
+    "interface": "os:display/display@0.4.0"
+  },
+  {
+    "service": "os.displaymanager#DisplayManager",
+    "version": "0.4.0",
+    "pin": "sha256:7dbe69f2c68dd18bf9f428141036a1ceea405f72c46c731af49b138fc13969f5",
+    "interface": "os:display-manager/display-manager@0.4.0"
+  },
+  {
+    "service": "os.files#Files",
+    "version": "0.4.0",
+    "pin": "sha256:92fd0023b3aa621180589cace9b4ce47d36ffddcf1eb2c26604b1c3d7745ff64",
+    "interface": "os:files/files@0.4.0"
+  },
+  {
+    "service": "os.journal#Journal",
+    "version": "0.4.0",
+    "pin": "sha256:eb693207e2a6ebddb628c9df6d9383126eb9663b3b0a831643a5aa1982b26011",
+    "interface": "os:journal/journal@0.4.0"
+  },
+  {
+    "service": "os.kernel#Kernel",
+    "version": "0.4.1",
+    "pin": "sha256:b5f29e99f6ae586bca1efd17f3267233c7c2d2e4165a3168113c326b5759b8b4",
+    "interface": "os:kernel/kernel@0.4.1"
+  },
+  {
+    "service": "os.loader#Loader",
+    "version": "0.4.0",
+    "pin": "sha256:93d8a0eb0b3e4a00a832bc86127f89e627a33bb9c0d62d7ae4c0ea57531784d6",
+    "interface": "os:loader/loader@0.4.0"
+  },
+  {
+    "service": "os.packages#Packages",
+    "version": "0.4.0",
+    "pin": "sha256:3a0027841cfe29b5e9df6fb975c219a83651c683b32f6b7ebbece72160e9d9c7",
+    "interface": "os:packages/packages@0.4.0"
+  },
+  {
+    "service": "os.platform#Platform",
+    "version": "0.4.1",
+    "pin": "sha256:1c095763eedfa405ac866b44b42fdf3c93b81833128d60e4b0ca2620860cc3aa",
+    "interface": "os:platform/platform@0.4.1"
+  },
+  {
+    "service": "os.process#Process",
+    "version": "0.4.1",
+    "pin": "sha256:b4ebd13a535f7d482ecbeff077e46bb1fd82aaf0ff8dce8017eee2a271e0a749",
+    "interface": "os:process/process@0.4.1"
+  },
+  {
+    "service": "os.program#Program",
+    "version": "0.4.0",
+    "pin": "sha256:f314804b3d962d1cb809e6a35220026f058afc9d5c95372ae86b00138a485dce",
+    "interface": "os:program/program@0.4.0"
+  },
+  {
+    "service": "os.session#Session",
+    "version": "0.4.0",
+    "pin": "sha256:0381e92df15d46850dcfdf0f0c2ff0242ba3747bc57ce80a3feb9c3026c23dc8",
+    "interface": "os:session/session@0.4.0"
+  },
+  {
+    "service": "os.supervisor#Supervisor",
+    "version": "0.4.0",
+    "pin": "sha256:f3c5e43ab73f94df6c3ed5eb914b1138ae39bb29a1452c81ec3284c003f0a87e",
+    "interface": "os:supervisor/supervisor@0.4.0"
+  }
+]

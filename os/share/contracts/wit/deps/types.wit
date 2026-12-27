@@ -1,0 +1,147 @@
+package os:types@0.4.0;
+
+interface types {
+    type artifacts = list<list<u8>>;
+    record choice {
+        artifact: id,
+        role: contract,
+    }
+    type choices = list<choice>;
+    record contract {
+        pin: id,
+        service: id,
+        version: id,
+    }
+    type contracts = list<contract>;
+    /// Constraint: length min 1.
+    type id = string;
+    record plan {
+        choices: choices,
+        policy: id,
+        profile: id,
+        roles: contracts,
+        seeds: artifacts,
+    }
+    /// Constraint: range min 1.
+    type amount = u64;
+    type arguments = list<string>;
+    record bounds {
+        interrupt-ticks: amount,
+        limits: limits,
+        max-payload-bytes: amount,
+        ticks-per-second: amount,
+        transition-ticks: amount,
+    }
+    /// Constraint: range min 0.
+    type byte-count = u64;
+    enum cause {
+        yield,
+        trap,
+        expired,
+        exit,
+        fault,
+    }
+    enum end {
+        exited,
+        killed,
+        faulted,
+    }
+    type entries = list<file-entry>;
+    record file-entry {
+        directory: bool,
+        name: id,
+    }
+    type ids = list<id>;
+    record %import {
+        alias: id,
+        contract: contract,
+        optional: bool,
+    }
+    type imports = list<%import>;
+    record interrupted {
+        outcome: outcome,
+    }
+    record limits {
+        memory-bytes: amount,
+        outstanding-calls: amount,
+        threads: amount,
+    }
+    record manifest {
+        exports: contracts,
+        image-pin: id,
+        imports: imports,
+        limits: limits,
+        name: id,
+        needs: needs,
+        profile: id,
+        version: id,
+    }
+    /// Resource or interface target and the exact operation requested.
+    record need {
+        action: id,
+        target: id,
+    }
+    type needs = list<need>;
+    enum outcome {
+        failed,
+        unknown,
+        cancelled,
+    }
+    enum reason {
+        invalid,
+        denied,
+        missing,
+        conflict,
+        unsupported,
+        exhausted,
+        busy,
+        closed,
+        timeout,
+    }
+    record rejected {
+        reason: reason,
+    }
+    record right {
+        action: id,
+        subject: id,
+        target: id,
+    }
+    record snapshot {
+        files-revision: id,
+        focused: option<id>,
+        revision: id,
+        terminals: terminals,
+        windows: windows,
+    }
+    enum state {
+        suspended,
+        ready,
+        running,
+        waiting,
+        active,
+        terminated,
+    }
+    record terminal {
+        cwd: id,
+        input: string,
+        transcript: string,
+        window-key: id,
+    }
+    type terminals = list<terminal>;
+    /// Constraint: range min 0.
+    type tick = u64;
+    record window {
+        height: amount,
+        key: id,
+        minimized: bool,
+        role: contract,
+        width: amount,
+        x: s32,
+        y: s32,
+    }
+    type windows = list<window>;
+    variant error {
+        rejected(rejected),
+        interrupted(interrupted),
+    }
+}

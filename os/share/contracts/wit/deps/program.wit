@@ -1,0 +1,8 @@
+package os:program@0.4.0;
+
+/// Optional typed command entry for utilities and applications.
+interface program {
+    use os:types/types@0.4.0.{arguments, error};
+    /// Run one command and return its exit status.
+    run: func(arguments: arguments) -> result<s32, error>;
+}

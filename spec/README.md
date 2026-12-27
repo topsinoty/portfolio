@@ -46,6 +46,10 @@ To regenerate the derived files after an approved draft change run the following
     python3 -B tools/matrix.py
     python3 -B tools/assemble.py
 
+## Differences from 0.4.0
+
+os.platform#Platform 0.4.1 adds Receive and Transfer, so the kernel can read a trapped invocation, return its outcome and start a thread at an entry with arguments. os.kernel#Kernel 0.4.1 adds Run, through which the platform hands the kernel control. os.process#Process 0.4.1 adds Origin, the kernel-stamped caller and tick of the call a thread handles. Nothing else changes.
+
 ## Differences from 0.3.0
 
 This is a breaking release. No migration or technology compatibility is assumed. The portable core excludes product roles. Probe publishes operating bounds. Thread outcomes and dispatch causes are typed. Manifests carry explicit target/action needs and process ceilings. Link and Unlink identify the local alias. Locate maps an instance to its process for authorized supervision. Existing manifests, profiles and generated bindings need revalidation. There is no mandatory serialization format, IDL projection, compiler, host environment or executable format.

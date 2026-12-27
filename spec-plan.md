@@ -120,15 +120,48 @@ do.
 
 ## D. Open now
 
-- Steps 0 and 1 are done. `docs/reference/` and the WIT interface page are gone, and mkdocs serves `spec/` through
-  `docs/hooks.py`. The prose docs cite spec IDs, and the ontology lost the 28 terms of the old system. Terms the spec
-  defines carry its definitions. `scripts/spec.py` runs in `pnpm check`: Smithy validate and diff, regeneration of
-  every derived file with a byte compare, and the selftest. Smithy 1.58.0 is pinned in `mise.toml`, and CI installs
-  it with `jdx/mise-action`. That CI step has not run yet.
-- The ontology still holds product words the spec does not define: Static version, Stateful version, Session,
-  Release, Distro, Terminal, Transcript, Filesystem, Filesystem layout, Reset, Host, Interface, Command, Shell, pkgm,
-  Lock, App, Core, Build tooling, Secret, Window, Focus, Workspace, Storage, Stub, Grant and Revision.
-- Step 2 needs names for the new modules: Loader, Boot controller, Authorization, Supervisor, and the Files, Session
-  and Journal services.
-- `pnpm check` fails at Prettier only on `spec-is.md` and `spec-should-be.md`.
-- No commit has been made.
+- Done: steps 0 and 1, and step 3's projection (`scripts/contracts.py`: bundles, pinned catalog, WIT under
+  `os/share/contracts/wit` with members in name order, `modules/contracts` binds it).
+- Spec revision 0.4.1:
+  - Platform adds Receive and Transfer.
+  - Kernel adds Run.
+  - Process adds Origin, the kernel-stamped caller and tick of a handled call.
+- Core in Rust, each with conformance tests:
+  - `modules/kernel` (K, I, Q, R).
+  - `modules/loader` (M, C03, C04, L, and `pack`).
+  - `modules/boot` (F02, F06, B01, B02, B05, B06, B07, and the trap path through `serve`).
+  - `modules/boot` also builds the trusted image component. It imports `os:platform`, exports `os:boot`, and exports
+    `os:kernel` with only Run open to the host.
+- Profile conventions:
+  - An artifact is a component with `os-manifest` and `os-bundle` custom sections.
+  - An alias is the import name.
+  - A payload is Smithy-shaped JSON: the input structure, `{"ok": output}` or `{"err": …}`, blobs as base64.
+  - A trap names the operation as modeled. A handler enters at the operation shape ID.
+- Browser host in `os/boot/platform`:
+  - Codec typed by the bundle, domain runner, port protocol, the kernel-side platform and the kernel entry, which
+    serializes calls into the image.
+  - `modules/transpile` emits JSPI modules with `start(imports)`.
+  - `test/platform/boot.ts` boots the real image with `worker_threads` domains. `test/platform/journal.ts` boots
+    `modules/journal` as a role: the controller calls Record, the handler traps Origin, the kernel answers it and the
+    outcome returns across workers. Both run in `pnpm check`.
+  - The controller calls roles through `Kernel` `invoke` and records lifecycle observations in the journal role.
+  - A process handles one call at a time. A dispatch running past transition-ticks faults its domain.
+  - `scripts/wasm.ts` packs a crate with a `manifest.toml` into `build/artifact.wasm` through the loader's `pack`
+    example, with pins and aliases taken from the catalog.
+- Next:
+  - Facility access for drivers: Display and presentation.
+  - Controller calls to roles: DisplayManager.OpenDesktop (D02).
+  - More service guests (files, session, authorization, supervisor), then the page switchover.
+- The old runtime in `os/lib/runtime`, the rest of `os/boot` and the old pkgm lock pipeline are deleted at switchover.
+  They no longer work on this tree: transpile output is now JSPI with `start(imports)`, the old kernel crate is gone, and
+  `postinstall` no longer runs `scripts/pkgm/pins.ts`. `pnpm check` cannot start: `scripts/cli.ts` statically imports the
+  old runtime and the old contract generator (`verifyContracts`). Every other stage passes when run on its own.
+- Known gaps:
+  - P05 interruption needs image instrumentation; Dispatch ignores its budget.
+  - A blocking Wait returns BUSY.
+  - Q04 deadlines and L08–L10 replacement are not implemented.
+  - Q03 asks for bounded memory, but payloads in flight are bounded only per call (48 MiB) and by queue length. They
+    are not bounded in total.
+  - TypeScript restates two WIT records (`Plan` in `kernel.ts`, `Bounds` in `platform.ts`); they should come from the
+    projection.
+  - The shell, tty and wm live in external repositories and must be rebuilt against the new contracts.

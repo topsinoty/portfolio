@@ -1,6 +1,7 @@
 import { glob, readFile } from "node:fs/promises";
 import { run } from "@scripts/core";
 import { verifyContracts } from "@scripts/contracts";
+import { buildWasm } from "@scripts/wasm";
 
 export const documentation = [
   "run",
@@ -67,6 +68,7 @@ export async function check() {
   await sizes();
   await verifyContracts();
   await run("python3", ["scripts/spec.py"]);
+  await run("python3", ["scripts/contracts.py", "--check"]);
   await run("uv", [...documentation, "python", "scripts/vocabulary.py"]);
   await run("uv", [
     ...documentation,
@@ -88,6 +90,8 @@ export async function check() {
     "warnings",
   ]);
   await run("cargo", ["test", "--workspace", "--locked", "--quiet"]);
+  await buildWasm(["modules/transpile", "modules/boot", "modules/journal"]);
+  await run("node", ["--import", "./config/modules.ts", "--test", "test/platform/*.ts"]);
 
   for (const command of linters) {
     await run("pnpm", ["exec", ...command]);

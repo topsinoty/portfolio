@@ -23,9 +23,9 @@ Run every check through `mise exec node@26.15.1 pnpm@12.28.0 python@3.12 --`.
 
 ### Setup
 
-- A fresh clone needs the network once. `pnpm install` runs `postinstall`, which builds the packages in `modules/`
-  and installs the locked packages kept in their own repositories into `node_modules/@packages`. After that, the checks
-  run offline. Run `pnpm postinstall` again after changing `modules/` or the locks.
+- A fresh clone needs the network once. `pnpm install` runs `postinstall`, which builds the components in `modules/`.
+  A crate with a `manifest.toml` is packed into `build/artifact.wasm`; the others are transpiled to `build/index.js`.
+  After that, the checks run offline. `pnpm check` rebuilds the components its platform tests load.
 - `pnpm check` needs Smithy CLI, pinned in `mise.toml`; run `mise install` once. `scripts/spec.py` validates `spec/`,
   regenerates its derived files and fails if any byte changed.
 - `pnpm test examples` and `pnpm test system` need `uv`, `cargo` and the `wasm32-unknown-unknown` target. The first

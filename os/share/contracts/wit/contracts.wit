@@ -1,0 +1,19 @@
+package os:contracts;
+
+world contracts {
+    import os:authorization/authorization@0.4.0;
+    import os:boot/boot@0.4.0;
+    import os:catalog/catalog@0.4.0;
+    import os:display/display@0.4.0;
+    import os:display-manager/display-manager@0.4.0;
+    import os:files/files@0.4.0;
+    import os:journal/journal@0.4.0;
+    import os:kernel/kernel@0.4.1;
+    import os:loader/loader@0.4.0;
+    import os:packages/packages@0.4.0;
+    import os:platform/platform@0.4.1;
+    import os:process/process@0.4.1;
+    import os:program/program@0.4.0;
+    import os:session/session@0.4.0;
+    import os:supervisor/supervisor@0.4.0;
+}

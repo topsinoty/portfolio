@@ -1,0 +1,121 @@
+import * as z from "zod/mini";
+import type { Bundle, Names } from "~/boot/platform/codec";
+import { type Port, connect } from "~/boot/platform/port";
+
+export interface Domain extends Port {
+  terminate(): void;
+}
+
+export interface Bounds {
+  interruptTicks: bigint;
+  limits: { memoryBytes: bigint; outstandingCalls: bigint; threads: bigint };
+  maxPayloadBytes: bigint;
+  ticksPerSecond: bigint;
+  transitionTicks: bigint;
+}
+
+export interface Host {
+  profile: string;
+  bounds: Bounds;
+  bundles: Record<string, Bundle>;
+  names: Names;
+  transpile(image: Uint8Array): Promise<string>;
+  spawn(): Domain;
+}
+
+const event = z.object({
+  cause: z.enum(["trap", "exit", "fault"]),
+  exitCode: z.optional(z.number()),
+});
+const received = z.object({
+  alias: z.optional(z.string()),
+  operation: z.optional(z.string()),
+  payload: z.instanceof(Uint8Array),
+});
+
+function rejected(reason: string) {
+  return { tag: "err", val: { tag: "rejected", val: { reason } } };
+}
+
+async function attempt(act: () => Promise<unknown>) {
+  try {
+    return { tag: "ok", val: await act() };
+  } catch {
+    return rejected("unsupported");
+  }
+}
+
+export function createPlatform(host: Host) {
+  const domains = new Map<string, { domain: Domain; send: ReturnType<typeof connect> }>();
+  const counter = { next: 0 };
+
+  async function on<T>(id: string, act: (send: ReturnType<typeof connect>) => Promise<T>) {
+    const found = domains.get(id);
+
+    return found ? attempt(async () => act(found.send)) : rejected("missing");
+  }
+
+  function stop(id: string) {
+    domains.get(id)?.domain.terminate();
+    domains.delete(id);
+
+    return Promise.resolve({ tag: "ok", val: undefined });
+  }
+
+  return {
+    probe: () => ({
+      tag: "ok",
+      val: { profiles: [host.profile], facilities: [], bounds: host.bounds },
+    }),
+    prepare: async (image: Uint8Array, profile: string) => {
+      if (profile !== host.profile) {
+        return rejected("unsupported");
+      }
+
+      return attempt(async () => {
+        const glue = await host.transpile(image);
+        const domain = host.spawn();
+        const send = connect(domain);
+
+        counter.next += 1;
+        const id = `domain-${String(counter.next)}`;
+
+        await send("load", { glue, bundles: host.bundles, names: host.names });
+        domains.set(id, { domain, send });
+
+        return id;
+      });
+    },
+    dispatch: async (_budget: bigint, domain: string, thread: string) =>
+      on(domain, async (send) => {
+        const limit = AbortSignal.timeout(Number(host.bounds.transitionTicks));
+        const expired = Promise.withResolvers<{ cause: "fault" }>();
+
+        limit.addEventListener("abort", () => {
+          expired.resolve({ cause: "fault" });
+        });
+
+        const done = await Promise.race([send("dispatch", { thread }), expired.promise]);
+
+        if (limit.aborted) {
+          await stop(domain);
+        }
+
+        return event.parse(done);
+      }),
+    receive: async (domain: string, thread: string) =>
+      on(domain, async (send) => received.parse(await send("receive", { thread }))),
+    transfer: async (
+      domain: string,
+      entry: string | undefined,
+      payload: Uint8Array<ArrayBuffer>,
+      thread: string,
+    ) =>
+      on(domain, async (send) =>
+        send("transfer", entry === undefined ? { thread, payload } : { thread, entry, payload }),
+      ),
+    interrupt: stop,
+    discard: stop,
+    now: () => ({ tag: "ok", val: BigInt(Math.floor(performance.timeOrigin + performance.now())) }),
+  };
+}

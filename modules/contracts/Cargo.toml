@@ -1,0 +1,13 @@
+[package]
+name = "os-contracts"
+edition = "2024"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+wit-bindgen = "0.64"

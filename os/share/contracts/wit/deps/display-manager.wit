@@ -1,0 +1,8 @@
+package os:display-manager@0.4.0;
+
+/// The required desktop role that coordinates presentation.
+interface display-manager {
+    use os:types/types@0.4.0.{error};
+    /// Restore the session before publishing the first frame.
+    open-desktop: func() -> result<_, error>;
+}

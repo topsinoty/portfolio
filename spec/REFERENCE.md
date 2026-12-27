@@ -81,7 +81,7 @@ One system log for failures and lifecycle observations.
 
 Declared errors — Interrupted, Rejected.
 
-## os.kernel#Kernel · 0.4.0
+## os.kernel#Kernel · 0.4.1
 
 Privileged mechanisms for isolation, authority, communication and accounting.
 
@@ -94,6 +94,7 @@ Privileged mechanisms for isolation, authority, communication and accounting.
 | Release | lease Id | {} | Invalidate the lease and restore capacity. |
 | Reserve | process Id, resource Id, amount Amount | lease Id | Reserve capacity atomically within the process limit. |
 | Revoke | grant Id | {} | Invalidate the grant and dependent bindings before returning. |
+| Run | budget Amount | ready Boolean | Dispatch eligible threads for up to budget ticks. The platform calls it whenever an event may make a thread eligible. |
 | Unlink | consumer Id, alias Id | {} | Close that route and resolve outstanding calls. |
 
 Declared errors — Interrupted, Rejected.
@@ -129,7 +130,7 @@ Optional package manager implemented as an ordinary module.
 
 Declared errors — Interrupted, Rejected.
 
-## os.platform#Platform · 0.4.0
+## os.platform#Platform · 0.4.1
 
 Host facilities used by trusted system components only.
 
@@ -141,10 +142,12 @@ Host facilities used by trusted system components only.
 | Now | {} | tick Tick | Read monotonic time in profile units. |
 | Prepare | profile Id, image Blob | domain Id | Reserve a stopped private domain for one process. |
 | Probe | {} | profiles Ids, facilities Ids, bounds Bounds | Report supported execution profiles and named facilities. |
+| Receive | domain Id, thread Id | alias? Id, operation? Id, payload Blob | Read what a thread left at its last return: after TRAP the invocation it submitted, after EXIT its encoded result. |
+| Transfer | domain Id, thread Id, entry? Id, payload Blob | {} | Hand a stopped thread its entry and encoded arguments, or a trapped thread the encoded outcome of its invocation. |
 
 Declared errors — Interrupted, Rejected.
 
-## os.process#Process · 0.4.0
+## os.process#Process · 0.4.1
 
 The single process interface for the loader, utilities and authorized programs.
 
@@ -153,6 +156,7 @@ The single process interface for the loader, utilities and authorized programs.
 | ForkThread | process Id, entry Id | thread Id | Create a suspended thread at a declared local entry. |
 | Inspect | target Id | state State | Return the current lifecycle state. |
 | Kill | process Id | {} | Stop all threads and reclaim process-owned resources. |
+| Origin | {} | process Id, tick Amount | Return the process whose call the current thread handles and the tick the kernel accepted it. A thread that handles no call is MISSING. |
 | Resume | target Id | {} | Remove the applicable suspension without satisfying outstanding waits. |
 | Spawn | module Id | process Id | Create a stopped process for a validated staged module under loader authority. |
 | Suspend | target Id | {} | Preserve continuation and prevent scheduling. |

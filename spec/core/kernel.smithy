@@ -10,7 +10,7 @@ use os.types#Right
 
 /// Privileged mechanisms for isolation, authority, communication and accounting.
 service Kernel {
-    version: "0.4.0"
+    version: "0.4.1"
     operations: [
         Initialize
         Reserve
@@ -19,6 +19,7 @@ service Kernel {
         Revoke
         Link
         Unlink
+        Run
         Halt
     ]
     errors: [Rejected, Interrupted]
@@ -107,5 +108,17 @@ operation Halt {
     input := {
         @required
         epoch: Id
+    }
+}
+
+/// Dispatch eligible threads for up to budget ticks. The platform calls it whenever an event may make a thread eligible.
+operation Run {
+    input := {
+        @required
+        budget: Amount
+    }
+    output := {
+        @required
+        ready: Boolean
     }
 }

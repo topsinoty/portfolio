@@ -535,6 +535,68 @@ dependencies = [
 ]
 
 [[package]]
+name = "os-boot"
+version = "0.0.0"
+dependencies = [
+ "base64",
+ "os-contracts",
+ "os-kernel",
+ "os-loader",
+ "serde_json",
+ "toml",
+ "wasm-encoder 0.264.0",
+ "wit-bindgen",
+]
+
+[[package]]
+name = "os-contracts"
+version = "0.0.0"
+dependencies = [
+ "wit-bindgen",
+]
+
+[[package]]
+name = "os-journal"
+version = "0.0.0"
+dependencies = [
+ "os-contracts",
+ "wit-bindgen",
+]
+
+[[package]]
+name = "os-kernel"
+version = "0.0.0"
+dependencies = [
+ "os-contracts",
+ "serde_json",
+]
+
+[[package]]
+name = "os-loader"
+version = "0.0.0"
+dependencies = [
+ "os-contracts",
+ "os-kernel",
+ "serde_json",
+ "sha2",
+ "toml",
+ "wasm-encoder 0.264.0",
+ "wasmparser 0.264.0",
+]
+
+[[package]]
+name = "os-transpile"
+version = "0.0.0"
+dependencies = [
+ "base64",
+ "js-component-bindgen",
+ "serde_json",
+ "wit-bindgen",
+ "wit-component 0.264.0",
+ "wit-parser 0.264.0",
+]
+
+[[package]]
 name = "percent-encoding"
 version = "2.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -890,19 +952,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "topsi-kernel"
-version = "0.0.0"
-dependencies = [
- "serde",
- "serde_bytes",
- "serde_jcs",
- "serde_json",
- "toml",
- "topsi-core",
- "wit-bindgen",
-]
-
-[[package]]
 name = "topsi-pkgm"
 version = "0.0.0"
 dependencies = [
@@ -912,19 +961,6 @@ dependencies = [
  "serde_json",
  "topsi-core",
  "url",
- "wit-bindgen",
- "wit-component 0.264.0",
- "wit-parser 0.264.0",
-]
-
-[[package]]
-name = "topsi-transpile"
-version = "0.0.0"
-dependencies = [
- "base64",
- "js-component-bindgen",
- "serde_json",
- "topsi-core",
  "wit-bindgen",
  "wit-component 0.264.0",
  "wit-parser 0.264.0",
@@ -1095,6 +1131,7 @@ dependencies = [
  "hashbrown 0.17.2",
  "indexmap",
  "semver",
+ "serde",
 ]
 
 [[package]]

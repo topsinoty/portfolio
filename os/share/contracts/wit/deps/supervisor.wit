@@ -1,0 +1,12 @@
+package os:supervisor@0.4.0;
+
+/// Ordinary service that observes progress and requests controlled recovery.
+interface supervisor {
+    use os:types/types@0.4.0.{amount, error, id};
+    /// Renew the calling target’s progress deadline.
+    progress: func(watch: id) -> result<_, error>;
+    /// End observation.
+    unwatch: func(watch: id) -> result<_, error>;
+    /// Begin monitoring the authorized target.
+    watch: func(interval: amount, process: id) -> result<id, error>;
+}

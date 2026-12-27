@@ -152,6 +152,8 @@ A **facility** is a mechanism made available by the environment. A **resource** 
 
 A conforming profile specifies the trusted boundary, calling convention, image and artifact encodings, pin method, ABI, clock units, behavior during suspension, scheduling progress guarantee, finite queue and memory bounds, interruption and transition limits, ordering and facility protocols. Bounds.limits is a per-process ceiling. The deployment separately declares aggregate capacity. A profile can narrow supported features without weakening the isolation rules.
 
+A **trap** carries one invocation. The kernel reads it with Receive, routes it and returns its outcome with Transfer before the next Dispatch of that thread. A new thread receives its entry and encoded arguments through Transfer before its first Dispatch, and its encoded result is read with Receive after EXIT. The profile declares the payload encoding.
+
 A **tick frequency** is the number of clock ticks per second. A dispatch budget is measured in ticks. Memory and payload limits are measured in bytes. Outstanding calls count accepted but unresolved invocations per process in each direction. All clocks used for a single deadline share the same epoch. A **trap** is a controlled return from a computation to its execution supervisor. A **fault** is an execution failure that prevents ordinary continuation.
 
 ## 4. Boot
@@ -178,7 +180,7 @@ The deployment supplies the initial platform, controller, kernel and loader inde
 
 A **computation** is work progressing under an execution context. A **process** is a resource ownership and isolation boundary. A **thread** is an independently schedulable execution context belonging to exactly one process. A **scheduler** selects an eligible thread. A **budget** bounds its use of a resource. **Preemption** recovers control without voluntary yield. **Suspension** prevents scheduling while preserving continuation. **Waiting** prevents progress until a condition resolves. **Termination** ends one execution identity permanently. **Reclamation** returns its remaining resources.
 
-The kernel owns os.process#Process. Every participant uses the same process vocabulary. A target ID resolves unambiguously to either a thread or a process within its epoch. A process is ACTIVE, SUSPENDED or TERMINATED. The following thread transitions define the state returned by Inspect.
+Only the platform calls Run. It hands the kernel control for a budget of ticks, and the result says whether a thread is still READY. Scheduling policy stays in the kernel. A provider learns who called it through Origin, which the kernel stamps when it accepts the call, so origin and time cannot be forged. The kernel owns os.process#Process. Every participant uses the same process vocabulary. A target ID resolves unambiguously to either a thread or a process within its epoch. A process is ACTIVE, SUSPENDED or TERMINATED. The following thread transitions define the state returned by Inspect.
 
 | Occurrence                                   | Result                                                                          |
 | -------------------------------------------- | ------------------------------------------------------------------------------- |
@@ -303,7 +305,7 @@ Controller retained for orderly shutdown and recovery.
 
 Declared errors — Interrupted, Rejected.
 
-## os.kernel#Kernel · 0.4.0
+## os.kernel#Kernel · 0.4.1
 
 Privileged mechanisms for isolation, authority, communication and accounting.
 
@@ -316,6 +318,7 @@ Privileged mechanisms for isolation, authority, communication and accounting.
 | Release | lease Id | {} | Invalidate the lease and restore capacity. |
 | Reserve | process Id, resource Id, amount Amount | lease Id | Reserve capacity atomically within the process limit. |
 | Revoke | grant Id | {} | Invalidate the grant and dependent bindings before returning. |
+| Run | budget Amount | ready Boolean | Dispatch eligible threads for up to budget ticks. The platform calls it whenever an event may make a thread eligible. |
 | Unlink | consumer Id, alias Id | {} | Close that route and resolve outstanding calls. |
 
 Declared errors — Interrupted, Rejected.
@@ -337,7 +340,7 @@ Admit executable bytes, resolve roles and manage live bindings.
 
 Declared errors — Interrupted, Rejected.
 
-## os.platform#Platform · 0.4.0
+## os.platform#Platform · 0.4.1
 
 Host facilities used by trusted system components only.
 
@@ -349,10 +352,12 @@ Host facilities used by trusted system components only.
 | Now | {} | tick Tick | Read monotonic time in profile units. |
 | Prepare | profile Id, image Blob | domain Id | Reserve a stopped private domain for one process. |
 | Probe | {} | profiles Ids, facilities Ids, bounds Bounds | Report supported execution profiles and named facilities. |
+| Receive | domain Id, thread Id | alias? Id, operation? Id, payload Blob | Read what a thread left at its last return: after TRAP the invocation it submitted, after EXIT its encoded result. |
+| Transfer | domain Id, thread Id, entry? Id, payload Blob | {} | Hand a stopped thread its entry and encoded arguments, or a trapped thread the encoded outcome of its invocation. |
 
 Declared errors — Interrupted, Rejected.
 
-## os.process#Process · 0.4.0
+## os.process#Process · 0.4.1
 
 The single process interface for the loader, utilities and authorized programs.
 
@@ -361,6 +366,7 @@ The single process interface for the loader, utilities and authorized programs.
 | ForkThread | process Id, entry Id | thread Id | Create a suspended thread at a declared local entry. |
 | Inspect | target Id | state State | Return the current lifecycle state. |
 | Kill | process Id | {} | Stop all threads and reclaim process-owned resources. |
+| Origin | {} | process Id, tick Amount | Return the process whose call the current thread handles and the tick the kernel accepted it. A thread that handles no call is MISSING. |
 | Resume | target Id | {} | Remove the applicable suspension without satisfying outstanding waits. |
 | Spawn | module Id | process Id | Create a stopped process for a validated staged module under loader authority. |
 | Suspend | target Id | {} | Preserve continuation and prevent scheduling. |

@@ -1,0 +1,196 @@
+import * as z from "zod/mini";
+import type { Model } from "~/boot/platform/codec";
+import {
+  type Outcome,
+  decodeArguments,
+  decodeOutcome,
+  encodeArguments,
+  encodeOutcome,
+  operations,
+  script,
+} from "~/boot/platform/calls";
+import { type Port, request } from "~/boot/platform/port";
+
+type Callable = (...values: ReadonlyArray<unknown>) => Promise<unknown>;
+interface Event {
+  cause: "trap" | "exit" | "fault";
+  exitCode?: number;
+}
+
+const callable = z.custom<Callable>((value) => typeof value === "function");
+const root = z.record(z.string(), z.record(z.string(), callable));
+const glue = z.object({
+  start: z.custom<(imports: unknown) => Promise<unknown>>((value) => typeof value === "function"),
+});
+const variant = z.object({ payload: z.object({ tag: z.string(), val: z.unknown() }) });
+
+interface Thread {
+  entry?: string;
+  payload?: Uint8Array;
+  started: boolean;
+  trap?: { alias: string; id: string; payload: Uint8Array };
+  answer?: Uint8Array;
+  resume?: (outcome: Outcome) => void;
+  result?: Uint8Array;
+}
+
+async function settle(event: Promise<Event>, done: (event: Event) => void) {
+  done(await event);
+}
+
+export function serveDomain(port: Port) {
+  type Root = Record<string, Record<string, Callable>>;
+  const threads = new Map<string, Thread>();
+  const models = new Map<string, Model>();
+  const state: { root: Root; settle: (event: Event) => void; current: string } = {
+    root: {},
+    settle: () => undefined,
+    current: "",
+  };
+  const loaded = Promise.withResolvers<(imports: unknown) => Promise<unknown>>();
+
+  function trap(alias: string, model: Model, id: string) {
+    return async (...values: ReadonlyArray<unknown>) => {
+      const thread = threads.get(state.current);
+      const answered = Promise.withResolvers<Outcome>();
+      const payload = encodeArguments(model, id, values);
+
+      if (thread) {
+        thread.trap = { alias, id, payload };
+        thread.resume = answered.resolve;
+      }
+
+      state.settle({ cause: "trap" });
+
+      return answered.promise;
+    };
+  }
+
+  function imports() {
+    return Object.fromEntries(
+      [...models].map(([alias, model]) => {
+        const methods = operations(model).map((id) => {
+          const method: [string, Callable] = [script(model, id), trap(alias, model, id)];
+
+          return method;
+        });
+        const entry: [string, Record<string, Callable>] = [
+          alias.split("@", 1)[0] ?? alias,
+          Object.fromEntries(methods),
+        ];
+
+        return entry;
+      }),
+    );
+  }
+
+  async function enter(thread: Thread): Promise<Event> {
+    const id = thread.entry ?? "";
+    const owner = [...models].find(([, model]) => Object.hasOwn(model.shapes, id));
+    const [alias, found] = owner ?? ["", undefined];
+    const method = found ? state.root[alias]?.[script(found, id)] : undefined;
+
+    if (!found || !method) {
+      return { cause: "fault" };
+    }
+
+    const values = decodeArguments(found, id, thread.payload ?? new Uint8Array());
+
+    try {
+      thread.result = encodeOutcome(found, id, { tag: "ok", val: await method(...values) });
+    } catch (error) {
+      const failure = variant.safeParse(error);
+
+      if (!failure.success) {
+        return { cause: "fault" };
+      }
+
+      thread.result = encodeOutcome(found, id, { tag: "err", val: failure.data.payload });
+    }
+
+    return { cause: "exit", exitCode: 0 };
+  }
+
+  async function begin(thread: Thread): Promise<Event> {
+    if (thread.entry !== undefined) {
+      return enter(thread);
+    }
+
+    try {
+      const start = await loaded.promise;
+
+      state.root = root.parse(await start(imports()));
+
+      return { cause: "exit", exitCode: 0 };
+    } catch {
+      return { cause: "fault" };
+    }
+  }
+
+  async function dispatch(id: string) {
+    const thread = threads.get(id) ?? { started: false };
+    const event = Promise.withResolvers<Event>();
+
+    threads.set(id, thread);
+    state.current = id;
+    state.settle = event.resolve;
+
+    if (!thread.started) {
+      thread.started = true;
+      void settle(begin(thread), (done) => {
+        state.settle(done);
+      });
+    } else if (thread.resume && thread.answer) {
+      const found = models.get(thread.trap?.alias ?? "");
+
+      if (found) {
+        thread.resume(decodeOutcome(found, thread.trap?.id ?? "", thread.answer));
+      }
+
+      delete thread.answer;
+      delete thread.trap;
+    }
+
+    return event.promise;
+  }
+
+  request(port, {
+    load: async (message) => {
+      const source = `data:text/javascript;base64,${new TextEncoder().encode(message.glue).toBase64()}`;
+
+      for (const [alias, found] of Object.entries(message.bundles)) {
+        models.set(alias, { shapes: found.shapes, names: message.names });
+      }
+
+      loaded.resolve(glue.parse(await import(source)).start);
+    },
+    dispatch: async (message) => dispatch(message.thread),
+    receive: (message) => {
+      const thread = threads.get(message.thread);
+      const trapped = thread?.trap;
+
+      if (thread && trapped) {
+        return {
+          alias: trapped.alias,
+          operation: trapped.id.split("#", 2)[1],
+          payload: trapped.payload,
+        };
+      }
+
+      return { payload: thread?.result ?? new Uint8Array() };
+    },
+    transfer: (message) => {
+      const thread = threads.get(message.thread);
+
+      if (message.entry !== undefined) {
+        threads.set(message.thread, {
+          entry: message.entry,
+          payload: message.payload,
+          started: false,
+        });
+      } else if (thread) {
+        thread.answer = message.payload;
+      }
+    },
+  });
+}

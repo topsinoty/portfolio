@@ -1,0 +1,103 @@
+use os_boot::Controller;
+use os_boot::config::{CATALOG, POLICY, PROFILE};
+use os_contracts::os::types::types::{Choice, Contract, Plan};
+use os_kernel::Error;
+
+mod support;
+use support::Fake;
+
+fn reason<T: std::fmt::Debug>(result: Result<T, Error>) -> String {
+    match result {
+        Err(Error::Rejected(rejected)) => format!("{:?}", rejected.reason)
+            .rsplit("::")
+            .next()
+            .unwrap_or_default()
+            .to_owned(),
+        other => format!("{other:?}"),
+    }
+}
+
+fn controller() -> Controller {
+    Controller::new(PROFILE, POLICY, CATALOG).unwrap_or_else(|_| std::process::abort())
+}
+
+fn empty() -> Plan {
+    Plan {
+        profile: "browser-component".into(),
+        roles: vec![],
+        choices: vec![],
+        seeds: vec![],
+        policy: "desktop".into(),
+    }
+}
+
+#[test]
+fn f02_the_core_boots_and_shuts_down_with_no_seeds_and_no_roles() {
+    let (mut controller, mut platform) = (controller(), Fake::default());
+    let epoch = controller
+        .start(&empty(), &mut platform)
+        .unwrap_or_default();
+    assert!(epoch.starts_with("epoch-"));
+    assert_eq!(controller.shutdown(&epoch, &mut platform), Ok(()));
+    assert_eq!(platform.domains, 0);
+}
+
+#[test]
+fn f06_a_profile_missing_a_mandatory_bound_fails_closed() {
+    let broken = PROFILE.replace("interrupt-ticks = 50", "");
+    assert_eq!(
+        reason(Controller::new(&broken, POLICY, CATALOG).map(|_| ())),
+        "Unsupported"
+    );
+    let (mut controller, mut platform) = (
+        controller(),
+        Fake {
+            interrupt_ticks: 500,
+            ..Fake::default()
+        },
+    );
+    assert_eq!(
+        reason(controller.start(&empty(), &mut platform)),
+        "Unsupported"
+    );
+}
+
+#[test]
+fn b01_b07_a_second_start_conflicts_and_a_stale_epoch_is_closed() {
+    let (mut controller, mut platform) = (controller(), Fake::default());
+    let epoch = controller
+        .start(&empty(), &mut platform)
+        .unwrap_or_default();
+    assert_eq!(
+        reason(controller.start(&empty(), &mut platform)),
+        "Conflict"
+    );
+    assert_eq!(controller.shutdown(&epoch, &mut platform), Ok(()));
+    assert_eq!(reason(controller.shutdown(&epoch, &mut platform)), "Closed");
+    let next = controller
+        .start(&empty(), &mut platform)
+        .unwrap_or_default();
+    assert_ne!(next, epoch);
+}
+
+#[test]
+fn b02_b06_an_unrelated_choice_prevents_startup_and_leaves_nothing_running() {
+    let (mut controller, mut platform) = (controller(), Fake::default());
+    let role = Contract {
+        service: "os.files#Files".into(),
+        version: "0.4.0".into(),
+        pin: "sha256:none".into(),
+    };
+    let plan = Plan {
+        choices: vec![Choice {
+            role: role.clone(),
+            artifact: "sha256:unrelated".into(),
+        }],
+        roles: vec![role],
+        ..empty()
+    };
+    assert_eq!(reason(controller.start(&plan, &mut platform)), "Invalid");
+    assert_eq!(platform.domains, 0);
+    assert!(controller.epoch.is_none());
+    assert!(controller.start(&empty(), &mut platform).is_ok());
+}

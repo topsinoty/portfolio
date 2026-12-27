@@ -17,4 +17,6 @@ A **facility** is a mechanism made available by the environment. A **resource** 
 
 A conforming profile specifies the trusted boundary, calling convention, image and artifact encodings, pin method, ABI, clock units, behavior during suspension, scheduling progress guarantee, finite queue and memory bounds, interruption and transition limits, ordering and facility protocols. Bounds.limits is a per-process ceiling. The deployment separately declares aggregate capacity. A profile can narrow supported features without weakening the isolation rules.
 
+A **trap** carries one invocation. The kernel reads it with Receive, routes it and returns its outcome with Transfer before the next Dispatch of that thread. A new thread receives its entry and encoded arguments through Transfer before its first Dispatch, and its encoded result is read with Receive after EXIT. The profile declares the payload encoding.
+
 A **tick frequency** is the number of clock ticks per second. A dispatch budget is measured in ticks. Memory and payload limits are measured in bytes. Outstanding calls count accepted but unresolved invocations per process in each direction. All clocks used for a single deadline share the same epoch. A **trap** is a controlled return from a computation to its execution supervisor. A **fault** is an execution failure that prevents ordinary continuation.

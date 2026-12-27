@@ -10,12 +10,14 @@ use os.types#Tick
 
 /// Host facilities used by trusted system components only.
 service Platform {
-    version: "0.4.0"
+    version: "0.4.1"
     operations: [
         Probe
         Now
         Prepare
         Dispatch
+        Receive
+        Transfer
         Interrupt
         Discard
     ]
@@ -70,6 +72,35 @@ operation Dispatch {
         @required
         cause: os.types#Cause
         exitCode: Integer
+    }
+}
+
+/// Read what a thread left at its last return: after TRAP the invocation it submitted, after EXIT its encoded result.
+operation Receive {
+    input := {
+        @required
+        domain: Id
+        @required
+        thread: Id
+    }
+    output := {
+        alias: Id
+        operation: Id
+        @required
+        payload: Blob
+    }
+}
+
+/// Hand a stopped thread its entry and encoded arguments, or a trapped thread the encoded outcome of its invocation.
+operation Transfer {
+    input := {
+        @required
+        domain: Id
+        @required
+        thread: Id
+        entry: Id
+        @required
+        payload: Blob
     }
 }
 

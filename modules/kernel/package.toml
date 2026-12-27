@@ -1,7 +1,0 @@
-id = 'kernel'
-version = '0.21.0'
-format = 'component'
-provides = ['os@1', 'program@1']
-requires = ['core@1']
-uses = []
-commands = []
