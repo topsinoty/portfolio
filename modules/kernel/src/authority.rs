@@ -49,13 +49,15 @@ impl Epoch {
         grant: &str,
         platform: &mut dyn Platform,
     ) -> Outcome<()> {
+        let decider = match caller {
+            Caller::Controller | Caller::Loader => None,
+            Caller::Process(id) if self.holds(id, KERNEL, "Grant") => Some(id),
+            Caller::Process(_) => return reject(Reason::Denied),
+        };
         let Some(right) = self.grants.get(grant) else {
             return reject(Reason::Missing);
         };
-        let allowed = match caller {
-            Caller::Controller | Caller::Loader => true,
-            Caller::Process(id) => *id != right.subject && self.holds(id, KERNEL, "Grant"),
-        };
+        let allowed = decider.is_none_or(|id| *id != right.subject);
         if !allowed {
             return reject(Reason::Denied);
         }

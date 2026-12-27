@@ -10,6 +10,8 @@ pub use component::image;
 #[derive(Default)]
 pub struct Fake {
     pub domains: u64,
+    /// Prepare refuses once this many domains exist, to fail an activation part way.
+    pub refuse_after: Option<u64>,
     pub accessed: Vec<(Id, Id, Vec<u8>)>,
 }
 
@@ -33,6 +35,9 @@ impl Platform for Fake {
         ))
     }
     fn prepare(&mut self, _: &str, _: &[u8]) -> Outcome<Id> {
+        if self.refuse_after.is_some_and(|limit| self.domains >= limit) {
+            return os_kernel::reject(os_kernel::Reason::Exhausted);
+        }
         self.domains += 1;
         Ok(format!("domain-{}", self.domains))
     }

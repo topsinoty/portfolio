@@ -158,6 +158,11 @@ impl Epoch {
             Ok((_, _, payload)) => payload,
             Err(error) => failure(&error),
         };
+        if crate::outcome::parse(&result).is_none() {
+            let broken = os_contracts::interrupted(os_contracts::Outcome::Failed);
+            self.reply(&id, &call, &failure(&broken), platform)?;
+            return self.end(process, End::Faulted, None, platform);
+        }
         self.reply(&id, &call, &result, platform)
     }
 }

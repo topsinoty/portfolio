@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, VecDeque};
 
-use os_contracts::os::types::types::Limits;
+use os_contracts::os::types::types::{Contract, Limits, Right};
 use os_kernel::{Caller, Capacity, Cause, Error, Id, Kernel, Outcome, Platform};
 
 /// A scripted platform: each thread returns the causes queued for it, then EXIT 0.
@@ -159,4 +159,39 @@ pub fn reason(result: Result<impl std::fmt::Debug, Error>) -> String {
             .to_owned(),
         Ok(value) => format!("ok {value:?}"),
     }
+}
+
+/// A live epoch, for helpers that change it.
+pub fn live(kernel: &mut Kernel) -> &mut os_kernel::Epoch {
+    kernel.epoch().unwrap_or_else(|_| std::process::abort())
+}
+
+pub fn contract() -> Contract {
+    Contract {
+        service: "demo#Echo".into(),
+        version: "1".into(),
+        pin: "sha256:0".into(),
+    }
+}
+
+/// A consumer linked to a provider as `echo` and granted Say, both resumed: consumer, provider, grant.
+pub fn linked(kernel: &mut Kernel, platform: &mut Fake) -> (String, String, String) {
+    let consumer = spawn(kernel, platform);
+    let provider = spawn(kernel, platform);
+    let right = Right {
+        subject: consumer.clone(),
+        target: "demo#Echo".into(),
+        action: "Say".into(),
+    };
+    let grant = live(kernel)
+        .grant(&Caller::Loader, right)
+        .unwrap_or_default();
+    assert_eq!(
+        live(kernel).link(&Caller::Loader, &consumer, &provider, "echo", contract()),
+        Ok(())
+    );
+    for process in [&consumer, &provider] {
+        assert_eq!(live(kernel).resume(&Caller::Loader, process), Ok(()));
+    }
+    (consumer, provider, grant)
 }

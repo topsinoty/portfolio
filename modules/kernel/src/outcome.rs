@@ -38,9 +38,14 @@ const ENDINGS: [Ending; 3] = [Ending::Failed, Ending::Unknown, Ending::Cancelled
 
 /// The output structure of an encoded outcome, or its failure. Anything else is INVALID.
 pub fn decode(payload: &[u8]) -> Outcome<Value> {
-    let value: Value = serde_json::from_slice(payload).unwrap_or(Value::Null);
+    parse(payload).unwrap_or_else(|| Err(os_contracts::rejected(Reason::Invalid)))
+}
+
+/// Q05: an encoded outcome as the profile defines it, or nothing when the bytes are not one.
+pub fn parse(payload: &[u8]) -> Option<Outcome<Value>> {
+    let value: Value = serde_json::from_slice(payload).ok()?;
     if let Some(output) = value.get("ok") {
-        return Ok(output.clone());
+        return Some(Ok(output.clone()));
     }
     let text = |path: [&str; 3]| {
         value
@@ -51,12 +56,9 @@ pub fn decode(payload: &[u8]) -> Outcome<Value> {
     if let Some(reason) = text(["err", "rejected", "reason"])
         .and_then(|found| REASONS.into_iter().find(|reason| name(reason) == found))
     {
-        return Err(os_contracts::rejected(reason));
+        return Some(Err(os_contracts::rejected(reason)));
     }
-    if let Some(ending) = text(["err", "interrupted", "outcome"])
+    text(["err", "interrupted", "outcome"])
         .and_then(|found| ENDINGS.into_iter().find(|ending| name(ending) == found))
-    {
-        return Err(os_contracts::interrupted(ending));
-    }
-    Err(os_contracts::rejected(Reason::Invalid))
+        .map(|ending| Err(os_contracts::interrupted(ending)))
 }

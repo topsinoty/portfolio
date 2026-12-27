@@ -2,7 +2,7 @@ mod support;
 
 use os_contracts::os::types::types::{Contract, Right};
 use os_kernel::{Caller, Cause, End, Kernel, PLATFORM, State, Turn};
-use support::{Fake, booted, reason, spawn};
+use support::{Fake, booted, linked, reason, spawn};
 
 fn epoch(kernel: &mut Kernel) -> &mut os_kernel::Epoch {
     kernel.epoch().unwrap_or_else(|_| std::process::abort())
@@ -13,14 +13,6 @@ fn drain(kernel: &mut Kernel, platform: &mut Fake) {
         .turn(platform)
         .is_ok_and(|turn| turn != Turn::Idle)
     {}
-}
-
-fn contract() -> Contract {
-    Contract {
-        service: "demo#Echo".into(),
-        version: "1".into(),
-        pin: "sha256:0".into(),
-    }
 }
 
 #[test]
@@ -140,27 +132,6 @@ fn i03_a_module_cannot_grant_itself_and_no_grant_exceeds_declared_needs() {
             .is_ok()
     );
     assert_eq!(epoch(&mut kernel).grants.len(), 1);
-}
-
-fn linked(kernel: &mut Kernel, platform: &mut Fake) -> (String, String, String) {
-    let consumer = spawn(kernel, platform);
-    let provider = spawn(kernel, platform);
-    let right = Right {
-        subject: consumer.clone(),
-        target: "demo#Echo".into(),
-        action: "Say".into(),
-    };
-    let grant = epoch(kernel)
-        .grant(&Caller::Loader, right)
-        .unwrap_or_default();
-    assert_eq!(
-        epoch(kernel).link(&Caller::Loader, &consumer, &provider, "echo", contract()),
-        Ok(())
-    );
-    for process in [&consumer, &provider] {
-        assert_eq!(epoch(kernel).resume(&Caller::Loader, process), Ok(()));
-    }
-    (consumer, provider, grant)
 }
 
 #[test]
