@@ -39,7 +39,8 @@ fn k01_spawn_creates_fresh_identities_that_do_not_run_early() {
                 module: "m",
                 profile: "p",
                 image: b"",
-                limits: support::limits()
+                limits: support::limits(),
+                needs: &[]
             },
             &mut platform
         )),
@@ -112,23 +113,30 @@ fn k05_k06_k07_wait_reports_one_retained_outcome_and_a_killed_target_is_closed()
 }
 
 #[test]
-fn i03_a_module_cannot_grant_itself_or_kernel_rights() {
+fn i03_a_module_cannot_grant_itself_and_no_grant_exceeds_declared_needs() {
     let (mut kernel, mut platform) = (booted(), Fake::default());
     let process = spawn(&mut kernel, &mut platform);
-    let right = |target: &str| Right {
+    let right = |target: &str, action: &str| Right {
         subject: process.clone(),
         target: target.into(),
-        action: "Read".into(),
+        action: action.into(),
     };
+    let caller = Caller::Process(process.clone());
     assert_eq!(
-        reason(
-            epoch(&mut kernel).grant(&Caller::Process(process.clone()), right("os.files#Files"))
-        ),
+        reason(epoch(&mut kernel).grant(&caller, right("demo#Echo", "Say"))),
+        "Denied"
+    );
+    assert_eq!(
+        reason(epoch(&mut kernel).grant(&Caller::Loader, right("demo#Echo", "Delete"))),
+        "Denied"
+    );
+    assert_eq!(
+        reason(epoch(&mut kernel).grant(&Caller::Loader, right("os.files#Files", "Read"))),
         "Denied"
     );
     assert!(
         epoch(&mut kernel)
-            .grant(&Caller::Loader, right("os.files#Files"))
+            .grant(&Caller::Loader, right("demo#Echo", "Say"))
             .is_ok()
     );
     assert_eq!(epoch(&mut kernel).grants.len(), 1);

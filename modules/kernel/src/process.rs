@@ -7,6 +7,8 @@ pub struct Staged<'a> {
     pub profile: &'a str,
     pub image: &'a [u8],
     pub limits: Limits,
+    /// The target and action pairs the manifest declares: the most any grant may give this process (I01).
+    pub needs: &'a [(Id, Id)],
 }
 
 impl Epoch {
@@ -45,6 +47,7 @@ impl Epoch {
                 domain,
                 profile: staged.profile.to_owned(),
                 limits: staged.limits,
+                needs: staged.needs.iter().cloned().collect(),
                 suspended: true,
                 threads: vec![thread.clone()],
                 end: None,

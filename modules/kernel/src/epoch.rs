@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use crate::{Contract, End, Id, Limits, Outcome, Platform, Right, State};
 
@@ -22,6 +22,7 @@ pub struct Process {
     pub domain: Id,
     pub profile: Id,
     pub limits: Limits,
+    pub needs: BTreeSet<(Id, Id)>,
     pub suspended: bool,
     pub threads: Vec<Id>,
     pub end: Option<(End, Option<i32>)>,

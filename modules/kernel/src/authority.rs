@@ -24,12 +24,18 @@ impl Epoch {
         if right.subject.is_empty() || right.target.is_empty() || right.action.is_empty() {
             return reject(Reason::Invalid);
         }
-        if !self
+        let Some(subject) = self
             .processes
             .get(&right.subject)
-            .is_some_and(|process| process.end.is_none())
-        {
+            .filter(|process| process.end.is_none())
+        else {
             return reject(Reason::Missing);
+        };
+        if !subject
+            .needs
+            .contains(&(right.target.clone(), right.action.clone()))
+        {
+            return reject(Reason::Denied);
         }
         let id = self.fresh("grant");
         self.grants.insert(id.clone(), right);
@@ -98,13 +104,6 @@ impl Epoch {
         };
         if !live(consumer) || !(live(provider) || crate::route::served(provider)) {
             return reject(Reason::Missing);
-        }
-        if !self
-            .grants
-            .values()
-            .any(|right| right.subject == consumer && right.target == contract.service)
-        {
-            return reject(Reason::Denied);
         }
         let key = (consumer.to_owned(), alias.to_owned());
         if self.links.contains_key(&key) {

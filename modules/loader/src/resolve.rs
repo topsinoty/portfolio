@@ -46,7 +46,8 @@ impl Loader {
         }
     }
 
-    /// L07: every need is approved for a role this module is bound to.
+    /// I01: a need is granted at activation only if policy approves it for a role this module is bound to. Any other
+    /// declared need waits for Authorization.
     fn approved(&self, module: &str, target: &str, action: &str) -> bool {
         self.approved.iter().any(|(role, approved, act)| {
             approved == target && act == action && self.bound(module, role)
@@ -143,13 +144,6 @@ impl Loader {
             return reject(Reason::Missing);
         };
         let manifest = stage.manifest.clone();
-        if manifest
-            .needs
-            .iter()
-            .any(|need| !self.approved(module, &need.target, &need.action))
-        {
-            return reject(Reason::Denied);
-        }
         let mut providers = Vec::new();
         for import in &manifest.imports {
             let facility = self.facility(&import.contract.service, module)?;
@@ -185,6 +179,11 @@ impl Loader {
             .get(module)
             .map(|stage| stage.image.clone())
             .unwrap_or_default();
+        let declared: Vec<(Id, Id)> = manifest
+            .needs
+            .iter()
+            .map(|need| (need.target.clone(), need.action.clone()))
+            .collect();
         let process = epoch.spawn(
             &Caller::Loader,
             &Staged {
@@ -192,11 +191,16 @@ impl Loader {
                 profile: &self.profile,
                 image: &image,
                 limits,
+                needs: &declared,
             },
             platform,
         )?;
         let wired = (|| {
-            for need in &manifest.needs {
+            for need in manifest
+                .needs
+                .iter()
+                .filter(|need| self.approved(module, &need.target, &need.action))
+            {
                 epoch.grant(
                     &Caller::Loader,
                     Right {

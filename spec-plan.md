@@ -180,8 +180,17 @@ do.
     it; a refused action changes nothing. The window logic is `modules/display-manager/src/desk.rs`.
   - `test/platform/desktop.ts` delivers actions, reboots, and the first frame equals the last frame before shutdown,
     terminal draft included.
+- Authority (I01–I03, S04):
+  - The kernel keeps each process's declared needs, and Grant refuses a right outside them, whoever asks. A module with
+    an unapproved need still starts, without that grant.
+  - A link is a reference: the loader makes it as an authorized caller (Q01), and each call is checked against grants.
+  - `modules/authorization` authenticates the caller through Origin, approves only rights in its own `rules.toml`
+    (Files reads and writes), asks the kernel for the grant, and lets only the holder withdraw it.
+  - S04's end-to-end check (deny, approve and withdraw one need, with access tested at each step) needs a program to
+    make the calls, so it waits for Program (S05).
 - Next:
-  - Authorization and supervisor, then the page switchover.
+  - Program (S05) and a terminal Submit action, so a typed command runs a program; then S04's end-to-end check.
+  - Supervisor (S09), Packages (S02, S03), pkgm and reset as programs (D05), then the page switchover.
 - The old runtime in `os/lib/runtime`, the rest of `os/boot` and the old pkgm lock pipeline are deleted at switchover.
   They no longer work on this tree: transpile output is now JSPI with `start(imports)`, the old kernel crate is gone, and
   `postinstall` no longer runs `scripts/pkgm/pins.ts`. `pnpm check` runs `scripts/check.ts` on its own and passes; it

@@ -2,6 +2,9 @@ id = 'desktop'
 approve = [
   { role = 'os.journal#Journal', target = 'os.process#Process', action = 'Origin' },
   { role = 'os.files#Files', target = 'os.process#Process', action = 'Origin' },
+  { role = 'os.authorization#Authorization', target = 'os.process#Process', action = 'Origin' },
+  { role = 'os.authorization#Authorization', target = 'os.kernel#Kernel', action = 'Grant' },
+  { role = 'os.authorization#Authorization', target = 'os.kernel#Kernel', action = 'Revoke' },
   { role = 'os.display#Display', target = 'os.presentation#Presentation', action = 'Show' },
   { role = 'os.files#Files', target = 'os.storage#Storage', action = 'Get' },
   { role = 'os.files#Files', target = 'os.storage#Storage', action = 'Put' },

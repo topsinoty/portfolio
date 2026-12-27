@@ -1,6 +1,6 @@
 mod support;
 
-use os_kernel::{Error, Reason};
+use os_kernel::Error;
 use support::{Fake, Spec, artifact, bundle, contract, epoch, image, live, loader, manifest, seal};
 
 fn reason<T: std::fmt::Debug>(result: Result<T, Error>) -> String {
@@ -193,7 +193,7 @@ fn l04_a_cycle_conflicts_and_a_shared_provider_starts_once() {
 }
 
 #[test]
-fn l07_a_required_provider_is_busy_and_an_unapproved_need_is_denied() {
+fn l07_a_required_provider_is_busy_and_i01_an_unapproved_need_starts_without_a_grant() {
     let (mut loader, mut kernel, mut platform) = (loader(), epoch(), Fake::default());
     loader.load(&artifact(&A)).unwrap_or_default();
     loader
@@ -232,22 +232,15 @@ fn l07_a_required_provider_is_busy_and_an_unapproved_need_is_denied() {
             threads: 1,
         }))
         .unwrap_or_default();
-    assert_eq!(
-        reason(loader.require(&contract("C"), live(&mut kernel), &mut platform)),
-        Reason::Denied.to_string_name()
+    let started = loader.require(&contract("C"), live(&mut kernel), &mut platform);
+    assert!(started.is_ok(), "{started:?}");
+    let process = loader
+        .locate(&started.unwrap_or_default())
+        .unwrap_or_default();
+    assert!(
+        !live(&mut kernel)
+            .grants
+            .values()
+            .any(|right| right.subject == process)
     );
-}
-
-trait Named {
-    fn to_string_name(&self) -> String;
-}
-
-impl Named for Reason {
-    fn to_string_name(&self) -> String {
-        format!("{self:?}")
-            .rsplit("::")
-            .next()
-            .unwrap_or_default()
-            .to_owned()
-    }
 }

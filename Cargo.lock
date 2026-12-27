@@ -535,6 +535,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "os-authorization"
+version = "0.0.0"
+dependencies = [
+ "os-contracts",
+ "toml",
+ "wit-bindgen",
+]
+
+[[package]]
 name = "os-boot"
 version = "0.0.0"
 dependencies = [

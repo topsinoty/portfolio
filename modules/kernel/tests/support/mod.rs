@@ -121,12 +121,23 @@ pub fn booted() -> Kernel {
     kernel
 }
 
+/// What every test process declares, so a test grants within declarations.
+pub fn needs() -> [(Id, Id); 3] {
+    [
+        ("demo#Echo", "Say"),
+        ("demo#Echo", "Shout"),
+        ("demo#Screen", "Show"),
+    ]
+    .map(|(target, action)| (target.to_owned(), action.to_owned()))
+}
+
 pub fn spawn(kernel: &mut Kernel, platform: &mut Fake) -> Id {
     let staged = os_kernel::Staged {
         module: "module",
         profile: "browser-component",
         image: b"image",
         limits: limits(),
+        needs: &needs(),
     };
     let epoch = kernel.epoch().unwrap_or_else(|_| std::process::abort());
     epoch

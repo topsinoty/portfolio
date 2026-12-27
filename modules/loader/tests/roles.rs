@@ -64,7 +64,7 @@ fn s12_only_the_module_bound_to_the_role_may_link_a_facility() {
 }
 
 #[test]
-fn l07_a_need_is_granted_only_to_the_module_bound_to_the_role_it_is_approved_for() {
+fn i01_a_need_is_granted_at_start_only_to_the_module_bound_to_the_role_it_is_approved_for() {
     let (mut loader, mut kernel, mut platform) = (loader(), epoch(), Fake::default());
     loader.approved = [("demo#A".into(), "demo#Kernel".into(), "Grant".into())].into();
     let spec = |name, exports| Spec {
@@ -80,10 +80,17 @@ fn l07_a_need_is_granted_only_to_the_module_bound_to_the_role_it_is_approved_for
     loader
         .load(&artifact(&spec("app", &["B"])))
         .unwrap_or_default();
-    assert_eq!(
-        reason(loader.require(&contract("B"), live(&mut kernel), &mut platform)),
-        "Denied"
-    );
-    let granter = loader.require(&contract("A"), live(&mut kernel), &mut platform);
-    assert!(granter.is_ok(), "{granter:?}");
+    let mut holds = |role: &str| {
+        let instance = loader.require(&contract(role), live(&mut kernel), &mut platform);
+        let process = loader
+            .locate(&instance.unwrap_or_default())
+            .unwrap_or_default();
+        !process.is_empty()
+            && live(&mut kernel)
+                .grants
+                .values()
+                .any(|right| right.subject == process)
+    };
+    assert!(!holds("B"));
+    assert!(holds("A"));
 }

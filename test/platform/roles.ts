@@ -7,18 +7,22 @@ import { nodeHost } from "./support/host.ts";
 
 const catalog = z.array(z.object({ service: z.string(), version: z.string(), pin: z.string() }));
 
-await test("display and files start as the roles policy lets use their facilities", async () => {
+await test("display, files and authorization start with what policy approves for their roles", async () => {
   const entries = catalog.parse(
     JSON.parse(await readFile("os/share/contracts/catalog.json", "utf8")),
   );
   const roles = entries.filter((entry) =>
-    ["os.display#Display", "os.files#Files"].includes(entry.service),
+    ["os.display#Display", "os.files#Files", "os.authorization#Authorization"].includes(
+      entry.service,
+    ),
   );
   const seeds = await Promise.all(
-    ["display", "files"].map(async (name) => readFile(`modules/${name}/build/artifact.wasm`)),
+    ["display", "files", "authorization"].map(async (name) =>
+      readFile(`modules/${name}/build/artifact.wasm`),
+    ),
   );
 
-  assert.equal(roles.length, 2);
+  assert.equal(roles.length, 3);
 
   const host = await nodeHost();
   const image: unknown = await import(
@@ -34,6 +38,6 @@ await test("display and files start as the roles policy lets use their facilitie
   };
   const epoch = await kernel.start(plan);
 
-  assert.equal(host.workers.length, 2);
+  assert.equal(host.workers.length, 3);
   await kernel.shutdown(epoch);
 });
