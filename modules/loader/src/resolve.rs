@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use os_contracts::os::types::types::Right;
 use os_kernel::{
-    Caller, Contract, Epoch, Id, Limits, Outcome, PLATFORM, Platform, Reason, Staged, State, local,
+    Caller, Contract, Epoch, Id, Limits, Outcome, PLATFORM, Platform, Reason, Staged, local,
     reject, served,
 };
 
@@ -142,6 +142,20 @@ impl Loader {
         if !path.insert(module.to_owned()) {
             return reject(Reason::Conflict);
         }
+        let instance = self.build(module, path, epoch, platform)?;
+        let id = self.fresh(&epoch.id);
+        self.instances.insert(id.clone(), instance);
+        Ok(id)
+    }
+
+    /// Resolve, spawn, grant, link and resume one module, or undo all of it. The result is not yet published.
+    pub(crate) fn build(
+        &mut self,
+        module: &str,
+        path: &mut BTreeSet<Id>,
+        epoch: &mut Epoch,
+        platform: &mut dyn Platform,
+    ) -> Outcome<Instance> {
         let Some(stage) = self.staged.get(module) else {
             return reject(Reason::Missing);
         };
@@ -231,7 +245,6 @@ impl Loader {
             epoch.kill(&Caller::Loader, &process, platform)?;
             return Err(error);
         }
-        let id = self.fresh(&epoch.id);
         let bound: Vec<(Id, bool)> = providers
             .into_iter()
             .flatten()
@@ -244,48 +257,12 @@ impl Loader {
             .map(|(provider, _)| provider.clone())
             .collect();
         let providers = bound.into_iter().map(|(provider, _)| provider).collect();
-        self.instances.insert(
-            id.clone(),
-            Instance {
-                module: module.to_owned(),
-                process,
-                exports: manifest.exports,
-                providers,
-                required,
-            },
-        );
-        Ok(id)
-    }
-
-    /// Readiness: the initial thread instantiated the image and now serves (profile, execution).
-    pub fn ready(&self, instance: &str, epoch: &Epoch) -> bool {
-        self.instances
-            .get(instance)
-            .and_then(|found| epoch.processes.get(&found.process))
-            .and_then(|process| process.threads.first())
-            .and_then(|thread| epoch.threads.get(thread))
-            .is_some_and(|thread| thread.state == State::Waiting)
-    }
-
-    /// L07: a provider a live consumer requires is BUSY. Otherwise stop it and withdraw its exports.
-    pub fn deactivate(
-        &mut self,
-        instance: &str,
-        epoch: &mut Epoch,
-        platform: &mut dyn Platform,
-    ) -> Outcome<()> {
-        let Some(found) = self.instances.get(instance) else {
-            return reject(Reason::Missing);
-        };
-        if self
-            .instances
-            .values()
-            .any(|other| other.providers.iter().any(|provider| provider == instance))
-        {
-            return reject(Reason::Busy);
-        }
-        let process = found.process.clone();
-        self.instances.remove(instance);
-        epoch.kill(&Caller::Loader, &process, platform)
+        Ok(Instance {
+            module: module.to_owned(),
+            process,
+            exports: manifest.exports,
+            providers,
+            required,
+        })
     }
 }

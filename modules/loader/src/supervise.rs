@@ -1,4 +1,4 @@
-use os_kernel::{Caller, Epoch, Outcome};
+use os_kernel::{Caller, Epoch, Outcome, Platform, Reason, State, reject};
 
 use crate::Loader;
 
@@ -38,5 +38,37 @@ impl Loader {
             epoch.suspend(&Caller::Loader, &process)?;
         }
         Ok(())
+    }
+
+    /// Readiness: the initial thread instantiated the image and now serves (profile, execution).
+    pub fn ready(&self, instance: &str, epoch: &Epoch) -> bool {
+        self.instances
+            .get(instance)
+            .and_then(|found| epoch.processes.get(&found.process))
+            .and_then(|process| process.threads.first())
+            .and_then(|thread| epoch.threads.get(thread))
+            .is_some_and(|thread| thread.state == State::Waiting)
+    }
+
+    /// L07: a provider a live consumer requires is BUSY. Otherwise stop it and withdraw its exports.
+    pub fn deactivate(
+        &mut self,
+        instance: &str,
+        epoch: &mut Epoch,
+        platform: &mut dyn Platform,
+    ) -> Outcome<()> {
+        let Some(found) = self.instances.get(instance) else {
+            return reject(Reason::Missing);
+        };
+        if self
+            .instances
+            .values()
+            .any(|other| other.providers.iter().any(|provider| provider == instance))
+        {
+            return reject(Reason::Busy);
+        }
+        let process = found.process.clone();
+        self.instances.remove(instance);
+        epoch.kill(&Caller::Loader, &process, platform)
     }
 }
