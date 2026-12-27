@@ -64,10 +64,24 @@ impl Epoch {
         self.deliver(CONTROLLER, "", provider, request, platform)
     }
 
-    /// The controller gave up waiting: forget the call, so a late outcome is dropped.
-    pub fn abandon(&mut self, call: &str) {
-        self.calls.remove(call);
+    /// Q04, F08: the controller's deadline passed. An admitted call not yet delivered never runs and is CANCELLED. A
+    /// delivered one may have had effects, so it is UNKNOWN. Either way a late outcome reaches no later attempt.
+    pub fn abandon(&mut self, call: &str) -> crate::Error {
         self.results.remove(call);
+        let Some(record) = self.calls.remove(call) else {
+            return os_contracts::rejected(Reason::Timeout);
+        };
+        if record.delivered {
+            return os_contracts::interrupted(os_contracts::Outcome::Unknown);
+        }
+        if let Some(handler) = record
+            .handler
+            .and_then(|thread| self.threads.get_mut(&thread))
+        {
+            handler.state = crate::State::Terminated;
+        }
+        self.settle();
+        os_contracts::interrupted(os_contracts::Outcome::Cancelled)
     }
 
     pub fn take(&mut self, call: &str) -> Option<Vec<u8>> {

@@ -201,7 +201,8 @@ do.
 - Known gaps:
   - P05 interruption needs image instrumentation; Dispatch ignores its budget.
   - A blocking Wait returns BUSY.
-  - Q04 deadlines and L08–L10 replacement are not implemented.
+  - L08–L10 replacement is not implemented. Q04 covers only the controller's own calls: a process call has no deadline yet.
+  - A domain Worker keeps every thread it was given, finished or abandoned, until the domain is discarded.
   - Q03 asks for bounded memory, but payloads in flight are bounded only per call (48 MiB) and by queue length. They
     are not bounded in total.
   - TypeScript restates two WIT records (`Plan` in `kernel.ts`, `Bounds` in `platform.ts`); they should come from the

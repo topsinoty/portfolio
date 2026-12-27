@@ -264,3 +264,68 @@ fn p04_each_dispatch_cause_is_honoured_and_only_exit_may_carry_a_code() {
     assert_eq!(ended(&mut kernel, malformed), Some((End::Faulted, None)));
     assert_eq!(ended(&mut kernel, faulted), Some((End::Faulted, None)));
 }
+
+#[test]
+fn q04_an_expired_queued_call_is_cancelled_unrun_a_running_one_is_unknown_and_no_late_result_crosses()
+ {
+    let (mut kernel, mut platform) = (booted(), Fake::default());
+    let provider = ready(&mut kernel, &mut platform);
+    let baseline = epoch(&mut kernel).live_threads();
+    let invoke = |kernel: &mut Kernel, platform: &mut Fake, payload: &[u8]| {
+        let call = epoch(kernel)
+            .invoke(&Caller::Controller, &provider, &request(payload), platform)
+            .unwrap_or_default();
+        let handler = epoch(kernel)
+            .calls
+            .get(&call)
+            .and_then(|found| found.handler.clone())
+            .unwrap_or_default();
+        (call, handler)
+    };
+    let (running, running_handler) = invoke(&mut kernel, &mut platform, b"{\"n\":1}");
+    platform.script.insert(
+        running_handler.clone(),
+        [(Cause::Yield, None), (Cause::Yield, None)].into(),
+    );
+    platform
+        .results
+        .insert(running_handler.clone(), b"{\"ok\":{\"n\":1}}".to_vec());
+    assert!(epoch(&mut kernel).turn(&mut platform).is_ok());
+    assert!(platform.dispatched.contains(&running_handler));
+    let unknown = epoch(&mut kernel).abandon(&running);
+    assert!(format!("{unknown:?}").contains("Unknown"), "{unknown:?}");
+    let mut queued = Vec::new();
+    for round in 0..2 * support::limits().threads {
+        let (call, handler) = invoke(
+            &mut kernel,
+            &mut platform,
+            format!("{{\"n\":{round}}}").as_bytes(),
+        );
+        assert!(!handler.is_empty(), "round {round}");
+        let cancelled = epoch(&mut kernel).abandon(&call);
+        assert!(
+            format!("{cancelled:?}").contains("Cancelled"),
+            "{cancelled:?}"
+        );
+        queued.push((call, handler));
+    }
+    let (next, next_handler) = invoke(&mut kernel, &mut platform, b"{\"n\":9}");
+    platform
+        .results
+        .insert(next_handler, b"{\"ok\":{\"n\":9}}".to_vec());
+    while epoch(&mut kernel)
+        .turn(&mut platform)
+        .is_ok_and(|turn| turn != Turn::Idle)
+    {}
+    assert_eq!(
+        epoch(&mut kernel).take(&next),
+        Some(b"{\"ok\":{\"n\":9}}".to_vec())
+    );
+    assert_eq!(epoch(&mut kernel).take(&running), None);
+    for (call, handler) in &queued {
+        assert!(!platform.dispatched.contains(handler));
+        assert_eq!(epoch(&mut kernel).take(call), None);
+    }
+    assert_eq!(epoch(&mut kernel).live_threads(), baseline);
+    assert!(epoch(&mut kernel).calls.is_empty());
+}

@@ -51,8 +51,7 @@ impl Controller {
                 return decode(&result);
             }
             if platform.now()? >= deadline {
-                self.kernel.epoch()?.abandon(&call);
-                return reject(Reason::Timeout);
+                return Err(self.kernel.epoch()?.abandon(&call));
             }
             self.run(self.profile.capacity.budget, platform)?;
         }
