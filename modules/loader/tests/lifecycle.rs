@@ -1,7 +1,9 @@
 mod support;
 
 use os_kernel::{Epoch, Error};
-use support::{Fake, Spec, artifact, contract, epoch, live, loader};
+use support::{
+    Fake, Spec, artifact, bundle, contract, epoch, image, interface, live, loader, manifest, seal,
+};
 
 fn reason<T: std::fmt::Debug>(result: Result<T, Error>) -> String {
     match result {
@@ -167,4 +169,41 @@ fn m03_m04_a_service_a_command_and_a_driver_are_admitted_from_bytes_alone_by_one
         assert!(started.is_ok(), "{role}: {started:?}");
     }
     assert_eq!(loader.instances.len(), 3);
+}
+
+#[test]
+fn c06_changing_any_one_field_of_a_contract_reference_is_refused_never_substituted() {
+    let loader = loader();
+    let image = image(&[], &[interface("A")], 0);
+    let exact = manifest(&A, &image);
+    assert!(
+        loader
+            .inspect(&seal(&image, exact.as_bytes(), vec![bundle("A")]))
+            .is_ok()
+    );
+    let (service, version, pin) = (
+        contract("A").service,
+        contract("A").version,
+        contract("A").pin,
+    );
+    let changes = [
+        (
+            format!("service = '{service}'"),
+            "service = 'demo#B'".to_owned(),
+        ),
+        (format!("version = '{version}'"), "version = '2'".to_owned()),
+        (
+            format!("pin = '{pin}'"),
+            format!("pin = '{}'", contract("B").pin),
+        ),
+    ];
+    for (from, to) in changes {
+        assert!(exact.contains(&from), "{from}");
+        let changed = exact.replacen(&from, &to, 1);
+        assert_eq!(
+            reason(loader.inspect(&seal(&image, changed.as_bytes(), vec![bundle("A")]))),
+            "Invalid",
+            "{to}"
+        );
+    }
 }
