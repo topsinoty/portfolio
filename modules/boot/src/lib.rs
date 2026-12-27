@@ -71,10 +71,13 @@ impl Controller {
             return reject(Reason::Unsupported);
         }
         let capacity = &self.profile.capacity;
-        if bounds.interrupt_ticks > capacity.budget
+        if bounds.ticks_per_second != self.profile.ticks_per_second
+            || bounds.interrupt_ticks > capacity.budget
+            || bounds.transition_ticks > self.profile.transition_ticks
             || bounds.max_payload_bytes < capacity.max_payload_bytes
             || bounds.limits.memory_bytes < capacity.limits.memory_bytes
             || bounds.limits.threads < capacity.limits.threads
+            || bounds.limits.outstanding_calls < capacity.limits.outstanding_calls
         {
             return reject(Reason::Unsupported);
         }

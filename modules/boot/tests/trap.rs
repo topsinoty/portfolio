@@ -136,3 +136,43 @@ fn b05_a_provider_calls_the_kernel_and_the_loader_before_it_is_ready() {
     assert_eq!(controller.loader.staged.len(), 2);
     assert_eq!(platform.domains, 1);
 }
+
+#[test]
+fn b04_two_candidates_without_a_choice_conflict_and_a_choice_starts_only_that_one() {
+    let mut controller =
+        Controller::new(PROFILE, POLICY, CATALOG).unwrap_or_else(|_| std::process::abort());
+    let seeds = vec![artifact(&[], 0), artifact(&[], 64)];
+    let role = contract("os.files#Files", "files").1;
+    let mut plan = Plan {
+        profile: "browser-component".into(),
+        roles: vec![role.clone()],
+        choices: vec![],
+        seeds,
+        policy: "desktop".into(),
+    };
+    let mut platform = Fake::default();
+    let refused = controller.start(&plan, &mut platform);
+    assert!(
+        matches!(&refused, Err(os_kernel::Error::Rejected(rejected)) if rejected.reason == os_kernel::Reason::Conflict),
+        "{refused:?}"
+    );
+    assert!(controller.loader.instances.is_empty());
+    let chosen = controller
+        .loader
+        .inspect(plan.seeds.get(1).map(Vec::as_slice).unwrap_or_default())
+        .map(|(module, _, _)| module)
+        .unwrap_or_default();
+    plan.choices = vec![os_contracts::os::types::types::Choice {
+        role,
+        artifact: chosen.clone(),
+    }];
+    let started = controller.start(&plan, &mut platform);
+    assert!(started.is_ok(), "{started:?}");
+    let modules: Vec<&str> = controller
+        .loader
+        .instances
+        .values()
+        .map(|instance| instance.module.as_str())
+        .collect();
+    assert_eq!(modules, [chosen.as_str()]);
+}

@@ -93,6 +93,11 @@ impl Epoch {
             found.state = State::Ready;
         }
         match returned {
+            Ok((cause, Some(_))) if cause != Cause::Exit => {
+                return self
+                    .end(&process, End::Faulted, None, platform)
+                    .map(|()| Turn::Ran);
+            }
             Ok((Cause::Yield | Cause::Expired, _)) => {}
             Ok((Cause::Trap, _)) => {
                 let (alias, operation, payload) = platform.receive(&domain, &thread)?;

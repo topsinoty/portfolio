@@ -10,6 +10,8 @@ pub struct Fake {
     pub clock: u64,
     pub domains: u64,
     pub interrupt_ticks: u64,
+    /// Weakens the advertised bounds, to test that boot refuses them (P01).
+    pub weaken: Option<fn(&mut Bounds)>,
     pub traps: VecDeque<Trap>,
     pub pending: Option<(Id, Id, Vec<u8>)>,
     pub answers: Vec<String>,
@@ -23,19 +25,23 @@ impl Platform for Fake {
             threads: 16,
             outstanding_calls: 64,
         };
+        let mut bounds = Bounds {
+            ticks_per_second: 1000,
+            interrupt_ticks: self.interrupt_ticks.max(1),
+            transition_ticks: 5000,
+            max_payload_bytes: 50_331_648,
+            limits,
+        };
+        if let Some(weaken) = self.weaken {
+            weaken(&mut bounds);
+        }
         Ok((
             vec!["browser-component".into()],
             vec![
                 "os.presentation#Presentation".into(),
                 "os.storage#Storage".into(),
             ],
-            Bounds {
-                ticks_per_second: 1000,
-                interrupt_ticks: self.interrupt_ticks.max(1),
-                transition_ticks: 5000,
-                max_payload_bytes: 50_331_648,
-                limits,
-            },
+            bounds,
         ))
     }
     fn prepare(&mut self, _: &str, _: &[u8]) -> Outcome<Id> {

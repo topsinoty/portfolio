@@ -111,3 +111,156 @@ fn k03_a_suspended_thread_is_never_dispatched_while_a_ready_peer_runs() {
         "Denied"
     );
 }
+
+fn request(payload: &[u8]) -> os_kernel::Request<'_> {
+    os_kernel::Request {
+        service: "demo#Echo",
+        operation: "Say",
+        payload,
+    }
+}
+
+fn ready(kernel: &mut Kernel, platform: &mut Fake) -> String {
+    let process = spawn(kernel, platform);
+    assert_eq!(epoch(kernel).resume(&Caller::Loader, &process), Ok(()));
+    while epoch(kernel)
+        .turn(platform)
+        .is_ok_and(|turn| turn != Turn::Idle)
+    {}
+    process
+}
+
+#[test]
+fn q02_each_call_is_delivered_once_in_order_and_gets_only_its_own_result() {
+    let (mut kernel, mut platform) = (booted(), Fake::default());
+    let (slow, fast) = (
+        ready(&mut kernel, &mut platform),
+        ready(&mut kernel, &mut platform),
+    );
+    let mut invoke = |kernel: &mut Kernel, provider: &str, payload: &[u8]| {
+        let call = epoch(kernel)
+            .invoke(
+                &Caller::Controller,
+                provider,
+                &request(payload),
+                &mut platform,
+            )
+            .unwrap_or_default();
+        let handler = epoch(kernel)
+            .calls
+            .get(&call)
+            .and_then(|found| found.handler.clone())
+            .unwrap_or_default();
+        (call, handler)
+    };
+    let (first, first_handler) = invoke(&mut kernel, &slow, b"{\"n\":1}");
+    let (second, second_handler) = invoke(&mut kernel, &fast, b"{\"n\":2}");
+    let (queued, queued_handler) = invoke(&mut kernel, &slow, b"{\"n\":3}");
+    platform.script.insert(
+        first_handler.clone(),
+        [(Cause::Yield, None), (Cause::Yield, None)].into(),
+    );
+    for (handler, result) in [
+        (&first_handler, "1"),
+        (&second_handler, "2"),
+        (&queued_handler, "3"),
+    ] {
+        platform.results.insert(
+            handler.clone(),
+            format!("{{\"ok\":{{\"n\":{result}}}}}").into_bytes(),
+        );
+    }
+    while epoch(&mut kernel)
+        .turn(&mut platform)
+        .is_ok_and(|turn| turn != Turn::Idle)
+    {}
+    let first_at = |thread: &str| platform.dispatched.iter().position(|found| found == thread);
+    let last_at = |thread: &str| {
+        platform
+            .dispatched
+            .iter()
+            .rposition(|found| found == thread)
+    };
+    assert!(last_at(&second_handler) < last_at(&first_handler));
+    assert!(last_at(&first_handler) < first_at(&queued_handler));
+    let entered = |thread: &str| {
+        platform
+            .transfers
+            .iter()
+            .filter(|(found, entry, _)| found == thread && entry.is_some())
+            .count()
+    };
+    assert_eq!(
+        [
+            entered(&first_handler),
+            entered(&second_handler),
+            entered(&queued_handler)
+        ],
+        [1, 1, 1]
+    );
+    for (call, result) in [(&second, "2"), (&first, "1"), (&queued, "3")] {
+        assert_eq!(
+            epoch(&mut kernel).take(call),
+            Some(format!("{{\"ok\":{{\"n\":{result}}}}}").into_bytes())
+        );
+        assert_eq!(epoch(&mut kernel).take(call), None);
+    }
+}
+
+#[test]
+fn p04_each_dispatch_cause_is_honoured_and_only_exit_may_carry_a_code() {
+    let (mut kernel, mut platform) = (booted(), Fake::default());
+    let scripts: [&[(Cause, Option<i32>)]; 3] = [
+        &[
+            (Cause::Yield, None),
+            (Cause::Expired, None),
+            (Cause::Exit, Some(7)),
+        ],
+        &[(Cause::Yield, Some(3))],
+        &[(Cause::Fault, None)],
+    ];
+    let mut processes = Vec::new();
+    for script in scripts {
+        let process = spawn(&mut kernel, &mut platform);
+        let thread = epoch(&mut kernel)
+            .processes
+            .get(&process)
+            .and_then(|found| found.threads.first().cloned())
+            .unwrap_or_default();
+        platform
+            .script
+            .insert(thread.clone(), script.iter().copied().collect());
+        assert_eq!(epoch(&mut kernel).resume(&Caller::Loader, &process), Ok(()));
+        processes.push((process, thread));
+    }
+    while epoch(&mut kernel)
+        .turn(&mut platform)
+        .is_ok_and(|turn| turn != Turn::Idle)
+    {}
+    let ended = |kernel: &mut Kernel, process: &str| {
+        epoch(kernel)
+            .wait(&Caller::Loader, process)
+            .unwrap_or_default()
+    };
+    let [(served, served_thread), (malformed, _), (faulted, _)] = processes.as_slice() else {
+        panic!("three processes")
+    };
+    assert_eq!(
+        platform
+            .dispatched
+            .iter()
+            .filter(|thread| thread == &served_thread)
+            .count(),
+        3
+    );
+    assert_eq!(
+        epoch(&mut kernel)
+            .processes
+            .get(served)
+            .and_then(|found| found.last_code),
+        Some(7)
+    );
+    assert_eq!(ended(&mut kernel, served), None);
+    assert_eq!(ended(&mut kernel, malformed), Some((End::Faulted, None)));
+    assert_eq!(ended(&mut kernel, faulted), Some((End::Faulted, None)));
+}

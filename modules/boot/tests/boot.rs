@@ -136,3 +136,37 @@ fn d02_deliver_reaches_only_a_live_display_manager_and_never_opens_the_desktop()
         "Missing"
     );
 }
+
+#[test]
+fn p01_every_weaker_advertised_guarantee_prevents_startup() {
+    let weakenings: [fn(&mut os_kernel::Bounds); 7] = [
+        |bounds| bounds.ticks_per_second = 999,
+        |bounds| bounds.interrupt_ticks = 51,
+        |bounds| bounds.transition_ticks = 5001,
+        |bounds| bounds.max_payload_bytes -= 1,
+        |bounds| bounds.limits.memory_bytes -= 1,
+        |bounds| bounds.limits.threads -= 1,
+        |bounds| bounds.limits.outstanding_calls -= 1,
+    ];
+    for (index, weaken) in weakenings.into_iter().enumerate() {
+        let (mut controller, mut platform) = (
+            controller(),
+            Fake {
+                weaken: Some(weaken),
+                ..Fake::default()
+            },
+        );
+        assert_eq!(
+            reason(controller.start(&empty(), &mut platform)),
+            "Unsupported",
+            "weakening {index}"
+        );
+        assert_eq!(platform.domains, 0);
+    }
+    let mut other = empty();
+    other.profile = "another-profile".into();
+    assert_eq!(
+        reason(controller().start(&other, &mut Fake::default())),
+        "Unsupported"
+    );
+}
