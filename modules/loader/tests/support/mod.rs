@@ -85,9 +85,12 @@ pub fn loader() -> Loader {
             interface: interface(service),
         })
         .collect();
-    let approved = ["demo#A", "demo#B", "demo#C"]
+    let approved = ["A", "B", "C", "D", "F"]
         .iter()
-        .map(|target| ((*target).to_owned(), "Call".to_owned()))
+        .flat_map(|role| {
+            ["demo#A", "demo#B", "demo#C"]
+                .map(|target| (format!("demo#{role}"), target.to_owned(), "Call".to_owned()))
+        })
         .collect::<BTreeSet<_>>();
     Loader {
         profile: "browser-component".into(),

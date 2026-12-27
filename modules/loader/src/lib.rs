@@ -26,7 +26,8 @@ pub struct Stage {
 pub struct Loader {
     pub profile: Id,
     pub catalog: Vec<Release>,
-    pub approved: BTreeSet<(Id, Id)>,
+    /// Role, target and action: a need is granted only to the module bound to the role.
+    pub approved: BTreeSet<(Id, Id, Id)>,
     /// Facility service and a role service policy allows to use it.
     pub facilities: BTreeSet<(Id, Id)>,
     pub choices: BTreeMap<(Id, Id, Id), Id>,

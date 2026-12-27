@@ -81,26 +81,26 @@ pub fn profile(source: &str) -> Outcome<Profile> {
     })
 }
 
-/// The deployment policy: what modules may be granted, and which role may use each facility.
+/// The deployment policy: what each role may be granted, and which roles may use each facility.
 #[derive(Clone, Debug, Default)]
 pub struct Policy {
     pub id: Id,
-    pub approved: BTreeSet<(Id, Id)>,
+    pub approved: BTreeSet<(Id, Id, Id)>,
     pub facilities: BTreeSet<(Id, Id)>,
 }
 
-fn pairs(table: &Table, list: &str, keys: [&str; 2]) -> Outcome<Vec<(Id, Id)>> {
+/// The named string fields of every entry of a list, in the order asked. A missing field makes the policy invalid.
+fn entries(table: &Table, list: &str, keys: &[&str]) -> Outcome<Vec<Vec<Id>>> {
     let Some(items) = table.get(list).and_then(Value::as_array) else {
         return reject(Reason::Invalid);
     };
     items
         .iter()
         .map(|item| {
-            let field = |key: &str| item.get(key).and_then(Value::as_str).map(str::to_owned);
-            match (field(keys[0]), field(keys[1])) {
-                (Some(first), Some(second)) => Ok((first, second)),
-                _ => reject(Reason::Invalid),
-            }
+            keys.iter()
+                .map(|key| item.get(*key).and_then(Value::as_str).map(str::to_owned))
+                .collect::<Option<Vec<Id>>>()
+                .map_or_else(|| reject(Reason::Invalid), Ok)
         })
         .collect()
 }
@@ -114,11 +114,19 @@ pub fn policy(source: &str) -> Outcome<Policy> {
     };
     Ok(Policy {
         id: id.to_owned(),
-        approved: pairs(&table, "approve", ["target", "action"])?
+        approved: entries(&table, "approve", &["role", "target", "action"])?
             .into_iter()
+            .filter_map(|entry| match entry.as_slice() {
+                [role, target, action] => Some((role.clone(), target.clone(), action.clone())),
+                _ => None,
+            })
             .collect(),
-        facilities: pairs(&table, "facilities", ["service", "role"])?
+        facilities: entries(&table, "facilities", &["service", "role"])?
             .into_iter()
+            .filter_map(|entry| match entry.as_slice() {
+                [service, role] => Some((service.clone(), role.clone())),
+                _ => None,
+            })
             .collect(),
     })
 }

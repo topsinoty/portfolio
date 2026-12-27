@@ -164,6 +164,8 @@ do.
   - `modules/display-manager` restores, presents, and on first use commits the empty desktop.
   - The controller calls OpenDesktop on the plan's DisplayManager role before the epoch is operational (D02).
   - Policy names both Files and Session for storage, with keys under `files/` and `session/`.
+  - Policy approves each need for a role (`role`, `target`, `action`). The loader grants a need only to the module
+    bound to that role, so an app gets a right only through Authorization.
   - Session checks a record's own pin and Files checks a revision's pin before either is exposed.
   - `test/platform/desktop.ts` boots twice against one store: the second, fresh kernel restores the files, shows the
     committed desktop first and saves nothing. A damaged record is refused and every stored byte stays as it was.
@@ -194,9 +196,7 @@ do.
   - TypeScript restates two WIT records (`Plan` in `kernel.ts`, `Bounds` in `platform.ts`); they should come from the
     projection.
   - The shell, tty and wm live in external repositories and must be rebuilt against the new contracts.
-  - Policy approvals have no subject. Any module that declares the need is granted Files Checkpoint and Restore,
-    Session Save and Display Present, so any app could roll back the files, overwrite the session or draw a frame
-    without DisplayManager. S08's exclusive authority for Restore is not enforced either.
+  - S08's exclusive authority for Restore is not enforced: Files does not hold other clients off while it restores.
   - A refused session record fails startup, keeping the saved data. Recovery needs reset as a program (D05).
   - Files stores the whole tree on every Write, so the tree is bounded by the 48 MiB payload limit rather than by memory.
   - Storage keys are separated by convention only; the platform does not keep Files and Session apart.

@@ -17,30 +17,40 @@ pub struct Instance {
 }
 
 impl Loader {
-    /// S12: a facility is linked only for the module the loader binds to its role, never for one that merely exports it.
-    fn facility(&self, service: &str, module: &str) -> Outcome<Option<Id>> {
-        let roles: BTreeSet<&Id> = self
-            .facilities
+    /// Whether the loader binds this module to the role: the plan's choice, or the sole candidate.
+    fn bound(&self, module: &str, role: &str) -> bool {
+        self.catalog
             .iter()
-            .filter(|(facility, _)| facility == service)
-            .map(|(_, role)| role)
-            .collect();
-        if roles.is_empty() {
-            return Ok(None);
-        }
-        let bound = self
-            .catalog
-            .iter()
-            .filter(|release| roles.contains(&release.contract.service))
+            .filter(|release| release.contract.service == role)
             .any(|release| {
                 self.candidate(&release.contract)
                     .is_ok_and(|chosen| chosen == module)
-            });
-        if bound {
+            })
+    }
+
+    /// S12: a facility is linked only for a module bound to a role policy names for it, never for one that merely
+    /// exports it.
+    fn facility(&self, service: &str, module: &str) -> Outcome<Option<Id>> {
+        let mut roles = self
+            .facilities
+            .iter()
+            .filter(|(facility, _)| facility == service)
+            .peekable();
+        if roles.peek().is_none() {
+            return Ok(None);
+        }
+        if roles.any(|(_, role)| self.bound(module, role)) {
             Ok(Some(PLATFORM.to_owned()))
         } else {
             reject(Reason::Denied)
         }
+    }
+
+    /// L07: every need is approved for a role this module is bound to.
+    fn approved(&self, module: &str, target: &str, action: &str) -> bool {
+        self.approved.iter().any(|(role, approved, act)| {
+            approved == target && act == action && self.bound(module, role)
+        })
     }
 
     fn published(&self, role: &Contract) -> Option<Id> {
@@ -133,11 +143,11 @@ impl Loader {
             return reject(Reason::Missing);
         };
         let manifest = stage.manifest.clone();
-        if manifest.needs.iter().any(|need| {
-            !self
-                .approved
-                .contains(&(need.target.clone(), need.action.clone()))
-        }) {
+        if manifest
+            .needs
+            .iter()
+            .any(|need| !self.approved(module, &need.target, &need.action))
+        {
             return reject(Reason::Denied);
         }
         let mut providers = Vec::new();

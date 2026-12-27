@@ -1,14 +1,17 @@
 id = 'desktop'
 approve = [
-  { target = 'os.process#Process', action = 'Origin' },
-  { target = 'os.presentation#Presentation', action = 'Show' },
-  { target = 'os.storage#Storage', action = 'Get' },
-  { target = 'os.storage#Storage', action = 'Put' },
-  { target = 'os.files#Files', action = 'Checkpoint' },
-  { target = 'os.files#Files', action = 'Restore' },
-  { target = 'os.display#Display', action = 'Present' },
-  { target = 'os.session#Session', action = 'Restore' },
-  { target = 'os.session#Session', action = 'Save' },
+  { role = 'os.journal#Journal', target = 'os.process#Process', action = 'Origin' },
+  { role = 'os.files#Files', target = 'os.process#Process', action = 'Origin' },
+  { role = 'os.display#Display', target = 'os.presentation#Presentation', action = 'Show' },
+  { role = 'os.files#Files', target = 'os.storage#Storage', action = 'Get' },
+  { role = 'os.files#Files', target = 'os.storage#Storage', action = 'Put' },
+  { role = 'os.session#Session', target = 'os.storage#Storage', action = 'Get' },
+  { role = 'os.session#Session', target = 'os.storage#Storage', action = 'Put' },
+  { role = 'os.session#Session', target = 'os.files#Files', action = 'Checkpoint' },
+  { role = 'os.session#Session', target = 'os.files#Files', action = 'Restore' },
+  { role = 'os.displaymanager#DisplayManager', target = 'os.display#Display', action = 'Present' },
+  { role = 'os.displaymanager#DisplayManager', target = 'os.session#Session', action = 'Restore' },
+  { role = 'os.displaymanager#DisplayManager', target = 'os.session#Session', action = 'Save' },
 ]
 facilities = [
   { service = 'os.presentation#Presentation', role = 'os.display#Display' },

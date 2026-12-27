@@ -16,7 +16,7 @@ Record the build identity and exact specification revision. List all trusted par
 | Security    | Enforced domain boundary, mediation of all external access, authority decision makers, revocation behavior, excluded threats and evidence                  |
 | Failure     | Fault observation, shutdown order, recovery bounds, cleanup verification, quarantine and reset procedure                                                   |
 
-The boot plan selects roles by exact reference. Its choices field maps roles to verified module IDs. A profile identifies any authorized policy inputs. The trust policy names the roles that may use each facility, and the loader links a facility only for a module bound to one of them. No application is entitled to ambient access.
+The boot plan selects roles by exact reference. Its choices field maps roles to verified module IDs. A profile identifies any authorized policy inputs. The trust policy approves each need for a role and names the roles that may use each facility. The loader grants a need, or links a facility, only for a module bound to such a role. Any other right is requested at runtime through Authorization. No application is entitled to ambient access.
 
 ## First deployment · client desktop
 
