@@ -223,6 +223,7 @@ impl Controller {
                 Turn::Local(delivery) => self.serve(delivery, platform)?,
                 Turn::Ran => {}
             }
+            self.loader.sweep(self.kernel.epoch()?)?;
             if platform.now()? >= deadline {
                 return Ok(!self.kernel.epoch()?.ready.is_empty());
             }

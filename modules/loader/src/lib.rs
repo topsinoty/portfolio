@@ -1,6 +1,7 @@
 mod artifact;
 mod manifest;
 mod resolve;
+mod supervise;
 
 use std::collections::{BTreeMap, BTreeSet};
 

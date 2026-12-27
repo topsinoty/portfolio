@@ -14,6 +14,8 @@ pub struct Instance {
     pub process: Id,
     pub exports: Vec<Contract>,
     pub providers: Vec<Id>,
+    /// The providers a mandatory import is bound to: their death suspends this instance (L10).
+    pub required: Vec<Id>,
 }
 
 impl Loader {
@@ -159,9 +161,14 @@ impl Loader {
                     Err(error) => return Err(error),
                 },
             };
-            providers.push(
-                found.map(|provider| (import.alias.clone(), import.contract.clone(), provider)),
-            );
+            providers.push(found.map(|provider| {
+                (
+                    import.alias.clone(),
+                    import.contract.clone(),
+                    provider,
+                    import.optional,
+                )
+            }));
         }
         path.remove(module);
         let ceiling = |own: u64, limit: u64| own.min(limit);
@@ -210,7 +217,7 @@ impl Loader {
                     },
                 )?;
             }
-            for (alias, contract, provider) in providers.iter().flatten() {
+            for (alias, contract, provider, _) in providers.iter().flatten() {
                 let target = if served(provider) {
                     provider.clone()
                 } else {
@@ -225,12 +232,18 @@ impl Loader {
             return Err(error);
         }
         let id = self.fresh(&epoch.id);
-        let providers = providers
+        let bound: Vec<(Id, bool)> = providers
             .into_iter()
             .flatten()
-            .map(|(_, _, provider)| provider)
-            .filter(|provider| !served(provider))
+            .filter(|(_, _, provider, _)| !served(provider))
+            .map(|(_, _, provider, optional)| (provider, optional))
             .collect();
+        let required = bound
+            .iter()
+            .filter(|(_, optional)| !optional)
+            .map(|(provider, _)| provider.clone())
+            .collect();
+        let providers = bound.into_iter().map(|(provider, _)| provider).collect();
         self.instances.insert(
             id.clone(),
             Instance {
@@ -238,6 +251,7 @@ impl Loader {
                 process,
                 exports: manifest.exports,
                 providers,
+                required,
             },
         );
         Ok(id)

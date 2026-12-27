@@ -207,3 +207,73 @@ fn c06_changing_any_one_field_of_a_contract_reference_is_refused_never_substitut
         );
     }
 }
+
+#[test]
+fn l10_a_dead_provider_is_withdrawn_its_mandatory_consumers_wait_and_optional_ones_progress() {
+    let (mut loader, mut kernel, mut platform) = (loader(), epoch(), Fake::default());
+    loader.load(&artifact(&A)).unwrap_or_default();
+    let consumer = |name, optional| Spec {
+        name,
+        imports: if optional {
+            &[("a", "A", true)]
+        } else {
+            &[("a", "A", false)]
+        },
+        exports: if optional { &["C"] } else { &["B"] },
+        needs: &[],
+        threads: 1,
+    };
+    let (mandatory, optional) = (consumer("b", false), consumer("c", true));
+    loader.load(&artifact(&mandatory)).unwrap_or_default();
+    loader.load(&artifact(&optional)).unwrap_or_default();
+    let process =
+        |loader: &os_loader::Loader, instance: &str| loader.locate(instance).unwrap_or_default();
+    let b = loader
+        .require(&contract("B"), live(&mut kernel), &mut platform)
+        .unwrap_or_default();
+    let c = loader
+        .require(&contract("C"), live(&mut kernel), &mut platform)
+        .unwrap_or_default();
+    let a = loader
+        .require(&contract("A"), live(&mut kernel), &mut platform)
+        .unwrap_or_default();
+    let (provider, waiting, independent) = (
+        process(&loader, &a),
+        process(&loader, &b),
+        process(&loader, &c),
+    );
+    assert_eq!(
+        live(&mut kernel).end(&provider, os_kernel::End::Faulted, None, &mut platform),
+        Ok(())
+    );
+    assert_eq!(loader.sweep(live(&mut kernel)), Ok(()));
+    let suspended = |kernel: &mut os_kernel::Kernel, id: &str| {
+        live(kernel)
+            .processes
+            .get(id)
+            .is_some_and(|found| found.suspended)
+    };
+    assert!(suspended(&mut kernel, &waiting));
+    assert!(!suspended(&mut kernel, &independent));
+    assert!(
+        live(&mut kernel)
+            .links
+            .values()
+            .all(|link| link.provider != provider)
+    );
+    assert_eq!(reason(loader.locate(&a)), "Missing");
+    assert_eq!(
+        live(&mut kernel).wait(&os_kernel::Caller::Loader, &provider),
+        Ok(Some((os_kernel::End::Faulted, None)))
+    );
+    let successor = loader
+        .require(&contract("A"), live(&mut kernel), &mut platform)
+        .unwrap_or_default();
+    assert_ne!(successor, a);
+    assert!(
+        live(&mut kernel)
+            .processes
+            .get(&process(&loader, &successor))
+            .is_some_and(|found| found.end.is_none())
+    );
+}
