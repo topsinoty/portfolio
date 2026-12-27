@@ -188,6 +188,8 @@ do.
     (Files reads and writes), asks the kernel for the grant, and lets only the holder withdraw it.
   - S04's end-to-end check (deny, approve and withdraw one need, with access tested at each step) needs a program to
     make the calls, so it waits for Program (S05).
+- Evidence (step 11): `pnpm evidence` files each test outcome under the rules its name carries and runs the gate.
+  It reports 43 of 94 rules with passing evidence. A rule with evidence still needs review against V02's paths.
 - Next:
   - Program (S05) and a terminal Submit action, so a typed command runs a program; then S04's end-to-end check.
   - Supervisor (S09), Packages (S02, S03), pkgm and reset as programs (D05), then the page switchover.

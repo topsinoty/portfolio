@@ -51,7 +51,7 @@ async function open(stored: Map<string, string>) {
   return machine.frames;
 }
 
-await test("a reload restores the committed desktop before its first frame", async () => {
+await test("D02 D03 S11: a reload restores the committed desktop before its first frame", async () => {
   const stored = new Map<string, string>();
   const [first] = await open(stored);
   const committed = stored.get("session/committed");
@@ -67,7 +67,7 @@ await test("a reload restores the committed desktop before its first frame", asy
   assert.ok(stored.has("files/tree"));
 });
 
-await test("every user action is committed, and a reload shows the last frame first", async () => {
+await test("B08 D03: every user action is committed, and a reload shows the last frame first", async () => {
   const stored = new Map<string, string>();
   const machine = await boot(stored);
   const epoch = await machine.start();
@@ -102,7 +102,7 @@ await test("every user action is committed, and a reload shows the last frame fi
   });
 });
 
-await test("a damaged session record is refused and left as it was", async () => {
+await test("D04 S11: a damaged session record is refused and left as it was", async () => {
   const stored = new Map<string, string>();
 
   await open(stored);

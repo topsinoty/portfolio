@@ -11,7 +11,7 @@ const empty = {
   seeds: [],
 };
 
-await test("the trusted image boots an empty plan and shuts down", async () => {
+await test("F02 B07: the trusted image boots an empty plan and shuts down", async () => {
   const host = await nodeHost();
   const image: unknown = await import(
     new URL("../../modules/boot/build/index.js", import.meta.url).href

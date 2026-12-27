@@ -8,7 +8,7 @@ import { nodeHost } from "./support/host.ts";
 const catalog = z.array(z.object({ service: z.string(), version: z.string(), pin: z.string() }));
 const trapped = z.object({ value: z.object({ alias: z.string(), operation: z.string() }) });
 
-await test("boot records its epoch in the journal through a trapped Origin call", async () => {
+await test("S10: boot records its epoch in the journal through a trapped Origin call", async () => {
   const entries = catalog.parse(
     JSON.parse(await readFile("os/share/contracts/catalog.json", "utf8")),
   );

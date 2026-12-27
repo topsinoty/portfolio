@@ -11,6 +11,7 @@
     "check": "node --import ./config/modules.ts scripts/check.ts",
     "format": "prettier --config config/prettier.json --ignore-path .gitignore --ignore-path config/prettierignore --write .",
     "lock": "node --import ./config/modules.ts scripts/wasm.ts && node --import ./config/modules.ts scripts/pkgm/pins.ts lock",
+    "evidence": "python3 scripts/evidence.py",
     "contracts": "node --import ./config/modules.ts scripts/cli.ts contracts",
     "docs": "uv run --no-project --with-requirements docs/requirements.txt -- mkdocs serve",
     "package": "node --import ./config/modules.ts scripts/cli.ts package",

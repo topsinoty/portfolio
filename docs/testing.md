@@ -28,6 +28,10 @@ Run every check through `mise exec node@26.15.1 pnpm@12.28.0 python@3.12 --`.
   After that, the checks run offline. `pnpm check` rebuilds the components its platform tests load.
 - `pnpm check` needs Smithy CLI, pinned in `mise.toml`; run `mise install` once. `scripts/spec.py` validates `spec/`,
   regenerates its derived files and fails if any byte changed.
+- `pnpm evidence`, after `pnpm check`, runs the Rust and platform tests and files each outcome under every rule ID
+  its test name carries, in `build/conformance/`. It fills `report.json` from the spec's template and runs
+  `spec/tools/gate.py` on it, which lists every rule still without passing evidence. A test name carries only the
+  rules the test checks.
 - `pnpm test examples` and `pnpm test system` need `uv`, `cargo` and the `wasm32-unknown-unknown` target. The first
   run downloads `componentize-py`.
 - `pnpm test system` needs both Chromium and WebKit. Point it at WebKit with
