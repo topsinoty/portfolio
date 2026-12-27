@@ -5,3 +5,8 @@ Cargo.toml
 rust-toolchain.toml
 **/os/share/interfaces/types/**
 **/os/share/schemas/**
+**/spec/dist/**
+**/spec/CORE.md
+**/spec/CORE-API.md
+**/spec/REFERENCE.md
+**/spec/conformance/template.json

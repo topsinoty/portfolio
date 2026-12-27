@@ -14,4 +14,5 @@ A framework-free CV that boots into a browser OS. Read docs/foundation.md for wh
 - Checks and browser suites are in docs/testing.md. Keep the full output, and never report a pass from truncated output.
 - Package changes follow docs/runbooks/lock-packages.md.
 - Each fact has one home (docs/conventions.md, Docs). This file only points to them.
+- `spec/` is the system's specification and the only home for its contracts, rules and words. Change behaviour by revising it first (spec/AGENTS.md).
 - Out of scope: production credentials and live deployment. Leave the stashes on feat/browser-os-foundation intact.

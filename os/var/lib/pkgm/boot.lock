@@ -53,17 +53,20 @@
       "id": "shell",
       "memory": "8MB",
       "provides": [
-        "shell@1",
-        "command@1"
+        "app@1"
       ],
-      "requires": [
-        "core@1"
+      "read": [
+        "/"
       ],
-      "url": "https://topsinoty.github.io/topsi-shell/0.12.0/package.wasm",
+      "url": "http://127.0.0.1:4392/topsi-shell/1.0.0/package.wasm",
       "uses": [
+        "os@1",
         "workspace@1"
       ],
-      "version": "0.12.0"
+      "version": "1.0.0",
+      "write": [
+        "STATE_DIR/history"
+      ]
     },
     {
       "format": "component",
@@ -85,25 +88,50 @@
       ]
     },
     {
+      "commands": [
+        "tty"
+      ],
       "format": "component",
       "id": "tty",
       "provides": [
-        "tty@1"
+        "app@1"
       ],
-      "requires": [
-        "core@1"
+      "read": [
+        "STATE_DIR/tty"
       ],
-      "url": "https://topsinoty.github.io/topsi-tty/0.7.0/package.wasm",
-      "version": "0.7.0"
+      "url": "http://127.0.0.1:4392/topsi-tty/1.0.0/package.wasm",
+      "uses": [
+        "display@1",
+        "os@1"
+      ],
+      "version": "1.0.0",
+      "write": [
+        "STATE_DIR/tty"
+      ]
     },
     {
+      "commands": [
+        "wm"
+      ],
       "format": "component",
       "id": "wm",
       "provides": [
-        "window@1"
+        "app@1"
       ],
-      "url": "https://topsinoty.github.io/topsi-wm/0.8.0/package.wasm",
-      "version": "0.8.0"
+      "read": [
+        "/etc/wm.toml",
+        "CONFIG_DIR/wm.toml",
+        "STATE_DIR/wm"
+      ],
+      "url": "http://127.0.0.1:4392/topsi-wm/1.0.0/package.wasm",
+      "uses": [
+        "display-manager@1",
+        "os@1"
+      ],
+      "version": "1.0.0",
+      "write": [
+        "STATE_DIR/wm"
+      ]
     }
   ],
   "version": 1

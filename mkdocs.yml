@@ -7,6 +7,32 @@ theme:
   features:
     - content.code.copy
     - navigation.sections
+nav:
+  - Home: index.md
+  - Getting started:
+      - Run it locally: runbooks/local-dev.md
+      - Use the system: runbooks/use-the-system.md
+      - Write an app: runbooks/write-an-app.md
+  - Guides:
+      - Examples: examples/index.md
+      - Lock package changes: runbooks/lock-packages.md
+      - Publish a package release: runbooks/release.md
+  - Specification:
+      - Overview: spec/README.md
+      - Core: spec/CORE.md
+      - Services: spec/SERVICES.md
+      - Deployment and claims: spec/DEPLOYMENT.md
+      - Interface reference: spec/REFERENCE.md
+  - How it works:
+      - Foundation: foundation.md
+      - Architecture: architecture.md
+      - Design: design.md
+  - Contributing:
+      - Conventions: conventions.md
+      - Testing: testing.md
+      - Written and generated files: write-by-hand.md
+      - Glossary: glossary.md
+      - What's in the system: system.md
 hooks:
   - docs/hooks.py
 exclude_docs: |

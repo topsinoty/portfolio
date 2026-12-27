@@ -20,7 +20,7 @@
 :Session a owl:Class ;
     rdfs:subClassOf dul:Situation ;
     skos:prefLabel "Session"@en ;
-    skos:definition "One saved state, kept by the kernel under STATE_DIR, that the page only draws: windows, transcripts, working folders and open files. Each owner keeps its part in it."@en .
+    skos:definition "One saved state that the page only draws: window roles, keys, geometry, focus, terminal drafts, transcripts and working folders (D03). The Session service keeps it."@en .
 
 :Release a owl:Class ;
     rdfs:subClassOf dul:InformationObject ;
@@ -37,49 +37,15 @@
 :Installation a owl:Class ;
     rdfs:subClassOf dul:Situation ;
     skos:prefLabel "Installation"@en ;
-    skos:definition "A visitor's chosen release together with their local changes."@en .
-
-:Firmware a owl:Class ;
-    rdfs:subClassOf dul:Collection ;
-    skos:prefLabel "Firmware"@en ;
-    skos:definition "The code on the tab's main thread: the bootloader, the display server, drivers, the loader, the hosts table and the watchdog. It runs no command or app code."@en .
-
-:Bootloader a owl:Class ;
-    rdfs:subClassOf dul:Agent ;
-    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty dul:isPartOf ; owl:someValuesFrom :Firmware ] ;
-    skos:prefLabel "Bootloader"@en ;
-    skos:definition "boot.js. It loads the kernel into memory and exits."@en .
-
-:KernelInit a owl:Class ;
-    rdfs:subClassOf dul:Process ;
-    skos:prefLabel "Kernel init"@en ;
-    skos:definition "The kernel's start-up: it starts the drivers, runs its checks and starts the display server."@en .
+    skos:definition "Retention of an artifact for later use."@en .
 
 :Boot a owl:Class ;
     rdfs:subClassOf dul:Workflow ;
     skos:prefLabel "Boot"@en ;
-    skos:definition "Build, power on, kernel init, display. Each stage has one owner; see architecture, Boot sequence."@en .
-
-:DisplayServer a owl:Class ;
-    rdfs:subClassOf dul:Agent ;
-    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty dul:isPartOf ; owl:someValuesFrom :Firmware ] ;
-    skos:prefLabel "Display server"@en ;
-    skos:definition "The only part that touches the page. It mounts the display components and draws them from the session and the journal."@en .
-
-:DisplayComponent a owl:Class ;
-    rdfs:subClassOf dul:InformationObject ;
-    skos:prefLabel "Display component"@en ;
-    skos:definition "A Lit component the display server mounts. It renders only from the properties it is given and owns no state."@en .
-
-:Compositor a owl:Class ;
-    rdfs:subClassOf dul:Agent ;
-    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty dul:isPartOf ; owl:someValuesFrom :DisplayServer ] ;
-    skos:prefLabel "Compositor"@en ;
-    skos:definition "The display server's part that runs the wm package: windows, focus, keys and workspaces. It saves its part of the session through the kernel."@en .
+    skos:definition "The procedure that establishes one operational system epoch."@en .
 
 :Terminal a owl:Class ;
     rdfs:subClassOf dul:Agent ;
-    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty dul:isPartOf ; owl:someValuesFrom :DisplayServer ] ;
     skos:prefLabel "Terminal"@en ;
     skos:definition "The tty package and its view: a text grid that shows program output and sends typed keys."@en .
 
@@ -91,100 +57,73 @@
 :Driver a owl:Class ;
     rdfs:subClassOf dul:Role ;
     skos:prefLabel "Driver"@en ;
-    skos:definition "Firmware code that alone touches one browser facility (the DOM, input, storage, devices) and offers it as an interface."@en .
+    skos:definition "A module translating a typed interface into operations on an assigned facility."@en .
+
+:Platform a owl:Class ;
+    rdfs:subClassOf dul:Agent ;
+    skos:prefLabel "Platform"@en ;
+    skos:definition "An environment that supplies mechanisms for execution and access to facilities."@en .
 
 :Kernel a owl:Class ;
     rdfs:subClassOf dul:Agent ;
     skos:prefLabel "Kernel"@en ;
-    skos:definition "The process that owns processes, the message router, capabilities, the journal, the filesystem layout and the session."@en .
+    skos:definition "The component that governs interactions among independent computations."@en .
 
 :Journal a owl:Class ;
     rdfs:subClassOf dul:InformationObject ;
     skos:prefLabel "Journal"@en ;
-    skos:definition "The one log. Every part writes to it through the kernel; the display server streams it on a black screen during boot."@en .
+    skos:definition "The single system observation log, offered by the Journal service."@en .
 
 :Filesystem a owl:Class ;
-    rdfs:subClassOf dul:Agent ;
-    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty dul:isPartOf ; owl:someValuesFrom :Kernel ] ;
+    rdfs:subClassOf dul:InformationObject ;
     skos:prefLabel "Filesystem"@en ;
-    skos:definition "The kernel part that keeps the release tree, the visitor's overlay and storage, and resets the overlay."@en .
+    skos:definition "The tree of files the Files service owns: the release, the visitor's changes on top, and generated files."@en .
 
 :FilesystemLayout a owl:Class ;
     rdfs:subClassOf dul:Description ;
     skos:prefLabel "Filesystem layout"@en ;
-    skos:definition "The named places ROOT, CONFIG_DIR, STATE_DIR, APPS_DIR and USER_HOME (computed from the user). Only the kernel names them; everything else asks."@en .
+    skos:definition "The named places ROOT, CONFIG_DIR, STATE_DIR, APPS_DIR and USER_HOME. Only the Files service names them; everything else asks."@en .
 
 :Reset a owl:Class ;
     rdfs:subClassOf dul:Process ;
     skos:prefLabel "Reset"@en ;
     skos:hiddenLabel "session reset"@en ;
-    skos:definition "Discarding the visitor's overlay outside STATE_DIR after they confirm it in a dialog."@en .
-
-:Overlay a owl:Class ;
-    rdfs:subClassOf dul:InformationObject ;
-    skos:prefLabel "Overlay"@en ;
-    skos:definition "A visitor's edits, stored on top of a release without changing it."@en .
+    skos:definition "Discarding the visitor's changes outside STATE_DIR after they confirm it, run as an ordinary program (D05)."@en .
 
 :Process a owl:Class ;
     rdfs:subClassOf dul:Process ;
     skos:prefLabel "Process"@en ;
-    skos:definition "A running program, with a process ID, isolated in its own host and reachable only by messages."@en .
+    skos:definition "The kernel's unit of execution and authority, isolated in its own domain. It is active, suspended or terminated."@en .
 
 :Host a owl:Class ;
     rdfs:subClassOf dul:PhysicalObject ;
     skos:prefLabel "Host"@en ;
-    skos:definition "The Worker that runs one process."@en .
-
-:HostRuntime a owl:Class ;
-    rdfs:subClassOf dul:Agent ;
-    skos:prefLabel "Host runtime"@en ;
-    skos:hiddenLabel "serve host"@en ;
-    skos:hiddenLabel "program client"@en ;
-    skos:definition "The code inside every host: it starts the program it is given and hands it its context (files, streams, calls)."@en .
-
-:Hosts a owl:Class ;
-    rdfs:subClassOf dul:Agent ;
-    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty dul:isPartOf ; owl:someValuesFrom :Firmware ] ;
-    skos:prefLabel "Hosts"@en ;
-    skos:definition "The firmware's table of live hosts: it opens, pings and terminates them for the kernel."@en .
-
-:Port a owl:Class ;
-    rdfs:subClassOf dul:InformationObject ;
-    skos:prefLabel "Port"@en ;
-    skos:definition "A message channel the kernel hands to a process. Holding a port is the right to use what it reaches."@en .
+    skos:definition "Code that adapts the browser to the platform or the page. It implements no package policy (D01)."@en .
 
 :Interface a owl:Class ;
     rdfs:subClassOf dul:Description ;
     skos:prefLabel "Interface"@en ;
-    skos:definition "A named, versioned contract, name@major: the WIT types a package exports and the methods and events offered through ports."@en .
+    skos:definition "The typed operations of a contract, as its Smithy model defines them."@en .
 
 :Provider a owl:Class ;
     rdfs:subClassOf dul:Role ;
     skos:prefLabel "Provider"@en ;
-    skos:hiddenLabel "platform"@en ;
-    skos:definition "The one part that answers an interface. The kernel routes every call to it."@en .
+    skos:definition "A live instance that supplies a service."@en .
 
 :Loader a owl:Class ;
     rdfs:subClassOf dul:Agent ;
-    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty dul:isPartOf ; owl:someValuesFrom :Firmware ] ;
     skos:prefLabel "Loader"@en ;
-    skos:definition "The firmware part that finds a program's artifact by path, asking pkgm for installed ones, and starts it in a host."@en .
-
-:Watchdog a owl:Class ;
-    rdfs:subClassOf dul:Agent ;
-    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty dul:isPartOf ; owl:someValuesFrom :Firmware ] ;
-    skos:prefLabel "Watchdog"@en ;
-    skos:definition "Detects a kernel or host that stopped answering or went over its memory budget, and stops it. Settings: /etc/watchdog.toml."@en .
+    skos:definition "The component that turns verified module artifacts into linked, executable instances."@en .
 
 :Program a owl:Class ;
     rdfs:subClassOf dul:InformationObject ;
     skos:prefLabel "Program"@en ;
-    skos:definition "What a host runs."@en .
+    skos:definition "A module exposing an invocable command entry."@en .
 
 :Command a owl:Class ;
     rdfs:subClassOf dul:InformationObject ;
     skos:prefLabel "Command"@en ;
-    skos:definition "A program with argument parsing, one file in os/bin."@en .
+    skos:definition "A program's invocable entry, run by name with a list of arguments (S05)."@en .
 
 :Shell a owl:Class ;
     rdfs:subClassOf dul:Agent ;
@@ -194,79 +133,32 @@
 :Package a owl:Class ;
     rdfs:subClassOf dul:InformationObject ;
     skos:prefLabel "Package"@en ;
-    skos:definition "A WebAssembly component installed at an exact version."@en .
+    skos:definition "An artifact under an installation policy."@en .
 
 :Module a owl:Class ;
     rdfs:subClassOf dul:InformationObject ;
-    rdfs:subClassOf :Package ;
     skos:prefLabel "Module"@en ;
-    skos:definition "A package whose source lives in the site's own repository and ships inside its release: core, kernel, pkgm and transpile. Every other package is installed from its own published release."@en .
-
-:AccessPolicy a owl:Class ;
-    rdfs:subClassOf dul:Description ;
-    skos:prefLabel "Access policy"@en ;
-    skos:definition "The system's rule for the access level each interface needs. It belongs to the distro, not to the interface."@en .
+    skos:definition "An independently loadable unit of functionality."@en .
 
 :Pkgm a owl:Class ;
     rdfs:subClassOf dul:Agent ;
     skos:prefLabel "pkgm"@en ;
-    skos:definition "The package manager. It installs, removes and lists packages, owns the record of what is installed and checks each package against its contract."@en .
-
-:Checker a owl:Class ;
-    rdfs:subClassOf dul:Agent ;
-    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty dul:isPartOf ; owl:someValuesFrom :Pkgm ] ;
-    skos:prefLabel "Checker"@en ;
-    skos:definition "Checks a component's exports and imports against the interfaces it declares."@en .
-
-:Transpile a owl:Class ;
-    rdfs:subClassOf dul:Agent ;
-    skos:prefLabel "transpile"@en ;
-    skos:definition "The package that turns a component into one ES module that runs it, with js-component-bindgen. pkgm calls it at install; nothing loads it at boot."@en .
+    skos:definition "The program that fetches an artifact's bytes and asks the Packages service to install, remove or list it (D05)."@en .
 
 :Lock a owl:Class ;
     rdfs:subClassOf dul:InformationObject ;
     skos:prefLabel "Lock"@en ;
     skos:definition "A file that pins every package to an exact version."@en .
 
-:ReleasePackageToml a owl:Class ;
-    rdfs:subClassOf dul:InformationObject ;
-    skos:prefLabel "release package.toml"@en ;
-    skos:definition "The one install format: a package's package.toml served at <url>, with the wasm path and the interfaces folder relative to it."@en .
-
 :App a owl:Class ;
     rdfs:subClassOf dul:Agent ;
     skos:prefLabel "App"@en ;
-    skos:definition "A package a visitor installs from the terminal; it runs in the app host with only what it was granted."@en .
-
-:AppHost a owl:Class ;
-    rdfs:subClassOf dul:Agent ;
-    skos:prefLabel "App host"@en ;
-    skos:definition "The one program that runs every installed app's component."@en .
-
-:Editor a owl:Class ;
-    rdfs:subClassOf dul:Agent ;
-    skos:prefLabel "Editor"@en ;
-    skos:definition "Opens, edits and saves workspace text."@en .
+    skos:definition "An application a visitor installs from the terminal. It runs as its own process with only what it was granted."@en .
 
 :Core a owl:Class ;
     rdfs:subClassOf dul:Agent ;
     skos:prefLabel "Core"@en ;
-    skos:definition "Shared path, text and canonical JSON rules linked into every package."@en .
-
-:Display a owl:Class ;
-    rdfs:subClassOf dul:Role ;
-    skos:prefLabel "Display grant"@en ;
-    skos:definition "The right to a window of one's own, display@1."@en .
-
-:SiteBuild a owl:Class ;
-    rdfs:subClassOf dul:Process ;
-    skos:prefLabel "Site build"@en ;
-    skos:definition "The pure build that renders the CV from content, profiles and templates."@en .
-
-:ReleaseAssembly a owl:Class ;
-    rdfs:subClassOf dul:Process ;
-    skos:prefLabel "Release assembly"@en ;
-    skos:definition "Collects a build's files into a release and its manifest."@en .
+    skos:definition "The portable core: Platform, Boot, Kernel with Process, and Loader."@en .
 
 :BuildTooling a owl:Class ;
     rdfs:subClassOf dul:Collection ;
@@ -293,27 +185,22 @@
     skos:prefLabel "Workspace"@en ;
     skos:definition "One screen of windows; the CV is workspace 1."@en .
 
-:Mount a owl:Class ;
-    rdfs:subClassOf dul:Description ;
-    skos:prefLabel "Mount"@en ;
-    skos:definition "A path where the kernel attaches a filesystem source, such as /proc or the release tree."@en .
-
 :Storage a owl:Class ;
     rdfs:subClassOf dul:InformationObject ;
     skos:prefLabel "Storage"@en ;
-    skos:definition "The browser store that keeps the visitor's overlay and the session: OPFS, IndexedDB or memory."@en .
-
-:Snapshot a owl:Class ;
-    rdfs:subClassOf dul:InformationObject ;
-    skos:prefLabel "Snapshot"@en ;
-    skos:definition "A frozen copy of files that cannot change while it is in use."@en .
-
-:InstalledRecord a owl:Class ;
-    rdfs:subClassOf dul:InformationObject ;
-    skos:prefLabel "Installed record"@en ;
-    skos:definition "pkgm's record of one installed package and what it was granted."@en .
+    skos:definition "The browser store that keeps the visitor's files and the session: OPFS, IndexedDB or memory."@en .
 
 :Stub a owl:Class ;
     rdfs:subClassOf dul:InformationObject ;
     skos:prefLabel "Stub"@en ;
     skos:definition "A package that does the bare minimum while its real version is unwritten."@en .
+
+:Grant a owl:Class ;
+    rdfs:subClassOf dul:Description ;
+    skos:prefLabel "Grant"@en ;
+    skos:definition "A bounded right the kernel gives a process to call a target and action. It can be revoked."@en .
+
+:Revision a owl:Class ;
+    rdfs:subClassOf dul:InformationObject ;
+    skos:prefLabel "Revision"@en ;
+    skos:definition "The number of the last saved state of the visitor's files. Each committed change adds one."@en .

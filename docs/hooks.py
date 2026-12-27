@@ -10,8 +10,10 @@ sys.path.insert(0, str(ROOT / "docs"))
 
 graph = __import__("graph")
 vocabulary = __import__("vocabulary")
+pages = __import__("pages")
 
 GENERATED = {"glossary.md", "system.md"}
+SPEC = ["README.md", "CORE.md", "SERVICES.md", "DEPLOYMENT.md", "REFERENCE.md"]
 
 
 def slug(label):
@@ -34,11 +36,6 @@ def glossary():
         parts = list(part_of(store, term))
         lines += [f"## {label}", "", str(store.value(term, SKOS.definition)), "", f"*DUL: {', '.join(classes)}*" + (f" · part of {', '.join(parts)}" if parts else ""), ""]
     return "\n".join(lines)
-
-
-def system():
-    body = graph.mermaid(graph.build())
-    return "\n".join(["---", "type: reference", "---", "", "# System", "", "Drawn from TypeScript imports, Cargo and the locks.", "", "```mermaid", body, "```", ""])
 
 
 def linked(markdown, labels, target):
@@ -64,12 +61,14 @@ def linked(markdown, labels, target):
 
 def on_files(files, config):
     files.append(File.generated(config, "glossary.md", content=glossary()))
-    files.append(File.generated(config, "system.md", content=system()))
+    files.append(File.generated(config, "system.md", content=pages.inventory()))
+    for path in SPEC:
+        files.append(File.generated(config, f"spec/{path}", content=(ROOT / "spec" / path).read_text()))
     return files
 
 
 def on_page_markdown(markdown, page, config, files):
-    if page.file.src_uri in GENERATED or page.file.src_uri.startswith("examples/"):
+    if page.file.src_uri in GENERATED or page.file.src_uri.startswith(("examples/", "spec/")):
         return markdown
     store = vocabulary.load()
     target = "../" * page.file.src_uri.count("/") + "glossary.md"

@@ -66,6 +66,7 @@ async function sizes() {
 export async function check() {
   await sizes();
   await verifyContracts();
+  await run("python3", ["scripts/spec.py"]);
   await run("uv", [...documentation, "python", "scripts/vocabulary.py"]);
   await run("uv", [
     ...documentation,

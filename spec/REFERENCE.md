@@ -1,0 +1,234 @@
+# Interface reference
+
+Generated from the Smithy model. A question mark marks optional members. An empty structure is shown as {}.
+
+## os.authorization#Authorization · 0.4.0
+
+An ordinary policy service requesting runtime grants from the kernel.
+
+| Operation | Input | Output | Guarantee |
+|---|---|---|---|
+| Request | right Right | allowed Boolean, grant? Id | Decide an access request and return a grant only when approved. |
+| Withdraw | grant Id | {} | Withdraw a previously authorized right. |
+
+Declared errors — Interrupted, Rejected.
+
+## os.boot#Boot · 0.4.0
+
+Controller retained for orderly shutdown and recovery.
+
+| Operation | Input | Output | Guarantee |
+|---|---|---|---|
+| Shutdown | epoch Id | {} | Stop consumers before providers and release the epoch. |
+| Start | plan Plan | epoch Id | Return only after every required role has exactly one ready provider. |
+
+Declared errors — Interrupted, Rejected.
+
+## os.catalog#Catalog · 0.4.0
+
+Read-only contract distribution through an ordinary service.
+
+| Operation | Input | Output | Guarantee |
+|---|---|---|---|
+| Get | contract Contract | bundle Blob | Return the exact bytes matching the trusted pin. |
+| List | {} | contracts Contracts | List visible releases independently of running providers. |
+
+Declared errors — Interrupted, Rejected.
+
+## os.display#Display · 0.4.0
+
+Only the display provider may write to presentation facilities.
+
+| Operation | Input | Output | Guarantee |
+|---|---|---|---|
+| Present | windows Windows, terminals Terminals, focused? Id | {} | Present one consistent frame in supplied back-to-front order. |
+
+Declared errors — Interrupted, Rejected.
+
+## os.displaymanager#DisplayManager · 0.4.0
+
+The required desktop role that coordinates presentation.
+
+| Operation | Input | Output | Guarantee |
+|---|---|---|---|
+| OpenDesktop | {} | {} | Restore the session before publishing the first frame. |
+
+Declared errors — Interrupted, Rejected.
+
+## os.files#Files · 0.4.0
+
+The single file interface shared by every consumer.
+
+| Operation | Input | Output | Guarantee |
+|---|---|---|---|
+| Chdir | path Id | cwd Id | Set and return the canonical working directory of the caller. |
+| Checkpoint | {} | revision Id | Retain a stable filesystem revision for a session commit. |
+| List | path Id | entries Entries | List immediate children sorted by name. |
+| Read | path Id | data Blob | Return a snapshot of the file contents. |
+| Restore | revision Id | {} | Restore a complete revision before releasing session clients. |
+| Stat | path Id | directory Boolean, size ByteCount | Inspect type and byte length. Directories report zero. |
+| Write | path Id, data Blob | {} | Atomically create or replace a file in an existing directory. |
+
+Declared errors — Interrupted, Rejected.
+
+## os.journal#Journal · 0.4.0
+
+One system log for failures and lifecycle observations.
+
+| Operation | Input | Output | Guarantee |
+|---|---|---|---|
+| Record | category Id, detail String | {} | Append an observation stamped with authenticated origin and time. |
+
+Declared errors — Interrupted, Rejected.
+
+## os.kernel#Kernel · 0.4.0
+
+Privileged mechanisms for isolation, authority, communication and accounting.
+
+| Operation | Input | Output | Guarantee |
+|---|---|---|---|
+| Grant | right Right | grant Id | Apply a policy-approved right to the exact subject in this epoch. |
+| Halt | epoch Id | {} | Reclaim all remaining kernel state. |
+| Initialize | epoch Id, policy Id | {} | Establish epoch state and the trusted loader context. |
+| Link | consumer Id, provider Id, alias Id, contract Contract | {} | Connect an authorized typed import to the matching export. |
+| Release | lease Id | {} | Invalidate the lease and restore capacity. |
+| Reserve | process Id, resource Id, amount Amount | lease Id | Reserve capacity atomically within the process limit. |
+| Revoke | grant Id | {} | Invalidate the grant and dependent bindings before returning. |
+| Unlink | consumer Id, alias Id | {} | Close that route and resolve outstanding calls. |
+
+Declared errors — Interrupted, Rejected.
+
+## os.loader#Loader · 0.4.0
+
+Admit executable bytes, resolve roles and manage live bindings.
+
+| Operation | Input | Output | Guarantee |
+|---|---|---|---|
+| Activate | module Id | instance Id | Start one module and atomically publish its declared ready exports. |
+| Deactivate | instance Id | {} | Withdraw, drain and stop when no required users remain. |
+| Inspect | artifact Blob | module Id, manifest Manifest | Validate the supplied bytes without retaining or running them. |
+| Load | artifact Blob | module Id | Stage verified bytes for this epoch without execution or grants. |
+| Locate | instance Id | process Id | Resolve a live loader instance to its process for authorized supervision. |
+| Replace | instance Id, artifact Blob | replacement Id | Switch compatible providers at one publication boundary. |
+| Require | role Contract | instance Id | Select or start a provider of this exact role. |
+| Unload | module Id | {} | Release inactive staged bytes. |
+
+Declared errors — Interrupted, Rejected.
+
+## os.packages#Packages · 0.4.0
+
+Optional package manager implemented as an ordinary module.
+
+| Operation | Input | Output | Guarantee |
+|---|---|---|---|
+| Describe | module Id | manifest Manifest | Read an installed manifest. |
+| Install | artifact Blob | module Id | Retain a verified complete artifact without execution. |
+| ListInstalled | {} | modules Ids | Return installed IDs in lexical order. |
+| Remove | module Id | {} | Release the inactive installation and unreferenced contents. |
+| Start | module Id | instance Id | Stage from retained bytes and request activation. |
+
+Declared errors — Interrupted, Rejected.
+
+## os.platform#Platform · 0.4.0
+
+Host facilities used by trusted system components only.
+
+| Operation | Input | Output | Guarantee |
+|---|---|---|---|
+| Discard | domain Id | {} | Reclaim the stopped domain and its leases. |
+| Dispatch | domain Id, thread Id, budget Amount | cause Cause, exitCode? Integer | Run until a trap, yield, exit, fault or budget expiry. |
+| Interrupt | domain Id | {} | Recover control even if the program refuses to yield. |
+| Now | {} | tick Tick | Read monotonic time in profile units. |
+| Prepare | profile Id, image Blob | domain Id | Reserve a stopped private domain for one process. |
+| Probe | {} | profiles Ids, facilities Ids, bounds Bounds | Report supported execution profiles and named facilities. |
+
+Declared errors — Interrupted, Rejected.
+
+## os.process#Process · 0.4.0
+
+The single process interface for the loader, utilities and authorized programs.
+
+| Operation | Input | Output | Guarantee |
+|---|---|---|---|
+| ForkThread | process Id, entry Id | thread Id | Create a suspended thread at a declared local entry. |
+| Inspect | target Id | state State | Return the current lifecycle state. |
+| Kill | process Id | {} | Stop all threads and reclaim process-owned resources. |
+| Resume | target Id | {} | Remove the applicable suspension without satisfying outstanding waits. |
+| Spawn | module Id | process Id | Create a stopped process for a validated staged module under loader authority. |
+| Suspend | target Id | {} | Preserve continuation and prevent scheduling. |
+| Wait | process Id | end End, code? Integer | Wait for termination and read the retained exit status. |
+| Yield | {} | {} | Relinquish the current thread's turn. |
+
+Declared errors — Interrupted, Rejected.
+
+## os.program#Program · 0.4.0
+
+Optional typed command entry for utilities and applications.
+
+| Operation | Input | Output | Guarantee |
+|---|---|---|---|
+| Run | arguments Arguments | code Integer | Run one command and return its exit status. |
+
+Declared errors — Interrupted, Rejected.
+
+## os.session#Session · 0.4.0
+
+The desktop profile owns exactly one committed session.
+
+| Operation | Input | Output | Guarantee |
+|---|---|---|---|
+| Restore | {} | snapshot? Snapshot | Return the last committed revision or an empty result on first use. |
+| Save | snapshot Snapshot | {} | Commit a complete revision and the matching file checkpoint. |
+
+Declared errors — Interrupted, Rejected.
+
+## os.supervisor#Supervisor · 0.4.0
+
+Ordinary service that observes progress and requests controlled recovery.
+
+| Operation | Input | Output | Guarantee |
+|---|---|---|---|
+| Progress | watch Id | {} | Renew the calling target’s progress deadline. |
+| Unwatch | watch Id | {} | End observation. |
+| Watch | process Id, interval Amount | watch Id | Begin monitoring the authorized target. |
+
+Declared errors — Interrupted, Rejected.
+
+## Shared shapes
+
+| Name | Definition |
+|---|---|
+| Amount | long min 1 |
+| Arguments | list of String |
+| Artifacts | list of Blob |
+| Bounds | ticksPerSecond Amount, interruptTicks Amount, transitionTicks Amount, maxPayloadBytes Amount, limits Limits |
+| ByteCount | long min 0 |
+| Cause | YIELD, TRAP, EXPIRED, EXIT, FAULT |
+| Choice | role Contract, artifact Id |
+| Choices | list of Choice |
+| Contract | service Id, version Id, pin Id |
+| Contracts | list of Contract |
+| End | EXITED, KILLED, FAULTED |
+| Entries | list of FileEntry |
+| FileEntry | name Id, directory Boolean |
+| Id | string min 1 |
+| Ids | list of Id |
+| Import | alias Id, contract Contract, optional Boolean |
+| Imports | list of Import |
+| Interrupted | outcome Outcome |
+| Limits | memoryBytes Amount, threads Amount, outstandingCalls Amount |
+| Manifest | name Id, version Id, profile Id, imagePin Id, imports Imports, exports Contracts, needs Needs, limits Limits |
+| Need | target Id, action Id |
+| Needs | list of Need |
+| Outcome | FAILED, UNKNOWN, CANCELLED |
+| Plan | profile Id, roles Contracts, choices Choices, seeds Artifacts, policy Id |
+| Reason | INVALID, DENIED, MISSING, CONFLICT, UNSUPPORTED, EXHAUSTED, BUSY, CLOSED, TIMEOUT |
+| Rejected | reason Reason |
+| Right | subject Id, target Id, action Id |
+| Snapshot | revision Id, filesRevision Id, windows Windows, terminals Terminals, focused? Id |
+| State | SUSPENDED, READY, RUNNING, WAITING, ACTIVE, TERMINATED |
+| Terminal | windowKey Id, cwd Id, transcript String, input String |
+| Terminals | list of Terminal |
+| Tick | long min 0 |
+| Window | key Id, role Contract, x Integer, y Integer, width Amount, height Amount, minimized Boolean |
+| Windows | list of Window |

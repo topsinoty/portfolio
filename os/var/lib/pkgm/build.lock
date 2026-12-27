@@ -54,8 +54,14 @@
       "requires": [
         "core@1"
       ],
-      "url": "https://topsinoty.github.io/topsi-release/0.6.0/package.wasm",
-      "version": "0.6.0"
+      "url": "http://127.0.0.1:4392/topsi-release/1.0.0/package.wasm",
+      "version": "1.0.0",
+      "wit": [
+        [
+          "release@1",
+          "/// Reproduce and verify release bytes\npackage topsi:release@1.0.0;\n\ninterface release {\n  record manifest-input { release-id: string, commit: string, source-date-epoch: s64 }\n\n  record source-identity {\n    commit: string,\n    source-date-epoch: s64,\n    tracked: list<tuple<string, string>>,\n    local: list<tuple<string, string>>,\n  }\n\n  record release-parts {\n    release-id: string,\n    source: source-identity,\n    pages: list<tuple<string, list<u8>>>,\n    os: list<tuple<string, list<u8>>>,\n    runtime: list<tuple<string, list<u8>>>,\n  }\n\n  variant message {\n    assemble-release(release-parts),\n  }\n\n  variant effect {\n    files(list<tuple<string, list<u8>>>),\n  }\n\n  resource instance {\n    create: static func() -> result<instance, string>;\n    restore: static func() -> result<instance, string>;\n    step: func(message: message) -> result<list<effect>, string>;\n    save: func();\n  }\n}\n\nworld releaser {\n  export release;\n}\n"
+        ]
+      ]
     },
     {
       "commands": [
@@ -65,17 +71,20 @@
       "id": "shell",
       "memory": "8MB",
       "provides": [
-        "shell@1",
-        "command@1"
+        "app@1"
       ],
-      "requires": [
-        "core@1"
+      "read": [
+        "/"
       ],
-      "url": "https://topsinoty.github.io/topsi-shell/0.12.0/package.wasm",
+      "url": "http://127.0.0.1:4392/topsi-shell/1.0.0/package.wasm",
       "uses": [
+        "os@1",
         "workspace@1"
       ],
-      "version": "0.12.0"
+      "version": "1.0.0",
+      "write": [
+        "STATE_DIR/history"
+      ]
     },
     {
       "format": "component",
@@ -86,8 +95,14 @@
       "requires": [
         "core@1"
       ],
-      "url": "https://topsinoty.github.io/topsi-site-build/0.8.0/package.wasm",
-      "version": "0.8.0"
+      "url": "http://127.0.0.1:4392/topsi-site-build/1.0.0/package.wasm",
+      "version": "1.0.0",
+      "wit": [
+        [
+          "site@1",
+          "/// Build a CV from a frozen snapshot\npackage topsi:site@1.0.0;\n\ninterface site {\n  use topsi:core/types@1.0.0.{profiles};\n\n  record build-options {\n    profiles: profiles,\n    source-date-epoch: s64,\n    release-id: string,\n    origin: string,\n    base: string,\n    features: list<tuple<string, bool>>,\n  }\n\n  record build-request { files: list<tuple<string, list<u8>>>, options: build-options }\n\n  enum code { parse, schema, ref, fact, template, missing, profile, path, todo }\n\n  enum severity { error, warning }\n\n  record diagnostic {\n    code: code,\n    severity: severity,\n    path: string,\n    message: string,\n    line: u32,\n    column: u32,\n  }\n\n  record build-response {\n    files: list<tuple<string, list<u8>>>,\n    diagnostics: list<diagnostic>,\n    ok: bool,\n  }\n\n  variant message { build(build-request) }\n\n  variant effect { built(build-response) }\n\n  resource instance {\n    create: static func() -> result<instance, string>;\n    restore: static func() -> result<instance, string>;\n    step: func(message: message) -> result<list<effect>, string>;\n    save: func();\n  }\n}\n\nworld site-builder {\n  export site;\n}\n"
+        ]
+      ]
     },
     {
       "format": "component",

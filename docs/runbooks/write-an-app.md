@@ -4,78 +4,54 @@ type: task
 
 # Write an app
 
-**Purpose.** Make a package that a visitor can install from the terminal and run in a terminal or a window, without
-the system knowing it exists.
+Make a module that a visitor installs from the terminal and runs, without the system knowing it exists. An app is an
+artifact: its manifest, its image and one contract bundle for each contract it names (M02). Admission is the same for
+every module, so an app takes the path the system's own programs take (M04, S05).
 
-**When.** Building a program that lives outside this repo, such as a picker or an editor.
+## Prerequisites
 
-**Prerequisites.** A package that builds to one WebAssembly component exporting `topsi:app/app@1.0.0`
-(`os/share/interfaces/app@1.wit`), in its own repo, with a place to publish release files. Any language that builds a
-component works; `docs/examples/` has cowsay, screen and notes in TypeScript, Python and Rust, each a folder you
-can copy into an empty repository and build with public tools.
+- A language that builds the image format the profile declares. [Examples](../examples/index.md) has the same app in
+  three languages.
+- A repository of its own and a place to serve the artifact.
 
-**Steps.**
+## Choose what it exports
 
-1. Declare the app in its `package.toml`. It MUST provide `app@1`:
+An app that runs as a command exports `os.program#Program` (S05). An app that serves other modules exports its own
+contract, which is added to `spec/` first. No universal lifecycle method is required (M04).
 
-   ```toml
-   id = 'hello'
-   version = '1.0.0'
-   format = 'component'
-   provides = ['app@1']
-   requires = []
-   commands = ['hello']
-   read = ['~']
-   write = ['STATE_DIR/hello']
-   uses = ['display@1', 'workspace@1']
-   ```
+## Declare the manifest
 
-   `commands` are the names the shell finds on `PATH`. `read` and `write` are absolute or `~` paths, or a named place such as `STATE_DIR` with an optional path inside it. `uses` names
-   the interfaces it calls; add `display@1` only if it needs a window. The visitor sees all three before installing.
-   The app gets only those paths and declared interfaces; interfaces whose access is `open` need no grant.
+The manifest binds the profile, the image pin, its import aliases, its exports, the target and action pairs it needs,
+and its resource limits (M01). An import names a role by contract, never the module that provides it. The format is
+the one the profile declares ([Deployment](../spec/DEPLOYMENT.md)).
 
-2. Implement the `instance` resource of `app@1`: `create`, `restore(state)`, `step(message)` returning a list of
-   effects, and `save()`. The WIT file is the contract; generate bindings from it with your language's tool.
+## Write the code
 
-   | Message in       | When                                                  |
-   | ---------------- | ----------------------------------------------------- |
-   | `init(init)`     | Once, after start, with `args` and `cwd`              |
-   | `stdin(string)`  | The visitor typed                                     |
-   | `resize(size)`   | The terminal or window changed size                   |
-   | `result(answer)` | A call or file request answered, by `id`, or an error |
-   | `stop`           | Ctrl+C                                                |
+Implement the exported operations with the signatures in the [interface reference](../spec/REFERENCE.md). Call
+imported roles only through the links the kernel grants (I01–I07). A failure is one of the specification's failure
+kinds.
 
-   | Effect out           | Does                                                     |
-   | -------------------- | -------------------------------------------------------- |
-   | `write(string)`      | Writes text, with terminal escapes, to the grid          |
-   | `call(service-call)` | Calls a granted interface; answered by `result`          |
-   | `fs(file-request)`   | A file operation on a granted path; answered by `result` |
-   | `exit(s32)`          | Ends the app                                             |
+## Publish the artifact
 
-   `op` is `read` (answers bytes), `write`, `list`, `stat`, `mkdir` or `remove`. Paths are absolute; the terminal is
-   a text grid, so an app draws by writing text with terminal escapes. The component may import only the interfaces
-   it declares; pkgm refuses any other import and any export that does not match the WIT, naming the field.
+Serve the manifest, the image and the bundles together from any host. The artifact holds exactly those files (M02).
 
-3. Publish the component next to its `package.toml`, which MUST name `wasm`, the component's path relative to it,
-   and, when the app brings interfaces of its own, `interfaces`, the folder of their WIT. It MUST validate against
-   `os/share/schemas/release.schema.json`:
+## Install it
 
-   ```toml
-   id = "hello"
-   version = "1.0.0"
-   provides = ["app@1"]
-   commands = ["hello"]
-   read = ["~"]
-   write = ["STATE_DIR/hello"]
-   uses = ["display@1", "workspace@1"]
-   wasm = "package.wasm"
-   ```
+In a terminal in the OS, run `pkgm install <url>` with the artifact's address. Read the needs it asks for and answer
+`y`.
 
-   Serve them from any host. `<url>` is the address of the `package.toml` itself.
+## Check it works
 
-4. In a terminal, `pkgm install <url>`, read what it asks for and answer `y`.
+- Its command runs in a terminal.
+- `pkgm list` shows the app and what it was granted.
 
-**Verify.** `hello` runs in the terminal, `open hello` runs it in a window and `pkgm list` shows what it was
-granted. A reload brings its window back.
+## Troubleshooting
 
-**Roll back.** `pkgm remove hello`.
+- To uninstall, run `pkgm remove <id>`.
+- An install failure names a failure kind and the rule it breaks ([Core](../spec/CORE.md)).
+
+## See also
+
+- [Core](../spec/CORE.md)
+- [Services](../spec/SERVICES.md)
+- [Examples](../examples/index.md)

@@ -57,7 +57,6 @@ export const placement = z.object({
 
 export const savedDesk = z.object({ workspace: z.int(), windows: z.array(placement) });
 
-
 export const moduleFile = z.object({
   label: z.string(),
   size: natural,

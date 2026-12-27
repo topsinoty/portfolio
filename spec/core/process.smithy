@@ -1,0 +1,101 @@
+$version: "2"
+namespace os.process
+
+use os.types#Id
+use os.types#Interrupted
+use os.types#Rejected
+
+/// The single process interface for the loader, utilities and authorized programs.
+service Process {
+    version: "0.4.0"
+    operations: [
+        Spawn
+        ForkThread
+        Resume
+        Suspend
+        Yield
+        Wait
+        Inspect
+        Kill
+    ]
+    errors: [Rejected, Interrupted]
+}
+
+/// Create a stopped process for a validated staged module under loader authority.
+operation Spawn {
+    input := {
+        @required
+        module: Id
+    }
+    output := {
+        @required
+        process: Id
+    }
+}
+
+/// Create a suspended thread at a declared local entry.
+operation ForkThread {
+    input := {
+        @required
+        process: Id
+        @required
+        entry: Id
+    }
+    output := {
+        @required
+        thread: Id
+    }
+}
+
+/// Remove the applicable suspension without satisfying outstanding waits.
+operation Resume {
+    input := {
+        @required
+        target: Id
+    }
+}
+
+/// Preserve continuation and prevent scheduling.
+operation Suspend {
+    input := {
+        @required
+        target: Id
+    }
+}
+
+/// Relinquish the current thread's turn.
+operation Yield {
+}
+
+/// Wait for termination and read the retained exit status.
+operation Wait {
+    input := {
+        @required
+        process: Id
+    }
+    output := {
+        @required
+        end: os.types#End
+        code: Integer
+    }
+}
+
+/// Return the current lifecycle state.
+operation Inspect {
+    input := {
+        @required
+        target: Id
+    }
+    output := {
+        @required
+        state: os.types#State
+    }
+}
+
+/// Stop all threads and reclaim process-owned resources.
+operation Kill {
+    input := {
+        @required
+        process: Id
+    }
+}

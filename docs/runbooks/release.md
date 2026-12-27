@@ -2,23 +2,37 @@
 type: task
 ---
 
-# Build and publish a package release
+# Publish a package release
 
-**Purpose.** Publish one release of a module (core, kernel or pkgm) from a protected tag. A package kept in its own
-repository, `topsinoty/topsi-<id>`, is released there by tagging `v<version>`: its workflow publishes `package.wasm`,
-`package.toml` and any brought WIT to `https://topsinoty.github.io/topsi-<id>/<version>/` and to its GitHub release.
+Publish one exact version of a package built in this repository, under `modules/`, from a protected tag.
 
-**When.** A package is ready for a new exact version.
+A package kept in its own repository, `topsinoty/topsi-<id>`, is released there instead: tagging `v<version>` runs
+its workflow, which publishes the release to `https://topsinoty.github.io/topsi-<id>/<version>/` and to its GitHub
+release.
 
-**Prerequisites.** The version is bumped and locked (`lock-packages.md`). The tag has never been used.
+## Prerequisites
 
-**Steps.**
+- The version is bumped and locked ([Lock package changes](lock-packages.md)).
+- The tag has never been used.
 
-1. Tag the commit `package-{id}@{version}` and push the tag.
-2. `.github/workflows/package-release.yml` runs `pnpm check`, then `pnpm package "<tag>"`, and publishes
-   the built component with its `package.toml` (naming `wasm` relative to it) and the WIT of any interface it brings.
+## Tag the commit
 
-**Verify.** `package.toml` validates against `os/share/schemas/release.schema.json` and names the published
-component, and `pkgm install` of its URL succeeds.
+Tag the commit `package-{id}@{version}` and push the tag.
 
-**Roll back.** Tags and files are never reused or replaced. Publish a new version and lock it.
+## Wait for the workflow
+
+`.github/workflows/package-release.yml` runs `pnpm check` and `pnpm package "<tag>"`, then publishes the artifact: its manifest, its
+image and one bundle per contract it names (M02).
+
+## Check it works
+
+- `pkgm install <url>` with the URL of that artifact succeeds.
+
+## Troubleshooting
+
+- A bad release cannot be replaced: tags and published files are never reused. Publish a new version and lock it.
+
+## See also
+
+- [Core](../spec/CORE.md)
+- [Lock package changes](lock-packages.md)
