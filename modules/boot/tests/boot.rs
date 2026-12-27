@@ -170,3 +170,26 @@ fn p01_every_weaker_advertised_guarantee_prevents_startup() {
         "Unsupported"
     );
 }
+
+#[test]
+fn p02_a_deadline_past_the_last_tick_is_refused_before_any_call_is_scheduled() {
+    let (mut controller, mut platform) = (controller(), Fake::default());
+    assert!(controller.start(&empty(), &mut platform).is_ok());
+    let role = Contract {
+        service: "os.files#Files".into(),
+        version: "0.4.0".into(),
+        pin: "sha256:0".into(),
+    };
+    let input = serde_json::json!({});
+    assert_eq!(
+        reason(controller.call(&role, "Read", &input, &mut platform)),
+        "Missing"
+    );
+    platform.clock = os_boot::LAST_TICK - 10;
+    let domains = platform.domains;
+    assert_eq!(
+        reason(controller.call(&role, "Read", &input, &mut platform)),
+        "Invalid"
+    );
+    assert_eq!(platform.domains, domains);
+}

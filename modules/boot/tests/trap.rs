@@ -30,6 +30,11 @@ fn contract(service: &str, name: &str) -> (String, Contract) {
 }
 
 fn artifact(imports: &[(&str, &str)], padding: usize) -> Vec<u8> {
+    named("files", imports, padding)
+}
+
+/// A Files provider whose manifest carries the given package name.
+fn named(name: &str, imports: &[(&str, &str)], padding: usize) -> Vec<u8> {
     let (files, exported) = contract("os.files#Files", "files");
     let imported: Vec<(String, Contract)> = imports
         .iter()
@@ -72,7 +77,7 @@ fn artifact(imports: &[(&str, &str)], padding: usize) -> Vec<u8> {
         })
         .collect();
     let manifest = format!(
-        "name = 'files'\nversion = '1.0.0'\nprofile = 'browser-component'\nimage-pin = '{}'\nimports = [{}]\nexports = [{}]\nneeds = [{}]\n\n[limits]\nmemory-bytes = 100\nthreads = 2\noutstanding-calls = 2\n",
+        "name = '{name}'\nversion = '1.0.0'\nprofile = 'browser-component'\nimage-pin = '{}'\nimports = [{}]\nexports = [{}]\nneeds = [{}]\n\n[limits]\nmemory-bytes = 100\nthreads = 2\noutstanding-calls = 2\n",
         pin(&image),
         entries.join(", "),
         line(&exported),
@@ -175,4 +180,27 @@ fn b04_two_candidates_without_a_choice_conflict_and_a_choice_starts_only_that_on
         .map(|instance| instance.module.as_str())
         .collect();
     assert_eq!(modules, [chosen.as_str()]);
+}
+
+#[test]
+fn f04_d02_a_role_is_filled_by_contract_whatever_its_package_is_called() {
+    let mut controller =
+        Controller::new(PROFILE, POLICY, CATALOG).unwrap_or_else(|_| std::process::abort());
+    let seed = named("a-differently-named-file-server", &[], 0);
+    let module = controller
+        .loader
+        .inspect(&seed)
+        .map(|(_, manifest, _)| manifest.name)
+        .unwrap_or_default();
+    assert_eq!(module, "a-differently-named-file-server");
+    let plan = Plan {
+        profile: "browser-component".into(),
+        roles: vec![contract("os.files#Files", "files").1],
+        choices: vec![],
+        seeds: vec![seed],
+        policy: "desktop".into(),
+    };
+    let started = controller.start(&plan, &mut Fake::default());
+    assert!(started.is_ok(), "{started:?}");
+    assert_eq!(controller.loader.instances.len(), 1);
 }

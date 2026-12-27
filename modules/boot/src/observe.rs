@@ -7,6 +7,8 @@ use crate::Controller;
 /// The system log role (S10). Lifecycle observations go there when the plan names it.
 pub const JOURNAL: &str = "os.journal#Journal";
 pub const DISPLAY_MANAGER: &str = "os.displaymanager#DisplayManager";
+/// P02: the last tick a deadline may name (profile, clock overflow). A later one is INVALID before anything waits.
+pub const LAST_TICK: u64 = 1 << 53;
 
 /// The plan's DisplayManager role, if it has one.
 pub fn desktop(plan: &Plan) -> Option<Contract> {
@@ -25,6 +27,13 @@ impl Controller {
         input: &Value,
         platform: &mut dyn Platform,
     ) -> Outcome<Value> {
+        let deadline = platform
+            .now()?
+            .checked_add(self.profile.transition_ticks)
+            .filter(|deadline| *deadline <= LAST_TICK);
+        let Some(deadline) = deadline else {
+            return reject(Reason::Invalid);
+        };
         let instance = self.loader.require(role, self.kernel.epoch()?, platform)?;
         let process = self.loader.locate(&instance)?;
         let payload = input.to_string().into_bytes();
@@ -37,9 +46,6 @@ impl Controller {
             self.kernel
                 .epoch()?
                 .invoke(&Caller::Controller, &process, &request, platform)?;
-        let deadline = platform
-            .now()?
-            .saturating_add(self.profile.transition_ticks);
         loop {
             if let Some(result) = self.kernel.epoch()?.take(&call) {
                 return decode(&result);

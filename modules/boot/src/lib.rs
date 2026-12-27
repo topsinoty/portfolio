@@ -10,6 +10,7 @@ use os_kernel::{Caller, Id, Kernel, Outcome, Platform, Reason, Turn, reject};
 use os_loader::Loader;
 
 pub use config::Profile;
+pub use observe::LAST_TICK;
 
 /// The boot controller: the deployment's trusted image of kernel and loader (B01–B07).
 pub struct Controller {
