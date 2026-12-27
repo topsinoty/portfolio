@@ -81,26 +81,46 @@ pub fn profile(source: &str) -> Outcome<Profile> {
     })
 }
 
-/// The approved target and action pairs of the policy, keyed by its id.
-pub fn policy(source: &str) -> Outcome<(Id, BTreeSet<(Id, Id)>)> {
+/// The deployment policy: what modules may be granted, and which role may use each facility.
+#[derive(Clone, Debug, Default)]
+pub struct Policy {
+    pub id: Id,
+    pub approved: BTreeSet<(Id, Id)>,
+    pub facilities: BTreeSet<(Id, Id)>,
+}
+
+fn pairs(table: &Table, list: &str, keys: [&str; 2]) -> Outcome<Vec<(Id, Id)>> {
+    let Some(items) = table.get(list).and_then(Value::as_array) else {
+        return reject(Reason::Invalid);
+    };
+    items
+        .iter()
+        .map(|item| {
+            let field = |key: &str| item.get(key).and_then(Value::as_str).map(str::to_owned);
+            match (field(keys[0]), field(keys[1])) {
+                (Some(first), Some(second)) => Ok((first, second)),
+                _ => reject(Reason::Invalid),
+            }
+        })
+        .collect()
+}
+
+pub fn policy(source: &str) -> Outcome<Policy> {
     let Ok(table) = source.parse::<Table>() else {
         return reject(Reason::Invalid);
     };
     let Some(id) = table.get("id").and_then(Value::as_str) else {
         return reject(Reason::Invalid);
     };
-    let Some(approve) = table.get("approve").and_then(Value::as_array) else {
-        return reject(Reason::Invalid);
-    };
-    let mut approved = BTreeSet::new();
-    for item in approve {
-        let field = |key: &str| item.get(key).and_then(Value::as_str).map(str::to_owned);
-        let (Some(target), Some(action)) = (field("target"), field("action")) else {
-            return reject(Reason::Invalid);
-        };
-        approved.insert((target, action));
-    }
-    Ok((id.to_owned(), approved))
+    Ok(Policy {
+        id: id.to_owned(),
+        approved: pairs(&table, "approve", ["target", "action"])?
+            .into_iter()
+            .collect(),
+        facilities: pairs(&table, "facilities", ["service", "role"])?
+            .into_iter()
+            .collect(),
+    })
 }
 
 /// The contract releases the deployment trusts (C04), from the catalog built out of spec/.

@@ -27,6 +27,8 @@ pub struct Loader {
     pub profile: Id,
     pub catalog: Vec<Release>,
     pub approved: BTreeSet<(Id, Id)>,
+    /// Facility service and a role service policy allows to use it.
+    pub facilities: BTreeSet<(Id, Id)>,
     pub choices: BTreeMap<(Id, Id, Id), Id>,
     pub max_artifact: usize,
     pub staged: BTreeMap<Id, Stage>,

@@ -148,10 +148,32 @@ do.
   - A process handles one call at a time. A dispatch running past transition-ticks faults its domain.
   - `scripts/wasm.ts` packs a crate with a `manifest.toml` into `build/artifact.wasm` through the loader's `pack`
     example, with pins and aliases taken from the catalog.
+- Facilities (0.4.1): a facility is a contract the platform provides and Probe lists.
+  - `os.presentation#Presentation` (Show) and `os.storage#Storage` (Get, Put) are the two facilities.
+  - Policy maps each facility to the one role allowed to use it (`facilities` in `os/etc/policy.toml`). Boot refuses a
+    policy naming a facility the platform lacks.
+  - The loader links a facility only for a module exporting its role, and refuses any other module with DENIED (S12).
+  - The kernel forwards a linked, granted call to the platform through Platform Access.
+  - `modules/display` checks that a frame is complete and shows it.
+  - `modules/files` keeps the tree in storage, stores before it exposes, names revisions by content pin and checks a
+    stored tree before Restore exposes it (S06–S08).
+  - `test/platform/roles.ts` starts both as roles against a Node host that offers both facilities.
+- Desktop:
+  - `modules/session` commits a checked record bound to a fresh Files checkpoint with one storage Put. Restore puts
+    the files back at that checkpoint before it returns the record (S11, D03, D04).
+  - `modules/display-manager` restores, presents, and on first use commits the empty desktop.
+  - The controller calls OpenDesktop on the plan's DisplayManager role before the epoch is operational (D02).
+  - Policy names both Files and Session for storage, with keys under `files/` and `session/`.
+  - Session checks a record's own pin and Files checks a revision's pin before either is exposed.
+  - `test/platform/desktop.ts` boots twice against one store: the second, fresh kernel restores the files, shows the
+    committed desktop first and saves nothing. A damaged record is refused and every stored byte stays as it was.
+  - `os-contracts` derives serde on the contract types for stored records. Its field names are the Rust ones
+    (`files_revision`, `window_key`, null for no focus), not the Smithy member names the wire uses.
 - Next:
-  - Facility access for drivers: Display and presentation.
-  - Controller calls to roles: DisplayManager.OpenDesktop (D02).
-  - More service guests (files, session, authorization, supervisor), then the page switchover.
+  - User input into Display and DisplayManager: the platform delivers it as a call into the provider, and
+    DisplayManager saves each change. Its reload test changes the desktop, including a terminal with a cwd, an input
+    draft and a transcript, and shows the same frame after the reboot.
+  - Authorization and supervisor, then the page switchover.
 - The old runtime in `os/lib/runtime`, the rest of `os/boot` and the old pkgm lock pipeline are deleted at switchover.
   They no longer work on this tree: transpile output is now JSPI with `start(imports)`, the old kernel crate is gone, and
   `postinstall` no longer runs `scripts/pkgm/pins.ts`. `pnpm check` cannot start: `scripts/cli.ts` statically imports the
@@ -165,3 +187,11 @@ do.
   - TypeScript restates two WIT records (`Plan` in `kernel.ts`, `Bounds` in `platform.ts`); they should come from the
     projection.
   - The shell, tty and wm live in external repositories and must be rebuilt against the new contracts.
+  - Policy approvals have no subject. Any module that declares the need is granted Files Checkpoint and Restore,
+    Session Save and Display Present, so any app could roll back the files, overwrite the session or draw a frame
+    without DisplayManager. S08's exclusive authority for Restore is not enforced either.
+  - A refused session record fails startup, keeping the saved data. Recovery needs reset as a program (D05).
+  - Files stores the whole tree on every Write, so the tree is bounded by the 48 MiB payload limit rather than by memory.
+  - Storage keys are separated by convention only; the platform does not keep Files and Session apart.
+  - Nothing yet calls Save after the first open, so file writes after that are lost on reload until the input path
+    saves each change.

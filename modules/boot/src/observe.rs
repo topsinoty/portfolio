@@ -6,6 +6,7 @@ use crate::Controller;
 
 /// The system log role (S10). Lifecycle observations go there when the plan names it.
 pub const JOURNAL: &str = "os.journal#Journal";
+pub const DISPLAY_MANAGER: &str = "os.displaymanager#DisplayManager";
 
 impl Controller {
     /// Call an operation of a live role provider as the controller and wait for its outcome (D02, D05).
@@ -60,5 +61,18 @@ impl Controller {
             platform,
         )
         .map(|_| ())
+    }
+
+    /// D02: the desktop is requested by its role, whichever module the plan bound to it.
+    pub fn open_desktop(&mut self, plan: &Plan, platform: &mut dyn Platform) -> Outcome<()> {
+        let Some(role) = plan
+            .roles
+            .iter()
+            .find(|role| role.service == DISPLAY_MANAGER)
+        else {
+            return Ok(());
+        };
+        self.call(role, "OpenDesktop", &json!({}), platform)
+            .map(|_| ())
     }
 }

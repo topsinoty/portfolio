@@ -2,8 +2,8 @@ use std::collections::BTreeSet;
 
 use os_contracts::os::types::types::Right;
 use os_kernel::{
-    Caller, Contract, Epoch, Id, LOCAL, Limits, Outcome, Platform, Reason, Staged, State, local,
-    reject,
+    Caller, Contract, Epoch, Id, Limits, Outcome, PLATFORM, Platform, Reason, Staged, State, local,
+    reject, served,
 };
 
 use crate::{Loader, key};
@@ -17,6 +17,32 @@ pub struct Instance {
 }
 
 impl Loader {
+    /// S12: a facility is linked only for the module the loader binds to its role, never for one that merely exports it.
+    fn facility(&self, service: &str, module: &str) -> Outcome<Option<Id>> {
+        let roles: BTreeSet<&Id> = self
+            .facilities
+            .iter()
+            .filter(|(facility, _)| facility == service)
+            .map(|(_, role)| role)
+            .collect();
+        if roles.is_empty() {
+            return Ok(None);
+        }
+        let bound = self
+            .catalog
+            .iter()
+            .filter(|release| roles.contains(&release.contract.service))
+            .any(|release| {
+                self.candidate(&release.contract)
+                    .is_ok_and(|chosen| chosen == module)
+            });
+        if bound {
+            Ok(Some(PLATFORM.to_owned()))
+        } else {
+            reject(Reason::Denied)
+        }
+    }
+
     fn published(&self, role: &Contract) -> Option<Id> {
         self.instances
             .iter()
@@ -116,8 +142,10 @@ impl Loader {
         }
         let mut providers = Vec::new();
         for import in &manifest.imports {
+            let facility = self.facility(&import.contract.service, module)?;
             let found = match local(&import.contract.service)
                 .map(str::to_owned)
+                .or(facility)
                 .or_else(|| self.published(&import.contract))
             {
                 Some(live) => Some(live),
@@ -169,7 +197,7 @@ impl Loader {
                 )?;
             }
             for (alias, contract, provider) in providers.iter().flatten() {
-                let target = if LOCAL.contains(&provider.as_str()) {
+                let target = if served(provider) {
                     provider.clone()
                 } else {
                     self.locate(provider)?
@@ -187,7 +215,7 @@ impl Loader {
             .into_iter()
             .flatten()
             .map(|(_, _, provider)| provider)
-            .filter(|provider| !LOCAL.contains(&provider.as_str()))
+            .filter(|provider| !served(provider))
             .collect();
         self.instances.insert(
             id.clone(),

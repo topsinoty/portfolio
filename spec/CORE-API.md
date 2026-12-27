@@ -54,6 +54,7 @@ Host facilities used by trusted system components only.
 
 | Operation | Input | Output | Guarantee |
 |---|---|---|---|
+| Access | facility Id, operation Id, payload Blob | payload Blob | Perform one operation of a facility for the kernel and return its encoded outcome. Only the kernel calls it, for a process whose link names the facility. |
 | Discard | domain Id | {} | Reclaim the stopped domain and its leases. |
 | Dispatch | domain Id, thread Id, budget Amount | cause Cause, exitCode? Integer | Run until a trap, yield, exit, fault or budget expiry. |
 | Interrupt | domain Id | {} | Recover control even if the program refuses to yield. |

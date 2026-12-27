@@ -59,6 +59,9 @@ impl Platform for Host {
     fn now(&mut self) -> Outcome<u64> {
         host::now()
     }
+    fn access(&mut self, facility: &str, operation: &str, payload: &[u8]) -> Outcome<Vec<u8>> {
+        host::access(facility, operation, payload)
+    }
 }
 
 thread_local! {

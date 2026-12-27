@@ -136,6 +136,7 @@ Host facilities used by trusted system components only.
 
 | Operation | Input | Output | Guarantee |
 |---|---|---|---|
+| Access | facility Id, operation Id, payload Blob | payload Blob | Perform one operation of a facility for the kernel and return its encoded outcome. Only the kernel calls it, for a process whose link names the facility. |
 | Discard | domain Id | {} | Reclaim the stopped domain and its leases. |
 | Dispatch | domain Id, thread Id, budget Amount | cause Cause, exitCode? Integer | Run until a trap, yield, exit, fault or budget expiry. |
 | Interrupt | domain Id | {} | Recover control even if the program refuses to yield. |
@@ -144,6 +145,16 @@ Host facilities used by trusted system components only.
 | Probe | {} | profiles Ids, facilities Ids, bounds Bounds | Report supported execution profiles and named facilities. |
 | Receive | domain Id, thread Id | alias? Id, operation? Id, payload Blob | Read what a thread left at its last return: after TRAP the invocation it submitted, after EXIT its encoded result. |
 | Transfer | domain Id, thread Id, entry? Id, payload Blob | {} | Hand a stopped thread its entry and encoded arguments, or a trapped thread the encoded outcome of its invocation. |
+
+Declared errors — Interrupted, Rejected.
+
+## os.presentation#Presentation · 0.4.1
+
+The presentation facility. The platform provides it, and policy names the roles that may use it.
+
+| Operation | Input | Output | Guarantee |
+|---|---|---|---|
+| Show | windows Windows, terminals Terminals, focused? Id | {} | Replace what the user sees with one complete frame, in supplied back-to-front order. |
 
 Declared errors — Interrupted, Rejected.
 
@@ -183,6 +194,17 @@ The desktop profile owns exactly one committed session.
 |---|---|---|---|
 | Restore | {} | snapshot? Snapshot | Return the last committed revision or an empty result on first use. |
 | Save | snapshot Snapshot | {} | Commit a complete revision and the matching file checkpoint. |
+
+Declared errors — Interrupted, Rejected.
+
+## os.storage#Storage · 0.4.1
+
+The durable storage facility. The platform provides it, and policy names the roles that may use it.
+
+| Operation | Input | Output | Guarantee |
+|---|---|---|---|
+| Get | key Id | data? Blob | Return the bytes last put under a key, or nothing if none were. |
+| Put | key Id, data Blob | {} | Durably replace the bytes under a key. A reload observes all of them or the previous bytes. |
 
 Declared errors — Interrupted, Rejected.
 

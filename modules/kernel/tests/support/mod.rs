@@ -13,6 +13,7 @@ pub struct Fake {
     pub transfers: Vec<(Id, Option<Id>, Vec<u8>)>,
     pub results: BTreeMap<Id, Vec<u8>>,
     pub dispatched: Vec<Id>,
+    pub accessed: Vec<(Id, Id, Vec<u8>)>,
 }
 
 impl Platform for Fake {
@@ -84,6 +85,11 @@ impl Platform for Fake {
     }
     fn now(&mut self) -> Outcome<u64> {
         Ok(0)
+    }
+    fn access(&mut self, facility: &str, operation: &str, payload: &[u8]) -> Outcome<Vec<u8>> {
+        self.accessed
+            .push((facility.to_owned(), operation.to_owned(), payload.to_vec()));
+        Ok(b"{\"ok\":{}}".to_vec())
     }
 }
 

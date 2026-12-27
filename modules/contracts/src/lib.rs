@@ -3,10 +3,12 @@ wit_bindgen::generate!({
     world: "os:contracts/contracts",
     generate_all,
     generate_unused_types: true,
-    additional_derives: [PartialEq, Eq],
+    additional_derives: [PartialEq, Eq, serde::Serialize, serde::Deserialize],
 });
 
-pub use os::types::types::{Error, Interrupted, Outcome, Reason, Rejected};
+use std::collections::BTreeSet;
+
+pub use os::types::types::{Error, Id, Interrupted, Outcome, Reason, Rejected, Terminal, Window};
 
 pub fn rejected(reason: Reason) -> Error {
     Error::Rejected(Rejected { reason })
@@ -14,4 +16,26 @@ pub fn rejected(reason: Reason) -> Error {
 
 pub fn interrupted(outcome: Outcome) -> Error {
     Error::Interrupted(Interrupted { outcome })
+}
+
+/// S12, D03: a view is whole when window keys are unique, each terminal belongs to its own window, and focus names a window.
+pub fn complete(
+    windows: &[Window],
+    terminals: &[Terminal],
+    focused: Option<&Id>,
+) -> Result<(), Error> {
+    let keys: BTreeSet<&Id> = windows.iter().map(|window| &window.key).collect();
+    let owners: BTreeSet<&Id> = terminals
+        .iter()
+        .map(|terminal| &terminal.window_key)
+        .collect();
+    let whole = keys.len() == windows.len()
+        && owners.len() == terminals.len()
+        && owners.iter().all(|owner| keys.contains(owner))
+        && focused.is_none_or(|key| keys.contains(key));
+    if whole {
+        Ok(())
+    } else {
+        Err(rejected(Reason::Invalid))
+    }
 }

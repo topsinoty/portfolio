@@ -10,6 +10,7 @@ pub use component::image;
 #[derive(Default)]
 pub struct Fake {
     pub domains: u64,
+    pub accessed: Vec<(Id, Id, Vec<u8>)>,
 }
 
 impl Platform for Fake {
@@ -53,6 +54,11 @@ impl Platform for Fake {
     fn now(&mut self) -> Outcome<u64> {
         Ok(0)
     }
+    fn access(&mut self, facility: &str, operation: &str, payload: &[u8]) -> Outcome<Vec<u8>> {
+        self.accessed
+            .push((facility.to_owned(), operation.to_owned(), payload.to_vec()));
+        Ok(b"{\"ok\":{}}".to_vec())
+    }
 }
 
 pub fn bundle(service: &str) -> Vec<u8> {
@@ -72,7 +78,7 @@ pub fn interface(service: &str) -> String {
 }
 
 pub fn loader() -> Loader {
-    let catalog = ["A", "B", "C", "D"]
+    let catalog = ["A", "B", "C", "D", "F"]
         .iter()
         .map(|service| Release {
             contract: contract(service),
@@ -87,6 +93,7 @@ pub fn loader() -> Loader {
         profile: "browser-component".into(),
         catalog,
         approved,
+        facilities: BTreeSet::new(),
         choices: BTreeMap::new(),
         max_artifact: 1 << 20,
         staged: BTreeMap::new(),

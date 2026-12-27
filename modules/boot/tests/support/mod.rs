@@ -13,6 +13,7 @@ pub struct Fake {
     pub traps: VecDeque<Trap>,
     pub pending: Option<(Id, Id, Vec<u8>)>,
     pub answers: Vec<String>,
+    pub accessed: Vec<(String, String)>,
 }
 
 impl Platform for Fake {
@@ -24,7 +25,10 @@ impl Platform for Fake {
         };
         Ok((
             vec!["browser-component".into()],
-            vec![],
+            vec![
+                "os.presentation#Presentation".into(),
+                "os.storage#Storage".into(),
+            ],
             Bounds {
                 ticks_per_second: 1000,
                 interrupt_ticks: self.interrupt_ticks.max(1),
@@ -75,5 +79,10 @@ impl Platform for Fake {
     fn now(&mut self) -> Outcome<u64> {
         self.clock += 1;
         Ok(self.clock)
+    }
+    fn access(&mut self, facility: &str, operation: &str, _: &[u8]) -> Outcome<Vec<u8>> {
+        self.accessed
+            .push((facility.to_owned(), operation.to_owned()));
+        Ok(b"{\"ok\":{}}".to_vec())
     }
 }

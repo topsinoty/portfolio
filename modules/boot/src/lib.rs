@@ -14,7 +14,7 @@ pub use config::Profile;
 /// The boot controller: the deployment's trusted image of kernel and loader (B01–B07).
 pub struct Controller {
     pub profile: Profile,
-    pub policy: (Id, BTreeSet<(Id, Id)>),
+    pub policy: config::Policy,
     pub kernel: Kernel,
     pub loader: Loader,
     pub epoch: Option<Id>,
@@ -33,6 +33,7 @@ impl Controller {
             profile: profile.id.clone(),
             catalog: config::catalog(catalog)?,
             approved: BTreeSet::new(),
+            facilities: Default::default(),
             choices: Default::default(),
             max_artifact: profile.max_artifact,
             staged: Default::default(),
@@ -54,7 +55,15 @@ impl Controller {
 
     /// B02: probe and validate before anything is dispatched.
     fn validate(&self, plan: &Plan, platform: &mut dyn Platform) -> Outcome<()> {
-        let (profiles, _, bounds) = platform.probe()?;
+        let (profiles, facilities, bounds) = platform.probe()?;
+        if self
+            .policy
+            .facilities
+            .iter()
+            .any(|(facility, _)| !facilities.contains(facility))
+        {
+            return reject(Reason::Unsupported);
+        }
         if plan.profile != self.profile.id || !profiles.contains(&plan.profile) {
             return reject(Reason::Unsupported);
         }
@@ -66,7 +75,7 @@ impl Controller {
         {
             return reject(Reason::Unsupported);
         }
-        if plan.policy != self.policy.0 {
+        if plan.policy != self.policy.id {
             return reject(Reason::Invalid);
         }
         let roles: BTreeSet<_> = plan
@@ -98,8 +107,12 @@ impl Controller {
             self.profile.capacity.clone(),
         )?;
         self.epoch = Some(epoch.clone());
-        self.loader.approved = self.policy.1.clone();
-        if let Err(error) = self.bring_up(plan, platform) {
+        self.loader.approved = self.policy.approved.clone();
+        self.loader.facilities = self.policy.facilities.clone();
+        if let Err(error) = self
+            .bring_up(plan, platform)
+            .and_then(|()| self.open_desktop(plan, platform))
+        {
             self.unwind(platform);
             return Err(error);
         }

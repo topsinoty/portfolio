@@ -14,7 +14,7 @@ pub use os_contracts::os::types::types::{
 };
 pub use outcome::{decode, failure, name};
 pub use process::Staged;
-pub use route::{Delivery, LOCAL, local};
+pub use route::{Delivery, LOCAL, PLATFORM, local, served};
 pub use schedule::Turn;
 
 pub type Outcome<T> = Result<T, Error>;
@@ -49,6 +49,8 @@ pub trait Platform {
     fn interrupt(&mut self, domain: &str) -> Outcome<()>;
     fn discard(&mut self, domain: &str) -> Outcome<()>;
     fn now(&mut self) -> Outcome<u64>;
+    /// One facility operation on behalf of the process linked to it. The result is an encoded outcome.
+    fn access(&mut self, facility: &str, operation: &str, payload: &[u8]) -> Outcome<Vec<u8>>;
 }
 
 pub fn reject<T>(reason: Reason) -> Outcome<T> {

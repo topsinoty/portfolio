@@ -552,6 +552,34 @@ dependencies = [
 name = "os-contracts"
 version = "0.0.0"
 dependencies = [
+ "serde",
+ "wit-bindgen",
+]
+
+[[package]]
+name = "os-display"
+version = "0.0.0"
+dependencies = [
+ "os-contracts",
+ "wit-bindgen",
+]
+
+[[package]]
+name = "os-display-manager"
+version = "0.0.0"
+dependencies = [
+ "os-contracts",
+ "wit-bindgen",
+]
+
+[[package]]
+name = "os-files"
+version = "0.0.0"
+dependencies = [
+ "base64",
+ "os-contracts",
+ "serde_json",
+ "sha2",
  "wit-bindgen",
 ]
 
@@ -582,6 +610,16 @@ dependencies = [
  "toml",
  "wasm-encoder 0.264.0",
  "wasmparser 0.264.0",
+]
+
+[[package]]
+name = "os-session"
+version = "0.0.0"
+dependencies = [
+ "os-contracts",
+ "serde_json",
+ "sha2",
+ "wit-bindgen",
 ]
 
 [[package]]

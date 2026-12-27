@@ -20,6 +20,7 @@ service Platform {
         Transfer
         Interrupt
         Discard
+        Access
     ]
     errors: [Rejected, Interrupted]
 }
@@ -117,5 +118,23 @@ operation Discard {
     input := {
         @required
         domain: Id
+    }
+}
+
+/// Perform one operation of a facility for the kernel and return its encoded outcome. Only the kernel calls it, for a process whose link names the facility.
+operation Access {
+    input := {
+        @required
+        facility: Id
+
+        @required
+        operation: Id
+
+        @required
+        payload: Blob
+    }
+    output := {
+        @required
+        payload: Blob
     }
 }

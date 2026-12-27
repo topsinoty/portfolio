@@ -5,6 +5,14 @@ use crate::{Caller, Epoch, Id, Outcome, Platform, Reason, State, reject};
 /// Providers the trusted image serves itself rather than a process.
 pub const LOCAL: [&str; 2] = ["kernel", "loader"];
 
+/// The provider of every facility: calls to it go to the platform through Access.
+pub const PLATFORM: &str = "platform";
+
+/// Whether a link target is served by the trusted image or the platform rather than by a process.
+pub fn served(provider: &str) -> bool {
+    LOCAL.contains(&provider) || provider == PLATFORM
+}
+
 /// The trusted image's own provider of a contract, if it serves it itself.
 pub fn local(service: &str) -> Option<&'static str> {
     match service {
@@ -54,6 +62,12 @@ impl Epoch {
                     .map(|()| None);
             }
         };
+        if provider == PLATFORM {
+            let result = platform
+                .access(&service, operation, &payload)
+                .unwrap_or_else(|error| failure(&error));
+            return self.answer(thread, &result, platform).map(|()| None);
+        }
         if LOCAL.contains(&provider.as_str()) {
             self.wait_on(thread);
             return Ok(Some(Delivery {

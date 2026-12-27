@@ -1,2 +1,17 @@
 id = 'desktop'
-approve = [{ target = 'os.process#Process', action = 'Origin' }]
+approve = [
+  { target = 'os.process#Process', action = 'Origin' },
+  { target = 'os.presentation#Presentation', action = 'Show' },
+  { target = 'os.storage#Storage', action = 'Get' },
+  { target = 'os.storage#Storage', action = 'Put' },
+  { target = 'os.files#Files', action = 'Checkpoint' },
+  { target = 'os.files#Files', action = 'Restore' },
+  { target = 'os.display#Display', action = 'Present' },
+  { target = 'os.session#Session', action = 'Restore' },
+  { target = 'os.session#Session', action = 'Save' },
+]
+facilities = [
+  { service = 'os.presentation#Presentation', role = 'os.display#Display' },
+  { service = 'os.storage#Storage', role = 'os.files#Files' },
+  { service = 'os.storage#Storage', role = 'os.session#Session' },
+]

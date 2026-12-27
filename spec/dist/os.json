@@ -1609,6 +1609,58 @@
                 "smithy.api#output": {}
             }
         },
+        "os.platform#Access": {
+            "type": "operation",
+            "input": {
+                "target": "os.platform#AccessInput"
+            },
+            "output": {
+                "target": "os.platform#AccessOutput"
+            },
+            "traits": {
+                "smithy.api#documentation": "Perform one operation of a facility for the kernel and return its encoded outcome. Only the kernel calls it, for a process whose link names the facility."
+            }
+        },
+        "os.platform#AccessInput": {
+            "type": "structure",
+            "members": {
+                "facility": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "operation": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "payload": {
+                    "target": "smithy.api#Blob",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#input": {}
+            }
+        },
+        "os.platform#AccessOutput": {
+            "type": "structure",
+            "members": {
+                "payload": {
+                    "target": "smithy.api#Blob",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#output": {}
+            }
+        },
         "os.platform#Discard": {
             "type": "operation",
             "input": {
@@ -1746,6 +1798,9 @@
             "type": "service",
             "version": "0.4.1",
             "operations": [
+                {
+                    "target": "os.platform#Access"
+                },
                 {
                     "target": "os.platform#Discard"
                 },
@@ -1954,6 +2009,61 @@
                     "traits": {
                         "smithy.api#required": {}
                     }
+                }
+            },
+            "traits": {
+                "smithy.api#input": {}
+            }
+        },
+        "os.presentation#Presentation": {
+            "type": "service",
+            "version": "0.4.1",
+            "operations": [
+                {
+                    "target": "os.presentation#Show"
+                }
+            ],
+            "errors": [
+                {
+                    "target": "os.types#Interrupted"
+                },
+                {
+                    "target": "os.types#Rejected"
+                }
+            ],
+            "traits": {
+                "smithy.api#documentation": "The presentation facility. The platform provides it, and policy names the roles that may use it."
+            }
+        },
+        "os.presentation#Show": {
+            "type": "operation",
+            "input": {
+                "target": "os.presentation#ShowInput"
+            },
+            "output": {
+                "target": "smithy.api#Unit"
+            },
+            "traits": {
+                "smithy.api#documentation": "Replace what the user sees with one complete frame, in supplied back-to-front order."
+            }
+        },
+        "os.presentation#ShowInput": {
+            "type": "structure",
+            "members": {
+                "windows": {
+                    "target": "os.types#Windows",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "terminals": {
+                    "target": "os.types#Terminals",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "focused": {
+                    "target": "os.types#Id"
                 }
             },
             "traits": {
@@ -2425,6 +2535,98 @@
             ],
             "traits": {
                 "smithy.api#documentation": "The desktop profile owns exactly one committed session."
+            }
+        },
+        "os.storage#Get": {
+            "type": "operation",
+            "input": {
+                "target": "os.storage#GetInput"
+            },
+            "output": {
+                "target": "os.storage#GetOutput"
+            },
+            "traits": {
+                "smithy.api#documentation": "Return the bytes last put under a key, or nothing if none were."
+            }
+        },
+        "os.storage#GetInput": {
+            "type": "structure",
+            "members": {
+                "key": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#input": {}
+            }
+        },
+        "os.storage#GetOutput": {
+            "type": "structure",
+            "members": {
+                "data": {
+                    "target": "smithy.api#Blob"
+                }
+            },
+            "traits": {
+                "smithy.api#output": {}
+            }
+        },
+        "os.storage#Put": {
+            "type": "operation",
+            "input": {
+                "target": "os.storage#PutInput"
+            },
+            "output": {
+                "target": "smithy.api#Unit"
+            },
+            "traits": {
+                "smithy.api#documentation": "Durably replace the bytes under a key. A reload observes all of them or the previous bytes."
+            }
+        },
+        "os.storage#PutInput": {
+            "type": "structure",
+            "members": {
+                "key": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "data": {
+                    "target": "smithy.api#Blob",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#input": {}
+            }
+        },
+        "os.storage#Storage": {
+            "type": "service",
+            "version": "0.4.1",
+            "operations": [
+                {
+                    "target": "os.storage#Get"
+                },
+                {
+                    "target": "os.storage#Put"
+                }
+            ],
+            "errors": [
+                {
+                    "target": "os.types#Interrupted"
+                },
+                {
+                    "target": "os.types#Rejected"
+                }
+            ],
+            "traits": {
+                "smithy.api#documentation": "The durable storage facility. The platform provides it, and policy names the roles that may use it."
             }
         },
         "os.supervisor#Progress": {

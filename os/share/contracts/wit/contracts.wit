@@ -12,8 +12,10 @@ world contracts {
     import os:loader/loader@0.4.0;
     import os:packages/packages@0.4.0;
     import os:platform/platform@0.4.1;
+    import os:presentation/presentation@0.4.1;
     import os:process/process@0.4.1;
     import os:program/program@0.4.0;
     import os:session/session@0.4.0;
+    import os:storage/storage@0.4.1;
     import os:supervisor/supervisor@0.4.0;
 }

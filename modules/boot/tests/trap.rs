@@ -86,7 +86,7 @@ fn artifact(imports: &[(&str, &str)], padding: usize) -> Vec<u8> {
     pack(&image, manifest.as_bytes(), &bundles)
 }
 
-const POLICY: &str = "id = 'desktop'\napprove = [{ target = 'os.process#Process', action = 'Inspect' }, { target = 'os.loader#Loader', action = 'Load' }]\n";
+const POLICY: &str = "id = 'desktop'\napprove = [{ target = 'os.process#Process', action = 'Inspect' }, { target = 'os.loader#Loader', action = 'Load' }]\nfacilities = []\n";
 
 #[test]
 fn b05_a_provider_calls_the_kernel_and_the_loader_before_it_is_ready() {

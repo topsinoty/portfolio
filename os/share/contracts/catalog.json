@@ -62,8 +62,14 @@
   {
     "service": "os.platform#Platform",
     "version": "0.4.1",
-    "pin": "sha256:1c095763eedfa405ac866b44b42fdf3c93b81833128d60e4b0ca2620860cc3aa",
+    "pin": "sha256:480836a85c8bd1747143b735378c8171bb2db3deff20956f883c49818bd25197",
     "interface": "os:platform/platform@0.4.1"
+  },
+  {
+    "service": "os.presentation#Presentation",
+    "version": "0.4.1",
+    "pin": "sha256:1faee80df79653e917f6e2fb25da075d5e4ab4527e6fb34ad1699af1c8796d27",
+    "interface": "os:presentation/presentation@0.4.1"
   },
   {
     "service": "os.process#Process",
@@ -82,6 +88,12 @@
     "version": "0.4.0",
     "pin": "sha256:0381e92df15d46850dcfdf0f0c2ff0242ba3747bc57ce80a3feb9c3026c23dc8",
     "interface": "os:session/session@0.4.0"
+  },
+  {
+    "service": "os.storage#Storage",
+    "version": "0.4.1",
+    "pin": "sha256:d73e203ce1aa66ba13d5eb953b7ad5735b9c81a93ae18eaf95c84a121fd3d898",
+    "interface": "os:storage/storage@0.4.1"
   },
   {
     "service": "os.supervisor#Supervisor",

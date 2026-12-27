@@ -3,6 +3,8 @@ package os:platform@0.4.1;
 /// Host facilities used by trusted system components only.
 interface platform {
     use os:types/types@0.4.0.{amount, bounds, cause, error, id, ids, tick};
+    /// Perform one operation of a facility for the kernel and return its encoded outcome. Only the kernel calls it, for a process whose link names the facility.
+    access: func(facility: id, operation: id, payload: list<u8>) -> result<list<u8>, error>;
     /// Reclaim the stopped domain and its leases.
     discard: func(domain: id) -> result<_, error>;
     record dispatch-output {

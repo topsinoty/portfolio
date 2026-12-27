@@ -96,7 +96,7 @@ impl Epoch {
                 .get(id)
                 .is_some_and(|process| process.end.is_none())
         };
-        if !live(consumer) || !(live(provider) || crate::route::LOCAL.contains(&provider)) {
+        if !live(consumer) || !(live(provider) || crate::route::served(provider)) {
             return reject(Reason::Missing);
         }
         if !self

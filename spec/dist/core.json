@@ -797,6 +797,58 @@
                 "smithy.api#input": {}
             }
         },
+        "os.platform#Access": {
+            "type": "operation",
+            "input": {
+                "target": "os.platform#AccessInput"
+            },
+            "output": {
+                "target": "os.platform#AccessOutput"
+            },
+            "traits": {
+                "smithy.api#documentation": "Perform one operation of a facility for the kernel and return its encoded outcome. Only the kernel calls it, for a process whose link names the facility."
+            }
+        },
+        "os.platform#AccessInput": {
+            "type": "structure",
+            "members": {
+                "facility": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "operation": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "payload": {
+                    "target": "smithy.api#Blob",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#input": {}
+            }
+        },
+        "os.platform#AccessOutput": {
+            "type": "structure",
+            "members": {
+                "payload": {
+                    "target": "smithy.api#Blob",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#output": {}
+            }
+        },
         "os.platform#Discard": {
             "type": "operation",
             "input": {
@@ -934,6 +986,9 @@
             "type": "service",
             "version": "0.4.1",
             "operations": [
+                {
+                    "target": "os.platform#Access"
+                },
                 {
                     "target": "os.platform#Discard"
                 },

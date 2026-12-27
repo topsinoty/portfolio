@@ -48,7 +48,7 @@ To regenerate the derived files after an approved draft change run the following
 
 ## Differences from 0.4.0
 
-os.platform#Platform 0.4.1 adds Receive and Transfer, so the kernel can read a trapped invocation, return its outcome and start a thread at an entry with arguments. os.kernel#Kernel 0.4.1 adds Run, through which the platform hands the kernel control. os.process#Process 0.4.1 adds Origin, the kernel-stamped caller and tick of the call a thread handles. Nothing else changes.
+os.platform#Platform 0.4.1 adds Receive and Transfer, so the kernel can read a trapped invocation, return its outcome and start a thread at an entry with arguments. os.kernel#Kernel 0.4.1 adds Run, through which the platform hands the kernel control. os.process#Process 0.4.1 adds Origin, the kernel-stamped caller and tick of the call a thread handles. os.platform#Platform 0.4.1 also adds Access, through which the kernel forwards a call to a facility, and rule P09 governs it. os.presentation#Presentation 0.4.1 is the presentation facility that S12 names. os.storage#Storage 0.4.1 is the durable storage facility that Files and Session keep their state in, so a reload restores it. Nothing else changes.
 
 ## Differences from 0.3.0
 

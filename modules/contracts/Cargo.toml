@@ -11,3 +11,4 @@ workspace = true
 
 [dependencies]
 wit-bindgen = "0.64"
+serde.workspace = true

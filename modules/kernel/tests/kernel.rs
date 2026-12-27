@@ -1,7 +1,7 @@
 mod support;
 
 use os_contracts::os::types::types::{Contract, Right};
-use os_kernel::{Caller, Cause, End, Kernel, State, Turn};
+use os_kernel::{Caller, Cause, End, Kernel, PLATFORM, State, Turn};
 use support::{Fake, booted, reason, spawn};
 
 fn epoch(kernel: &mut Kernel) -> &mut os_kernel::Epoch {
@@ -310,5 +310,62 @@ fn r01_r02_reservations_never_overcommit_and_a_lease_releases_once() {
         epoch(&mut kernel)
             .reserve(&Caller::Loader, &second, "display", 1)
             .is_ok()
+    );
+}
+
+fn screen() -> Contract {
+    Contract {
+        service: "demo#Screen".into(),
+        version: "1".into(),
+        pin: "sha256:0".into(),
+    }
+}
+
+#[test]
+fn s12_a_linked_and_granted_call_reaches_the_facility_and_an_ungranted_one_does_not() {
+    let (mut kernel, mut platform) = (booted(), Fake::default());
+    let driver = spawn(&mut kernel, &mut platform);
+    let right = Right {
+        subject: driver.clone(),
+        target: "demo#Screen".into(),
+        action: "Show".into(),
+    };
+    assert!(epoch(&mut kernel).grant(&Caller::Loader, right).is_ok());
+    assert_eq!(
+        epoch(&mut kernel).link(&Caller::Loader, &driver, PLATFORM, "screen", screen()),
+        Ok(())
+    );
+    assert_eq!(epoch(&mut kernel).resume(&Caller::Loader, &driver), Ok(()));
+    let initial = epoch(&mut kernel)
+        .processes
+        .get(&driver)
+        .and_then(|process| process.threads.first().cloned())
+        .unwrap_or_default();
+    platform.script.insert(
+        initial.clone(),
+        [(Cause::Trap, None), (Cause::Trap, None)].into(),
+    );
+    let calls = [
+        ("screen".into(), "Show".into(), b"{\"windows\":[]}".to_vec()),
+        ("screen".into(), "Clear".into(), b"{}".to_vec()),
+    ];
+    platform.traps.insert(initial, calls.into());
+    while epoch(&mut kernel)
+        .turn(&mut platform)
+        .is_ok_and(|turn| turn != Turn::Idle)
+    {}
+    assert_eq!(
+        platform.accessed,
+        vec![(
+            "demo#Screen".to_owned(),
+            "Show".to_owned(),
+            b"{\"windows\":[]}".to_vec()
+        )]
+    );
+    assert!(
+        platform
+            .transfers
+            .iter()
+            .any(|(_, _, payload)| payload.ends_with(b"\"DENIED\"}}}"))
     );
 }

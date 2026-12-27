@@ -19,6 +19,10 @@ export interface Host {
   bounds: Bounds;
   bundles: Record<string, Bundle>;
   names: Names;
+  facilities: Record<
+    string,
+    (operation: string, payload: Uint8Array) => Promise<Uint8Array> | Uint8Array
+  >;
   transpile(image: Uint8Array): Promise<string>;
   spawn(): Domain;
 }
@@ -65,7 +69,11 @@ export function createPlatform(host: Host) {
   return {
     probe: () => ({
       tag: "ok",
-      val: { profiles: [host.profile], facilities: [], bounds: host.bounds },
+      val: {
+        profiles: [host.profile],
+        facilities: Object.keys(host.facilities),
+        bounds: host.bounds,
+      },
     }),
     prepare: async (image: Uint8Array, profile: string) => {
       if (profile !== host.profile) {
@@ -114,6 +122,11 @@ export function createPlatform(host: Host) {
       on(domain, async (send) =>
         send("transfer", entry === undefined ? { thread, payload } : { thread, entry, payload }),
       ),
+    access: async (facility: string, operation: string, payload: Uint8Array) => {
+      const serve = host.facilities[facility];
+
+      return serve ? attempt(async () => serve(operation, payload)) : rejected("missing");
+    },
     interrupt: stop,
     discard: stop,
     now: () => ({ tag: "ok", val: BigInt(Math.floor(performance.timeOrigin + performance.now())) }),

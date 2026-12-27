@@ -90,7 +90,15 @@ export async function check() {
     "warnings",
   ]);
   await run("cargo", ["test", "--workspace", "--locked", "--quiet"]);
-  await buildWasm(["modules/transpile", "modules/boot", "modules/journal"]);
+  await buildWasm([
+    "modules/transpile",
+    "modules/boot",
+    "modules/journal",
+    "modules/display",
+    "modules/files",
+    "modules/session",
+    "modules/display-manager",
+  ]);
   await run("node", ["--import", "./config/modules.ts", "--test", "test/platform/*.ts"]);
 
   for (const command of linters) {

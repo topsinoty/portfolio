@@ -46,7 +46,7 @@ export function decodeArguments(model: Model, id: string, payload: Uint8Array) {
 function wrap(model: Model, target: string | undefined, value: unknown) {
   const [only, ...rest] = sorted(target, model);
 
-  if (!only) {
+  if (!only || value === undefined) {
     return {};
   }
 
@@ -62,9 +62,13 @@ function unwrap(model: Model, target: string | undefined, value: Record<string, 
     return undefined;
   }
 
-  return rest.length === 0
-    ? fromModel(model, only[1].target, value[only[0]] ?? undefined)
-    : fromModel(model, target ?? "", value);
+  if (rest.length > 0) {
+    return fromModel(model, target ?? "", value);
+  }
+
+  const single = value[only[0]];
+
+  return single === undefined ? undefined : fromModel(model, only[1].target, single);
 }
 
 export function encodeOutcome(model: Model, id: string, outcome: Outcome) {

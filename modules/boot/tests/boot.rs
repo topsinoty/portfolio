@@ -101,3 +101,16 @@ fn b02_b06_an_unrelated_choice_prevents_startup_and_leaves_nothing_running() {
     assert!(controller.epoch.is_none());
     assert!(controller.start(&empty(), &mut platform).is_ok());
 }
+
+#[test]
+fn b02_a_policy_naming_a_facility_the_platform_lacks_prevents_startup() {
+    let (mut controller, mut platform) = (controller(), Fake::default());
+    controller
+        .policy
+        .facilities
+        .insert(("os.missing#Screen".into(), "os.display#Display".into()));
+    assert_eq!(
+        reason(controller.start(&empty(), &mut platform)),
+        "Unsupported"
+    );
+}

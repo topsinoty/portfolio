@@ -3,6 +3,7 @@ import { Worker } from "node:worker_threads";
 import * as z from "zod/mini";
 import { type Bundle, bundle, names } from "~/boot/platform/codec";
 import type { Host } from "~/boot/platform/platform";
+import { storage } from "./storage.ts";
 
 const catalog = z.array(z.object({ interface: z.string() }));
 const transpiler = z.object({
@@ -38,8 +39,15 @@ async function bundles() {
   return Object.fromEntries(await Promise.all(loaded));
 }
 
-export async function nodeHost(): Promise<
-  Host & { workers: Array<Worker>; replies: Array<unknown> }
+export async function nodeHost(
+  stored = new Map<string, string>(),
+): Promise<
+  Host & {
+    workers: Array<Worker>;
+    replies: Array<unknown>;
+    frames: Array<string>;
+    stored: Map<string, string>;
+  }
 > {
   const glue: unknown = await import(
     new URL("../../../modules/transpile/build/index.js", import.meta.url).href
@@ -48,6 +56,7 @@ export async function nodeHost(): Promise<
   const { transpile } = exported.parse(await module.start({}));
   const workers: Array<Worker> = [];
   const replies: Array<unknown> = [];
+  const frames: Array<string> = [];
 
   return {
     profile: "browser-component",
@@ -56,6 +65,16 @@ export async function nodeHost(): Promise<
     names: names.parse(JSON.parse(await readFile("os/share/contracts/names.json", "utf8"))),
     workers,
     replies,
+    frames,
+    stored,
+    facilities: {
+      "os.storage#Storage": storage(stored),
+      "os.presentation#Presentation": (operation, payload) => {
+        frames.push(`${operation} ${new TextDecoder().decode(payload)}`);
+
+        return new TextEncoder().encode(JSON.stringify({ ok: {} }));
+      },
+    },
     transpile,
     spawn: () => {
       const worker = new Worker(new URL("domain.ts", import.meta.url), {
