@@ -8,7 +8,7 @@
     "dev": "node --import ./config/modules.ts scripts/cli.ts dev",
     "build": "node --import ./config/modules.ts scripts/cli.ts build",
     "start": "node --import ./config/modules.ts scripts/cli.ts start",
-    "check": "node --import ./config/modules.ts scripts/cli.ts check",
+    "check": "node --import ./config/modules.ts scripts/check.ts",
     "format": "prettier --config config/prettier.json --ignore-path .gitignore --ignore-path config/prettierignore --write .",
     "lock": "node --import ./config/modules.ts scripts/wasm.ts && node --import ./config/modules.ts scripts/pkgm/pins.ts lock",
     "contracts": "node --import ./config/modules.ts scripts/cli.ts contracts",

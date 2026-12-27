@@ -1,5 +1,5 @@
 import * as z from "zod/mini";
-import { type Model, fromModel, sorted, toModel } from "~/boot/platform/codec";
+import { type Model, fromModel, isRequired, sorted, toModel } from "~/boot/platform/codec";
 
 const record = z.record(z.string(), z.unknown());
 const variant = z.object({ tag: z.string(), val: z.unknown() });
@@ -39,6 +39,10 @@ export function decodeArguments(model: Model, id: string, payload: Uint8Array) {
   return sorted(io(model, id, "input"), model).map(([name, member]) => {
     const value = input[name] ?? undefined;
 
+    if (value === undefined && isRequired(member)) {
+      throw new TypeError(`${id} needs ${name}`);
+    }
+
     return value === undefined ? undefined : fromModel(model, member.target, value);
   });
 }
@@ -69,6 +73,13 @@ function unwrap(model: Model, target: string | undefined, value: Record<string, 
   const single = value[only[0]];
 
   return single === undefined ? undefined : fromModel(model, only[1].target, single);
+}
+
+export function invalid(model: Model, id: string) {
+  return encodeOutcome(model, id, {
+    tag: "err",
+    val: { tag: "rejected", val: { reason: "invalid" } },
+  });
 }
 
 export function encodeOutcome(model: Model, id: string, outcome: Outcome) {

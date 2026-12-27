@@ -5,7 +5,7 @@ mod serve;
 
 use std::collections::BTreeSet;
 
-use os_contracts::os::types::types::Plan;
+use os_contracts::os::types::types::{Contract, Plan};
 use os_kernel::{Caller, Id, Kernel, Outcome, Platform, Reason, Turn, reject};
 use os_loader::Loader;
 
@@ -18,6 +18,8 @@ pub struct Controller {
     pub kernel: Kernel,
     pub loader: Loader,
     pub epoch: Option<Id>,
+    /// The plan's DisplayManager role for the live epoch, the only target of Deliver.
+    pub desktop: Option<Contract>,
     pub started: Vec<Id>,
     pub quarantined: bool,
     pub attempts: u64,
@@ -46,6 +48,7 @@ impl Controller {
             kernel: Kernel::default(),
             loader,
             epoch: None,
+            desktop: None,
             started: Vec::new(),
             quarantined: false,
             attempts: 0,
@@ -107,6 +110,7 @@ impl Controller {
             self.profile.capacity.clone(),
         )?;
         self.epoch = Some(epoch.clone());
+        self.desktop = observe::desktop(plan);
         self.loader.approved = self.policy.approved.clone();
         self.loader.facilities = self.policy.facilities.clone();
         if let Err(error) = self
@@ -182,6 +186,7 @@ impl Controller {
                 self.quarantined |= self.loader.deactivate(instance, epoch, platform).is_err();
             }
         }
+        self.desktop = None;
         if let Some(epoch) = self.epoch.take() {
             self.quarantined |= self
                 .kernel

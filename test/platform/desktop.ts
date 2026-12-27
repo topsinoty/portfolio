@@ -67,6 +67,41 @@ await test("a reload restores the committed desktop before its first frame", asy
   assert.ok(stored.has("files/tree"));
 });
 
+await test("every user action is committed, and a reload shows the last frame first", async () => {
+  const stored = new Map<string, string>();
+  const machine = await boot(stored);
+  const epoch = await machine.start();
+  const role = { service: "demo#Shell", version: "1", pin: "sha256:0" };
+  const opened = z.object({ key: z.string() });
+  const { key } = opened.parse(await machine.kernel.deliver("Open", { role, terminal: true }));
+  const other = opened.parse(await machine.kernel.deliver("Open", { role, terminal: false }));
+
+  await machine.kernel.deliver("Draft", { key, input: "echo hi" });
+  await machine.kernel.deliver("Place", { key, x: -12, y: 40, width: 500, height: 300 });
+  await machine.kernel.deliver("Focus", { key });
+  await machine.kernel.deliver("Minimize", { key: other.key, minimized: true });
+  await assert.rejects(machine.kernel.deliver("Close", { key: "none" }));
+  await assert.rejects(machine.kernel.deliver("Shutdown", {}));
+  await assert.rejects(machine.kernel.deliver("Place", { key, x: 0, y: 0, height: 10 }));
+  await assert.rejects(machine.kernel.deliver("Focus", { key: 7 }));
+  await machine.kernel.deliver("Focus", { key: other.key });
+  await machine.kernel.deliver("Focus", { key });
+  await machine.kernel.shutdown(epoch);
+  const last = machine.frames.at(-1);
+  const [first] = await open(stored);
+
+  assert.ok(last);
+  assert.equal(first, last);
+  assert.deepEqual(JSON.parse(last.slice("Show ".length)), {
+    focused: key,
+    terminals: [{ windowKey: key, cwd: "/home", transcript: "", input: "echo hi" }],
+    windows: [
+      { key: other.key, role, x: 32, y: 32, width: 640, height: 400, minimized: false },
+      { key, role, x: -12, y: 40, width: 500, height: 300, minimized: false },
+    ],
+  });
+});
+
 await test("a damaged session record is refused and left as it was", async () => {
   const stored = new Map<string, string>();
 

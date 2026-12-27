@@ -7,9 +7,9 @@
   },
   {
     "service": "os.boot#Boot",
-    "version": "0.4.0",
-    "pin": "sha256:65ea78a277e0e18f97f69c3940ab45b8825d7fe2e6f920fe1174798c09d91e28",
-    "interface": "os:boot/boot@0.4.0"
+    "version": "0.4.1",
+    "pin": "sha256:5a62a12a51648d57dbc12d3c460be458c95f3c39e526384d544792843211738c",
+    "interface": "os:boot/boot@0.4.1"
   },
   {
     "service": "os.catalog#Catalog",
@@ -25,9 +25,9 @@
   },
   {
     "service": "os.displaymanager#DisplayManager",
-    "version": "0.4.0",
-    "pin": "sha256:7dbe69f2c68dd18bf9f428141036a1ceea405f72c46c731af49b138fc13969f5",
-    "interface": "os:display-manager/display-manager@0.4.0"
+    "version": "0.4.1",
+    "pin": "sha256:e7c84d4ddcef4af5369fb89ad1056edef61853e626998de7881d1896adbc81df",
+    "interface": "os:display-manager/display-manager@0.4.1"
   },
   {
     "service": "os.files#Files",

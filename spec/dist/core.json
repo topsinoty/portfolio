@@ -3,8 +3,11 @@
     "shapes": {
         "os.boot#Boot": {
             "type": "service",
-            "version": "0.4.0",
+            "version": "0.4.1",
             "operations": [
+                {
+                    "target": "os.boot#Deliver"
+                },
                 {
                     "target": "os.boot#Shutdown"
                 },
@@ -22,6 +25,52 @@
             ],
             "traits": {
                 "smithy.api#documentation": "Controller retained for orderly shutdown and recovery."
+            }
+        },
+        "os.boot#Deliver": {
+            "type": "operation",
+            "input": {
+                "target": "os.boot#DeliverInput"
+            },
+            "output": {
+                "target": "os.boot#DeliverOutput"
+            },
+            "traits": {
+                "smithy.api#documentation": "Hand one user action from the presentation adapter to the DisplayManager role, as one of its operations and that operation's encoded input, and return the operation's encoded output."
+            }
+        },
+        "os.boot#DeliverInput": {
+            "type": "structure",
+            "members": {
+                "operation": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "input": {
+                    "target": "smithy.api#Blob",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#input": {}
+            }
+        },
+        "os.boot#DeliverOutput": {
+            "type": "structure",
+            "members": {
+                "output": {
+                    "target": "smithy.api#Blob",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#output": {}
             }
         },
         "os.boot#Shutdown": {

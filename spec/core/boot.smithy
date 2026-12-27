@@ -8,10 +8,11 @@ use os.types#Rejected
 
 /// Controller retained for orderly shutdown and recovery.
 service Boot {
-    version: "0.4.0"
+    version: "0.4.1"
     operations: [
         Start
         Shutdown
+        Deliver
     ]
     errors: [Rejected, Interrupted]
 }
@@ -33,5 +34,20 @@ operation Shutdown {
     input := {
         @required
         epoch: Id
+    }
+}
+
+/// Hand one user action from the presentation adapter to the DisplayManager role, as one of its operations and that operation's encoded input, and return the operation's encoded output.
+operation Deliver {
+    input := {
+        @required
+        operation: Id
+
+        @required
+        input: Blob
+    }
+    output := {
+        @required
+        output: Blob
     }
 }

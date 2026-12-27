@@ -13,12 +13,13 @@ An ordinary policy service requesting runtime grants from the kernel.
 
 Declared errors — Interrupted, Rejected.
 
-## os.boot#Boot · 0.4.0
+## os.boot#Boot · 0.4.1
 
 Controller retained for orderly shutdown and recovery.
 
 | Operation | Input | Output | Guarantee |
 |---|---|---|---|
+| Deliver | operation Id, input Blob | output Blob | Hand one user action from the presentation adapter to the DisplayManager role, as one of its operations and that operation's encoded input, and return the operation's encoded output. |
 | Shutdown | epoch Id | {} | Stop consumers before providers and release the epoch. |
 | Start | plan Plan | epoch Id | Return only after every required role has exactly one ready provider. |
 
@@ -45,13 +46,19 @@ Only the display provider may write to presentation facilities.
 
 Declared errors — Interrupted, Rejected.
 
-## os.displaymanager#DisplayManager · 0.4.0
+## os.displaymanager#DisplayManager · 0.4.1
 
-The required desktop role that coordinates presentation.
+The required desktop role that coordinates presentation. Every change it accepts is committed and then presented.
 
 | Operation | Input | Output | Guarantee |
 |---|---|---|---|
+| Close | key Id | {} | Close a window and its terminal. |
+| Draft | key Id, input String | {} | Replace the input draft of a window's terminal. |
+| Focus | key Id | {} | Raise a window to the top and focus it, restoring it if minimized. |
+| Minimize | key Id, minimized Boolean | {} | Minimize or restore a window. A minimized window loses focus. |
+| Open | role Contract, terminal Boolean | key Id | Open a focused window on top for a role, with a terminal when asked, and return its fresh stable key. |
 | OpenDesktop | {} | {} | Restore the session before publishing the first frame. |
+| Place | key Id, x Integer, y Integer, width Amount, height Amount | {} | Move and resize a window. |
 
 Declared errors — Interrupted, Rejected.
 

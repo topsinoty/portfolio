@@ -45,7 +45,7 @@ export function sorted(target: string | undefined, { shapes }: Model) {
   return Object.entries(members).toSorted(([left], [right]) => (left < right ? -1 : 1));
 }
 
-function isRequired(found: Member) {
+export function isRequired(found: Member) {
   return Object.hasOwn(found.traits ?? {}, "smithy.api#required");
 }
 
@@ -86,7 +86,16 @@ export function fromModel(model: Model, target: string, value: unknown): unknown
       return Uint8Array.fromBase64(z.string().parse(value));
     }
     case "long": {
-      return BigInt(z.number().parse(value));
+      return BigInt(z.int().parse(value));
+    }
+    case "integer": {
+      return z.int().parse(value);
+    }
+    case "string": {
+      return z.string().parse(value);
+    }
+    case "boolean": {
+      return z.boolean().parse(value);
     }
     case "enum": {
       return field(model, target, z.string().parse(value));

@@ -4,7 +4,7 @@ import { type Host, createPlatform } from "~/boot/platform/platform";
 const call = z.custom<(...values: ReadonlyArray<unknown>) => Promise<unknown>>(
   (value) => typeof value === "function",
 );
-const boot = z.object({ start: call, shutdown: call });
+const boot = z.object({ start: call, shutdown: call, deliver: call });
 const exported = z.object({ boot, kernel: z.object({ run: call }) });
 const image = z.object({
   start: z.custom<(imports: unknown) => Promise<unknown>>((value) => typeof value === "function"),
@@ -52,6 +52,13 @@ export async function startKernel(host: Host, module: unknown) {
     shutdown: async (epoch: string) =>
       serial(async () => {
         await root.boot.shutdown(epoch);
+      }),
+    deliver: async (operation: string, input: Record<string, unknown>) =>
+      serial(async () => {
+        const encoded = new TextEncoder().encode(JSON.stringify(input));
+        const output = z.instanceof(Uint8Array).parse(await root.boot.deliver(encoded, operation));
+
+        return z.unknown().parse(JSON.parse(new TextDecoder().decode(output)));
       }),
     run,
   };

@@ -2,12 +2,13 @@
 
 Generated from the Smithy model. A question mark marks optional members. An empty structure is shown as {}.
 
-## os.boot#Boot · 0.4.0
+## os.boot#Boot · 0.4.1
 
 Controller retained for orderly shutdown and recovery.
 
 | Operation | Input | Output | Guarantee |
 |---|---|---|---|
+| Deliver | operation Id, input Blob | output Blob | Hand one user action from the presentation adapter to the DisplayManager role, as one of its operations and that operation's encoded input, and return the operation's encoded output. |
 | Shutdown | epoch Id | {} | Stop consumers before providers and release the epoch. |
 | Start | plan Plan | epoch Id | Return only after every required role has exactly one ready provider. |
 

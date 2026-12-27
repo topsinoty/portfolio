@@ -2,10 +2,10 @@ package os:contracts;
 
 world contracts {
     import os:authorization/authorization@0.4.0;
-    import os:boot/boot@0.4.0;
+    import os:boot/boot@0.4.1;
     import os:catalog/catalog@0.4.0;
     import os:display/display@0.4.0;
-    import os:display-manager/display-manager@0.4.0;
+    import os:display-manager/display-manager@0.4.1;
     import os:files/files@0.4.0;
     import os:journal/journal@0.4.0;
     import os:kernel/kernel@0.4.1;

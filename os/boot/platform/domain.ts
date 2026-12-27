@@ -6,6 +6,7 @@ import {
   decodeOutcome,
   encodeArguments,
   encodeOutcome,
+  invalid,
   operations,
   script,
 } from "~/boot/platform/calls";
@@ -84,17 +85,32 @@ export function serveDomain(port: Port) {
     );
   }
 
+  function decoded(model: Model, id: string, payload: Uint8Array | undefined) {
+    try {
+      return decodeArguments(model, id, payload ?? new Uint8Array());
+    } catch {
+      return undefined;
+    }
+  }
+
   async function enter(thread: Thread): Promise<Event> {
     const id = thread.entry ?? "";
     const owner = [...models].find(([, model]) => Object.hasOwn(model.shapes, id));
     const [alias, found] = owner ?? ["", undefined];
     const method = found ? state.root[alias]?.[script(found, id)] : undefined;
+    const model = found ?? models.values().next().value;
 
-    if (!found || !method) {
+    if (!model) {
       return { cause: "fault" };
     }
 
-    const values = decodeArguments(found, id, thread.payload ?? new Uint8Array());
+    const values = found && method ? decoded(found, id, thread.payload) : undefined;
+
+    if (!found || !method || !values) {
+      thread.result = invalid(model, id);
+
+      return { cause: "exit", exitCode: 0 };
+    }
 
     try {
       thread.result = encodeOutcome(found, id, { tag: "ok", val: await method(...values) });

@@ -169,15 +169,22 @@ do.
     committed desktop first and saves nothing. A damaged record is refused and every stored byte stays as it was.
   - `os-contracts` derives serde on the contract types for stored records. Its field names are the Rust ones
     (`files_revision`, `window_key`, null for no focus), not the Smithy member names the wire uses.
+- Input (0.4.1):
+  - Boot Deliver is the one path for user input. The presentation adapter hands an action to the live DisplayManager
+    as one of its operations. OpenDesktop stays the system's own request.
+  - Rule B08 governs Deliver. A domain answers an operation its contract lacks, or arguments that do not fit it, with
+    REJECTED INVALID instead of faulting, so a bad page event cannot stop a role.
+  - DisplayManager adds Open, Place, Minimize, Focus, Close and Draft. Each commits the changed desktop and then presents
+    it; a refused action changes nothing. The window logic is `modules/display-manager/src/desk.rs`.
+  - `test/platform/desktop.ts` delivers actions, reboots, and the first frame equals the last frame before shutdown,
+    terminal draft included.
 - Next:
-  - User input into Display and DisplayManager: the platform delivers it as a call into the provider, and
-    DisplayManager saves each change. Its reload test changes the desktop, including a terminal with a cwd, an input
-    draft and a transcript, and shows the same frame after the reboot.
   - Authorization and supervisor, then the page switchover.
 - The old runtime in `os/lib/runtime`, the rest of `os/boot` and the old pkgm lock pipeline are deleted at switchover.
   They no longer work on this tree: transpile output is now JSPI with `start(imports)`, the old kernel crate is gone, and
-  `postinstall` no longer runs `scripts/pkgm/pins.ts`. `pnpm check` cannot start: `scripts/cli.ts` statically imports the
-  old runtime and the old contract generator (`verifyContracts`). Every other stage passes when run on its own.
+  `postinstall` no longer runs `scripts/pkgm/pins.ts`. `pnpm check` runs `scripts/check.ts` on its own and passes; it
+  no longer verifies the old contracts or package locks. `pnpm build`, `dev`, `start`, `contracts`, `package` and
+  `test` still load the old runtime through `scripts/cli.ts` and fail until the switchover.
 - Known gaps:
   - P05 interruption needs image instrumentation; Dispatch ignores its budget.
   - A blocking Wait returns BUSY.
@@ -193,5 +200,7 @@ do.
   - A refused session record fails startup, keeping the saved data. Recovery needs reset as a program (D05).
   - Files stores the whole tree on every Write, so the tree is bounded by the 48 MiB payload limit rather than by memory.
   - Storage keys are separated by convention only; the platform does not keep Files and Session apart.
-  - Nothing yet calls Save after the first open, so file writes after that are lost on reload until the input path
-    saves each change.
+  - A file written after the last commit is lost on reload, because Session Restore puts the files back at the
+    committed checkpoint. Only DisplayManager actions commit.
+  - Every Draft keystroke checkpoints the whole file tree and makes two storage Puts.
+  - Terminal cwd and transcript change only through programs, and no Program role (S05) exists yet.

@@ -1,8 +1,10 @@
-package os:boot@0.4.0;
+package os:boot@0.4.1;
 
 /// Controller retained for orderly shutdown and recovery.
 interface boot {
     use os:types/types@0.4.0.{error, id, plan};
+    /// Hand one user action from the presentation adapter to the DisplayManager role, as one of its operations and that operation's encoded input, and return the operation's encoded output.
+    deliver: func(input: list<u8>, operation: id) -> result<list<u8>, error>;
     /// Stop consumers before providers and release the epoch.
     shutdown: func(epoch: id) -> result<_, error>;
     /// Return only after every required role has exactly one ready provider.

@@ -114,3 +114,25 @@ fn b02_a_policy_naming_a_facility_the_platform_lacks_prevents_startup() {
         "Unsupported"
     );
 }
+
+#[test]
+fn d02_deliver_reaches_only_a_live_display_manager_and_never_opens_the_desktop() {
+    let (mut controller, mut platform) = (controller(), Fake::default());
+    assert_eq!(
+        reason(controller.deliver("Focus", b"{}", &mut platform)),
+        "Closed"
+    );
+    assert!(controller.start(&empty(), &mut platform).is_ok());
+    assert_eq!(
+        reason(controller.deliver("OpenDesktop", b"{}", &mut platform)),
+        "Invalid"
+    );
+    assert_eq!(
+        reason(controller.deliver("Focus", b"[1]", &mut platform)),
+        "Invalid"
+    );
+    assert_eq!(
+        reason(controller.deliver("Focus", b"{}", &mut platform)),
+        "Missing"
+    );
+}

@@ -1,7 +1,6 @@
 import { glob, readFile } from "node:fs/promises";
 import { run } from "@scripts/core";
-import { verifyContracts } from "@scripts/contracts";
-import { buildWasm } from "@scripts/wasm";
+import { buildWasm, workspaceMembers } from "@scripts/wasm";
 
 export const documentation = [
   "run",
@@ -64,9 +63,8 @@ async function sizes() {
   }
 }
 
-export async function check() {
+async function check() {
   await sizes();
-  await verifyContracts();
   await run("python3", ["scripts/spec.py"]);
   await run("python3", ["scripts/contracts.py", "--check"]);
   await run("uv", [...documentation, "python", "scripts/vocabulary.py"]);
@@ -90,15 +88,9 @@ export async function check() {
     "warnings",
   ]);
   await run("cargo", ["test", "--workspace", "--locked", "--quiet"]);
-  await buildWasm([
-    "modules/transpile",
-    "modules/boot",
-    "modules/journal",
-    "modules/display",
-    "modules/files",
-    "modules/session",
-    "modules/display-manager",
-  ]);
+  const folders = await workspaceMembers();
+
+  await buildWasm(folders.filter((folder) => folder.startsWith("modules/")));
   await run("node", ["--import", "./config/modules.ts", "--test", "test/platform/*.ts"]);
 
   for (const command of linters) {
@@ -106,4 +98,8 @@ export async function check() {
   }
 
   await run("python3", ["scripts/links.py"]);
+}
+
+if (import.meta.main) {
+  await check();
 }

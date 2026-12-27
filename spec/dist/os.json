@@ -95,8 +95,11 @@
         },
         "os.boot#Boot": {
             "type": "service",
-            "version": "0.4.0",
+            "version": "0.4.1",
             "operations": [
+                {
+                    "target": "os.boot#Deliver"
+                },
                 {
                     "target": "os.boot#Shutdown"
                 },
@@ -114,6 +117,52 @@
             ],
             "traits": {
                 "smithy.api#documentation": "Controller retained for orderly shutdown and recovery."
+            }
+        },
+        "os.boot#Deliver": {
+            "type": "operation",
+            "input": {
+                "target": "os.boot#DeliverInput"
+            },
+            "output": {
+                "target": "os.boot#DeliverOutput"
+            },
+            "traits": {
+                "smithy.api#documentation": "Hand one user action from the presentation adapter to the DisplayManager role, as one of its operations and that operation's encoded input, and return the operation's encoded output."
+            }
+        },
+        "os.boot#DeliverInput": {
+            "type": "structure",
+            "members": {
+                "operation": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "input": {
+                    "target": "smithy.api#Blob",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#input": {}
+            }
+        },
+        "os.boot#DeliverOutput": {
+            "type": "structure",
+            "members": {
+                "output": {
+                    "target": "smithy.api#Blob",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#output": {}
             }
         },
         "os.boot#Shutdown": {
@@ -326,12 +375,56 @@
                 "smithy.api#input": {}
             }
         },
+        "os.displaymanager#Close": {
+            "type": "operation",
+            "input": {
+                "target": "os.displaymanager#CloseInput"
+            },
+            "output": {
+                "target": "smithy.api#Unit"
+            },
+            "traits": {
+                "smithy.api#documentation": "Close a window and its terminal."
+            }
+        },
+        "os.displaymanager#CloseInput": {
+            "type": "structure",
+            "members": {
+                "key": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#input": {}
+            }
+        },
         "os.displaymanager#DisplayManager": {
             "type": "service",
-            "version": "0.4.0",
+            "version": "0.4.1",
             "operations": [
                 {
+                    "target": "os.displaymanager#Close"
+                },
+                {
+                    "target": "os.displaymanager#Draft"
+                },
+                {
+                    "target": "os.displaymanager#Focus"
+                },
+                {
+                    "target": "os.displaymanager#Minimize"
+                },
+                {
+                    "target": "os.displaymanager#Open"
+                },
+                {
                     "target": "os.displaymanager#OpenDesktop"
+                },
+                {
+                    "target": "os.displaymanager#Place"
                 }
             ],
             "errors": [
@@ -343,7 +436,109 @@
                 }
             ],
             "traits": {
-                "smithy.api#documentation": "The required desktop role that coordinates presentation."
+                "smithy.api#documentation": "The required desktop role that coordinates presentation. Every change it accepts is committed and then presented."
+            }
+        },
+        "os.displaymanager#Draft": {
+            "type": "operation",
+            "input": {
+                "target": "os.displaymanager#DraftInput"
+            },
+            "output": {
+                "target": "smithy.api#Unit"
+            },
+            "traits": {
+                "smithy.api#documentation": "Replace the input draft of a window's terminal."
+            }
+        },
+        "os.displaymanager#DraftInput": {
+            "type": "structure",
+            "members": {
+                "key": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "input": {
+                    "target": "smithy.api#String",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#input": {}
+            }
+        },
+        "os.displaymanager#Focus": {
+            "type": "operation",
+            "input": {
+                "target": "os.displaymanager#FocusInput"
+            },
+            "output": {
+                "target": "smithy.api#Unit"
+            },
+            "traits": {
+                "smithy.api#documentation": "Raise a window to the top and focus it, restoring it if minimized."
+            }
+        },
+        "os.displaymanager#FocusInput": {
+            "type": "structure",
+            "members": {
+                "key": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#input": {}
+            }
+        },
+        "os.displaymanager#Minimize": {
+            "type": "operation",
+            "input": {
+                "target": "os.displaymanager#MinimizeInput"
+            },
+            "output": {
+                "target": "smithy.api#Unit"
+            },
+            "traits": {
+                "smithy.api#documentation": "Minimize or restore a window. A minimized window loses focus."
+            }
+        },
+        "os.displaymanager#MinimizeInput": {
+            "type": "structure",
+            "members": {
+                "key": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "minimized": {
+                    "target": "smithy.api#Boolean",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#input": {}
+            }
+        },
+        "os.displaymanager#Open": {
+            "type": "operation",
+            "input": {
+                "target": "os.displaymanager#OpenInput"
+            },
+            "output": {
+                "target": "os.displaymanager#OpenOutput"
+            },
+            "traits": {
+                "smithy.api#documentation": "Open a focused window on top for a role, with a terminal when asked, and return its fresh stable key."
             }
         },
         "os.displaymanager#OpenDesktop": {
@@ -356,6 +551,90 @@
             },
             "traits": {
                 "smithy.api#documentation": "Restore the session before publishing the first frame."
+            }
+        },
+        "os.displaymanager#OpenInput": {
+            "type": "structure",
+            "members": {
+                "role": {
+                    "target": "os.types#Contract",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "terminal": {
+                    "target": "smithy.api#Boolean",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#input": {}
+            }
+        },
+        "os.displaymanager#OpenOutput": {
+            "type": "structure",
+            "members": {
+                "key": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#output": {}
+            }
+        },
+        "os.displaymanager#Place": {
+            "type": "operation",
+            "input": {
+                "target": "os.displaymanager#PlaceInput"
+            },
+            "output": {
+                "target": "smithy.api#Unit"
+            },
+            "traits": {
+                "smithy.api#documentation": "Move and resize a window."
+            }
+        },
+        "os.displaymanager#PlaceInput": {
+            "type": "structure",
+            "members": {
+                "key": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "x": {
+                    "target": "smithy.api#Integer",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "y": {
+                    "target": "smithy.api#Integer",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "width": {
+                    "target": "os.types#Amount",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "height": {
+                    "target": "os.types#Amount",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#input": {}
             }
         },
         "os.files#Chdir": {

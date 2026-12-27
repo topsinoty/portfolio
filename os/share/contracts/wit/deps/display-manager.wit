@@ -1,8 +1,20 @@
-package os:display-manager@0.4.0;
+package os:display-manager@0.4.1;
 
-/// The required desktop role that coordinates presentation.
+/// The required desktop role that coordinates presentation. Every change it accepts is committed and then presented.
 interface display-manager {
-    use os:types/types@0.4.0.{error};
+    use os:types/types@0.4.0.{amount, contract, error, id};
+    /// Close a window and its terminal.
+    close: func(key: id) -> result<_, error>;
+    /// Replace the input draft of a window's terminal.
+    draft: func(input: string, key: id) -> result<_, error>;
+    /// Raise a window to the top and focus it, restoring it if minimized.
+    focus: func(key: id) -> result<_, error>;
+    /// Minimize or restore a window. A minimized window loses focus.
+    minimize: func(key: id, minimized: bool) -> result<_, error>;
+    /// Open a focused window on top for a role, with a terminal when asked, and return its fresh stable key.
+    open: func(role: contract, terminal: bool) -> result<id, error>;
     /// Restore the session before publishing the first frame.
     open-desktop: func() -> result<_, error>;
+    /// Move and resize a window.
+    place: func(height: amount, key: id, width: amount, x: s32, y: s32) -> result<_, error>;
 }

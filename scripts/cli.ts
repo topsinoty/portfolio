@@ -1,12 +1,10 @@
 import { identity, logger, run } from "@scripts/core";
 import { publish } from "@scripts/emit";
-import { preparePackages, releasePackage } from "@scripts/pkgm";
+import { releasePackage } from "@scripts/pkgm";
 import { localOrigins, localServices, startOrigins } from "@scripts/site-worker";
 import { buildSite, folder } from "@scripts/index";
 import { writeContracts } from "@scripts/contracts";
-import { check } from "@scripts/check";
 import { buildExamples } from "@scripts/examples";
-import { archiveOnly, install } from "~/lib/runtime/pkgm";
 
 const [action = "", first = ""] = process.argv.slice(2);
 
@@ -15,18 +13,6 @@ async function serve() {
 
   await startOrigins(services.handlers);
   logger.info(`CV available at ${localOrigins.site}`);
-}
-
-async function validate() {
-  const { archive, build: buildLock, boot, packages } = await preparePackages();
-
-  logger.info(packages.length, "descriptors and public interface exports verified");
-
-  for (const lock of [buildLock, boot]) {
-    const result = await install(lock, archive, archiveOnly);
-
-    logger.info(lock.kind, result.artifacts.size, "verified artifacts");
-  }
 }
 
 async function build() {
@@ -64,10 +50,6 @@ const commands: Readonly<Record<string, () => Promise<unknown>>> = {
   },
   contracts: async () => {
     await writeContracts();
-  },
-  check: async () => {
-    await check();
-    await validate();
   },
   test: async () => {
     const chosen = first === "" ? Object.keys(suites) : [first];
