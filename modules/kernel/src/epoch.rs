@@ -29,8 +29,8 @@ pub struct Process {
     pub last_code: Option<i32>,
     /// The initial thread has instantiated the image and returned, so handlers may enter.
     pub serving: bool,
-    /// S05: a template that handles no call itself; each call is bound to a fresh process built from the same module.
-    pub per_call: bool,
+    /// S05: services this process serves only as a template: each of their calls gets a fresh process of the module.
+    pub per_call: BTreeSet<Id>,
 }
 
 #[derive(Debug)]

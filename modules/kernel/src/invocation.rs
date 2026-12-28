@@ -1,22 +1,22 @@
 use crate::{Caller, Epoch, Id, Outcome, Platform, Reason, reject};
 
 impl Epoch {
-    /// S05: the loader marks a provider whose every call runs in its own process.
-    pub fn isolate(&mut self, caller: &Caller, process: &str) -> Outcome<()> {
+    /// S05: the loader marks a service of a provider whose every call runs in its own process.
+    pub fn isolate(&mut self, caller: &Caller, process: &str, service: &str) -> Outcome<()> {
         if !matches!(caller, Caller::Loader | Caller::Controller) {
             return reject(Reason::Denied);
         }
         let Some(found) = self.processes.get_mut(process) else {
             return reject(Reason::Missing);
         };
-        found.per_call = true;
+        found.per_call.insert(service.to_owned());
         Ok(())
     }
 
-    pub fn isolated(&self, process: &str) -> bool {
+    pub fn isolated(&self, process: &str, service: &str) -> bool {
         self.processes
             .get(process)
-            .is_some_and(|found| found.per_call)
+            .is_some_and(|found| found.per_call.contains(service))
     }
 
     /// Calls still waiting for a process of their own, with the template they were routed to.

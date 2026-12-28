@@ -148,7 +148,11 @@ impl Loader {
             .iter()
             .any(|contract| contract.service == crate::invocation::PROGRAM)
         {
-            epoch.isolate(&Caller::Loader, &instance.process)?;
+            epoch.isolate(
+                &Caller::Loader,
+                &instance.process,
+                crate::invocation::PROGRAM,
+            )?;
         }
         let id = self.fresh(&epoch.id);
         self.instances.insert(id.clone(), instance);

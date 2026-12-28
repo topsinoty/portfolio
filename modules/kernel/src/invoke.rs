@@ -27,7 +27,7 @@ impl Epoch {
             request.service.split('#').next().unwrap_or_default(),
             request.operation
         );
-        let handler = if self.isolated(provider) {
+        let handler = if self.isolated(provider, request.service) {
             None
         } else {
             Some(self.fork_thread(&Caller::Loader, provider, &entry, request.payload, platform)?)

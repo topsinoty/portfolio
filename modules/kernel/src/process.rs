@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use crate::epoch::{Process, Thread};
 use crate::{Caller, End, Epoch, Id, Limits, Outcome, Platform, Reason, State, reject};
 
@@ -53,7 +55,7 @@ impl Epoch {
                 end: None,
                 last_code: None,
                 serving: false,
-                per_call: false,
+                per_call: BTreeSet::new(),
             },
         );
         self.threads.insert(

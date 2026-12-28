@@ -102,3 +102,61 @@ fn s05_each_program_invocation_runs_in_a_process_of_its_own_that_ends_with_its_c
             .is_some_and(|process| process.end.is_none())
     );
 }
+
+#[test]
+fn s05_only_program_calls_leave_the_template_and_other_exports_keep_their_process() {
+    let (mut loader, mut kernel, mut platform) = (loader(), epoch(), Fake::default());
+    let both = Spec {
+        name: "both",
+        imports: &[],
+        exports: &["Program", "B"],
+        needs: &[],
+        threads: 2,
+    };
+    let consumer = Spec {
+        name: "consumer",
+        imports: &[("b", "B", false)],
+        exports: &["C"],
+        needs: &[("demo#B", "Call")],
+        threads: 4,
+    };
+    loader.load(&artifact(&both)).unwrap_or_default();
+    loader.load(&artifact(&consumer)).unwrap_or_default();
+    let instance = loader
+        .require(&contract("C"), live(&mut kernel), &mut platform)
+        .unwrap_or_default();
+    let caller = loader.locate(&instance).unwrap_or_default();
+    let template = live(&mut kernel)
+        .links
+        .values()
+        .map(|link| link.provider.clone())
+        .next()
+        .unwrap_or_default();
+    let thread = live(&mut kernel)
+        .fork_thread(
+            &Caller::Loader,
+            &caller,
+            "consumer#main",
+            b"{}",
+            &mut platform,
+        )
+        .unwrap_or_default();
+    assert_eq!(
+        live(&mut kernel).route(
+            &caller,
+            &thread,
+            &interface("B"),
+            "Call",
+            b"{}".to_vec(),
+            &mut platform
+        ),
+        Ok(None)
+    );
+    assert!(live(&mut kernel).unbound().is_empty());
+    assert!(
+        live(&mut kernel)
+            .calls
+            .values()
+            .all(|call| call.provider == template && call.handler.is_some())
+    );
+}
