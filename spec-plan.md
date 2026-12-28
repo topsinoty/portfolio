@@ -126,7 +126,7 @@ do.
   - Platform adds Receive and Transfer.
   - Kernel adds Run.
   - Process adds Origin, the kernel-stamped caller and tick of a handled call.
-- Core in Rust, each with conformance tests:
+- Core, each with conformance tests:
   - `modules/kernel` (K, I, Q, R).
   - `modules/loader` (M, C03, C04, L, and `pack`).
   - `modules/boot` (F02, F06, B01, B02, B05, B06, B07, and the trap path through `serve`).
@@ -146,8 +146,8 @@ do.
     outcome returns across workers. Both run in `pnpm check`.
   - The controller calls roles through `Kernel` `invoke` and records lifecycle observations in the journal role.
   - A process handles one call at a time. A dispatch running past transition-ticks faults its domain.
-  - `scripts/wasm.ts` packs a crate with a `manifest.toml` into `build/artifact.wasm` through the loader's `pack`
-    example, with pins and aliases taken from the catalog.
+  - `scripts/wasm.ts` packs a module with a `manifest.toml` into `build/artifact.wasm` through the loader's `pack`
+    command, with pins and aliases taken from the catalog.
 - Facilities (0.4.1): a facility is a contract the platform provides and Probe lists.
   - `os.presentation#Presentation` (Show) and `os.storage#Storage` (Get, Put) are the two facilities.
   - Policy maps each facility to the one role allowed to use it (`facilities` in `os/etc/policy.toml`). Boot refuses a
@@ -169,8 +169,9 @@ do.
   - Session checks a record's own pin and Files checks a revision's pin before either is exposed.
   - `test/platform/desktop.ts` boots twice against one store: the second, fresh kernel restores the files, shows the
     committed desktop first and saves nothing. A damaged record is refused and every stored byte stays as it was.
-  - `os-contracts` derives serde on the contract types for stored records. Its field names are the Rust ones
-    (`files_revision`, `window_key`, null for no focus), not the Smithy member names the wire uses.
+  - The stored session record uses the generated WIT field names (`files-revision`, `window-key`, null for no
+    focus), not the Smithy member names the wire uses. A record is accepted only if encoding it again gives the same
+    bytes.
 - Input (0.4.1):
   - Boot Deliver is the one path for user input. The presentation adapter hands an action to the live DisplayManager
     as one of its operations. OpenDesktop stays the system's own request.
@@ -194,7 +195,7 @@ do.
     widen the trusted base and still need a grant.
   - "Without requiring a provider" means without a provider of the contract fetched. The service has no imports and no
     needs, so it works offline, and a Get adds no route or grant.
-  - Visible releases are the ones `catalog.json` trusts. `build.rs` embeds each bundle's exact bytes beside its triple.
+  - Visible releases are the ones `catalog.json` trusts. Catalog embeds each bundle's exact bytes beside its triple.
   - No plan role or policy approval names Catalog yet. A consumer will need an approval for List and Get.
 - Packages (S02, S03): `modules/packages` keeps every installation under one storage key, `packages/installed`, so
   Install and Remove are each one Put. Install verifies through Loader Inspect, which the controller now serves, and
@@ -241,10 +242,14 @@ do.
   - A Go module is one `main` package: its logic and unit tests build natively for `go test`, and a file tagged
     `tinygo.wasm` binds it to the generated contract bindings in `build/gen`. TinyGo builds it for `wasm-unknown` with
     the conservative collector, and jco's embed and component steps make the component, so it imports only its
-    declared contracts. `modules/contracts` holds the one allocator every Go module exports.
-  - Journal is in Go. The other modules follow; transpile stays in Rust because it wraps jco's Rust core.
+    declared contracts. `modules/contracts` holds the one allocator every Go module exports and the view check
+    Display and Session share.
+  - Every module is in Go, including the image (kernel, loader and boot) and `pack`. Transpile stays in Rust because it
+    wraps jco's Rust core; it is the Cargo workspace's only crate.
+  - Authorization and boot read TOML with BurntSushi/toml, the one TOML library. The loader reads the component
+    binary's top-level sections itself, so it does not validate what lies inside them as wasmparser did.
+  - Writing manifests through BurntSushi/toml changed every artifact ID, with the same meaning.
 - Next:
-  - Port the remaining modules to Go.
   - D01 in full: a hung domain must be stopped without freezing the desktop.
 - Decisions for the owner:
   - A typed command has no way to pick its program. Require takes only a role and every program exports the same
