@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import * as z from "zod/mini";
 import { startKernel } from "~/boot/platform/kernel";
+import { createPlatform } from "~/boot/platform/platform";
 import { nodeHost } from "./support/host.ts";
 
 const catalog = z.array(z.object({ service: z.string(), version: z.string(), pin: z.string() }));
@@ -45,4 +46,36 @@ await test("S10 C02: boot records its epoch in the journal through a typed Origi
     }),
   );
   await kernel.shutdown(epoch);
+});
+
+const prepared = z.object({ tag: z.literal("ok"), val: z.string() });
+const event = z.object({ tag: z.literal("ok"), val: z.object({ cause: z.string() }) });
+const answer = z.object({
+  tag: z.literal("ok"),
+  val: z.object({ payload: z.instanceof(Uint8Array) }),
+});
+
+await test("S10 V02: a Record whose Origin is refused ends with that refusal and the journal keeps serving", async () => {
+  const platform = createPlatform(await nodeHost());
+  const image = new Uint8Array(await readFile("modules/journal/build/artifact.wasm"));
+  const domain = prepared.parse(await platform.prepare(image, "browser-component")).val;
+  const record = new TextEncoder().encode(JSON.stringify({ category: "c", detail: "d" }));
+  const refusal = new TextEncoder().encode(
+    JSON.stringify({ err: { rejected: { reason: "DENIED" } } }),
+  );
+
+  event.parse(await platform.dispatch(50n, domain, "initial"));
+  await platform.transfer(domain, "os.journal#Record", record, "first");
+  assert.equal(event.parse(await platform.dispatch(50n, domain, "first")).val.cause, "trap");
+  await platform.transfer(domain, undefined, refusal, "first");
+  assert.equal(event.parse(await platform.dispatch(50n, domain, "first")).val.cause, "exit");
+
+  const result = new TextDecoder().decode(
+    answer.parse(await platform.receive(domain, "first")).val.payload,
+  );
+
+  assert.deepEqual(JSON.parse(result), { err: { rejected: { reason: "DENIED" } } });
+  await platform.transfer(domain, "os.journal#Record", record, "second");
+  assert.equal(event.parse(await platform.dispatch(50n, domain, "second")).val.cause, "trap");
+  await platform.discard(domain);
 });

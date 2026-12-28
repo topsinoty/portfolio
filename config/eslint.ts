@@ -62,6 +62,8 @@ const bans = [
 export default defineConfig(
   {
     ignores: [
+      ".agents/**",
+      ".claude/**",
       "node_modules/**",
       "build/**",
       "modules/*/build/**",

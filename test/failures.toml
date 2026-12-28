@@ -1,0 +1,48 @@
+# V02: one failure injection per component, each a test that must pass in the evidence run.
+
+[kernel]
+tests = [
+  'q05_f08_a_modeled_error_malformed_output_and_provider_death_are_three_single_outcomes',
+  'q06_calls_to_a_faulted_provider_end_unknown_after_delivery'
+]
+
+[loader]
+tests = [
+  'l06_a_failed_activation_leaves_no_trace_and_earlier_services_stand',
+  'l10_a_dead_provider_is_withdrawn_its_mandatory_consumers_wait_and_optional_ones_progress'
+]
+
+[boot]
+tests = [
+  'b02_b06_an_unrelated_choice_prevents_startup_and_leaves_nothing_running',
+  'p01_every_weaker_advertised_guarantee_prevents_startup'
+]
+
+[platform]
+tests = [
+  'P08: a facility lost before a call is CLOSED, and one lost or silent after it is UNKNOWN within the transition bound',
+  "P06: Discard stops the domain's Worker, refuses every later use and never reuses it"
+]
+
+[journal]
+tests = [
+  'S10 V02: a Record whose Origin is refused ends with that refusal and the journal keeps serving'
+]
+
+[files]
+tests = ['s08_a_stored_tree_round_trips_and_a_damaged_one_is_refused']
+
+[session]
+tests = [
+  's11_d04_an_incomplete_or_damaged_record_is_refused',
+  'D04 S11: a damaged session record is refused and left as it was'
+]
+
+[authorization]
+tests = ['s04_malformed_rules_fail_closed']
+
+[display]
+tests = ['s12_only_a_complete_frame_is_presented']
+
+[display-manager]
+tests = ['d02_deliver_reaches_only_a_live_display_manager_and_never_opens_the_desktop']

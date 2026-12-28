@@ -11,3 +11,6 @@ rust-toolchain.toml
 **/spec/REFERENCE.md
 **/spec/conformance/template.json
 **/os/share/contracts/**
+.agents/
+.claude/
+**/spec/releases/**

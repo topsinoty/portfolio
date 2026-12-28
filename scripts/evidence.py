@@ -9,6 +9,7 @@ from pathlib import Path
 
 from blocking import blocks
 from checks import checks
+from failures import covered
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "build" / "conformance"
@@ -67,6 +68,7 @@ def main():
     results = collected()
     if not results:
         sys.exit("no test outcomes were read")
+    results.append(("V02: each component in test/failures.toml has failure-injection tests that passed", covered(results)))
     path = report(results)
     results.append(("V04: removing one passing record or changing one evidence byte leaves the gate incomplete", blocks(path)))
     path = report(results)

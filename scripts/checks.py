@@ -16,6 +16,11 @@ CHECKS = {
         "scripts/contracts.py",
         "--check",
     ],
+    "V03: every changed namespace since 0.4.0 has a new version and a Differences entry, and no rule ID is dropped or silently changed": [
+        sys.executable,
+        "-I",
+        "scripts/release.py",
+    ],
     "P07 F01 D01: host code lives only in os/boot, so no second host implementation decides packages or grants": [
         sys.executable,
         "-I",
