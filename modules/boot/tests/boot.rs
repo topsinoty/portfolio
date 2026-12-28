@@ -274,6 +274,7 @@ fn f05_v01_the_trusted_base_lists_each_privilege_owner_and_enforcement_and_every
         "modules/kernel",
         "modules/loader",
         "modules/boot",
+        "modules/transpile",
         "os/boot/platform",
         "os/etc/policy.toml",
         "os/etc/profile.toml",

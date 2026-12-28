@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from blocking import blocks
+from checks import checks
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "build" / "conformance"
@@ -24,29 +25,10 @@ def outcomes(command, pattern, passed, name_group, result_group):
             yield match.group(name_group), match.group(result_group) == passed
 
 
-CHECKS = {
-    "C01 C05 C07: spec.py validates the Smithy model, diffs it against the checked-in AST and regenerates its derived files": [
-        "python3",
-        "scripts/spec.py",
-    ],
-    "C01 C07: contracts.py --check finds the bundles, catalog, WIT and names exactly as spec/ generates them": [
-        "python3",
-        "scripts/contracts.py",
-        "--check",
-    ],
-}
-
-
-def checks():
-    for name, command in CHECKS.items():
-        done = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, check=False)
-        yield name, done.returncode == 0
-
-
 def collected():
     rust = outcomes(["cargo", "test", "--workspace", "--locked"], RUST, "ok", 1, 2)
     node = outcomes(
-        ["node", "--import", "./config/modules.ts", "--test", "--test-reporter=tap", "test/platform/*.ts"],
+        ["node", "--import", "./config/modules.ts", "--test", "--test-timeout=60000", "--test-reporter=tap", "test/platform/*.ts"],
         NODE,
         "ok",
         2,

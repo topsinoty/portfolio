@@ -37,3 +37,8 @@ enforcement = 'It is built into the boot image, and boot refuses a platform that
 owner = 'os/share/contracts'
 privilege = 'Names the contract releases the loader trusts, pinned by their bytes.'
 enforcement = 'It is generated from spec/ and checked against it on every pnpm check. The loader refuses any reference not in it.'
+
+[[trusted]]
+owner = 'modules/transpile'
+privilege = 'Generates the glue that instantiates every image and carries its imports and exports.'
+enforcement = 'It is built from pinned sources into the boot image. The glue it emits exposes only the imports the image declares, and the domain wires each one to a trap.'

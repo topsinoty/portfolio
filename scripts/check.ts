@@ -91,7 +91,13 @@ async function check() {
   const folders = await workspaceMembers();
 
   await buildWasm(folders.filter((folder) => folder.startsWith("modules/")));
-  await run("node", ["--import", "./config/modules.ts", "--test", "test/platform/*.ts"]);
+  await run("node", [
+    "--import",
+    "./config/modules.ts",
+    "--test",
+    "--test-timeout=60000",
+    "test/platform/*.ts",
+  ]);
 
   for (const command of linters) {
     await run("pnpm", ["exec", ...command]);

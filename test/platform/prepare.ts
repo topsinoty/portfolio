@@ -13,12 +13,18 @@ const received = z.object({
   tag: z.literal("ok"),
   val: z.object({ payload: z.instanceof(Uint8Array) }),
 });
+const trap = z.object({
+  tag: z.literal("ok"),
+  val: z.object({ operation: z.optional(z.string()) }),
+});
 
-await test("P03: Prepare makes a stopped domain and no image code runs until its initial thread is dispatched", async () => {
+const initializer =
+  'export async function start(imports) { await imports["os:process/process"].origin(); return {}; }';
+
+await test("P03: Prepare makes a stopped domain and an initializer that calls an import runs only on the initial dispatch", async () => {
   const host = await nodeHost();
-  const platform = createPlatform(host);
-  const image = new Uint8Array(await readFile("modules/journal/build/artifact.wasm"));
-  const domain = prepared.parse(await platform.prepare(image, "browser-component")).val;
+  const platform = createPlatform({ ...host, transpile: async () => Promise.resolve(initializer) });
+  const domain = prepared.parse(await platform.prepare(new Uint8Array(), "browser-component")).val;
 
   await setTimeout(100);
   const quiet = host.replies.length;
@@ -28,8 +34,10 @@ await test("P03: Prepare makes a stopped domain and no image code runs until its
   assert.equal(initial.payload.length, 0);
 
   const ran = event.parse(await platform.dispatch(50n, domain, "initial")).val;
+  const trapped = trap.parse(await platform.receive(domain, "initial")).val;
 
-  assert.ok(["exit", "trap"].includes(ran.cause), ran.cause);
+  assert.equal(ran.cause, "trap");
+  assert.equal(trapped.operation, "Origin");
   await platform.discard(domain);
 });
 

@@ -43,10 +43,11 @@ export function serveDomain(port: Port) {
   type Root = Record<string, Record<string, Callable>>;
   const threads = new Map<string, Thread>();
   const models = new Map<string, Model>();
-  const state: { root: Root; settle: (event: Event) => void; current: string } = {
+  const state: { root: Root; settle: (event: Event) => void; current: string; stray: boolean } = {
     root: {},
     settle: () => undefined,
     current: "",
+    stray: false,
   };
   const loaded = Promise.withResolvers<(imports: unknown) => Promise<unknown>>();
 
@@ -55,6 +56,8 @@ export function serveDomain(port: Port) {
       const thread = threads.get(state.current);
       const answered = Promise.withResolvers<Outcome>();
       const payload = encodeArguments(model, id, values);
+
+      state.stray ||= !thread;
 
       if (thread) {
         thread.trap = { alias, id, payload };
@@ -143,7 +146,11 @@ export function serveDomain(port: Port) {
     }
   }
 
-  async function dispatch(id: string) {
+  async function dispatch(id: string): Promise<Event> {
+    if (state.stray) {
+      return { cause: "fault" };
+    }
+
     const thread = threads.get(id) ?? { started: false };
     const event = Promise.withResolvers<Event>();
 
