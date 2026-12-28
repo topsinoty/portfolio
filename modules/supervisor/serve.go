@@ -8,11 +8,11 @@ import (
 
 	"go.bytecodealliance.org/cm"
 	"topsinoty.com/modules/contracts"
-	"topsinoty.com/modules/system/build/gen/os/journal/journal"
-	"topsinoty.com/modules/system/build/gen/os/loader/loader"
-	"topsinoty.com/modules/system/build/gen/os/process/process"
-	"topsinoty.com/modules/system/build/gen/os/supervisor/supervisor"
-	"topsinoty.com/modules/system/build/gen/os/types/types"
+	"topsinoty.com/modules/supervisor/build/gen/os/journal/journal"
+	"topsinoty.com/modules/supervisor/build/gen/os/loader/loader"
+	"topsinoty.com/modules/supervisor/build/gen/os/process/process"
+	"topsinoty.com/modules/supervisor/build/gen/os/supervisor/supervisor"
+	"topsinoty.com/modules/supervisor/build/gen/os/types/types"
 )
 
 type (
@@ -129,10 +129,9 @@ func investigate() doneOutcome {
 	if failure := origin.Err(); failure != nil {
 		return cm.Err[doneOutcome](*failure)
 	}
-	stamped := origin.OK()
 	reported := cm.OK[doneOutcome](struct{}{})
-	for _, found := range due(uint64(stamped.Tick)) {
-		recorded := record(journal.ID("supervisor"), examine(found))
+	for _, found := range due(uint64(origin.OK().Tick)) {
+		recorded := journal.Record("supervisor", examine(found))
 		if !reported.IsErr() {
 			reported = recorded
 		}

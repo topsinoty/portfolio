@@ -38,7 +38,7 @@ def problems():
         service = next((shape_id for shape_id, shape in new.items() if shape.get("type") == "service"), name)
         if old == new:
             continue
-        if version(new) is None or version(new) == version(old):
+        if new and (version(new) is None or version(new) == version(old)):
             yield f"{name} changed without a new version"
         if service not in noted:
             yield f"{service} changed without an entry in Differences from 0.4.0"

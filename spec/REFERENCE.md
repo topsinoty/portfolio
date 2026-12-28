@@ -2,17 +2,6 @@
 
 Generated from the Smithy model. A question mark marks optional members. An empty structure is shown as {}.
 
-## os.authorization#Authorization · 0.4.0
-
-An ordinary policy service requesting runtime grants from the kernel.
-
-| Operation | Input | Output | Guarantee |
-|---|---|---|---|
-| Request | right Right | allowed Boolean, grant? Id | Decide an access request and return a grant only when approved. |
-| Withdraw | grant Id | {} | Withdraw a previously authorized right. |
-
-Declared errors — Interrupted, Rejected.
-
 ## os.boot#Boot · 0.4.1
 
 Controller retained for orderly shutdown and recovery.

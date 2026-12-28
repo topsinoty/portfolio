@@ -44,7 +44,7 @@ const refused = z.object({ tag: z.literal("err") });
 await test("P06: Discard stops the domain's Worker, refuses every later use and never reuses it", async () => {
   const host = await nodeHost();
   const platform = createPlatform(host);
-  const image = new Uint8Array(await readFile("modules/system/build/artifact.wasm"));
+  const image = new Uint8Array(await readFile("modules/journal/build/artifact.wasm"));
   const first = prepared.parse(await platform.prepare(image, "browser-component")).val;
 
   event.parse(await platform.dispatch(50n, first, "initial"));

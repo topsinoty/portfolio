@@ -1,8 +1,0 @@
-# Rights any process may be granted on request, within the needs its manifest declares.
-allow = [
-  { target = 'os.files#Files', action = 'Read' },
-  { target = 'os.files#Files', action = 'Write' },
-  { target = 'os.files#Files', action = 'Stat' },
-  { target = 'os.files#Files', action = 'List' },
-  { target = 'os.files#Files', action = 'Chdir' },
-]

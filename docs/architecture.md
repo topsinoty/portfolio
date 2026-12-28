@@ -29,8 +29,8 @@ service selected by role in the boot plan ([Services](spec/SERVICES.md)).
 | Loader               | `modules/boot/loader`                        | Kernel Worker |
 | Files, Session       | `modules/files`, `session`                   | Own Workers   |
 | Packages             | A new module                                 | Own Worker    |
-| Authorization        | `modules/authorization`                      | Own Worker    |
-| Journal, Supervisor  | `modules/system`, one process                | Own Worker    |
+| Journal              | `modules/journal`                            | Own Worker    |
+| Supervisor           | `modules/supervisor`                         | Own Worker    |
 | Catalog              | Served from the build's contract bundles     | Own Worker    |
 | Display              | `modules/display`                            | Own Worker    |
 | DisplayManager       | The module the plan chooses for the role     | Own Worker    |

@@ -1,15 +1,5 @@
 {
   "members": {
-    "os.authorization#RequestInput": {
-      "right": "right"
-    },
-    "os.authorization#RequestOutput": {
-      "allowed": "allowed",
-      "grant": "grant"
-    },
-    "os.authorization#WithdrawInput": {
-      "grant": "grant"
-    },
     "os.boot#DeliverInput": {
       "input": "input",
       "operation": "operation"
@@ -476,8 +466,6 @@
     }
   },
   "operations": {
-    "os.authorization#Request": "request",
-    "os.authorization#Withdraw": "withdraw",
     "os.boot#Deliver": "deliver",
     "os.boot#Shutdown": "shutdown",
     "os.boot#Start": "start",

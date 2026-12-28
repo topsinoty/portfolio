@@ -11,7 +11,7 @@ import { nodeHost } from "./support/host.ts";
 
 const catalog = z.array(z.object({ service: z.string(), version: z.string(), pin: z.string() }));
 const services = ["journal", "display", "files", "session", "displaymanager"];
-const base = ["system", "display", "files", "session", "display-manager"];
+const base = ["journal", "display", "files", "session", "display-manager"];
 const entries = catalog.parse(
   JSON.parse(await readFile("os/share/contracts/catalog.json", "utf8")),
 );
@@ -117,7 +117,7 @@ function tree(artifact: Uint8Array) {
 }
 
 await test("D05 S05: installation is an ordinary program a terminal runs, and Packages retains what it installs", async () => {
-  const artifact = new Uint8Array(await readFile("modules/system/build/artifact.wasm"));
+  const artifact = new Uint8Array(await readFile("modules/journal/build/artifact.wasm"));
   const stored = new Map([["files/tree", tree(artifact)]]);
   const machine = await boot(stored, ["packages", "programs"], programs);
 

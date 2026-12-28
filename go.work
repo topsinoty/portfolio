@@ -1,15 +1,15 @@
 go 1.27.5
 
 use (
-	./modules/authorization
 	./modules/boot
 	./modules/catalog
 	./modules/contracts
 	./modules/display
 	./modules/display-manager
 	./modules/files
+	./modules/journal
 	./modules/packages
 	./modules/programs
 	./modules/session
-	./modules/system
+	./modules/supervisor
 )

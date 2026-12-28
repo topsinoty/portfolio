@@ -85,7 +85,6 @@ roles to verified module IDs.
 | Loader                  | The Go package `modules/boot/loader` (the spec calls it Loader). It takes the admission and resolution logic out of `modules/pkgm` and the TypeScript in `os/lib/runtime` (`install.ts`, `apps.ts`, `lock.ts`, `plan.ts`) | Kernel Worker |
 | Files, Session, Journal | Separate service modules taken out of the kernel. F02 needs the core to boot without them                                                                                                                                 | Own Workers   |
 | Packages                | `modules/pkgm`, keeping only installation records (S02, S03)                                                                                                                                                              | Own Worker    |
-| Authorization           | New service. It brings in the `ask` consent that does not work today (S04)                                                                                                                                                | Own Worker    |
 | Supervisor              | New service: the watchdog (S09)                                                                                                                                                                                           | Own Worker    |
 | Catalog                 | Served from the build's bundles (S01)                                                                                                                                                                                     | Own Worker    |
 | Display                 | `modules/display`, the only writer to presentation (S12). The presentation adapter in `os/boot/display` draws its frames on the page (D02)                                                                                | Own Worker    |
@@ -109,7 +108,7 @@ it replaces, with no compatibility layer.
 | 5   | K01–K07, I01–I07, Q01–Q06, R01–R04, F07, F08 | Kernel and Process as typed operations                                                                                                                                                                                                       | `step` machines, request IDs, replay journal (should-be §1, §2)                                                  |
 | 6   | M01–M05, L01–L10                             | Loader: Inspect, Load, Activate, Require, Replace, Deactivate, Unload, Locate                                                                                                                                                                | Install, resolution and admission split across pkgm and TypeScript (should-be §5, §6)                            |
 | 7   | B01–B07, F02, F04                            | Boot controller drives the plan. The desktop starts by role                                                                                                                                                                                  | `setup.ts:33` looks up `"wm"`. `installSystemPackages` at boot (should-be §7)                                    |
-| 8   | S02–S11                                      | Files, Session, Journal, Supervisor, Authorization and Packages as services                                                                                                                                                                  | Files and journal inside the kernel. The kernel saves the session. `ask` always refused (architecture.md, Today) |
+| 8   | S02–S11                                      | Files, Session, Journal, Supervisor and Packages as services                                                                                                                                                                                 | Files and journal inside the kernel. The kernel saves the session. `ask` always refused (architecture.md, Today) |
 | 9   | S05, S12, D01–D05                            | Display and DisplayManager. pkgm and reset become Program packages                                                                                                                                                                           | Distro commands on `ProgramContext` (should-be §6). Save and restore never called for apps                       |
 | 10  | U01, U02                                     | Evidence only. The static CV already loads no system code before entry (spec-is §1)                                                                                                                                                          | —                                                                                                                |
 | 11  | V01–V04, F01, F03, F05                       | Evidence report: each rule linked to its test output and SHA-256, plus a trusted-base list with each privilege, owner and how it is enforced. F03 also needs an equivalent artifact built from a second language (JS, Rust, Python fixtures) | Nothing records evidence                                                                                         |
@@ -142,7 +141,7 @@ do.
     serializes calls into the image.
   - `modules/transpile` emits JSPI modules with `start(imports)`.
   - `test/platform/boot.ts` boots the real image with `worker_threads` domains. `test/platform/journal.ts` boots
-    `modules/system` as the Journal role: the controller calls Record, the handler traps Origin, the kernel answers it and the
+    `modules/journal` as a role: the controller calls Record, the handler traps Origin, the kernel answers it and the
     outcome returns across workers. Both run in `pnpm check`.
   - The controller calls roles through `Kernel` `invoke` and records lifecycle observations in the journal role.
   - A process handles one call at a time. A dispatch running past transition-ticks faults its domain.
@@ -165,7 +164,7 @@ do.
   - The controller calls OpenDesktop on the plan's DisplayManager role before the epoch is operational (D02).
   - Policy names both Files and Session for storage, with keys under `files/` and `session/`.
   - Policy approves each need for a role (`role`, `target`, `action`). The loader grants a need only to the module
-    bound to that role, so an app gets a right only through Authorization.
+    bound to that role, and nothing grants a right after activation.
   - Session checks a record's own pin and Files checks a revision's pin before either is exposed.
   - `test/platform/desktop.ts` boots twice against one store: the second, fresh kernel restores the files, shows the
     committed desktop first and saves nothing. A damaged record is refused and every stored byte stays as it was.
@@ -185,10 +184,9 @@ do.
   - The kernel keeps each process's declared needs, and Grant refuses a right outside them, whoever asks. A module with
     an unapproved need still starts, without that grant.
   - A link is a reference: the loader makes it as an authorized caller (Q01), and each call is checked against grants.
-  - `modules/authorization` authenticates the caller through Origin, approves only rights in its own `rules.toml`
-    (Files reads and writes), asks the kernel for the grant, and lets only the holder withdraw it.
-  - S04's end-to-end check (deny, approve and withdraw one need, with access tested at each step) needs a program to
-    make the calls, so it waits for Program (S05).
+  - The Authorization service is withdrawn. The loader is the one decision maker I03 designates, and grants at
+    activation what the trust policy approves. No program can ask for a right at runtime.
+  - S04 now asks each service that governs its own resources to decide against a policy it declares.
 - Catalog (S01):
   - `modules/catalog` is an ordinary service in its own Worker, as catalog.smithy and the owners table say. It is not
     served from the trusted image: I04 checks a grant on every call, local ones included, so serving it locally would
@@ -203,21 +201,19 @@ do.
   Activate, and Remove leaves BUSY to the loader's Unload. Policy approves those loader operations and storage for the
   Packages role. `modules/pkgm` is the old package manager and is not extended.
 - Supervisor (S09, 0.4.1):
-  - Supervisor lives with Journal in `modules/system`, one process. It counts every deadline from the Origin tick of the Watch or Progress call, so a target never
+  - `modules/supervisor` counts every deadline from the Origin tick of the Watch or Progress call, so a target never
     names its own time. A process watches only itself; Progress and Unwatch from any other process are DENIED.
   - Watch may name a role the caller serves (checked by Loader Require and Locate). After a hung target is stopped,
     that role is required again, at most `RESTARTS` (3) times per role.
   - Investigate is the trigger apart from the target: the controller calls it on the plan's Supervisor role at each
     platform Run. Each due watch is inspected first; a live target is suspended and killed, Wait must confirm the end
-    before any restart, and the finding is one journal record, which the Supervisor part adds to the Journal part
-    directly, stamped with the Investigate call's Origin. A target already ended is never killed.
+    before any restart, and the finding is one journal record. A target already ended is never killed.
 - Program (S05): the loader keeps a provider of `os.program#Program` as a template that runs no call itself. Each Run
   routed to it waits in the kernel until the loader builds a fresh process from the same staged module, and that
   process is stopped when its call ends. The provider's other exports stay on the shared process.
 - Service tests: `test/services/` checks each service through its contract alone. It loads the packed module on its own
-  and answers the operations it imports, so a build in another language runs the same cases (F03). Four cases stay as
-  unit tests because no contract shows them: Journal's retention limit, malformed Authorization rules, and two forms
-  of damaged file tree.
+  and answers the operations it imports, so a build in another language runs the same cases (F03). Three cases stay
+  as unit tests because no contract shows them: Journal's retention limit and two forms of damaged file tree.
 - Evidence (step 11): `pnpm evidence` files each test outcome under the rules its name carries and runs the gate.
   It reports 87 of 94 rules with passing evidence. A rule with evidence still needs review against V02's paths.
 - Page switchover (D01, U01, U02):
@@ -250,10 +246,16 @@ do.
     and `component` are packages under `loader`.
   - Every module is in Go, including the image (kernel, loader and boot) and `pack`. Transpile stays in Rust because it
     wraps jco's Rust core; it is the Cargo workspace's only crate.
-  - Authorization and boot read TOML with BurntSushi/toml, the one TOML library. The loader reads the component
+  - Boot reads TOML with BurntSushi/toml, the one TOML library. The loader reads the component
     binary's top-level sections itself, so it does not validate what lies inside them as wasmparser did.
   - Writing manifests through BurntSushi/toml changed every artifact ID, with the same meaning.
-- Next:
+- Next, the target layout. Parts are independent and own their scope, and policy is a library:
+  - Tools that build the system (`transpile`, `pack`) move out of `modules/`.
+  - Generated Go bindings sit beside the generated WIT, checked for drift, so no module imports from a `build` folder.
+  - `libauthpol`, the authority policy library: each part declares its rules where they apply, and the library decides.
+  - The bootloader is boot and the loader. The file system is `fs`. The display server owns the screen and the session.
+    The display manager stays separate. `pkgm` is install, Packages and Catalog. Reset is a recovery program of its own.
+  - The kernel is its own component, which the plan names and the bootloader loads (B09).
   - D01 in full: a hung domain must be stopped without freezing the desktop.
 - Decisions for the owner:
   - A typed command cannot name its program: Require takes only a role, and every program exports the same Program
@@ -264,6 +266,8 @@ do.
   - Watch's `role` cannot be limited by policy. A role granted Watch can name a role that is not running, and the
     Supervisor's Require starts it. Closing this needs a loader lookup that starts nothing.
 - Known gaps:
+  - S04 has no evidence until `fs` decides requests with `libauthpol`.
+  - B09 has no evidence: the kernel is linked into the boot image, and the loader calls it directly.
   - A blocking Wait returns BUSY.
   - A consumer L10 suspends stays suspended: no supervisor restarts its provider.
   - Replace refuses with BUSY while the old provider holds any exclusive lease, since the manifest declares no
@@ -283,9 +287,6 @@ do.
   - A file written after the last commit is lost on reload, because Session Restore puts the files back at the
     committed checkpoint. Only DisplayManager actions commit.
   - Every Draft keystroke checkpoints the whole file tree and makes two storage Puts.
-  - Terminal cwd and transcript change only through programs, and no terminal action runs one yet.
-  - No program calls Packages yet, so S02 and S03 are checked against a fake loader and storage, and through the real
-    kernel only as far as the role starting with its rights. The end-to-end check waits for Program (S05).
   - Packages holds every installed artifact in one record, so installations are bounded by the payload limit together.
   - A command cannot pick its program: the plan's choice serves Program for every terminal.
   - A program cannot learn its own process, so it cannot Watch itself: a hung program is not stopped. Only a crashed

@@ -23,7 +23,9 @@ await test("S09: each platform Run asks the plan's Supervisor to investigate, wi
   const roles = entries.filter((entry) =>
     ["os.journal#Journal", "os.supervisor#Supervisor"].includes(entry.service),
   );
-  const seeds = [await readFile("modules/system/build/artifact.wasm")];
+  const seeds = await Promise.all(
+    ["journal", "supervisor"].map(async (name) => readFile(`modules/${name}/build/artifact.wasm`)),
+  );
 
   assert.equal(roles.length, 2);
 
@@ -44,7 +46,7 @@ await test("S09: each platform Run asks the plan's Supervisor to investigate, wi
 
   await kernel.run(50n);
 
-  assert.equal(host.workers.length, 1);
+  assert.equal(host.workers.length, 2);
   assert.ok(origins(host.replies) > before);
   await kernel.shutdown(epoch);
 });

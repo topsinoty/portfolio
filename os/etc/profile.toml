@@ -59,7 +59,7 @@ fairness = 'A READY thread is dispatched before any thread runs twice.'
 [security]
 boundary = 'One dedicated Worker per domain. A domain reaches nothing but its own imports.'
 mediation = 'Every import traps to the kernel, which checks the link and grant before delivery.'
-decision-makers = ['os.authorization#Authorization']
+decision-makers = ['os.loader#Loader']
 revocation = 'Revoke closes every link that relies on the grant before it returns.'
 excluded-threats = 'The visitor controls their own tab and may change any of its code.'
 

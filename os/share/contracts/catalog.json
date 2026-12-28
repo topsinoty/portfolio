@@ -1,11 +1,5 @@
 [
   {
-    "service": "os.authorization#Authorization",
-    "version": "0.4.0",
-    "pin": "sha256:a77b0ed12d586c53aff9b9d7306e8258670a293712ab25f40e9b292645404850",
-    "interface": "os:authorization/authorization@0.4.0"
-  },
-  {
     "service": "os.boot#Boot",
     "version": "0.4.1",
     "pin": "sha256:5a0b900b4385aad3fd87c3b0d2cfd706c338df05f045a2e955ce212dcffde380",
