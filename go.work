@@ -8,12 +8,10 @@ use (
 	./modules/display
 	./modules/display-manager
 	./modules/files
-	./modules/install
-	./modules/journal
 	./modules/kernel
 	./modules/loader
 	./modules/packages
-	./modules/reset
+	./modules/programs
 	./modules/session
-	./modules/supervisor
+	./modules/system
 )

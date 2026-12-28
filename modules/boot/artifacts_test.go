@@ -3,7 +3,6 @@ package main
 import (
 	"os"
 	"path/filepath"
-	"reflect"
 	"slices"
 	"testing"
 
@@ -70,7 +69,7 @@ func Test_f01_every_built_service_crosses_components_only_through_catalog_contra
 		admitted = append(admitted, manifest.Name)
 	}
 	slices.Sort(admitted)
-	want := []string{"authorization", "catalog", "display", "display-manager", "files", "install", "journal", "packages", "reset", "session", "supervisor"}
+	want := []string{"authorization", "catalog", "display", "display-manager", "files", "packages", "programs", "session", "system"}
 	if !slices.Equal(admitted, want) {
 		t.Fatal(admitted)
 	}
@@ -79,7 +78,7 @@ func Test_f01_every_built_service_crosses_components_only_through_catalog_contra
 func Test_f03_the_journal_built_by_cargo_and_by_componentize_js_is_admitted_alike(t *testing.T) {
 	boot := trusted(t, policySource)
 	var manifests []loader.Manifest
-	for _, path := range []string{"modules/journal/build/artifact.wasm", "docs/examples/journal/ts/build/artifact.wasm"} {
+	for _, path := range []string{"modules/system/build/artifact.wasm", "docs/examples/journal/ts/build/artifact.wasm"} {
 		artifact, _ := os.ReadFile(filepath.Join(root, path))
 		_, manifest, _, refused := boot.loader.Inspect(artifact)
 		expect(t, refused, "ok")
@@ -89,8 +88,17 @@ func Test_f03_the_journal_built_by_cargo_and_by_componentize_js_is_admitted_alik
 	if first.ImagePin == second.ImagePin {
 		t.Fatal(first.ImagePin)
 	}
-	first.ImagePin, second.ImagePin = "", ""
-	if !reflect.DeepEqual(first, second) {
+	if len(second.Exports) != 1 || second.Exports[0].Service != "os.journal#Journal" {
+		t.Fatal(second.Exports)
+	}
+	declared := first.Profile == second.Profile && slices.Contains(first.Exports, second.Exports[0])
+	for _, need := range second.Needs {
+		declared = declared && slices.Contains(first.Needs, need)
+	}
+	for _, found := range second.Imports {
+		declared = declared && slices.Contains(first.Imports, found)
+	}
+	if !declared {
 		t.Fatal(first, second)
 	}
 }

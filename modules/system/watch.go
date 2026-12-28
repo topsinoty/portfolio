@@ -8,7 +8,7 @@ import (
 	"strconv"
 
 	"go.bytecodealliance.org/cm"
-	"topsinoty.com/modules/supervisor/build/gen/os/types/types"
+	"topsinoty.com/modules/system/build/gen/os/types/types"
 )
 
 const (

@@ -5,8 +5,8 @@ package main
 import (
 	"go.bytecodealliance.org/cm"
 	"topsinoty.com/modules/contracts"
-	"topsinoty.com/modules/journal/build/gen/os/journal/journal"
-	"topsinoty.com/modules/journal/build/gen/os/process/process"
+	"topsinoty.com/modules/system/build/gen/os/journal/journal"
+	"topsinoty.com/modules/system/build/gen/os/process/process"
 )
 
 type outcome = cm.Result[journal.Error, struct{}, journal.Error]

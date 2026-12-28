@@ -27,10 +27,10 @@ service selected by role in the boot plan ([Services](spec/SERVICES.md)).
 | Boot controller         | `modules/boot`, which `os/boot` only hosts   | Kernel Worker |
 | Kernel and Process      | `modules/kernel`                             | Kernel Worker |
 | Loader                  | `modules/loader`                             | Kernel Worker |
-| Files, Session, Journal | `modules/files`, `session`, `journal`        | Own Workers   |
+| Files, Session          | `modules/files`, `session`                   | Own Workers   |
 | Packages                | A new module                                 | Own Worker    |
 | Authorization           | `modules/authorization`                      | Own Worker    |
-| Supervisor              | A new module                                 | Own Worker    |
+| Journal, Supervisor     | `modules/system`, one process                | Own Worker    |
 | Catalog                 | Served from the build's contract bundles     | Own Worker    |
 | Display                 | `modules/display`                            | Own Worker    |
 | DisplayManager          | The module the plan chooses for the role     | Own Worker    |

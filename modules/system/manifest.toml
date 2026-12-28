@@ -1,7 +1,7 @@
-name = 'supervisor'
+name = 'system'
 version = '0.1.0'
-imports = ['os.process#Process@0.4.1', 'os.loader#Loader@0.4.0', 'os.journal#Journal@0.4.0']
-exports = ['os.supervisor#Supervisor@0.4.1']
+imports = ['os.process#Process@0.4.1', 'os.loader#Loader@0.4.0']
+exports = ['os.journal#Journal@0.4.0', 'os.supervisor#Supervisor@0.4.1']
 needs = [
   { target = 'os.process#Process', action = 'Origin' },
   { target = 'os.process#Process', action = 'Inspect' },
@@ -10,10 +10,9 @@ needs = [
   { target = 'os.process#Process', action = 'Wait' },
   { target = 'os.loader#Loader', action = 'Require' },
   { target = 'os.loader#Loader', action = 'Locate' },
-  { target = 'os.journal#Journal', action = 'Record' },
 ]
 
 [limits]
-memory-bytes = 16777216
-threads = 4
-outstanding-calls = 4
+memory-bytes = 33554432
+threads = 8
+outstanding-calls = 8

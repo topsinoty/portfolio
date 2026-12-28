@@ -48,7 +48,6 @@ export function processes(caller: string, state = "ACTIVE") {
       },
       Require: () => ok({ instance: "files" }),
       Locate: () => ok(serving),
-      Record: () => ok(),
     },
   };
 }

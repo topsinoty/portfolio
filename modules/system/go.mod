@@ -1,4 +1,4 @@
-module topsinoty.com/modules/supervisor
+module topsinoty.com/modules/system
 
 go 1.27.5
 
