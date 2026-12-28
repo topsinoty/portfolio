@@ -14,7 +14,7 @@ const image = await parse(`(component
       (local.set $at (i32.and (i32.add (global.get $next) (i32.const 7)) (i32.const -8)))
       (global.set $next (i32.add (local.get $at) (local.get 3)))
       (local.get $at))
-    (func (export "run") (param $list i32) (param $count i32) (result i32) (local $index i32) (local $weighted i32)
+    (func (export "run") (param $list i32) (param $count i32) (param i32 i32) (result i32) (local $index i32) (local $weighted i32)
       (global.set $runs (i32.add (global.get $runs) (i32.const 1)))
       (block $done
         (loop $each
@@ -28,11 +28,11 @@ const image = await parse(`(component
       (i32.add (i32.mul (global.get $runs) (i32.const 10000))
         (i32.add (i32.mul (local.get $count) (i32.const 100)) (local.get $weighted)))))
   (core instance $i (instantiate $m))
-  (type $run (func (param "arguments" (list string)) (result s32)))
+  (type $run (func (param "arguments" (list string)) (param "program" string) (result s32)))
   (func $run (type $run)
     (canon lift (core func $i "run") (memory (core memory $i "memory")) (realloc (core func $i "realloc"))))
   (instance $program (export "run" (func $run)))
-  (export "os:program/program@0.4.0" (instance $program)))`);
+  (export "os:program/program@0.4.1" (instance $program)))`);
 
 const prepared = z.object({ tag: z.literal("ok"), val: z.string() });
 const event = z.object({ tag: z.literal("ok"), val: z.object({ cause: z.string() }) });
@@ -56,7 +56,7 @@ async function prepare() {
 }
 
 async function run(domain: string, thread: string, values: Array<string>) {
-  const input = encoder.encode(JSON.stringify({ arguments: values }));
+  const input = encoder.encode(JSON.stringify({ arguments: values, program: "sum" }));
 
   await platform.transfer(domain, "os.program#Run", input, thread);
   assert.equal(

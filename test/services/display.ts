@@ -3,7 +3,7 @@ import { terminal, window } from "./support/desktop.ts";
 import { contract, ok, refused } from "./support/service.ts";
 
 await contract(
-  "display",
+  "display-server",
   "os.display",
   "S12 V02: only a complete frame is presented, in the order supplied",
   async (open) => {

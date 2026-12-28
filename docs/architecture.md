@@ -19,22 +19,20 @@ only in CI and on a developer's machine.
 The portable core is Platform, Boot, Kernel with Process, and Loader ([Core](spec/CORE.md)). Everything else is a
 service selected by role in the boot plan ([Services](spec/SERVICES.md)).
 
-| Part                 | Owner                                        | Runs in       |
-| -------------------- | -------------------------------------------- | ------------- |
-| Platform             | `os/boot/platform`, mechanisms only          | Kernel Worker |
-| Browser host         | `os/boot/host`: Workers, storage, frames     | Kernel Worker |
-| Presentation adapter | `os/boot/display`, the only code on the page | Main thread   |
-| Boot controller      | `modules/boot`, which `os/boot` only hosts   | Kernel Worker |
-| Kernel and Process   | `modules/boot/kernel`                        | Kernel Worker |
-| Loader               | `modules/boot/loader`                        | Kernel Worker |
-| Files, Session       | `modules/files`, `session`                   | Own Workers   |
-| Packages             | A new module                                 | Own Worker    |
-| Journal              | `modules/journal`                            | Own Worker    |
-| Supervisor           | `modules/supervisor`                         | Own Worker    |
-| Catalog              | Served from the build's contract bundles     | Own Worker    |
-| Display              | `modules/display`                            | Own Worker    |
-| DisplayManager       | The module the plan chooses for the role     | Own Worker    |
-| Programs             | Installed programs                           | Own Workers   |
+| Part                    | Owner                                                       | Runs in       |
+| ----------------------- | ----------------------------------------------------------- | ------------- |
+| Platform                | `os/boot/platform`, mechanisms only                         | Kernel Worker |
+| Browser host            | `os/boot/host`: Workers, storage, frames                    | Kernel Worker |
+| Presentation adapter    | `os/boot/display`, the only code on the page                | Main thread   |
+| Boot controller, Loader | `modules/bootloader`, which `os/boot` only hosts            | Kernel Worker |
+| Kernel and Process      | `modules/bootloader/kernel`                                 | Kernel Worker |
+| Files                   | `modules/fs`                                                | Own Worker    |
+| Display, Session        | `modules/display-server`                                    | Own Worker    |
+| DisplayManager          | `modules/display-manager`, or another module the plan seeds | Own Worker    |
+| Packages, Catalog       | `modules/pkgm`, also the program that installs              | Own Worker    |
+| Journal                 | `modules/journal`                                           | Own Worker    |
+| Supervisor              | `modules/supervisor`                                        | Own Worker    |
+| Programs                | `modules/pkgm`, `modules/reset` and installed programs      | Own Workers   |
 
 Each process is one Worker, its domain (P06). Processes reach each other only through granted links to contracts in
 `spec/` (I01–I07), so holding a link is the permission.

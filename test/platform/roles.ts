@@ -15,14 +15,14 @@ await test("P09 S12: display and files start with what policy approves for their
     ["os.display#Display", "os.files#Files"].includes(entry.service),
   );
   const seeds = await Promise.all(
-    ["display", "files"].map(async (name) => readFile(`modules/${name}/build/artifact.wasm`)),
+    ["display-server", "fs"].map(async (name) => readFile(`modules/${name}/build/artifact.wasm`)),
   );
 
   assert.equal(roles.length, 2);
 
   const host = await nodeHost();
   const image: unknown = await import(
-    new URL("../../modules/boot/build/index.js", import.meta.url).href
+    new URL("../../modules/bootloader/build/index.js", import.meta.url).href
   );
   const kernel = await startKernel(host, image);
   const plan = {

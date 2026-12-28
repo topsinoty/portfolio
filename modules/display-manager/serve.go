@@ -103,7 +103,11 @@ func submit(key types.ID) doneOutcome {
 		return done(failure)
 	}
 	line := drafted.Input
-	outcome := program.Run(types.Arguments(cm.ToList(strings.Fields(line))))
+	name, words := "", strings.Fields(line)
+	if len(words) > 0 {
+		name, words = words[0], words[1:]
+	}
+	outcome := program.Run(types.Arguments(cm.ToList(words)), types.ID(name))
 	next, _, failure := latest()
 	if failure != nil {
 		return done(failure)

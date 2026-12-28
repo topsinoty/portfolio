@@ -1,16 +1,14 @@
 go 1.27.5
 
 use (
-	./modules/boot
-	./modules/catalog
+	./modules/bootloader
 	./modules/contracts
-	./modules/display
 	./modules/display-manager
-	./modules/files
+	./modules/display-server
+	./modules/fs
 	./modules/journal
-	./modules/packages
-	./modules/programs
-	./modules/session
+	./modules/pkgm
+	./modules/reset
 	./modules/supervisor
 	./os/etc
 	./os/share/contracts

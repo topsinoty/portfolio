@@ -6,6 +6,7 @@ roles = [
   'os.files#Files',
   'os.session#Session',
   'os.displaymanager#DisplayManager',
+  'os.supervisor#Supervisor',
 ]
-choices = [{ role = 'os.program#Program', artifact = 'programs' }]
-seeds = ['journal', 'display', 'files', 'session', 'display-manager', 'packages', 'programs']
+choices = [{ role = 'os.program#Program', artifact = 'reset' }]
+seeds = ['journal', 'supervisor', 'fs', 'display-server', 'display-manager', 'pkgm', 'reset']

@@ -22,7 +22,7 @@ function setup() {
 }
 
 await contract(
-  "files",
+  "fs",
   "os.files",
   "S07: Chdir resolves dots and separators inside the root for the caller alone",
   async (open) => {
@@ -46,7 +46,7 @@ await contract(
 );
 
 await contract(
-  "files",
+  "fs",
   "os.files",
   "S06: Write needs an existing directory, Stat counts bytes and List is in byte order",
   async (open) => {
@@ -76,7 +76,7 @@ await contract(
 );
 
 await contract(
-  "files",
+  "fs",
   "os.files",
   "S08 S06: files outlive their process, and Restore returns to the checkpoint",
   async (open) => {
@@ -101,7 +101,7 @@ await contract(
 );
 
 await contract(
-  "files",
+  "fs",
   "os.files",
   "S08 V02: a missing or damaged revision is refused and the live files stay",
   async (open) => {
@@ -140,7 +140,7 @@ await contract(
 );
 
 await contract(
-  "files",
+  "fs",
   "os.files",
   "S06 V02: a refused store keeps the old contents",
   async (open) => {

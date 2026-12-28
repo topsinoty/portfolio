@@ -1,0 +1,10 @@
+name = 'reset'
+version = '0.1.0'
+imports = ['os.session#Session@0.4.0']
+exports = ['os.program#Program@0.4.1']
+needs = [{ target = 'os.session#Session', action = 'Save' }]
+
+[limits]
+memory-bytes = 16777216
+threads = 4
+outstanding-calls = 4

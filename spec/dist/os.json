@@ -311,7 +311,7 @@
         },
         "os.displaymanager#DisplayManager": {
             "type": "service",
-            "version": "0.4.2",
+            "version": "0.4.3",
             "operations": [
                 {
                     "target": "os.displaymanager#Close"
@@ -557,7 +557,7 @@
                 "target": "smithy.api#Unit"
             },
             "traits": {
-                "smithy.api#documentation": "Run the input draft of a window's terminal as one command of the Program role, its words in order as the arguments. Append the command and its exit status or refusal to the transcript and clear the draft."
+                "smithy.api#documentation": "Run the input draft of a window's terminal as one command of the Program role, its first word naming the program and the rest, in order, its arguments. Append the command and its exit status or refusal to the transcript and clear the draft."
             }
         },
         "os.displaymanager#SubmitInput": {
@@ -2623,7 +2623,7 @@
         },
         "os.program#Program": {
             "type": "service",
-            "version": "0.4.0",
+            "version": "0.4.1",
             "operations": [
                 {
                     "target": "os.program#Run"
@@ -2650,12 +2650,18 @@
                 "target": "os.program#RunOutput"
             },
             "traits": {
-                "smithy.api#documentation": "Run one command and return its exit status."
+                "smithy.api#documentation": "Run one command of the program with this manifest name and return its exit status."
             }
         },
         "os.program#RunInput": {
             "type": "structure",
             "members": {
+                "program": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
                 "arguments": {
                     "target": "os.types#Arguments",
                     "traits": {

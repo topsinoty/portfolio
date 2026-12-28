@@ -8,7 +8,7 @@ import { nodeHost } from "./support/host.ts";
 const catalog = z.array(z.object({ service: z.string(), version: z.string(), pin: z.string() }));
 const record = z.looseObject({ windows: z.array(z.unknown()) });
 const services = ["display", "files", "session", "displaymanager"];
-const modules = ["display", "files", "session", "display-manager"];
+const modules = ["display-server", "fs", "display-manager"];
 
 async function boot(stored: Map<string, string>) {
   const entries = catalog.parse(
@@ -22,7 +22,7 @@ async function boot(stored: Map<string, string>) {
   );
   const host = await nodeHost(stored);
   const image: unknown = await import(
-    new URL("../../modules/boot/build/index.js", import.meta.url).href
+    new URL("../../modules/bootloader/build/index.js", import.meta.url).href
   );
   const kernel = await startKernel(host, image);
   const plan = {

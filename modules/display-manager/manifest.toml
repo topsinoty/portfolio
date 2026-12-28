@@ -1,8 +1,8 @@
 name = 'display-manager'
 version = '0.1.0'
 imports = ['os.display#Display@0.4.0', 'os.session#Session@0.4.0']
-optional = ['os.program#Program@0.4.0']
-exports = ['os.displaymanager#DisplayManager@0.4.2']
+optional = ['os.program#Program@0.4.1']
+exports = ['os.displaymanager#DisplayManager@0.4.3']
 needs = [
   { target = 'os.display#Display', action = 'Present' },
   { target = 'os.session#Session', action = 'Restore' },

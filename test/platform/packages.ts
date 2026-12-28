@@ -7,18 +7,20 @@ import { nodeHost } from "./support/host.ts";
 
 const catalog = z.array(z.object({ service: z.string(), version: z.string(), pin: z.string() }));
 
-await test("I01 S12: packages starts as a role linked to the loader and storage that policy approves, and writes nothing", async () => {
+await test("I01 S12: packages starts as a role linked to the loader, files and storage that policy approves, and writes nothing", async () => {
   const entries = catalog.parse(
     JSON.parse(await readFile("os/share/contracts/catalog.json", "utf8")),
   );
   const roles = entries.filter((entry) => entry.service === "os.packages#Packages");
-  const seed = await readFile("modules/packages/build/artifact.wasm");
+  const seeds = await Promise.all(
+    ["pkgm", "fs"].map(async (name) => readFile(`modules/${name}/build/artifact.wasm`)),
+  );
 
   assert.equal(roles.length, 1);
 
   const host = await nodeHost();
   const image: unknown = await import(
-    new URL("../../modules/boot/build/index.js", import.meta.url).href
+    new URL("../../modules/bootloader/build/index.js", import.meta.url).href
   );
   const kernel = await startKernel(host, image);
   const plan = {
@@ -26,11 +28,11 @@ await test("I01 S12: packages starts as a role linked to the loader and storage 
     policy: "desktop",
     roles,
     choices: [],
-    seeds: [new Uint8Array(seed)],
+    seeds: seeds.map((seed) => new Uint8Array(seed)),
   };
   const epoch = await kernel.start(plan);
 
-  assert.equal(host.workers.length, 1);
+  assert.equal(host.workers.length, 2);
   assert.equal(host.stored.size, 0);
   await kernel.shutdown(epoch);
 });

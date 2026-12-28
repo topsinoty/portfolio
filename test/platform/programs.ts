@@ -11,12 +11,12 @@ import { nodeHost } from "./support/host.ts";
 
 const catalog = z.array(z.object({ service: z.string(), version: z.string(), pin: z.string() }));
 const services = ["journal", "display", "files", "session", "displaymanager"];
-const base = ["journal", "display", "files", "session", "display-manager"];
+const base = ["journal", "display-server", "fs", "display-manager"];
 const entries = catalog.parse(
   JSON.parse(await readFile("os/share/contracts/catalog.json", "utf8")),
 );
 const program = entries.find((entry) => entry.service === "os.program#Program");
-const programs = await readFile("modules/programs/build/artifact.id", "utf8");
+const reset = await readFile("modules/reset/build/artifact.id", "utf8");
 const window = z.object({ key: z.string() });
 const terminal = z.object({ windowKey: z.string(), transcript: z.string() });
 const frame = z.object({ windows: z.array(window), terminals: z.array(terminal) });
@@ -30,15 +30,15 @@ async function crashing() {
     (core module $m
       (memory (export "memory") 1)
       (func (export "realloc") (param i32 i32 i32 i32) (result i32) (i32.const 1024))
-      (func (export "run") (param i32 i32) (result i32) unreachable))
+      (func (export "run") (param i32 i32 i32 i32) (result i32) unreachable))
     (core instance $i (instantiate $m))
-    (type $run (func (param "arguments" (list string)) (result s32)))
+    (type $run (func (param "arguments" (list string)) (param "program" string) (result s32)))
     (func $run (type $run)
       (canon lift (core func $i "run") (memory (core memory $i "memory")) (realloc (core func $i "realloc"))))
     (instance $program (export "run" (func $run)))
-    (export "os:program/program@0.4.0" (instance $program)))`);
+    (export "os:program/program@0.4.1" (instance $program)))`);
   const folder = await mkdtemp(path.join(tmpdir(), "crash-"));
-  const manifest = `name = 'crash'\nversion = '0.1.0'\nimports = []\nexports = ['os.program#Program@0.4.0']\nneeds = []\n\n[limits]\nmemory-bytes = 1048576\nthreads = 2\noutstanding-calls = 2\n`;
+  const manifest = `name = 'crash'\nversion = '0.1.0'\nimports = []\nexports = ['os.program#Program@0.4.1']\nneeds = []\n\n[limits]\nmemory-bytes = 1048576\nthreads = 2\noutstanding-calls = 2\n`;
 
   await writeFile(path.join(folder, "image.wasm"), image);
   await writeFile(path.join(folder, "manifest.toml"), manifest);
@@ -70,7 +70,7 @@ async function boot(
   );
   const host = await nodeHost(stored);
   const image: unknown = await import(
-    new URL("../../modules/boot/build/index.js", import.meta.url).href
+    new URL("../../modules/bootloader/build/index.js", import.meta.url).href
   );
   const kernel = await startKernel(host, image);
   const choices = choice && program ? [{ role: program, artifact: choice }] : [];
@@ -119,19 +119,19 @@ function tree(artifact: Uint8Array) {
 await test("D05 S05: installation is an ordinary program a terminal runs, and Packages retains what it installs", async () => {
   const artifact = new Uint8Array(await readFile("modules/journal/build/artifact.wasm"));
   const stored = new Map([["files/tree", tree(artifact)]]);
-  const machine = await boot(stored, ["packages", "programs"], programs);
+  const machine = await boot(stored, ["pkgm", "reset"], reset);
 
   try {
-    const installed = await command(machine, "install /home/journal.wasm");
+    const installed = await command(machine, "pkgm install /home/journal.wasm");
 
-    assert.equal(installed.transcript, "$ install /home/journal.wasm\nexit 0\n");
+    assert.equal(installed.transcript, "$ pkgm install /home/journal.wasm\nexit 0\n");
     assert.ok(stored.has("packages/installed"));
-    const misused = await command(machine, "install one two");
+    const misused = await command(machine, "pkgm install one two");
 
-    assert.equal(misused.transcript, "$ install one two\nexit 2\n");
+    assert.equal(misused.transcript, "$ pkgm install one two\nexit 2\n");
     const unknown = await command(machine, "one");
 
-    assert.equal(unknown.transcript, "$ one\nexit 2\n");
+    assert.equal(unknown.transcript, "$ one\nrefused MISSING\n");
   } finally {
     await machine.kernel.shutdown(machine.epoch);
   }
@@ -139,12 +139,12 @@ await test("D05 S05: installation is an ordinary program a terminal runs, and Pa
 
 await test("D05: with no Program provider a command is refused, and nothing installs it by another path", async () => {
   const stored = new Map<string, string>();
-  const machine = await boot(stored, ["packages"]);
+  const machine = await boot(stored, []);
 
   try {
-    const { transcript } = await command(machine, "install /home/journal.wasm");
+    const { transcript } = await command(machine, "pkgm install /home/journal.wasm");
 
-    assert.equal(transcript, "$ install /home/journal.wasm\nrefused DENIED\n");
+    assert.equal(transcript, "$ pkgm install /home/journal.wasm\nrefused MISSING\n");
     assert.equal(stored.has("packages/installed"), false);
   } finally {
     await machine.kernel.shutdown(machine.epoch);
@@ -152,7 +152,7 @@ await test("D05: with no Program provider a command is refused, and nothing inst
 });
 
 await test("D05: reset is an ordinary program, and the desktop shows the empty session it commits", async () => {
-  const machine = await boot(new Map(), ["packages", "programs"], programs);
+  const machine = await boot(new Map(), ["pkgm", "reset"], reset);
 
   try {
     const { shown } = await command(machine, "reset");
@@ -169,9 +169,9 @@ await test("D05: a crashed program is stopped, cleaned up and reported to the jo
   const machine = await boot(new Map(), [], crash.id, crash.artifact);
 
   try {
-    const { transcript } = await command(machine, "go");
+    const { transcript } = await command(machine, "crash");
 
-    assert.equal(transcript, "$ go\ninterrupted UNKNOWN\n");
+    assert.equal(transcript, "$ crash\ninterrupted UNKNOWN\n");
     await machine.kernel.run(50n);
     await machine.kernel.run(50n);
     assert.equal(records(machine.host.posted), 1);

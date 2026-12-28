@@ -19,9 +19,9 @@
   },
   {
     "service": "os.displaymanager#DisplayManager",
-    "version": "0.4.2",
-    "pin": "sha256:06a411901f21d9ac8ca9b3678b62e0c2bb514647a4ffdd701c77fd908b838bdd",
-    "interface": "os:display-manager/display-manager@0.4.2"
+    "version": "0.4.3",
+    "pin": "sha256:7f31ac33766f4c9f70325dd6962d2a4815cec08a0ba652ad6b3fd332e363cdf5",
+    "interface": "os:display-manager/display-manager@0.4.3"
   },
   {
     "service": "os.files#Files",
@@ -73,9 +73,9 @@
   },
   {
     "service": "os.program#Program",
-    "version": "0.4.0",
-    "pin": "sha256:c327503f07a21e7972da201e6bcb0992870cd9bbfbe48ef94ecd43eff5cc20bb",
-    "interface": "os:program/program@0.4.0"
+    "version": "0.4.1",
+    "pin": "sha256:ad97526f86ee46012b9a864082b6e7f3577ed0b8df3cfaae89f9663a733bb9cf",
+    "interface": "os:program/program@0.4.1"
   },
   {
     "service": "os.session#Session",

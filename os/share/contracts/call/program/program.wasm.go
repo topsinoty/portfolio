@@ -6,8 +6,8 @@ import (
 	"go.bytecodealliance.org/cm"
 )
 
-// This file contains wasmimport and wasmexport declarations for "os:program@0.4.0".
+// This file contains wasmimport and wasmexport declarations for "os:program@0.4.1".
 
-//go:wasmimport os:program/program@0.4.0 run
+//go:wasmimport os:program/program@0.4.1 run
 //go:noescape
-func wasmimport_Run(arguments0 *string, arguments1 uint32, result *cm.Result[int32, int32, Error])
+func wasmimport_Run(arguments0 *string, arguments1 uint32, program0 *uint8, program1 uint32, result *cm.Result[int32, int32, Error])

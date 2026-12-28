@@ -12,7 +12,7 @@ tests = [
   'l10_a_dead_provider_is_withdrawn_its_mandatory_consumers_wait_and_optional_ones_progress'
 ]
 
-[boot]
+[bootloader]
 tests = [
   'b02_b06_an_unrelated_choice_prevents_startup_and_leaves_nothing_running',
   'p01_every_weaker_advertised_guarantee_prevents_startup'
@@ -35,21 +35,19 @@ tests = [
   'S09 V02: a target whose cleanup is unconfirmed, or that is gone, is reported once and not restarted',
 ]
 
-[files]
+[fs]
 tests = [
   'S08 V02: a missing or damaged revision is refused and the live files stay',
   'S06 V02: a refused store keeps the old contents',
 ]
 
-[session]
+[display-server]
 tests = [
+  'S12 V02: only a complete frame is presented, in the order supplied',
   'S11 D04 V02: a record damaged at any byte is refused before any file is restored',
   'S11 V02: an incomplete snapshot or an interrupted commit keeps the previous one',
-  'D04 S11: a damaged session record is refused and left as it was'
+  'D04 S11: a damaged session record is refused and left as it was',
 ]
-
-[display]
-tests = ['S12 V02: only a complete frame is presented, in the order supplied']
 
 [display-manager]
 tests = [
@@ -57,14 +55,10 @@ tests = [
   'D03 V02: an action whose commit is refused is never shown',
 ]
 
-[packages]
+[pkgm]
 tests = [
   'S02 V02: a damaged artifact or an interrupted retention changes nothing',
   'S03 V02: retained bytes that verify as another module are refused and never started',
-]
-
-[catalog]
-tests = [
   'S01 V02: Get refuses an untrusted triple with MISSING and a malformed one with INVALID',
 ]
 

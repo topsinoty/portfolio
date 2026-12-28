@@ -26,7 +26,7 @@ const entries = catalog.parse(
 );
 
 await contract(
-  "catalog",
+  "pkgm",
   "os.catalog",
   "S01: Catalog lists and returns pinned bundles offline, with no provider, route or grant",
   async (open) => {
@@ -51,7 +51,7 @@ await contract(
 );
 
 await contract(
-  "catalog",
+  "pkgm",
   "os.catalog",
   "S01 V02: Get refuses an untrusted triple with MISSING and a malformed one with INVALID",
   async (open) => {

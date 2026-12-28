@@ -14,7 +14,7 @@ const empty = {
 await test("F02 B07: the trusted image boots an empty plan and shuts down", async () => {
   const host = await nodeHost();
   const image: unknown = await import(
-    new URL("../../modules/boot/build/index.js", import.meta.url).href
+    new URL("../../modules/bootloader/build/index.js", import.meta.url).href
   );
   const kernel = await startKernel(host, image);
   const epoch = await kernel.start(empty);

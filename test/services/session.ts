@@ -25,7 +25,7 @@ function setup() {
 }
 
 await contract(
-  "session",
+  "display-server",
   "os.session",
   "S11 D03: a commit keeps every field and binds the file checkpoint",
   async (open) => {
@@ -47,7 +47,7 @@ await contract(
 );
 
 await contract(
-  "session",
+  "display-server",
   "os.session",
   "S11 V02: an incomplete snapshot or an interrupted commit keeps the previous one",
   async (open) => {
@@ -78,7 +78,7 @@ await contract(
 );
 
 await contract(
-  "session",
+  "display-server",
   "os.session",
   "S11 D04 V02: a record damaged at any byte is refused before any file is restored",
   async (open) => {

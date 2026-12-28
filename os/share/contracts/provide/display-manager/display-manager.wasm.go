@@ -7,10 +7,10 @@ import (
 	"topsinoty.com/os/share/contracts/types"
 )
 
-// This file contains wasmimport and wasmexport declarations for "os:display-manager@0.4.2".
+// This file contains wasmimport and wasmexport declarations for "os:display-manager@0.4.3".
 
-//go:wasmexport os:display-manager/display-manager@0.4.2#close
-//export os:display-manager/display-manager@0.4.2#close
+//go:wasmexport os:display-manager/display-manager@0.4.3#close
+//export os:display-manager/display-manager@0.4.3#close
 func wasmexport_Close(key0 *uint8, key1 uint32) (result *cm.Result[Error, struct{}, Error]) {
 	key := cm.LiftString[types.ID]((*uint8)(key0), (uint32)(key1))
 	result_ := Exports.Close(key)
@@ -18,8 +18,8 @@ func wasmexport_Close(key0 *uint8, key1 uint32) (result *cm.Result[Error, struct
 	return
 }
 
-//go:wasmexport os:display-manager/display-manager@0.4.2#draft
-//export os:display-manager/display-manager@0.4.2#draft
+//go:wasmexport os:display-manager/display-manager@0.4.3#draft
+//export os:display-manager/display-manager@0.4.3#draft
 func wasmexport_Draft(input0 *uint8, input1 uint32, key0 *uint8, key1 uint32) (result *cm.Result[Error, struct{}, Error]) {
 	input := cm.LiftString[string]((*uint8)(input0), (uint32)(input1))
 	key := cm.LiftString[types.ID]((*uint8)(key0), (uint32)(key1))
@@ -28,8 +28,8 @@ func wasmexport_Draft(input0 *uint8, input1 uint32, key0 *uint8, key1 uint32) (r
 	return
 }
 
-//go:wasmexport os:display-manager/display-manager@0.4.2#focus
-//export os:display-manager/display-manager@0.4.2#focus
+//go:wasmexport os:display-manager/display-manager@0.4.3#focus
+//export os:display-manager/display-manager@0.4.3#focus
 func wasmexport_Focus(key0 *uint8, key1 uint32) (result *cm.Result[Error, struct{}, Error]) {
 	key := cm.LiftString[types.ID]((*uint8)(key0), (uint32)(key1))
 	result_ := Exports.Focus(key)
@@ -37,8 +37,8 @@ func wasmexport_Focus(key0 *uint8, key1 uint32) (result *cm.Result[Error, struct
 	return
 }
 
-//go:wasmexport os:display-manager/display-manager@0.4.2#minimize
-//export os:display-manager/display-manager@0.4.2#minimize
+//go:wasmexport os:display-manager/display-manager@0.4.3#minimize
+//export os:display-manager/display-manager@0.4.3#minimize
 func wasmexport_Minimize(key0 *uint8, key1 uint32, minimized0 uint32) (result *cm.Result[Error, struct{}, Error]) {
 	key := cm.LiftString[types.ID]((*uint8)(key0), (uint32)(key1))
 	minimized := (bool)(cm.U32ToBool((uint32)(minimized0)))
@@ -47,8 +47,8 @@ func wasmexport_Minimize(key0 *uint8, key1 uint32, minimized0 uint32) (result *c
 	return
 }
 
-//go:wasmexport os:display-manager/display-manager@0.4.2#open
-//export os:display-manager/display-manager@0.4.2#open
+//go:wasmexport os:display-manager/display-manager@0.4.3#open
+//export os:display-manager/display-manager@0.4.3#open
 func wasmexport_Open(role0 *uint8, role1 uint32, role2 *uint8, role3 uint32, role4 *uint8, role5 uint32, terminal0 uint32) (result *cm.Result[string, ID, Error]) {
 	role := lift_Contract((*uint8)(role0), (uint32)(role1), (*uint8)(role2), (uint32)(role3), (*uint8)(role4), (uint32)(role5))
 	terminal := (bool)(cm.U32ToBool((uint32)(terminal0)))
@@ -57,16 +57,16 @@ func wasmexport_Open(role0 *uint8, role1 uint32, role2 *uint8, role3 uint32, rol
 	return
 }
 
-//go:wasmexport os:display-manager/display-manager@0.4.2#open-desktop
-//export os:display-manager/display-manager@0.4.2#open-desktop
+//go:wasmexport os:display-manager/display-manager@0.4.3#open-desktop
+//export os:display-manager/display-manager@0.4.3#open-desktop
 func wasmexport_OpenDesktop() (result *cm.Result[Error, struct{}, Error]) {
 	result_ := Exports.OpenDesktop()
 	result = &result_
 	return
 }
 
-//go:wasmexport os:display-manager/display-manager@0.4.2#place
-//export os:display-manager/display-manager@0.4.2#place
+//go:wasmexport os:display-manager/display-manager@0.4.3#place
+//export os:display-manager/display-manager@0.4.3#place
 func wasmexport_Place(height0 uint64, key0 *uint8, key1 uint32, width0 uint64, x0 uint32, y0 uint32) (result *cm.Result[Error, struct{}, Error]) {
 	height := (types.Amount)((uint64)(height0))
 	key := cm.LiftString[types.ID]((*uint8)(key0), (uint32)(key1))
@@ -78,8 +78,8 @@ func wasmexport_Place(height0 uint64, key0 *uint8, key1 uint32, width0 uint64, x
 	return
 }
 
-//go:wasmexport os:display-manager/display-manager@0.4.2#submit
-//export os:display-manager/display-manager@0.4.2#submit
+//go:wasmexport os:display-manager/display-manager@0.4.3#submit
+//export os:display-manager/display-manager@0.4.3#submit
 func wasmexport_Submit(key0 *uint8, key1 uint32) (result *cm.Result[Error, struct{}, Error]) {
 	key := cm.LiftString[types.ID]((*uint8)(key0), (uint32)(key1))
 	result_ := Exports.Submit(key)

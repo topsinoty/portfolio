@@ -6,7 +6,7 @@ const app = { module: "sha256:app" };
 const other = { module: "sha256:other" };
 
 await contract(
-  "packages",
+  "pkgm",
   "os.packages",
   "S02: the same bytes twice keep one record, and nothing is staged or started",
   async (open) => {
@@ -29,7 +29,7 @@ await contract(
 );
 
 await contract(
-  "packages",
+  "pkgm",
   "os.packages",
   "S02 V02: a damaged artifact or an interrupted retention changes nothing",
   async (open) => {
@@ -50,7 +50,7 @@ await contract(
 );
 
 await contract(
-  "packages",
+  "pkgm",
   "os.packages",
   "S03: installed IDs are sorted, and Describe returns the manifest it verified again",
   async (open) => {
@@ -76,7 +76,7 @@ await contract(
 );
 
 await contract(
-  "packages",
+  "pkgm",
   "os.packages",
   "S03: Start with a missing dependency keeps the installation, and a retry succeeds",
   async (open) => {
@@ -97,7 +97,7 @@ await contract(
 );
 
 await contract(
-  "packages",
+  "pkgm",
   "os.packages",
   "S03: Remove refuses live use with BUSY and releases the contents after stop",
   async (open) => {
@@ -124,7 +124,7 @@ await contract(
 );
 
 await contract(
-  "packages",
+  "pkgm",
   "os.packages",
   "S03 V02: retained bytes that verify as another module are refused and never started",
   async (open) => {

@@ -77,19 +77,19 @@ roles to verified module IDs.
 
 ### Owners
 
-| Spec component          | Owner                                                                                                                                                                                                                     | Runs in       |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| Platform                | `os/boot`. Host adapter only: Workers as domains, dispatch, interrupt, clock and facilities (P07)                                                                                                                         | Kernel Worker |
-| Boot controller         | A new module that `os/boot` only hosts: `Boot.Start` and `Shutdown` from the plan. Verifying, ordering and unwinding are logic, so they stay out of TypeScript (D01)                                                      | Kernel Worker |
-| Kernel and Process      | `modules/boot/kernel`: processes, threads, grants, links, queues, reservations                                                                                                                                            | Kernel Worker |
-| Loader                  | The Go package `modules/boot/loader` (the spec calls it Loader). It takes the admission and resolution logic out of `modules/pkgm` and the TypeScript in `os/lib/runtime` (`install.ts`, `apps.ts`, `lock.ts`, `plan.ts`) | Kernel Worker |
-| Files, Session, Journal | Separate service modules taken out of the kernel. F02 needs the core to boot without them                                                                                                                                 | Own Workers   |
-| Packages                | `modules/pkgm`, keeping only installation records (S02, S03)                                                                                                                                                              | Own Worker    |
-| Supervisor              | New service: the watchdog (S09)                                                                                                                                                                                           | Own Worker    |
-| Catalog                 | Served from the build's bundles (S01)                                                                                                                                                                                     | Own Worker    |
-| Display                 | `modules/display`, the only writer to presentation (S12). The presentation adapter in `os/boot/display` draws its frames on the page (D02)                                                                                | Own Worker    |
-| DisplayManager          | The wm app, chosen by role in the plan                                                                                                                                                                                    | Own Worker    |
-| Program                 | shell, tty, `pkgm` and `reset` as ordinary programs. `pkgm` fetches bytes with a network grant and calls `Packages.Install` (D05, M03)                                                                                    | Own Workers   |
+| Spec component          | Owner                                                                                                                                                                                                                           | Runs in       |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| Platform                | `os/boot`. Host adapter only: Workers as domains, dispatch, interrupt, clock and facilities (P07)                                                                                                                               | Kernel Worker |
+| Boot controller         | A new module that `os/boot` only hosts: `Boot.Start` and `Shutdown` from the plan. Verifying, ordering and unwinding are logic, so they stay out of TypeScript (D01)                                                            | Kernel Worker |
+| Kernel and Process      | `modules/bootloader/kernel`: processes, threads, grants, links, queues, reservations                                                                                                                                            | Kernel Worker |
+| Loader                  | The Go package `modules/bootloader/loader` (the spec calls it Loader). It takes the admission and resolution logic out of `modules/pkgm` and the TypeScript in `os/lib/runtime` (`install.ts`, `apps.ts`, `lock.ts`, `plan.ts`) | Kernel Worker |
+| Files, Session, Journal | Separate service modules taken out of the kernel. F02 needs the core to boot without them                                                                                                                                       | Own Workers   |
+| Packages                | `modules/pkgm`, keeping only installation records (S02, S03)                                                                                                                                                                    | Own Worker    |
+| Supervisor              | New service: the watchdog (S09)                                                                                                                                                                                                 | Own Worker    |
+| Catalog                 | Served from the build's bundles (S01)                                                                                                                                                                                           | Own Worker    |
+| Display                 | `modules/display-server`, the only writer to presentation (S12). The presentation adapter in `os/boot/display` draws its frames on the page (D02)                                                                               | Own Worker    |
+| DisplayManager          | The wm app, chosen by role in the plan                                                                                                                                                                                          | Own Worker    |
+| Program                 | shell, tty, `pkgm` and `reset` as ordinary programs. `pkgm` fetches bytes with a network grant and calls `Packages.Install` (D05, M03)                                                                                          | Own Workers   |
 
 After this, TypeScript holds only Platform mechanisms and the presentation adapter.
 
@@ -126,10 +126,10 @@ do.
   - Kernel adds Run.
   - Process adds Origin, the kernel-stamped caller and tick of a handled call.
 - Core, each with conformance tests:
-  - `modules/boot/kernel` (K, I, Q, R).
-  - `modules/boot/loader` (M, C03, C04, L).
-  - `modules/boot` (F02, F06, B01, B02, B05, B06, B07, and the trap path through `serve`).
-  - `modules/boot` also builds the trusted image component. It imports `os:platform`, exports `os:boot`, and exports
+  - `modules/bootloader/kernel` (K, I, Q, R).
+  - `modules/bootloader/loader` (M, C03, C04, L).
+  - `modules/bootloader` (F02, F06, B01, B02, B05, B06, B07, and the trap path through `serve`).
+  - `modules/bootloader` also builds the trusted image component. It imports `os:platform`, exports `os:boot`, and exports
     `os:kernel` with only Run open to the host.
 - Profile conventions:
   - An artifact is a component with `os-manifest` and `os-bundle` custom sections.
@@ -153,12 +153,12 @@ do.
     policy naming a facility the platform lacks.
   - The loader links a facility only for a module exporting its role, and refuses any other module with DENIED (S12).
   - The kernel forwards a linked, granted call to the platform through Platform Access.
-  - `modules/display` checks that a frame is complete and shows it.
-  - `modules/files` keeps the tree in storage, stores before it exposes, names revisions by content pin and checks a
+  - `modules/display-server` checks that a frame is complete and shows it.
+  - `modules/fs` keeps the tree in storage, stores before it exposes, names revisions by content pin and checks a
     stored tree before Restore exposes it (S06–S08).
   - `test/platform/roles.ts` starts both as roles against a Node host that offers both facilities.
 - Desktop:
-  - `modules/session` commits a checked record bound to a fresh Files checkpoint with one storage Put. Restore puts
+  - `modules/display-server` serves Session too: it commits a checked record bound to a fresh Files checkpoint with one storage Put. Restore puts
     the files back at that checkpoint before it returns the record (S11, D03, D04).
   - `modules/display-manager` restores, presents, and on first use commits the empty desktop.
   - The controller calls OpenDesktop on the plan's DisplayManager role before the epoch is operational (D02).
@@ -188,14 +188,14 @@ do.
     activation what the trust policy approves. No program can ask for a right at runtime.
   - S04 now asks each service that governs its own resources to decide against a policy it declares.
 - Catalog (S01):
-  - `modules/catalog` is an ordinary service in its own Worker, as catalog.smithy and the owners table say. It is not
+  - `modules/pkgm` serves Catalog as an ordinary service, as catalog.smithy says. It is not
     served from the trusted image: I04 checks a grant on every call, local ones included, so serving it locally would
     widen the trusted base and still need a grant.
   - "Without requiring a provider" means without a provider of the contract fetched. The service has no imports and no
     needs, so it works offline, and a Get adds no route or grant.
   - Visible releases are the ones `catalog.json` trusts. Catalog embeds each bundle's exact bytes beside its triple.
   - No plan role or policy approval names Catalog yet. A consumer will need an approval for List and Get.
-- Packages (S02, S03): `modules/packages` keeps every installation under one storage key, `packages/installed`, so
+- Packages (S02, S03): `modules/pkgm` keeps every installation under one storage key, `packages/installed`, so
   Install and Remove are each one Put. Install verifies through Loader Inspect, which the controller now serves, and
   stores nothing for bytes already installed. Describe inspects the retained bytes again. Start calls Load and then
   Activate, and Remove leaves BUSY to the loader's Unload. Policy approves those loader operations and storage for the
@@ -208,9 +208,9 @@ do.
   - Investigate is the trigger apart from the target: the controller calls it on the plan's Supervisor role at each
     platform Run. Each due watch is inspected first; a live target is suspended and killed, Wait must confirm the end
     before any restart, and the finding is one journal record. A target already ended is never killed.
-- Program (S05): the loader keeps a provider of `os.program#Program` as a template that runs no call itself. Each Run
-  routed to it waits in the kernel until the loader builds a fresh process from the same staged module, and that
-  process is stopped when its call ends. The provider's other exports stay on the shared process.
+- Program (S05): no process stands behind the role. Each Run waits in the kernel until the loader builds a fresh
+  process from the named program, and that process is stopped when its call ends. A program's other exports are
+  served by its shared process.
 - Service tests: `test/services/` checks each service through its contract alone. It loads the packed module on its own
   and answers the operations it imports, so a build in another language runs the same cases (F03). Three cases stay
   as unit tests because no contract shows them: Journal's retention limit and two forms of damaged file tree.
@@ -227,15 +227,17 @@ do.
     published `topsi-site-build` v0.8.0, pinned by SHA-256 in `scripts/site.toml`.
   - `test/browser/` checks U01, U02, D01 and D02 D03 in Chromium, and `pnpm evidence` files those outcomes.
 - Installation and reset (D05, DisplayManager 0.4.2):
-  - `modules/programs` serves Program, and the first argument word picks the command. `install <path>` reads the
-    file through Files and hands it to Packages Install; `reset` commits an empty desktop through Session Save. Any
-    other or missing command word, or the wrong number of words, is usage (exit 2). It holds only the rights policy
-    approves for that role, and runs through Submit like any other program.
-  - Submit runs a terminal's draft through the Program role, words in order as arguments, then reads the desktop back
+  - Any number of modules serve Program, and a command's first word names one by its manifest name (S05, Program
+    0.4.1). The kernel parks each Run until the loader finds that name among the loaded programs and starts a fresh
+    process for it; no name is MISSING, a shared name CONFLICT, and no shared process stands behind the role.
+  - `pkgm install <path>` reads the file through Files and retains it as Packages does, by calling its own code.
+    `reset` commits an empty desktop through Session Save. The wrong words are usage (exit 2).
+  - pkgm works under the rights policy approves for Packages. The plan's choice for Program names the one module that
+    gets the rights policy approves for Program: reset.
+  - Submit runs a terminal's draft through the Program role, the first word as the program and the rest as arguments, then reads the desktop back
     from the session, so what a command commits is what the screen shows.
   - The loader reports each invocation process that faulted, and the next platform Run records it in the journal once.
     The browser host calls Run every 250 ms.
-  - The plan picks which module serves Program by its module ID, which `pack` writes beside each artifact.
 - Modules in Go:
   - A Go module is one `main` package: its logic and unit tests build natively for `go test`, and a file tagged
     `tinygo.wasm` binds it to the generated bindings in `os/share/contracts`. TinyGo builds it for `wasm-unknown` with
@@ -255,14 +257,9 @@ do.
     reads from a `build` folder.
 - Next, the target layout. Parts are independent and own their scope, and policy is a library:
   - `libauthpol`, the authority policy library: each part declares its rules where they apply, and the library decides.
-  - The bootloader is boot and the loader. The file system is `fs`. The display server owns the screen and the session.
-    The display manager stays separate. `pkgm` is install, Packages and Catalog. Reset is a recovery program of its own.
   - The kernel is its own component, which the plan names and the bootloader loads (B09).
   - D01 in full: a hung domain must be stopped without freezing the desktop.
 - Decisions for the owner:
-  - A typed command cannot name its program: Require takes only a role, and every program exports the same Program
-    role. So installation and reset are one module, `programs`, which the plan's choice names, and the first word of a
-    command picks what it does. Another program still needs the spec to say how a command names its program.
   - Reset cannot write the session directly: DisplayManager keeps the desktop in memory, and its next action would
     overwrite the reset. Reset has to go through the desktop's owner.
   - Watch's `role` cannot be limited by policy. A role granted Watch can name a role that is not running, and the
@@ -290,7 +287,8 @@ do.
     committed checkpoint. Only DisplayManager actions commit.
   - Every Draft keystroke checkpoints the whole file tree and makes two storage Puts.
   - Packages holds every installed artifact in one record, so installations are bounded by the payload limit together.
-  - A command cannot pick its program: the plan's choice serves Program for every terminal.
+  - The program `pkgm install` and a running Packages service are two processes over one stored record, so two
+    installs at the same moment could lose one. Nothing calls Packages Install today but that program.
   - A program cannot learn its own process, so it cannot Watch itself: a hung program is not stopped. Only a crashed
     one is reported.
   - A call through an optional import with no provider is refused DENIED; L03 asks for MISSING.

@@ -6,7 +6,7 @@ import (
 	"go.bytecodealliance.org/cm"
 )
 
-// Exports represents the caller-defined exports from "os:display-manager/display-manager@0.4.2".
+// Exports represents the caller-defined exports from "os:display-manager/display-manager@0.4.3".
 var Exports struct {
 	// Close represents the caller-defined, exported function "close".
 	//
@@ -62,8 +62,8 @@ var Exports struct {
 	// Submit represents the caller-defined, exported function "submit".
 	//
 	// Run the input draft of a window's terminal as one command of the Program role,
-	// its words in order as the arguments. Append the command and its exit status or
-	// refusal to the transcript and clear the draft.
+	// its first word naming the program and the rest, in order, its arguments. Append
+	// the command and its exit status or refusal to the transcript and clear the draft.
 	//
 	//	submit: func(key: id) -> result<_, error>
 	Submit func(key ID) (result cm.Result[Error, struct{}, Error])

@@ -6,12 +6,12 @@ import (
 	"go.bytecodealliance.org/cm"
 )
 
-// Exports represents the caller-defined exports from "os:program/program@0.4.0".
+// Exports represents the caller-defined exports from "os:program/program@0.4.1".
 var Exports struct {
 	// Run represents the caller-defined, exported function "run".
 	//
-	// Run one command and return its exit status.
+	// Run one command of the program with this manifest name and return its exit status.
 	//
-	//	run: func(arguments: arguments) -> result<s32, error>
-	Run func(arguments Arguments) (result cm.Result[int32, int32, Error])
+	//	run: func(arguments: arguments, program: id) -> result<s32, error>
+	Run func(arguments Arguments, program ID) (result cm.Result[int32, int32, Error])
 }
