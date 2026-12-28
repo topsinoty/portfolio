@@ -234,3 +234,92 @@ fn b03_initialize_establishes_policy_accounting_and_a_control_path_that_progress
     assert_eq!(controller.shutdown(&epoch, &mut platform), Ok(()));
     assert!(!controller.quarantined && controller.kernel.epoch().is_err());
 }
+
+#[test]
+fn f05_v01_the_trusted_base_lists_each_privilege_owner_and_enforcement_and_every_owner_exists() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let text = std::fs::read_to_string(root.join("os/etc/trusted.toml")).unwrap_or_default();
+    let declared: toml::Table = text.parse().unwrap_or_default();
+    let entries = declared
+        .get("trusted")
+        .and_then(toml::Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    assert!(entries.len() >= 5);
+    for entry in &entries {
+        let field = |key: &str| {
+            entry
+                .get(key)
+                .and_then(toml::Value::as_str)
+                .unwrap_or_default()
+                .to_owned()
+        };
+        let owner = field("owner");
+        assert!(root.join(&owner).exists(), "{owner}");
+        assert!(
+            !field("privilege").is_empty() && !field("enforcement").is_empty(),
+            "{owner}"
+        );
+    }
+    let owners: Vec<String> = entries
+        .iter()
+        .filter_map(|entry| {
+            entry
+                .get("owner")
+                .and_then(toml::Value::as_str)
+                .map(str::to_owned)
+        })
+        .collect();
+    for privileged in [
+        "modules/kernel",
+        "modules/loader",
+        "modules/boot",
+        "os/boot/platform",
+        "os/etc/policy.toml",
+        "os/etc/profile.toml",
+    ] {
+        assert!(
+            owners.iter().any(|owner| owner == privileged),
+            "{privileged}"
+        );
+    }
+    let profile: toml::Table = PROFILE.parse().unwrap_or_default();
+    assert!(
+        ["limits", "capacity", "clock", "security"]
+            .iter()
+            .all(|section| profile.contains_key(*section))
+    );
+}
+
+#[test]
+fn f01_every_built_service_crosses_components_only_through_catalog_contracts() {
+    let modules = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let controller = controller();
+    let mut admitted = Vec::new();
+    for folder in std::fs::read_dir(&modules)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|entry| entry.path())
+    {
+        if !folder.join("manifest.toml").exists() {
+            continue;
+        }
+        let bytes = std::fs::read(folder.join("build/artifact.wasm")).unwrap_or_default();
+        let inspected = controller.loader.inspect(&bytes);
+        assert!(inspected.is_ok(), "{}: {inspected:?}", folder.display());
+        admitted.extend(inspected.map(|(_, manifest, _)| manifest.name));
+    }
+    admitted.sort();
+    assert_eq!(
+        admitted,
+        [
+            "authorization",
+            "display",
+            "display-manager",
+            "files",
+            "journal",
+            "session"
+        ]
+    );
+}

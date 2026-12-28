@@ -1,0 +1,39 @@
+[[trusted]]
+owner = 'modules/kernel'
+privilege = 'Spawns and ends processes, links aliases, records grants and leases, dispatches threads and forwards facility access.'
+enforcement = 'Each entry checks its caller: the controller and the loader by identity, a process only through a grant it holds for that operation.'
+
+[[trusted]]
+owner = 'modules/loader'
+privilege = 'Calls the kernel as the loader: spawns verified modules, grants approved needs and links facilities.'
+enforcement = 'It admits only artifacts pinned to the catalog, and grants a need or links a facility only for a module bound to a role the policy names.'
+
+[[trusted]]
+owner = 'modules/boot'
+privilege = 'Initializes and halts the epoch, and answers the kernel and loader contracts for trapped calls.'
+enforcement = 'It answers each trapped call as the process that made it, so the kernel checks that process and never the controller.'
+
+[[trusted]]
+owner = 'modules/authorization'
+privilege = 'Grants and revokes rights at runtime through Kernel Grant and Revoke.'
+enforcement = 'Policy approves those needs for its role only. The kernel refuses any right outside the subject process declared needs, and the service grants only to the process that asks.'
+
+[[trusted]]
+owner = 'os/boot/platform'
+privilege = 'Holds the raw facilities and runs each domain in its own Worker.'
+enforcement = 'Only the kernel calls it. A domain reaches nothing but its own imports, and each import traps to the kernel.'
+
+[[trusted]]
+owner = 'os/etc/policy.toml'
+privilege = 'Approves needs for roles and names the roles that may use each facility.'
+enforcement = 'It is built into the boot image, and boot refuses a plan that names another policy.'
+
+[[trusted]]
+owner = 'os/etc/profile.toml'
+privilege = 'Sets the limits, capacity and clock every guarantee is measured against.'
+enforcement = 'It is built into the boot image, and boot refuses a platform that advertises weaker bounds.'
+
+[[trusted]]
+owner = 'os/share/contracts'
+privilege = 'Names the contract releases the loader trusts, pinned by their bytes.'
+enforcement = 'It is generated from spec/ and checked against it on every pnpm check. The loader refuses any reference not in it.'

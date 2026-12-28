@@ -77,3 +77,92 @@ fn i07_a_restarted_module_inherits_no_authority_from_its_old_identity() {
         "Missing"
     );
 }
+
+#[test]
+fn f05_an_ordinary_module_is_denied_every_privileged_entry_to_spawning_linking_grants_dispatch_and_the_epoch()
+ {
+    let (mut kernel, mut platform) = (booted(), Fake::default());
+    let ordinary = Caller::Process(spawn(&mut kernel, &mut platform));
+    let (target, provider, grant) = linked(&mut kernel, &mut platform);
+    let lease = epoch(&mut kernel)
+        .reserve(&Caller::Loader, &target, "memory", 10)
+        .unwrap_or_default();
+    let staged = os_kernel::Staged {
+        module: "m",
+        profile: "browser-component",
+        image: b"i",
+        limits: support::limits(),
+        needs: &[],
+    };
+    let right = Right {
+        subject: target.clone(),
+        target: "os.process#Process".into(),
+        action: "Kill".into(),
+    };
+    let request = os_kernel::Request {
+        service: "demo#Echo",
+        operation: "Say",
+        payload: b"{}",
+    };
+    let contract = support::contract();
+    let live = epoch(&mut kernel);
+    let attempts = [
+        (
+            "spawn",
+            reason(live.spawn(&ordinary, &staged, &mut platform)),
+        ),
+        (
+            "link",
+            reason(live.link(&ordinary, &target, &provider, "other", contract)),
+        ),
+        (
+            "unlink",
+            reason(live.unlink(&ordinary, &target, "demo:echo/echo@1", &mut platform)),
+        ),
+        (
+            "retarget",
+            reason(live.retarget(&ordinary, &provider, &target)),
+        ),
+        ("grant", reason(live.grant(&ordinary, right))),
+        (
+            "revoke",
+            reason(live.revoke(&ordinary, &grant, &mut platform)),
+        ),
+        (
+            "invoke",
+            reason(live.invoke(&ordinary, &provider, &request, &mut platform)),
+        ),
+        (
+            "fork",
+            reason(live.fork_thread(&ordinary, &target, "demo#Say", b"{}", &mut platform)),
+        ),
+        ("suspend", reason(live.suspend(&ordinary, &target))),
+        ("resume", reason(live.resume(&ordinary, &target))),
+        ("kill", reason(live.kill(&ordinary, &target, &mut platform))),
+        ("wait", reason(live.wait(&ordinary, &target))),
+        (
+            "reserve",
+            reason(live.reserve(&ordinary, &target, "memory", 1)),
+        ),
+        ("release", reason(live.release_lease(&ordinary, &lease))),
+    ];
+    for (entry, refused) in attempts {
+        assert_eq!(refused, "Denied", "{entry}");
+    }
+    let epoch_id = live.id.clone();
+    let capacity = live.capacity.clone();
+    assert_eq!(
+        reason(kernel.halt(&ordinary, &epoch_id, &mut platform)),
+        "Denied"
+    );
+    assert_eq!(
+        reason(kernel.initialize(&ordinary, "e2", "policy", capacity)),
+        "Denied"
+    );
+    assert!(
+        epoch(&mut kernel)
+            .processes
+            .get(&target)
+            .is_some_and(|found| found.end.is_none())
+    );
+}
