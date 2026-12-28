@@ -37,6 +37,8 @@ const received = z.object({
   payload: z.instanceof(Uint8Array),
 });
 
+const unknown = { tag: "err", val: { tag: "interrupted", val: { outcome: "unknown" } } };
+
 function rejected(reason: string) {
   return { tag: "err", val: { tag: "rejected", val: { reason } } };
 }
@@ -125,7 +127,24 @@ export function createPlatform(host: Host) {
     access: async (facility: string, operation: string, payload: Uint8Array) => {
       const serve = host.facilities[facility];
 
-      return serve ? attempt(async () => serve(operation, payload)) : rejected("missing");
+      if (!serve) {
+        return rejected("closed");
+      }
+
+      const expired = Promise.withResolvers<undefined>();
+      const timer = setTimeout(() => {
+        expired.resolve(undefined);
+      }, Number(host.bounds.transitionTicks));
+
+      try {
+        const output = await Promise.race([serve(operation, payload), expired.promise]);
+
+        return output === undefined ? unknown : { tag: "ok", val: output };
+      } catch {
+        return unknown;
+      } finally {
+        clearTimeout(timer);
+      }
     },
     interrupt: stop,
     discard: stop,

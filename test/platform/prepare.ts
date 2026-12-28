@@ -60,3 +60,41 @@ await test("P06: Discard stops the domain's Worker, refuses every later use and 
   assert.equal(fresh.payload.length, 0);
   await platform.discard(second);
 });
+
+const failed = z.object({
+  tag: z.literal("err"),
+  val: z.object({ tag: z.string(), val: z.unknown() }),
+});
+
+await test("P08: a facility lost before a call is CLOSED, and one lost or silent after it is UNKNOWN within the transition bound", async () => {
+  const host = await nodeHost();
+  const lost = new Map<string, Promise<Uint8Array>>([
+    ["hang", Promise.withResolvers<Uint8Array>().promise],
+  ]);
+  const platform = createPlatform({
+    ...host,
+    bounds: { ...host.bounds, transitionTicks: 200n },
+    facilities: {
+      "os.storage#Storage": async (operation) => {
+        const pending = lost.get(operation);
+
+        return pending ?? Promise.reject(new Error("disconnected"));
+      },
+    },
+  });
+  const before = failed.parse(
+    await platform.access("os.presentation#Presentation", "Show", new Uint8Array()),
+  );
+  const dropped = failed.parse(
+    await platform.access("os.storage#Storage", "Put", new Uint8Array()),
+  );
+  const started = performance.now();
+  const silent = failed.parse(
+    await platform.access("os.storage#Storage", "hang", new Uint8Array()),
+  );
+
+  assert.deepEqual(before.val, { tag: "rejected", val: { reason: "closed" } });
+  assert.deepEqual(dropped.val, { tag: "interrupted", val: { outcome: "unknown" } });
+  assert.deepEqual(silent.val, { tag: "interrupted", val: { outcome: "unknown" } });
+  assert.ok(performance.now() - started < 1000);
+});
