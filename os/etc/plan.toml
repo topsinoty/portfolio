@@ -1,0 +1,10 @@
+profile = 'browser-component'
+policy = 'desktop'
+roles = [
+  'os.journal#Journal',
+  'os.display#Display',
+  'os.files#Files',
+  'os.session#Session',
+  'os.displaymanager#DisplayManager',
+]
+seeds = ['journal', 'display', 'files', 'session', 'display-manager']

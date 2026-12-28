@@ -57,8 +57,7 @@ Topsinoty presents a CV that stands on its own, and lets anyone run and change t
 - **Boundaries inside the tab exist for authority and recovery,** not secrecy. A link grants what it reaches, and a
   domain contains what crashes.
 - **Secrets stay in memory.** A token the visitor provides is held by one service process and handed out only through
-  a link. It is never saved and is gone after a reload. The site Worker sets the Content Security Policy in its
-  response headers. Identity is not in the specification yet; these rules define its place.
+  a link. It is never saved and is gone after a reload. Identity is not in the specification yet; these rules define its place.
 
 ## See also
 

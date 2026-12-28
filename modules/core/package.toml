@@ -1,7 +1,0 @@
-id = 'core'
-version = '0.11.0'
-format = 'component'
-provides = ['core@1']
-requires = []
-uses = []
-commands = []

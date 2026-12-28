@@ -1,6 +1,0 @@
-/// Review and discard the saved changes of this session
-package topsi:session@1.0.0;
-
-interface service {
-  reset: func();
-}

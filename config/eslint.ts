@@ -68,7 +68,6 @@ export default defineConfig(
       "build/**",
       "modules/*/build/**",
       "docs/examples/**",
-      "os/share/interfaces/types/**",
       "target/**",
       "dist/**",
     ],
@@ -129,8 +128,8 @@ export default defineConfig(
     },
   },
   {
-    files: ["os/boot/**/*.ts", "os/lib/**/*.ts"],
-    ignores: ["os/boot/display/**", "os/boot/drivers/display.ts"],
+    files: ["os/boot/**/*.ts"],
+    ignores: ["os/boot/display/**"],
     rules: {
       "no-restricted-globals": [
         "error",
@@ -152,7 +151,6 @@ export default defineConfig(
       ],
     },
   },
-  { files: ["os/lib/runtime/filesystem/missing.ts"], rules: { "unicorn/no-null": "off" } },
   {
     files: ["test/**/*.ts"],
     rules: {

@@ -10,8 +10,7 @@ every module, so an app takes the path the system's own programs take (M04, S05)
 
 ## Prerequisites
 
-- A language that builds the image format the profile declares. [Examples](../examples/index.md) has the same app in
-  three languages.
+- A language that builds the image format the profile declares.
 - A repository of its own and a place to serve the artifact.
 
 ## Choose what it exports
@@ -54,4 +53,3 @@ In a terminal in the OS, run `pkgm install <url>` with the artifact's address. R
 
 - [Core](../spec/CORE.md)
 - [Services](../spec/SERVICES.md)
-- [Examples](../examples/index.md)

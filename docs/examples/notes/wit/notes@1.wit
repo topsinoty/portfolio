@@ -1,6 +1,0 @@
-/// The notes a visitor keeps
-package topsi:notes@1.0.0;
-
-interface service {
-  latest: func() -> option<string>;
-}

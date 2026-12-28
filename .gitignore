@@ -9,6 +9,3 @@ __pycache__/
 *.pem
 .env*
 .idea/
-/docs/examples/*/*/build
-/docs/examples/*/rust/target
-/docs/examples/*/rust/app@1.wit

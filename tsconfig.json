@@ -9,11 +9,7 @@
     "esModuleInterop": true,
     "module": "esnext",
     "moduleResolution": "bundler",
-    "paths": {
-      "@modules/*": ["./os/share/interfaces/types/*"],
-      "~/*": ["./os/*"],
-      "@scripts/*": ["./scripts/*"]
-    },
+    "paths": { "~/*": ["./os/*"], "@scripts/*": ["./scripts/*"] },
     "resolveJsonModule": true,
     "isolatedModules": true,
     "allowImportingTsExtensions": true,

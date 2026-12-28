@@ -1,6 +1,0 @@
-/// Inspect processes, mounts and memory
-package topsi:process@1.0.0;
-
-interface service {
-  snapshot: func();
-}

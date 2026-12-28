@@ -9,22 +9,21 @@ your browser. The OS runs the same files that built the CV, and you can change a
 
 ## Start here
 
-| I want to…                                | Go to                                                                                                       |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Build and run the site on my machine      | [Run it locally](runbooks/local-dev.md)                                                                     |
-| Use the terminal, install and remove apps | [Use the system](runbooks/use-the-system.md)                                                                |
-| Write an app that anyone can install      | [Write an app](runbooks/write-an-app.md)                                                                    |
-| Look up a contract, rule or setting       | [Specification](spec/README.md), [Interface reference](spec/REFERENCE.md), [Deployment](spec/DEPLOYMENT.md) |
-| See every package the system is made of   | [What's in the system](system.md)                                                                           |
-| Understand how it works                   | [Foundation](foundation.md), then [Architecture](architecture.md)                                           |
-| Change this repository                    | [Conventions](conventions.md) and [Testing](testing.md)                                                     |
+| I want to…                           | Go to                                                                                                       |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| Build and run the site on my machine | [Run it locally](runbooks/local-dev.md)                                                                     |
+| Write an app that anyone can install | [Write an app](runbooks/write-an-app.md)                                                                    |
+| Look up a contract, rule or setting  | [Specification](spec/README.md), [Interface reference](spec/REFERENCE.md), [Deployment](spec/DEPLOYMENT.md) |
+| See how the code is connected        | [What's in the system](system.md)                                                                           |
+| Understand how it works              | [Foundation](foundation.md), then [Architecture](architecture.md)                                           |
+| Change this repository               | [Conventions](conventions.md) and [Testing](testing.md)                                                     |
 
 ## What you can do
 
 ### Publish
 
 - Render the CV from content, profiles and templates in one pure build.
-- Serve each release unchanged, and switch releases with a single pointer.
+- Serve the CV and the system as static files from any file server.
 - Credit contributors from their merged pull requests.
 
 ### Run

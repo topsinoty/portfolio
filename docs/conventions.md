@@ -23,7 +23,7 @@ follow RFC 2119. Lint enforces what it can (`config/eslint.ts`, `config/boundari
   it needs, and concrete drivers and configuration are supplied where the part is composed.
 - **One implementation.** Before writing a behaviour, search for it, not only for its name. Extend the existing code
   or move it to its owner.
-- **The owner is the folder.** Each part is one folder: `os/boot/<part>/`, `os/lib/<part>/` or `modules/<x>/`.
+- **The owner is the folder.** Each part is one folder: `os/boot/<part>/` or `modules/<x>/`.
   Import direction is enforced by `config/boundaries.ts` and Cargo.
 - **Restructure first.** When the current structure would force duplication or a workaround, restructure first, in
   its own commit.
@@ -66,11 +66,9 @@ follow RFC 2119. Lint enforces what it can (`config/eslint.ts`, `config/boundari
   never against a package's build, and `pnpm check` refuses a stale projection.
 - Host code MUST reach a module only through a contract it exports, linked by the Loader (L01–L10). A package's host
   adapter lives in `os/` with its owner.
-- Import distro modules from the OS root, for example `~/lib/command`. Runtime paths such as `/bin/pkgm.ts` are
-  filesystem paths.
+- Import host code from the OS root, for example `~/boot/platform/kernel`.
 
-Artifacts, manifests and pins are specified in [Core](spec/CORE.md) (M01–M05). Lock changes follow
-[Lock package changes](runbooks/lock-packages.md).
+Artifacts, manifests and pins are specified in [Core](spec/CORE.md) (M01–M05).
 
 ## Dependencies
 
@@ -107,10 +105,9 @@ it works`, `## Troubleshooting` when there is something to troubleshoot, and `##
   DUL class, label or definition, and a doc that uses a hidden label outside code. Docs link to a term and MUST NOT
   redefine it.
 - **Structure is drawn, never written.** `docs/graph.py` builds the system diagram from TypeScript imports
-  (dependency-cruiser), `cargo metadata` and the locks. `docs/pages.py` draws the package list from the locks.
-  `docs/hooks.py` adds it, the glossary and the specification's pages to the site.
+  (dependency-cruiser) and `cargo metadata`. `docs/pages.py` places it on a page.
+  `docs/hooks.py` adds that page, the glossary and the specification's pages to the site.
   `pnpm check` runs `mkdocs build --strict` and fails when it cannot build.
-- **Examples** live in `docs/examples/`, one folder per app with `ts/`, `py/` and `rust/`.
 - **`README.md`** says what the project is, how to install and use it, and links to the docs.
 - **`AGENTS.md`** files hold one-line rules and references only, because they are sent with every request.
 - The [specification](spec/README.md) specifies behaviour completely enough to rebuild the system. Code that changes

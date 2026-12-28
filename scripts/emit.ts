@@ -1,6 +1,6 @@
 import { lstat, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import paths from "node:path";
-import type { Files } from "~/lib/runtime/core";
+type Files = ReadonlyMap<string, Uint8Array>;
 
 export async function emit(files: Files, directory: string) {
   await Promise.all(

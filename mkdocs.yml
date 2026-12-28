@@ -11,12 +11,7 @@ nav:
   - Home: index.md
   - Getting started:
       - Run it locally: runbooks/local-dev.md
-      - Use the system: runbooks/use-the-system.md
       - Write an app: runbooks/write-an-app.md
-  - Guides:
-      - Examples: examples/index.md
-      - Lock package changes: runbooks/lock-packages.md
-      - Publish a package release: runbooks/release.md
   - Specification:
       - Overview: spec/README.md
       - Core: spec/CORE.md
@@ -37,7 +32,7 @@ hooks:
   - docs/hooks.py
 exclude_docs: |
   *.py
-  examples/*/*/build/
+  examples/
   requirements.txt
   __pycache__/
 markdown_extensions:
@@ -48,9 +43,6 @@ markdown_extensions:
         - name: mermaid
           class: mermaid
           format: !!python/name:pymdownx.superfences.fence_code_format
-  - pymdownx.snippets:
-      base_path: [docs/examples]
-      check_paths: true
   - pymdownx.tabbed:
       alternate_style: true
 validation:

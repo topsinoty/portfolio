@@ -79,7 +79,7 @@ roles to verified module IDs.
 
 | Spec component          | Owner                                                                                                                                                                                                  | Runs in       |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- |
-| Platform                | `os/boot`. Host adapter only: Workers as domains, dispatch, interrupt, clock and facilities (P07)                                                                                                      | Main thread   |
+| Platform                | `os/boot`. Host adapter only: Workers as domains, dispatch, interrupt, clock and facilities (P07)                                                                                                      | Kernel Worker |
 | Boot controller         | A new module that `os/boot` only hosts: `Boot.Start` and `Shutdown` from the plan. Verifying, ordering and unwinding are logic, so they stay out of TypeScript (D01)                                   | Kernel Worker |
 | Kernel and Process      | `modules/kernel`: processes, threads, grants, links, queues, reservations                                                                                                                              | Kernel Worker |
 | Loader                  | A new Rust module (the spec calls it Loader). It takes the admission and resolution logic out of `modules/pkgm` and the TypeScript in `os/lib/runtime` (`install.ts`, `apps.ts`, `lock.ts`, `plan.ts`) | Kernel Worker |
@@ -88,7 +88,7 @@ roles to verified module IDs.
 | Authorization           | New service. It brings in the `ask` consent that does not work today (S04)                                                                                                                             | Own Worker    |
 | Supervisor              | New service: the watchdog (S09)                                                                                                                                                                        | Own Worker    |
 | Catalog                 | Served from the build's bundles (S01)                                                                                                                                                                  | Own Worker    |
-| Display                 | The display server, the only writer to the page (S12, D02)                                                                                                                                             | Main thread   |
+| Display                 | `modules/display`, the only writer to presentation (S12). The presentation adapter in `os/boot/display` draws its frames on the page (D02)                                                             | Own Worker    |
 | DisplayManager          | The wm app, chosen by role in the plan                                                                                                                                                                 | Own Worker    |
 | Program                 | shell, tty, `pkgm` and `reset` as ordinary programs. `pkgm` fetches bytes with a network grant and calls `Packages.Install` (D05, M03)                                                                 | Own Workers   |
 
@@ -214,8 +214,16 @@ do.
   process is stopped when its call ends. The provider's other exports stay on the shared process.
 - Evidence (step 11): `pnpm evidence` files each test outcome under the rules its name carries and runs the gate.
   It reports 87 of 94 rules with passing evidence. A rule with evidence still needs review against V02's paths.
+- Page switchover (D01, U01, U02):
+  - The old runtime, its pkgm locks, `modules/core`, `modules/pkgm` and `os/share/interfaces` are gone. The only
+    TypeScript under `os/` is `os/boot` (P07, F01).
+  - `os/boot/host` runs the boot image in a dedicated kernel Worker, which spawns one Worker per domain. Storage is
+    IndexedDB; Presentation posts each frame to the page. `os/boot/display` draws the last frame and forwards user
+    actions as Boot Deliver operations.
+  - `os/etc/plan.toml` names the roles and seeds; the build pins the roles from the catalog. `pnpm build` writes
+    static files to `dist/`, and `pnpm start` serves them with Python's file server.
+  - `test/browser/` checks U01, U02, D01 and D02 D03 in Chromium, and `pnpm evidence` files those outcomes.
 - Next:
-  - Merge the page switchover (D01, U01, U02, and P07 and F01 once the old runtime is gone).
   - Installation and reset as programs (D05), with a crashed invocation reported once to the journal.
 - Decisions for the owner:
   - A typed command has no way to pick its program. Require takes only a role and every program exports the same
@@ -225,11 +233,6 @@ do.
     overwrite the reset. Reset has to go through the desktop's owner.
   - Watch's `role` cannot be limited by policy. A role granted Watch can name a role that is not running, and the
     Supervisor's Require starts it. Closing this needs a loader lookup that starts nothing.
-- The old runtime in `os/lib/runtime`, the rest of `os/boot` and the old pkgm lock pipeline are deleted at switchover.
-  They no longer work on this tree: transpile output is now JSPI with `start(imports)`, the old kernel crate is gone, and
-  `postinstall` no longer runs `scripts/pkgm/pins.ts`. `pnpm check` runs `scripts/check.ts` on its own and passes; it
-  no longer verifies the old contracts or package locks. `pnpm build`, `dev`, `start`, `contracts`, `package` and
-  `test` still load the old runtime through `scripts/cli.ts` and fail until the switchover.
 - Known gaps:
   - A blocking Wait returns BUSY.
   - A consumer L10 suspends stays suspended: no supervisor restarts its provider.
@@ -250,7 +253,16 @@ do.
   - A file written after the last commit is lost on reload, because Session Restore puts the files back at the
     committed checkpoint. Only DisplayManager actions commit.
   - Every Draft keystroke checkpoints the whole file tree and makes two storage Puts.
-  - Terminal cwd and transcript change only through programs, and no Program role (S05) exists yet.
+  - Terminal cwd and transcript change only through programs, and no terminal action runs one yet.
   - No program calls Packages yet, so S02 and S03 are checked against a fake loader and storage, and through the real
     kernel only as far as the role starting with its rights. The end-to-end check waits for Program (S05).
   - Packages holds every installed artifact in one record, so installations are bounded by the payload limit together.
+  - D01's acceptance check hangs an application. No application runs yet, so the browser test hangs a server domain
+    and checks that the page and the other domains still answer. It does not check termination: the platform times
+    out only Dispatch, so a domain that hangs before answering Transfer or Receive blocks the kernel and is never
+    stopped.
+  - The CV page builder (`topsi-site-build` 1.0.0) is pinned in `scripts/site.toml` but not published yet, so a fresh
+    clone cannot run `pnpm build` until that release exists.
+  - The system needs JSPI. A browser without it, such as WebKit, shows the CV without Enter system; the browser suites
+    run in Chromium only.
+  - Without the old site Worker, nothing sets a Content Security Policy.

@@ -5,30 +5,23 @@
   "type": "module",
   "scripts": {
     "postinstall": "node --import ./config/modules.ts scripts/wasm.ts",
-    "dev": "node --import ./config/modules.ts scripts/cli.ts dev",
-    "build": "node --import ./config/modules.ts scripts/cli.ts build",
-    "start": "node --import ./config/modules.ts scripts/cli.ts start",
+    "dev": "pnpm build && pnpm start",
+    "build": "node --import ./config/modules.ts scripts/build.ts",
+    "start": "python3 -m http.server 4390 --bind 127.0.0.1 --directory dist",
     "check": "node --import ./config/modules.ts scripts/check.ts",
     "format": "prettier --config config/prettier.json --ignore-path .gitignore --ignore-path config/prettierignore --write .",
-    "lock": "node --import ./config/modules.ts scripts/wasm.ts && node --import ./config/modules.ts scripts/pkgm/pins.ts lock",
     "evidence": "python3 scripts/evidence.py",
-    "contracts": "node --import ./config/modules.ts scripts/cli.ts contracts",
     "docs": "uv run --no-project --with-requirements docs/requirements.txt -- mkdocs serve",
-    "package": "node --import ./config/modules.ts scripts/cli.ts package",
-    "test": "node --import ./config/modules.ts scripts/cli.ts test"
+    "test": "node --import ./config/modules.ts --test --test-concurrency=1 test/browser/*.ts"
   },
   "dependencies": {
     "@bytecodealliance/jco-transpile": "0.26.0",
-    "comlink": "4.4.2",
-    "es-module-lexer": "3.0.6",
     "idb": "8.0.4",
-    "lit": "3.3.3",
     "smol-toml": "1.9.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
-    "@bytecodealliance/componentize-js": "0.25.1",
     "@eslint/js": "10.0.1",
     "@shopify/prettier-plugin-liquid": "1.11.9",
     "@total-typescript/ts-reset": "0.6.1",

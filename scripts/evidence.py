@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from blocking import blocks
+from browsers import suites
 from checks import checks
 from failures import covered
 
@@ -35,7 +36,7 @@ def collected():
         2,
         1,
     )
-    return [*rust, *node, *checks()]
+    return [*rust, *node, *outcomes(suites(), NODE, "ok", 2, 1), *checks()]
 
 
 def rules(name):

@@ -1,10 +1,7 @@
 pnpm-lock.yaml
-**/os/var/lib/pkgm/meta.json
 Cargo.lock
 Cargo.toml
 rust-toolchain.toml
-**/os/share/interfaces/types/**
-**/os/share/schemas/**
 **/spec/dist/**
 **/spec/CORE.md
 **/spec/CORE-API.md

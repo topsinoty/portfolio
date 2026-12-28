@@ -10,16 +10,11 @@ Which checks to run, and when a test earns its place. The scripts are defined in
 
 Run every check through `mise exec node@26.15.1 pnpm@12.28.0 python@3.12 --`.
 
-| Run                  | When                                         | Covers                                                                                                                                                                                     |
-| -------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `pnpm check`         | Every change                                 | Rust format and Clippy, types, lint, unused code, CSS, format, package contracts and locks, the specification's Smithy model and derived files, unit tests, docs vocabulary, offline links |
-| `pnpm docs`          | Docs changed                                 | Topics, glossary, examples and the system diagram render in the local MkDocs site                                                                                                          |
-| `pnpm test examples` | `docs/examples/` changed                     | Every example built in TypeScript, Python and Rust, each in its own folder, with the three versions giving the same results (F03)                                                          |
-| `pnpm test system`   | `os/`, boot, a Worker or the desktop changed | The browser OS in Chromium and WebKit, after building the examples: boot, commands, installing and running the examples, reset, reload                                                     |
-| `pnpm test site`     | Pages, templates or styles changed           | Public pages at 390, 768 and 1280 px with JavaScript on and off, the pre-entry network boundary, accessibility                                                                             |
-| `pnpm test storage`  | `os/boot/workspace` storage changed          | Persistence, read-only tabs, fallback                                                                                                                                                      |
-| `pnpm test external` | Optional, online                             | External URLs                                                                                                                                                                              |
-| `pnpm test`          | Before a release                             | Every suite above, in order                                                                                                                                                                |
+| Run          | When                                          | Covers                                                                                                                                                                     |
+| ------------ | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm check` | Every change                                  | Rust format and Clippy, types, lint, unused code, CSS, format, the specification's Smithy model and derived files, unit and platform tests, docs vocabulary, offline links |
+| `pnpm docs`  | Docs changed                                  | Topics, glossary and the system diagram render in the local MkDocs site                                                                                                    |
+| `pnpm test`  | `os/`, pages, a Worker or the desktop changed | The browser suites in Chromium against `dist/` on a static file server: the CV without scripting and before entry, entering, using and reloading the desktop, Workers      |
 
 ### Setup
 
@@ -30,15 +25,15 @@ Run every check through `mise exec node@26.15.1 pnpm@12.28.0 python@3.12 --`.
   After that, the checks run offline. `pnpm check` rebuilds the components its platform tests load.
 - `pnpm check` needs Smithy CLI, pinned in `mise.toml`; run `mise install` once. `scripts/spec.py` validates `spec/`,
   regenerates its derived files and fails if any byte changed.
-- `pnpm evidence`, after `pnpm check`, runs the Rust and platform tests and files each outcome under every rule ID
+- `pnpm evidence`, after `pnpm check`, runs the Rust and platform tests, builds `dist/`, runs the browser suites and files each outcome under every rule ID
   its test name carries, in `build/conformance/`. It fills `report.json` from the spec's template and runs
   `spec/tools/gate.py` on it, which lists every rule still without passing evidence. A test name carries only the
   rules the test checks.
-- `pnpm test examples` and `pnpm test system` need `uv`, `cargo` and the `wasm32-unknown-unknown` target. The first
-  run downloads `componentize-py`.
-- `pnpm test system` needs both Chromium and WebKit. Point it at WebKit with
-  `WEBKIT_EXECUTABLE="$PWD/build/webkit/pw_run.sh"`. The suite builds in memory and serves separately from
-  `pnpm dev`.
+- `pnpm test` reads `dist/`, so run `pnpm build` first. It serves `dist/` as plain files on port 4391, apart from
+  `pnpm start` on 4390. It needs Chromium (`pnpm exec playwright install chromium`). WebKit is not
+  run: the system needs JSPI, which WebKit lacks, so its CV shows no Enter system button.
+- `pnpm build` needs the CV page builder pinned in `scripts/site.toml`. The first build downloads it into
+  `node_modules/.cache/site-build/` and checks its SHA-256.
 
 ### Reporting results
 

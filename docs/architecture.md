@@ -9,10 +9,10 @@ it follows, is in the specification; this page only says where it lives and wher
 
 ## Two versions, one tree
 
-`os/` is the distro: everything the system runs. The build turns it into a release, a folder of files the site
-Worker serves. Read as pages, the release is the CV (U01, U02). After Enter system, the same release boots, and the
-CV becomes workspace 1 of a running desktop. The build tooling in `scripts/` runs only in CI and on a developer's
-machine.
+`os/` is the distro: everything the system runs. `pnpm build` turns it into `dist/`, a folder of static files that
+any file server can host. Read as pages, `dist/` is the CV (U01, U02). Enter system loads the presentation adapter,
+which starts the kernel Worker; the kernel Worker starts one Worker per domain. The build tooling in `scripts/` runs
+only in CI and on a developer's machine.
 
 ## Parts
 
@@ -21,18 +21,20 @@ service selected by role in the boot plan ([Services](spec/SERVICES.md)).
 
 | Part                    | Owner                                        | Runs in       |
 | ----------------------- | -------------------------------------------- | ------------- |
-| Platform                | `os/boot`, host adapter only                 | Main thread   |
-| Boot controller         | A new module that `os/boot` only hosts       | Kernel Worker |
+| Platform                | `os/boot/platform`, mechanisms only          | Kernel Worker |
+| Browser host            | `os/boot/host`: Workers, storage, frames     | Kernel Worker |
+| Presentation adapter    | `os/boot/display`, the only code on the page | Main thread   |
+| Boot controller         | `modules/boot`, which `os/boot` only hosts   | Kernel Worker |
 | Kernel and Process      | `modules/kernel`                             | Kernel Worker |
-| Loader                  | A new module                                 | Kernel Worker |
-| Files, Session, Journal | One module each                              | Own Workers   |
-| Packages                | `modules/pkgm`                               | Own Worker    |
-| Authorization           | A new module                                 | Own Worker    |
+| Loader                  | `modules/loader`                             | Kernel Worker |
+| Files, Session, Journal | `modules/files`, `session`, `journal`        | Own Workers   |
+| Packages                | A new module                                 | Own Worker    |
+| Authorization           | `modules/authorization`                      | Own Worker    |
 | Supervisor              | A new module                                 | Own Worker    |
 | Catalog                 | Served from the build's contract bundles     | Own Worker    |
-| Display                 | `os/boot/display`, the only writer to a page | Main thread   |
-| DisplayManager          | The package the plan chooses for the role    | Own Worker    |
-| Programs                | shell, tty, pkgm, reset and installed apps   | Own Workers   |
+| Display                 | `modules/display`                            | Own Worker    |
+| DisplayManager          | The module the plan chooses for the role     | Own Worker    |
+| Programs                | Installed programs                           | Own Workers   |
 
 Each process is one Worker, its domain (P06). Processes reach each other only through granted links to contracts in
 `spec/` (I01–I07), so holding a link is the permission.
@@ -40,19 +42,20 @@ Each process is one Worker, its domain (P06). Processes reach each other only th
 ## Profile and plan
 
 The profile and the boot plan are human-written TOML in `os/etc` (F06, B02, [Deployment](spec/DEPLOYMENT.md)). The
-profile declares the image format, typed calls, pins, clock, threads, interruption, discard and every limit. The plan
-names the seeds, the required roles and the module chosen for each.
+profile declares the image format, typed calls, pins, clock, threads, interruption, discard and every limit. The plan,
+`os/etc/plan.toml`, names the profile, the policy, the required roles and the seeds. The build pins each role from the
+catalog and writes the plan as JSON beside the seeds in `dist/assets/system/`.
 
 ## Where a change goes
 
-| Change                                            | Home                                                 |
-| ------------------------------------------------- | ---------------------------------------------------- |
-| Behaviour of the OS, a contract or a word         | A revision of `spec/`, before any code               |
-| What a command does                               | Its own package                                      |
-| Public pages: content, schemas, templates, styles | `os/srv/site`                                        |
-| The profile, the plan and visitor defaults        | `os/etc/*.toml`                                      |
-| Package lists and pins                            | `os/etc/packages.toml`; generated `os/var/lib/pkgm/` |
-| Build tooling                                     | `scripts/`                                           |
+| Change                                            | Home                                   |
+| ------------------------------------------------- | -------------------------------------- |
+| Behaviour of the OS, a contract or a word         | A revision of `spec/`, before any code |
+| What a command does                               | Its own package                        |
+| Public pages: content, schemas, templates, styles | `os/srv/site`                          |
+| The profile, the plan and visitor defaults        | `os/etc/*.toml`                        |
+| The CV page builder's pinned artifact             | `scripts/site.toml`                    |
+| Build tooling                                     | `scripts/`                             |
 
 ## See also
 

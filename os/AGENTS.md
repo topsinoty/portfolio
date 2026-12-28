@@ -1,2 +1,2 @@
-- This tree is the distro the system boots and runs: each command's logic lives in its own file in `bin/`, and runs as a process.
-- `lib/command` only parses arguments. `boot/` is firmware: drivers, loader, watchdog and composition, never program logic.
+- This tree is the distro the system boots and runs. Its only TypeScript is the host adapter in `boot/`: `platform/` holds Platform mechanisms, `host/` runs them in the kernel Worker, `display/` is the presentation adapter, the only code on the page.
+- `boot/` never holds package logic or policy; that lives in Rust under `modules/` (D01, P07).

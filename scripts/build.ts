@@ -1,19 +1,124 @@
-import type { Files } from "~/lib/runtime/core";
-import { build, type BuildOptions } from "~/lib/site/build/run";
-import { describeDiagnostic, siteInputs } from "~/lib/site/inputs";
+import { glob, readFile } from "node:fs/promises";
+import { build } from "esbuild";
+import { parse } from "smol-toml";
+import * as z from "zod/mini";
 import { logger } from "@scripts/core";
+import { publish } from "@scripts/emit";
+import { pages } from "@scripts/pages";
 
-export function buildPages(os: Files, options: BuildOptions) {
-  const { ok, files, diagnostics } = build(siteInputs(os), options);
-  const report = diagnostics.map((item) => describeDiagnostic(item)).join("\n");
+const role = z.object({ service: z.string(), version: z.string(), pin: z.string() });
+const catalog = z.array(role);
+const plan = z.object({
+  profile: z.string(),
+  policy: z.string(),
+  roles: z.array(z.string()),
+  seeds: z.array(z.string()),
+});
+const profile = z.object({
+  clock: z.object({
+    "interrupt-ticks": z.number(),
+    "ticks-per-second": z.number(),
+    "transition-ticks": z.number(),
+  }),
+  limits: z.object({
+    "memory-bytes": z.number(),
+    "outstanding-calls": z.number(),
+    threads: z.number(),
+  }),
+  transport: z.object({ "max-payload-bytes": z.number() }),
+});
+const desktop = z.object({ terminal: z.string() });
+const system = "/assets/system/";
+const entries = {
+  "system-entry": "os/boot/display/entry.ts",
+  "system/desktop": "os/boot/display/desktop.ts",
+  "system/kernel": "os/boot/host/kernel.ts",
+  "system/domain": "os/boot/host/domain.ts",
+};
 
-  if (!ok) {
-    throw new Error(`Site build failed:\n${report}`);
-  }
-
-  if (report) {
-    logger.warn(report);
-  }
-
-  return files;
+async function toml(path: string) {
+  return parse(await readFile(path, "utf8"));
 }
+
+async function bundles() {
+  const result = await build({
+    entryPoints: entries,
+    outdir: "/assets",
+    bundle: true,
+    format: "esm",
+    target: "es2023",
+    platform: "browser",
+    write: false,
+    minify: true,
+    legalComments: "inline",
+    charset: "utf8",
+    logLevel: "silent",
+  });
+
+  return result.outputFiles.map((file): [string, Uint8Array] => [file.path, file.contents]);
+}
+
+async function boot() {
+  const known = catalog.parse(
+    JSON.parse(await readFile("os/share/contracts/catalog.json", "utf8")),
+  );
+  const pick = (service: string) => {
+    const found = known.find((entry) => entry.service === service);
+
+    if (!found) {
+      throw new Error(`${service} is not in the catalog`);
+    }
+
+    return { service: found.service, version: found.version, pin: found.pin };
+  };
+  const chosen = plan.parse(await toml("os/etc/plan.toml"));
+  const { clock, limits, transport } = profile.parse(await toml("os/etc/profile.toml"));
+  const bounds = {
+    interruptTicks: clock["interrupt-ticks"],
+    limits: {
+      memoryBytes: limits["memory-bytes"],
+      outstandingCalls: limits["outstanding-calls"],
+      threads: limits.threads,
+    },
+    maxPayloadBytes: transport["max-payload-bytes"],
+    ticksPerSecond: clock["ticks-per-second"],
+    transitionTicks: clock["transition-ticks"],
+  };
+  const seeds = chosen.seeds.map((seed) => `seeds/${seed}.wasm`);
+  const settings = desktop.parse(await toml("os/etc/desktop.toml"));
+  const roles = chosen.roles.map((service) => pick(service));
+  const json = (value: unknown) => new TextEncoder().encode(JSON.stringify(value));
+
+  return [
+    [`${system}system.json`, json({ bounds, plan: { ...chosen, roles, seeds } })],
+    [`${system}desktop.json`, json({ terminal: pick(settings.terminal) })],
+    ...(await Promise.all(
+      chosen.seeds.map(async (seed): Promise<[string, Uint8Array]> => [
+        `${system}seeds/${seed}.wasm`,
+        await readFile(`modules/${seed}/build/artifact.wasm`),
+      ]),
+    )),
+  ] satisfies Array<[string, Uint8Array]>;
+}
+
+async function contracts() {
+  const paths = await Array.fromAsync(glob("os/share/contracts/{catalog,names,bundles/*}.json"));
+  const read = paths.map(async (path): Promise<[string, Uint8Array]> => [
+    `${system}${path.slice("os/share/".length)}`,
+    await readFile(path),
+  ]);
+
+  return Promise.all(read);
+}
+
+const files = new Map([
+  ...(await pages(process.env["SITE_ORIGIN"] ?? "http://127.0.0.1:4390")),
+  ...(await bundles()),
+  ...(await boot()),
+  ...(await contracts()),
+  [`${system}boot.js`, await readFile("modules/boot/build/index.js")],
+  [`${system}transpile.js`, await readFile("modules/transpile/build/index.js")],
+]);
+
+await publish("dist", files);
+logger.info("Built dist with", files.size, "files");

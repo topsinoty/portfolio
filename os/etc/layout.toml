@@ -1,5 +1,0 @@
-root = '/'
-user = 'visitor'
-config_dir = '~/.config'
-state_dir = '~/.local/state'
-apps_dir = '~/.local/state/apps'

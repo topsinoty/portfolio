@@ -1,7 +1,0 @@
-/// This session's release, saved revision and storage
-package topsi:workspace@1.0.0;
-
-interface service {
-  status: func();
-  effect: func(path: string);
-}

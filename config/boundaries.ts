@@ -21,19 +21,9 @@ export const boundaries: Linter.Config = {
         zones: [
           ...entries,
           {
-            target: "./os/boot/loader.ts",
-            from: "./os/lib/runtime/apps.ts",
-            message: "The loader reads module files by path; pkgm owns the install records",
-          },
-          {
-            target: ["./os/boot/boot.ts", "./os/boot/machine.ts"],
-            from: [
-              "./os/boot/display",
-              "./os/boot/workspace",
-              "./os/boot/drivers/storage.ts",
-              "./os/lib/runtime/filesystem",
-            ],
-            message: "The bootloader only loads and starts the kernel",
+            target: "./os/boot/host",
+            from: "./os/boot/display",
+            message: "Only the presentation adapter touches the page",
           },
         ],
       },
