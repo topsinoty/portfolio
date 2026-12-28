@@ -47,3 +47,13 @@ enforcement = 'It is generated from spec/ and checked against it on every pnpm c
 owner = 'modules/transpile'
 privilege = 'Generates the glue that instantiates every image and carries its imports and exports.'
 enforcement = 'It is built from pinned sources into the boot image. The glue it emits exposes only the imports the image declares, and the domain wires each one to a trap.'
+
+[[trusted]]
+owner = 'os/boot/host'
+privilege = 'Runs the boot image in the kernel Worker, spawns every domain Worker, holds the IndexedDB store and posts each frame to the page.'
+enforcement = 'Only the kernel calls its facilities, through the platform, and the policy names the one role allowed each facility. It decides nothing about packages or grants (P07).'
+
+[[trusted]]
+owner = 'os/boot/display'
+privilege = 'The only code on the page: draws the last frame and forwards user actions.'
+enforcement = 'It reaches the system only by posting Boot Deliver operations to the kernel Worker, which DisplayManager accepts or refuses (B08).'

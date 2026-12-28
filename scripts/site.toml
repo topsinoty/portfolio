@@ -1,2 +1,2 @@
-url = 'https://github.com/topsinoty/topsi-site-build/releases/download/v1.0.0/package.wasm'
-sha256 = '331040a2415f204e41be02636d86bac2925a21ed66956a21f224f4d1b7ad8987'
+url = 'https://github.com/topsinoty/topsi-site-build/releases/download/v0.8.0/package.wasm'
+sha256 = 'c197c475ff033f228215efde2059d06d7f1dfcfcee09bd1639ed193b3b46ec08'

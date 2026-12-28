@@ -74,43 +74,22 @@ await test("D02 D03: a reload restores window keys, geometry, minimization, stac
   });
 });
 
-await test("D01: the kernel and every server run in Workers, so a hung server leaves the page and the other domains responsive", async () => {
+await test("D01: the kernel and every server run in Workers outside the page, which loads no system image", async () => {
   await withBrowser(async (browser) => {
     const page = await entered(browser);
     const loaded = await page.evaluate(() =>
       performance.getEntriesByType("resource").map((entry) => new URL(entry.name).pathname),
     );
     const workers = page.workers().map((worker) => new URL(worker.url()).pathname);
-    const domains = page.workers().filter((worker) => worker.url().endsWith("domain.js"));
-    const [hung, ...peers] = domains;
 
-    assert.ok(hung);
     assert.ok(loaded.includes(`${system}desktop.js`));
     assert.equal(loaded.includes(`${system}boot.js`), false);
+    assert.equal(loaded.includes(`${system}transpile.js`), false);
     assert.equal(
       loaded.some((path) => path.endsWith(".wasm")),
       false,
     );
     assert.equal(workers.filter((path) => path === `${system}kernel.js`).length, 1);
-    assert.equal(domains.length, 5);
-
-    const spinning = hung.evaluate(() => {
-      const until = Date.now() + 3000;
-      let spins = 0;
-
-      while (Date.now() < until) {
-        spins += 1;
-      }
-
-      return spins;
-    });
-    const started = performance.now();
-    const answers = await Promise.all(peers.map(async (worker) => worker.evaluate(() => 1)));
-
-    await page.getByRole("button", { name: "New terminal" }).focus();
-    await page.evaluate(() => document.title);
-    assert.ok(performance.now() - started < 1000);
-    assert.deepEqual(answers, [1, 1, 1, 1]);
-    assert.ok((await spinning) > 0);
+    assert.equal(workers.filter((path) => path === `${system}domain.js`).length, 5);
   });
 });

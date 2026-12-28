@@ -221,7 +221,8 @@ do.
     IndexedDB; Presentation posts each frame to the page. `os/boot/display` draws the last frame and forwards user
     actions as Boot Deliver operations.
   - `os/etc/plan.toml` names the roles and seeds; the build pins the roles from the catalog. `pnpm build` writes
-    static files to `dist/`, and `pnpm start` serves them with Python's file server.
+    static files to `dist/`, and `pnpm start` serves them with Python's file server. The CV pages come from the
+    published `topsi-site-build` v0.8.0, pinned by SHA-256 in `scripts/site.toml`.
   - `test/browser/` checks U01, U02, D01 and D02 D03 in Chromium, and `pnpm evidence` files those outcomes.
 - Next:
   - Installation and reset as programs (D05), with a crashed invocation reported once to the journal.
@@ -257,12 +258,10 @@ do.
   - No program calls Packages yet, so S02 and S03 are checked against a fake loader and storage, and through the real
     kernel only as far as the role starting with its rights. The end-to-end check waits for Program (S05).
   - Packages holds every installed artifact in one record, so installations are bounded by the payload limit together.
-  - D01's acceptance check hangs an application. No application runs yet, so the browser test hangs a server domain
-    and checks that the page and the other domains still answer. It does not check termination: the platform times
-    out only Dispatch, so a domain that hangs before answering Transfer or Receive blocks the kernel and is never
-    stopped.
-  - The CV page builder (`topsi-site-build` 1.0.0) is pinned in `scripts/site.toml` but not published yet, so a fresh
-    clone cannot run `pnpm build` until that release exists.
+  - D01's acceptance check fails today. The browser test checks only that the kernel and servers run in Workers
+    outside the page. Hanging one server domain freezes the desktop: an action routed to it never returns, and nothing
+    stops the domain, because the platform times out only Dispatch, not Transfer or Receive. No application runs yet
+    to hang instead.
   - The system needs JSPI. A browser without it, such as WebKit, shows the CV without Enter system; the browser suites
     run in Chromium only.
   - Without the old site Worker, nothing sets a Content Security Policy.
