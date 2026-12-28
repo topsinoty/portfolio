@@ -654,6 +654,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "os-supervisor"
+version = "0.0.0"
+dependencies = [
+ "os-contracts",
+ "wit-bindgen",
+]
+
+[[package]]
 name = "os-transpile"
 version = "0.0.0"
 dependencies = [

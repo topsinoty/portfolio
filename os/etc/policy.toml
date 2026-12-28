@@ -21,6 +21,14 @@ approve = [
   { role = 'os.packages#Packages', target = 'os.loader#Loader', action = 'Unload' },
   { role = 'os.packages#Packages', target = 'os.storage#Storage', action = 'Get' },
   { role = 'os.packages#Packages', target = 'os.storage#Storage', action = 'Put' },
+  { role = 'os.supervisor#Supervisor', target = 'os.process#Process', action = 'Origin' },
+  { role = 'os.supervisor#Supervisor', target = 'os.process#Process', action = 'Inspect' },
+  { role = 'os.supervisor#Supervisor', target = 'os.process#Process', action = 'Suspend' },
+  { role = 'os.supervisor#Supervisor', target = 'os.process#Process', action = 'Kill' },
+  { role = 'os.supervisor#Supervisor', target = 'os.process#Process', action = 'Wait' },
+  { role = 'os.supervisor#Supervisor', target = 'os.loader#Loader', action = 'Require' },
+  { role = 'os.supervisor#Supervisor', target = 'os.loader#Loader', action = 'Locate' },
+  { role = 'os.supervisor#Supervisor', target = 'os.journal#Journal', action = 'Record' },
 ]
 facilities = [
   { service = 'os.presentation#Presentation', role = 'os.display#Display' },

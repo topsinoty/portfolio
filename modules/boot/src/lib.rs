@@ -21,10 +21,12 @@ pub struct Controller {
     pub epoch: Option<Id>,
     /// The plan's DisplayManager role for the live epoch, the only target of Deliver.
     pub desktop: Option<Contract>,
+    /// The plan's Supervisor role for the live epoch, asked to investigate on each platform Run (S09).
+    pub supervisor: Option<Contract>,
     pub started: Vec<Id>,
     pub quarantined: bool,
     pub attempts: u64,
-    /// Lifecycle observations the journal did not accept. A log write never decides whether the system runs.
+    /// Lifecycle observations the journal did not accept and investigations the supervisor did not finish. Neither decides whether the system runs.
     pub missed: u64,
 }
 
@@ -52,6 +54,7 @@ impl Controller {
             loader,
             epoch: None,
             desktop: None,
+            supervisor: None,
             started: Vec::new(),
             quarantined: false,
             attempts: 0,
@@ -116,7 +119,8 @@ impl Controller {
             self.profile.capacity.clone(),
         )?;
         self.epoch = Some(epoch.clone());
-        self.desktop = observe::desktop(plan);
+        self.desktop = observe::role(plan, observe::DISPLAY_MANAGER);
+        self.supervisor = observe::role(plan, observe::SUPERVISOR);
         self.loader.approved = self.policy.approved.clone();
         self.loader.facilities = self.policy.facilities.clone();
         if let Err(error) = self
@@ -193,6 +197,7 @@ impl Controller {
             }
         }
         self.desktop = None;
+        self.supervisor = None;
         if let Some(epoch) = self.epoch.take() {
             self.quarantined |= self
                 .kernel

@@ -201,6 +201,14 @@ do.
   stores nothing for bytes already installed. Describe inspects the retained bytes again. Start calls Load and then
   Activate, and Remove leaves BUSY to the loader's Unload. Policy approves those loader operations and storage for the
   Packages role. `modules/pkgm` is the old package manager and is not extended.
+- Supervisor (S09, 0.4.1):
+  - `modules/supervisor` counts every deadline from the Origin tick of the Watch or Progress call, so a target never
+    names its own time. A process watches only itself; Progress and Unwatch from any other process are DENIED.
+  - Watch may name a role the caller serves (checked by Loader Require and Locate). After a hung target is stopped,
+    that role is required again, at most `RESTARTS` (3) times per role.
+  - Investigate is the trigger apart from the target: the controller calls it on the plan's Supervisor role at each
+    platform Run. Each due watch is inspected first; a live target is suspended and killed, Wait must confirm the end
+    before any restart, and the finding is one journal record. A target already ended is never killed.
 - Evidence (step 11): `pnpm evidence` files each test outcome under the rules its name carries and runs the gate.
   It reports 43 of 94 rules with passing evidence. A rule with evidence still needs review against V02's paths.
 - Next:

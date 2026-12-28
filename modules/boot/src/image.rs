@@ -99,7 +99,12 @@ impl exports::os::boot::boot::Guest for Image {
 /// Only Run belongs to the platform. Every other kernel operation is the controller's or the loader's, never the host's.
 impl exports::os::kernel::kernel::Guest for Image {
     fn run(budget: u64) -> Result<bool, Error> {
-        with(|controller| controller.run(budget, &mut Host))
+        with(|controller| {
+            if controller.investigate(&mut Host).is_err() {
+                controller.missed += 1;
+            }
+            controller.run(budget, &mut Host)
+        })
     }
     fn initialize(_: Id, _: Id) -> Result<(), Error> {
         reject(Reason::Denied)

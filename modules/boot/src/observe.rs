@@ -8,12 +8,13 @@ use crate::Controller;
 /// The system log role (S10). Lifecycle observations go there when the plan names it.
 pub const JOURNAL: &str = "os.journal#Journal";
 pub const DISPLAY_MANAGER: &str = "os.displaymanager#DisplayManager";
+pub const SUPERVISOR: &str = "os.supervisor#Supervisor";
 
-/// The plan's DisplayManager role, if it has one.
-pub fn desktop(plan: &Plan) -> Option<Contract> {
+/// The plan's role for a service, if it has one.
+pub fn role(plan: &Plan, service: &str) -> Option<Contract> {
     plan.roles
         .iter()
-        .find(|role| role.service == DISPLAY_MANAGER)
+        .find(|role| role.service == service)
         .cloned()
 }
 
@@ -77,10 +78,19 @@ impl Controller {
 
     /// D02: the desktop is requested by its role, whichever module the plan bound to it.
     pub fn open_desktop(&mut self, plan: &Plan, platform: &mut dyn Platform) -> Outcome<()> {
-        let Some(role) = desktop(plan) else {
+        let Some(role) = role(plan, DISPLAY_MANAGER) else {
             return Ok(());
         };
         self.call(&role, "OpenDesktop", &json!({}), platform)
+            .map(|_| ())
+    }
+
+    /// S09: the watchdog runs apart from its targets. Each platform Run asks the plan's Supervisor to investigate due watches.
+    pub fn investigate(&mut self, platform: &mut dyn Platform) -> Outcome<()> {
+        let Some(role) = self.supervisor.clone() else {
+            return Ok(());
+        };
+        self.call(&role, "Investigate", &json!({}), platform)
             .map(|_| ())
     }
 
