@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import paths from "node:path";
 import { componentize } from "@bytecodealliance/componentize-js";
@@ -17,11 +17,6 @@ const kinds = z.array(z.string());
 const library = z.object({ "crate-type": z.optional(kinds) });
 const named = z.object({ name: z.string() });
 const crate = z.object({ package: named, lib: z.optional(library) });
-
-const contracts = z.object({ imports: z.array(z.string()), exports: z.array(z.string()) });
-const releases = z.array(
-  z.object({ service: z.string(), version: z.string(), interface: z.string() }),
-);
 
 const examples = "docs/examples";
 const separator = "\u{1F}";
@@ -54,32 +49,11 @@ export async function workspaceMembers() {
   return workspace.parse(parse(text)).workspace.members;
 }
 
-async function serviceWorld(manifest: string, folder: string) {
-  const declared = contracts.parse(parse(await readFile(manifest, "utf8")));
-  const catalog = releases.parse(
-    JSON.parse(await readFile("os/share/contracts/catalog.json", "utf8")),
-  );
-  const alias = (reference: string) =>
-    catalog.find((entry) => `${entry.service}@${entry.version}` === reference)?.interface ??
-    reference;
-  const lines = [
-    ...declared.imports.map((reference) => `import ${alias(reference)};`),
-    ...declared.exports.map((reference) => `export ${alias(reference)};`),
-  ];
-
-  await cp("os/share/contracts/wit/deps", `${folder}/deps`, { recursive: true });
-  await writeFile(
-    `${folder}/world.wit`,
-    `package os:example;\nworld service { ${lines.join(" ")} }\n`,
-  );
-}
-
 async function buildExample(kind: string, manifest: string) {
   const folder = `${examples}/${kind}/ts`;
   const scratch = await mkdtemp(paths.join(tmpdir(), "service-"));
 
   try {
-    await serviceWorld(manifest, scratch);
     const source = await readFile(`${folder}/${kind}.ts`, "utf8");
     const { code } = await transform(source, { loader: "ts", format: "esm" });
 
@@ -87,8 +61,8 @@ async function buildExample(kind: string, manifest: string) {
 
     const { component } = await componentize({
       sourcePath: `${scratch}/${kind}.js`,
-      witPath: scratch,
-      worldName: "os:example/service",
+      witPath: `modules/${kind}/build/wit`,
+      worldName: `module:${kind}/${kind}`,
       disableFeatures: ["stdio", "random", "clocks", "http", "fetch-event"],
     });
 

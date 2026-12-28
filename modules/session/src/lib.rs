@@ -3,9 +3,8 @@ pub mod record;
 use os_contracts::os::types::types::{Error, Snapshot};
 
 wit_bindgen::generate!({
-    inline: "package os:session-service; world service { import os:files/files@0.4.0; import os:storage/storage@0.4.1; export os:session/session@0.4.0; }",
-    path: "../../os/share/contracts/wit",
-    world: "os:session-service/service",
+    path: "build/wit",
+    world: "module:session/session",
     with: { "os:types/types@0.4.0": os_contracts::os::types::types },
     generate_all,
 });

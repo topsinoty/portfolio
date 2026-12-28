@@ -11,9 +11,8 @@ use store::{decode, encode, retained, revision};
 use tree::{Tree, resolve};
 
 wit_bindgen::generate!({
-    inline: "package os:files-service; world service { import os:process/process@0.4.1; import os:storage/storage@0.4.1; export os:files/files@0.4.0; }",
-    path: "../../os/share/contracts/wit",
-    world: "os:files-service/service",
+    path: "build/wit",
+    world: "module:files/files",
     with: { "os:types/types@0.4.0": os_contracts::os::types::types },
     generate_all,
 });

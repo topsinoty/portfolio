@@ -1,9 +1,8 @@
 use os_contracts::os::types::types::Error;
 
 wit_bindgen::generate!({
-    inline: "package os:install-program; world program { import os:files/files@0.4.0; import os:packages/packages@0.4.0; export os:program/program@0.4.0; }",
-    path: "../../os/share/contracts/wit",
-    world: "os:install-program/program",
+    path: "build/wit",
+    world: "module:install/install",
     with: { "os:types/types@0.4.0": os_contracts::os::types::types },
     generate_all,
 });

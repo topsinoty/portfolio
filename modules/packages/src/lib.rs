@@ -3,9 +3,8 @@ pub mod records;
 use os_contracts::os::types::types::{Error, Id, Ids, Manifest};
 
 wit_bindgen::generate!({
-    inline: "package os:packages-service; world service { import os:loader/loader@0.4.0; import os:storage/storage@0.4.1; export os:packages/packages@0.4.0; }",
-    path: "../../os/share/contracts/wit",
-    world: "os:packages-service/service",
+    path: "build/wit",
+    world: "module:packages/packages",
     with: { "os:types/types@0.4.0": os_contracts::os::types::types },
     generate_all,
 });

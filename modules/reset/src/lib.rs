@@ -1,9 +1,8 @@
 use os_contracts::os::types::types::{Error, Snapshot};
 
 wit_bindgen::generate!({
-    inline: "package os:reset-program; world program { import os:session/session@0.4.0; export os:program/program@0.4.0; }",
-    path: "../../os/share/contracts/wit",
-    world: "os:reset-program/program",
+    path: "build/wit",
+    world: "module:reset/reset",
     with: { "os:types/types@0.4.0": os_contracts::os::types::types },
     generate_all,
 });

@@ -1,0 +1,5 @@
+package module:transpile;
+
+world transpile {
+    export transpile: func(component: list<u8>) -> result<string, string>;
+}

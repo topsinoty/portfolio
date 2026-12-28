@@ -1,1 +1,502 @@
-{"service":"os.packages#Packages","shapes":{"os.packages#Describe":{"input":{"target":"os.packages#DescribeInput"},"output":{"target":"os.packages#DescribeOutput"},"traits":{"smithy.api#documentation":"Read an installed manifest."},"type":"operation"},"os.packages#DescribeInput":{"members":{"module":{"target":"os.types#Id","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#input":{}},"type":"structure"},"os.packages#DescribeOutput":{"members":{"manifest":{"target":"os.types#Manifest","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#output":{}},"type":"structure"},"os.packages#Install":{"input":{"target":"os.packages#InstallInput"},"output":{"target":"os.packages#InstallOutput"},"traits":{"smithy.api#documentation":"Retain a verified complete artifact without execution."},"type":"operation"},"os.packages#InstallInput":{"members":{"artifact":{"target":"smithy.api#Blob","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#input":{}},"type":"structure"},"os.packages#InstallOutput":{"members":{"module":{"target":"os.types#Id","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#output":{}},"type":"structure"},"os.packages#ListInstalled":{"input":{"target":"smithy.api#Unit"},"output":{"target":"os.packages#ListInstalledOutput"},"traits":{"smithy.api#documentation":"Return installed IDs in lexical order."},"type":"operation"},"os.packages#ListInstalledOutput":{"members":{"modules":{"target":"os.types#Ids","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#output":{}},"type":"structure"},"os.packages#Packages":{"errors":[{"target":"os.types#Interrupted"},{"target":"os.types#Rejected"}],"operations":[{"target":"os.packages#Describe"},{"target":"os.packages#Install"},{"target":"os.packages#ListInstalled"},{"target":"os.packages#Remove"},{"target":"os.packages#Start"}],"traits":{"smithy.api#documentation":"Optional package manager implemented as an ordinary module."},"type":"service","version":"0.4.0"},"os.packages#Remove":{"input":{"target":"os.packages#RemoveInput"},"output":{"target":"smithy.api#Unit"},"traits":{"smithy.api#documentation":"Release the inactive installation and unreferenced contents."},"type":"operation"},"os.packages#RemoveInput":{"members":{"module":{"target":"os.types#Id","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#input":{}},"type":"structure"},"os.packages#Start":{"input":{"target":"os.packages#StartInput"},"output":{"target":"os.packages#StartOutput"},"traits":{"smithy.api#documentation":"Stage from retained bytes and request activation."},"type":"operation"},"os.packages#StartInput":{"members":{"module":{"target":"os.types#Id","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#input":{}},"type":"structure"},"os.packages#StartOutput":{"members":{"instance":{"target":"os.types#Id","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#output":{}},"type":"structure"},"os.types#Amount":{"traits":{"smithy.api#range":{"min":1}},"type":"long"},"os.types#Contract":{"members":{"pin":{"target":"os.types#Id","traits":{"smithy.api#required":{}}},"service":{"target":"os.types#Id","traits":{"smithy.api#required":{}}},"version":{"target":"os.types#Id","traits":{"smithy.api#required":{}}}},"type":"structure"},"os.types#Contracts":{"member":{"target":"os.types#Contract"},"type":"list"},"os.types#Id":{"traits":{"smithy.api#length":{"min":1}},"type":"string"},"os.types#Ids":{"member":{"target":"os.types#Id"},"type":"list"},"os.types#Import":{"members":{"alias":{"target":"os.types#Id","traits":{"smithy.api#required":{}}},"contract":{"target":"os.types#Contract","traits":{"smithy.api#required":{}}},"optional":{"target":"smithy.api#Boolean","traits":{"smithy.api#required":{}}}},"type":"structure"},"os.types#Imports":{"member":{"target":"os.types#Import"},"type":"list"},"os.types#Interrupted":{"members":{"outcome":{"target":"os.types#Outcome","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#error":"server"},"type":"structure"},"os.types#Limits":{"members":{"memoryBytes":{"target":"os.types#Amount","traits":{"smithy.api#required":{}}},"outstandingCalls":{"target":"os.types#Amount","traits":{"smithy.api#required":{}}},"threads":{"target":"os.types#Amount","traits":{"smithy.api#required":{}}}},"type":"structure"},"os.types#Manifest":{"members":{"exports":{"target":"os.types#Contracts","traits":{"smithy.api#required":{}}},"imagePin":{"target":"os.types#Id","traits":{"smithy.api#required":{}}},"imports":{"target":"os.types#Imports","traits":{"smithy.api#required":{}}},"limits":{"target":"os.types#Limits","traits":{"smithy.api#required":{}}},"name":{"target":"os.types#Id","traits":{"smithy.api#required":{}}},"needs":{"target":"os.types#Needs","traits":{"smithy.api#required":{}}},"profile":{"target":"os.types#Id","traits":{"smithy.api#required":{}}},"version":{"target":"os.types#Id","traits":{"smithy.api#required":{}}}},"type":"structure"},"os.types#Need":{"members":{"action":{"target":"os.types#Id","traits":{"smithy.api#required":{}}},"target":{"target":"os.types#Id","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#documentation":"Resource or interface target and the exact operation requested."},"type":"structure"},"os.types#Needs":{"member":{"target":"os.types#Need"},"type":"list"},"os.types#Outcome":{"members":{"CANCELLED":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"CANCELLED"}},"FAILED":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"FAILED"}},"UNKNOWN":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"UNKNOWN"}}},"type":"enum"},"os.types#Reason":{"members":{"BUSY":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"BUSY"}},"CLOSED":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"CLOSED"}},"CONFLICT":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"CONFLICT"}},"DENIED":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"DENIED"}},"EXHAUSTED":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"EXHAUSTED"}},"INVALID":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"INVALID"}},"MISSING":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"MISSING"}},"TIMEOUT":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"TIMEOUT"}},"UNSUPPORTED":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"UNSUPPORTED"}}},"type":"enum"},"os.types#Rejected":{"members":{"reason":{"target":"os.types#Reason","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#error":"client"},"type":"structure"}},"version":"0.4.0"}
+{
+  "service": "os.packages#Packages",
+  "shapes": {
+    "os.packages#Describe": {
+      "input": {
+        "target": "os.packages#DescribeInput"
+      },
+      "output": {
+        "target": "os.packages#DescribeOutput"
+      },
+      "traits": {
+        "smithy.api#documentation": "Read an installed manifest."
+      },
+      "type": "operation"
+    },
+    "os.packages#DescribeInput": {
+      "members": {
+        "module": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#input": {}
+      },
+      "type": "structure"
+    },
+    "os.packages#DescribeOutput": {
+      "members": {
+        "manifest": {
+          "target": "os.types#Manifest",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#output": {}
+      },
+      "type": "structure"
+    },
+    "os.packages#Install": {
+      "input": {
+        "target": "os.packages#InstallInput"
+      },
+      "output": {
+        "target": "os.packages#InstallOutput"
+      },
+      "traits": {
+        "smithy.api#documentation": "Retain a verified complete artifact without execution."
+      },
+      "type": "operation"
+    },
+    "os.packages#InstallInput": {
+      "members": {
+        "artifact": {
+          "target": "smithy.api#Blob",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#input": {}
+      },
+      "type": "structure"
+    },
+    "os.packages#InstallOutput": {
+      "members": {
+        "module": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#output": {}
+      },
+      "type": "structure"
+    },
+    "os.packages#ListInstalled": {
+      "input": {
+        "target": "smithy.api#Unit"
+      },
+      "output": {
+        "target": "os.packages#ListInstalledOutput"
+      },
+      "traits": {
+        "smithy.api#documentation": "Return installed IDs in lexical order."
+      },
+      "type": "operation"
+    },
+    "os.packages#ListInstalledOutput": {
+      "members": {
+        "modules": {
+          "target": "os.types#Ids",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#output": {}
+      },
+      "type": "structure"
+    },
+    "os.packages#Packages": {
+      "errors": [
+        {
+          "target": "os.types#Interrupted"
+        },
+        {
+          "target": "os.types#Rejected"
+        }
+      ],
+      "operations": [
+        {
+          "target": "os.packages#Describe"
+        },
+        {
+          "target": "os.packages#Install"
+        },
+        {
+          "target": "os.packages#ListInstalled"
+        },
+        {
+          "target": "os.packages#Remove"
+        },
+        {
+          "target": "os.packages#Start"
+        }
+      ],
+      "traits": {
+        "smithy.api#documentation": "Optional package manager implemented as an ordinary module."
+      },
+      "type": "service",
+      "version": "0.4.0"
+    },
+    "os.packages#Remove": {
+      "input": {
+        "target": "os.packages#RemoveInput"
+      },
+      "output": {
+        "target": "smithy.api#Unit"
+      },
+      "traits": {
+        "smithy.api#documentation": "Release the inactive installation and unreferenced contents."
+      },
+      "type": "operation"
+    },
+    "os.packages#RemoveInput": {
+      "members": {
+        "module": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#input": {}
+      },
+      "type": "structure"
+    },
+    "os.packages#Start": {
+      "input": {
+        "target": "os.packages#StartInput"
+      },
+      "output": {
+        "target": "os.packages#StartOutput"
+      },
+      "traits": {
+        "smithy.api#documentation": "Stage from retained bytes and request activation."
+      },
+      "type": "operation"
+    },
+    "os.packages#StartInput": {
+      "members": {
+        "module": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#input": {}
+      },
+      "type": "structure"
+    },
+    "os.packages#StartOutput": {
+      "members": {
+        "instance": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#output": {}
+      },
+      "type": "structure"
+    },
+    "os.types#Amount": {
+      "traits": {
+        "smithy.api#range": {
+          "min": 1
+        }
+      },
+      "type": "long"
+    },
+    "os.types#Contract": {
+      "members": {
+        "pin": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "service": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "version": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "type": "structure"
+    },
+    "os.types#Contracts": {
+      "member": {
+        "target": "os.types#Contract"
+      },
+      "type": "list"
+    },
+    "os.types#Id": {
+      "traits": {
+        "smithy.api#length": {
+          "min": 1
+        }
+      },
+      "type": "string"
+    },
+    "os.types#Ids": {
+      "member": {
+        "target": "os.types#Id"
+      },
+      "type": "list"
+    },
+    "os.types#Import": {
+      "members": {
+        "alias": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "contract": {
+          "target": "os.types#Contract",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "optional": {
+          "target": "smithy.api#Boolean",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "type": "structure"
+    },
+    "os.types#Imports": {
+      "member": {
+        "target": "os.types#Import"
+      },
+      "type": "list"
+    },
+    "os.types#Interrupted": {
+      "members": {
+        "outcome": {
+          "target": "os.types#Outcome",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#error": "server"
+      },
+      "type": "structure"
+    },
+    "os.types#Limits": {
+      "members": {
+        "memoryBytes": {
+          "target": "os.types#Amount",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "outstandingCalls": {
+          "target": "os.types#Amount",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "threads": {
+          "target": "os.types#Amount",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "type": "structure"
+    },
+    "os.types#Manifest": {
+      "members": {
+        "exports": {
+          "target": "os.types#Contracts",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "imagePin": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "imports": {
+          "target": "os.types#Imports",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "limits": {
+          "target": "os.types#Limits",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "name": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "needs": {
+          "target": "os.types#Needs",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "profile": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "version": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "type": "structure"
+    },
+    "os.types#Need": {
+      "members": {
+        "action": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "target": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#documentation": "Resource or interface target and the exact operation requested."
+      },
+      "type": "structure"
+    },
+    "os.types#Needs": {
+      "member": {
+        "target": "os.types#Need"
+      },
+      "type": "list"
+    },
+    "os.types#Outcome": {
+      "members": {
+        "CANCELLED": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "CANCELLED"
+          }
+        },
+        "FAILED": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "FAILED"
+          }
+        },
+        "UNKNOWN": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "UNKNOWN"
+          }
+        }
+      },
+      "type": "enum"
+    },
+    "os.types#Reason": {
+      "members": {
+        "BUSY": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "BUSY"
+          }
+        },
+        "CLOSED": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "CLOSED"
+          }
+        },
+        "CONFLICT": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "CONFLICT"
+          }
+        },
+        "DENIED": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "DENIED"
+          }
+        },
+        "EXHAUSTED": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "EXHAUSTED"
+          }
+        },
+        "INVALID": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "INVALID"
+          }
+        },
+        "MISSING": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "MISSING"
+          }
+        },
+        "TIMEOUT": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "TIMEOUT"
+          }
+        },
+        "UNSUPPORTED": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "UNSUPPORTED"
+          }
+        }
+      },
+      "type": "enum"
+    },
+    "os.types#Rejected": {
+      "members": {
+        "reason": {
+          "target": "os.types#Reason",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#error": "client"
+      },
+      "type": "structure"
+    }
+  },
+  "version": "0.4.0"
+}

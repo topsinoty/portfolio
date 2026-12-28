@@ -5,9 +5,9 @@ use os_loader::Release;
 use toml::{Table, Value};
 
 /// The deployment's trusted inputs, built into the image (F06).
-pub const PROFILE: &str = include_str!("../../../os/etc/profile.toml");
-pub const POLICY: &str = include_str!("../../../os/etc/policy.toml");
-pub const CATALOG: &str = include_str!("../../../os/share/contracts/catalog.json");
+pub const PROFILE: &str = include_str!("../build/config/profile.toml");
+pub const POLICY: &str = include_str!("../build/config/policy.toml");
+pub const CATALOG: &str = include_str!("../build/config/catalog.json");
 
 pub struct Profile {
     pub id: Id,

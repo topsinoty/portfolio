@@ -1,1 +1,242 @@
-{"service":"os.catalog#Catalog","shapes":{"os.catalog#Catalog":{"errors":[{"target":"os.types#Interrupted"},{"target":"os.types#Rejected"}],"operations":[{"target":"os.catalog#Get"},{"target":"os.catalog#List"}],"traits":{"smithy.api#documentation":"Read-only contract distribution through an ordinary service."},"type":"service","version":"0.4.0"},"os.catalog#Get":{"input":{"target":"os.catalog#GetInput"},"output":{"target":"os.catalog#GetOutput"},"traits":{"smithy.api#documentation":"Return the exact bytes matching the trusted pin."},"type":"operation"},"os.catalog#GetInput":{"members":{"contract":{"target":"os.types#Contract","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#input":{}},"type":"structure"},"os.catalog#GetOutput":{"members":{"bundle":{"target":"smithy.api#Blob","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#output":{}},"type":"structure"},"os.catalog#List":{"input":{"target":"smithy.api#Unit"},"output":{"target":"os.catalog#ListOutput"},"traits":{"smithy.api#documentation":"List visible releases independently of running providers."},"type":"operation"},"os.catalog#ListOutput":{"members":{"contracts":{"target":"os.types#Contracts","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#output":{}},"type":"structure"},"os.types#Contract":{"members":{"pin":{"target":"os.types#Id","traits":{"smithy.api#required":{}}},"service":{"target":"os.types#Id","traits":{"smithy.api#required":{}}},"version":{"target":"os.types#Id","traits":{"smithy.api#required":{}}}},"type":"structure"},"os.types#Contracts":{"member":{"target":"os.types#Contract"},"type":"list"},"os.types#Id":{"traits":{"smithy.api#length":{"min":1}},"type":"string"},"os.types#Interrupted":{"members":{"outcome":{"target":"os.types#Outcome","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#error":"server"},"type":"structure"},"os.types#Outcome":{"members":{"CANCELLED":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"CANCELLED"}},"FAILED":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"FAILED"}},"UNKNOWN":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"UNKNOWN"}}},"type":"enum"},"os.types#Reason":{"members":{"BUSY":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"BUSY"}},"CLOSED":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"CLOSED"}},"CONFLICT":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"CONFLICT"}},"DENIED":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"DENIED"}},"EXHAUSTED":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"EXHAUSTED"}},"INVALID":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"INVALID"}},"MISSING":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"MISSING"}},"TIMEOUT":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"TIMEOUT"}},"UNSUPPORTED":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"UNSUPPORTED"}}},"type":"enum"},"os.types#Rejected":{"members":{"reason":{"target":"os.types#Reason","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#error":"client"},"type":"structure"}},"version":"0.4.0"}
+{
+  "service": "os.catalog#Catalog",
+  "shapes": {
+    "os.catalog#Catalog": {
+      "errors": [
+        {
+          "target": "os.types#Interrupted"
+        },
+        {
+          "target": "os.types#Rejected"
+        }
+      ],
+      "operations": [
+        {
+          "target": "os.catalog#Get"
+        },
+        {
+          "target": "os.catalog#List"
+        }
+      ],
+      "traits": {
+        "smithy.api#documentation": "Read-only contract distribution through an ordinary service."
+      },
+      "type": "service",
+      "version": "0.4.0"
+    },
+    "os.catalog#Get": {
+      "input": {
+        "target": "os.catalog#GetInput"
+      },
+      "output": {
+        "target": "os.catalog#GetOutput"
+      },
+      "traits": {
+        "smithy.api#documentation": "Return the exact bytes matching the trusted pin."
+      },
+      "type": "operation"
+    },
+    "os.catalog#GetInput": {
+      "members": {
+        "contract": {
+          "target": "os.types#Contract",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#input": {}
+      },
+      "type": "structure"
+    },
+    "os.catalog#GetOutput": {
+      "members": {
+        "bundle": {
+          "target": "smithy.api#Blob",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#output": {}
+      },
+      "type": "structure"
+    },
+    "os.catalog#List": {
+      "input": {
+        "target": "smithy.api#Unit"
+      },
+      "output": {
+        "target": "os.catalog#ListOutput"
+      },
+      "traits": {
+        "smithy.api#documentation": "List visible releases independently of running providers."
+      },
+      "type": "operation"
+    },
+    "os.catalog#ListOutput": {
+      "members": {
+        "contracts": {
+          "target": "os.types#Contracts",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#output": {}
+      },
+      "type": "structure"
+    },
+    "os.types#Contract": {
+      "members": {
+        "pin": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "service": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "version": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "type": "structure"
+    },
+    "os.types#Contracts": {
+      "member": {
+        "target": "os.types#Contract"
+      },
+      "type": "list"
+    },
+    "os.types#Id": {
+      "traits": {
+        "smithy.api#length": {
+          "min": 1
+        }
+      },
+      "type": "string"
+    },
+    "os.types#Interrupted": {
+      "members": {
+        "outcome": {
+          "target": "os.types#Outcome",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#error": "server"
+      },
+      "type": "structure"
+    },
+    "os.types#Outcome": {
+      "members": {
+        "CANCELLED": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "CANCELLED"
+          }
+        },
+        "FAILED": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "FAILED"
+          }
+        },
+        "UNKNOWN": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "UNKNOWN"
+          }
+        }
+      },
+      "type": "enum"
+    },
+    "os.types#Reason": {
+      "members": {
+        "BUSY": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "BUSY"
+          }
+        },
+        "CLOSED": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "CLOSED"
+          }
+        },
+        "CONFLICT": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "CONFLICT"
+          }
+        },
+        "DENIED": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "DENIED"
+          }
+        },
+        "EXHAUSTED": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "EXHAUSTED"
+          }
+        },
+        "INVALID": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "INVALID"
+          }
+        },
+        "MISSING": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "MISSING"
+          }
+        },
+        "TIMEOUT": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "TIMEOUT"
+          }
+        },
+        "UNSUPPORTED": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "UNSUPPORTED"
+          }
+        }
+      },
+      "type": "enum"
+    },
+    "os.types#Rejected": {
+      "members": {
+        "reason": {
+          "target": "os.types#Reason",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#error": "client"
+      },
+      "type": "structure"
+    }
+  },
+  "version": "0.4.0"
+}

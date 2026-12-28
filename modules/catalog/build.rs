@@ -3,7 +3,7 @@ use std::path::Path;
 
 /// Embed each bundle the catalog trusts, byte for byte, beside its triple (S01).
 fn main() -> Result<(), Box<dyn Error>> {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../os/share/contracts");
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("build/contracts");
     let catalog = root.join("catalog.json");
     println!("cargo::rerun-if-changed={}", catalog.display());
     let entries: Vec<serde_json::Value> = serde_json::from_slice(&std::fs::read(&catalog)?)?;

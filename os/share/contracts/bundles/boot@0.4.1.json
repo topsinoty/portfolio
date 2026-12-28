@@ -1,1 +1,355 @@
-{"service":"os.boot#Boot","shapes":{"os.boot#Boot":{"errors":[{"target":"os.types#Interrupted"},{"target":"os.types#Rejected"}],"operations":[{"target":"os.boot#Deliver"},{"target":"os.boot#Shutdown"},{"target":"os.boot#Start"}],"traits":{"smithy.api#documentation":"Controller retained for orderly shutdown and recovery."},"type":"service","version":"0.4.1"},"os.boot#Deliver":{"input":{"target":"os.boot#DeliverInput"},"output":{"target":"os.boot#DeliverOutput"},"traits":{"smithy.api#documentation":"Hand one user action from the presentation adapter to the DisplayManager role, as one of its operations and that operation's encoded input, and return the operation's encoded output."},"type":"operation"},"os.boot#DeliverInput":{"members":{"input":{"target":"smithy.api#Blob","traits":{"smithy.api#required":{}}},"operation":{"target":"os.types#Id","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#input":{}},"type":"structure"},"os.boot#DeliverOutput":{"members":{"output":{"target":"smithy.api#Blob","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#output":{}},"type":"structure"},"os.boot#Shutdown":{"input":{"target":"os.boot#ShutdownInput"},"output":{"target":"smithy.api#Unit"},"traits":{"smithy.api#documentation":"Stop consumers before providers and release the epoch."},"type":"operation"},"os.boot#ShutdownInput":{"members":{"epoch":{"target":"os.types#Id","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#input":{}},"type":"structure"},"os.boot#Start":{"input":{"target":"os.boot#StartInput"},"output":{"target":"os.boot#StartOutput"},"traits":{"smithy.api#documentation":"Return only after every required role has exactly one ready provider."},"type":"operation"},"os.boot#StartInput":{"members":{"plan":{"target":"os.types#Plan","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#input":{}},"type":"structure"},"os.boot#StartOutput":{"members":{"epoch":{"target":"os.types#Id","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#output":{}},"type":"structure"},"os.types#Artifacts":{"member":{"target":"smithy.api#Blob"},"type":"list"},"os.types#Choice":{"members":{"artifact":{"target":"os.types#Id","traits":{"smithy.api#required":{}}},"role":{"target":"os.types#Contract","traits":{"smithy.api#required":{}}}},"type":"structure"},"os.types#Choices":{"member":{"target":"os.types#Choice"},"type":"list"},"os.types#Contract":{"members":{"pin":{"target":"os.types#Id","traits":{"smithy.api#required":{}}},"service":{"target":"os.types#Id","traits":{"smithy.api#required":{}}},"version":{"target":"os.types#Id","traits":{"smithy.api#required":{}}}},"type":"structure"},"os.types#Contracts":{"member":{"target":"os.types#Contract"},"type":"list"},"os.types#Id":{"traits":{"smithy.api#length":{"min":1}},"type":"string"},"os.types#Interrupted":{"members":{"outcome":{"target":"os.types#Outcome","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#error":"server"},"type":"structure"},"os.types#Outcome":{"members":{"CANCELLED":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"CANCELLED"}},"FAILED":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"FAILED"}},"UNKNOWN":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"UNKNOWN"}}},"type":"enum"},"os.types#Plan":{"members":{"choices":{"target":"os.types#Choices","traits":{"smithy.api#required":{}}},"policy":{"target":"os.types#Id","traits":{"smithy.api#required":{}}},"profile":{"target":"os.types#Id","traits":{"smithy.api#required":{}}},"roles":{"target":"os.types#Contracts","traits":{"smithy.api#required":{}}},"seeds":{"target":"os.types#Artifacts","traits":{"smithy.api#required":{}}}},"type":"structure"},"os.types#Reason":{"members":{"BUSY":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"BUSY"}},"CLOSED":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"CLOSED"}},"CONFLICT":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"CONFLICT"}},"DENIED":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"DENIED"}},"EXHAUSTED":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"EXHAUSTED"}},"INVALID":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"INVALID"}},"MISSING":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"MISSING"}},"TIMEOUT":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"TIMEOUT"}},"UNSUPPORTED":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"UNSUPPORTED"}}},"type":"enum"},"os.types#Rejected":{"members":{"reason":{"target":"os.types#Reason","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#error":"client"},"type":"structure"}},"version":"0.4.1"}
+{
+  "service": "os.boot#Boot",
+  "shapes": {
+    "os.boot#Boot": {
+      "errors": [
+        {
+          "target": "os.types#Interrupted"
+        },
+        {
+          "target": "os.types#Rejected"
+        }
+      ],
+      "operations": [
+        {
+          "target": "os.boot#Deliver"
+        },
+        {
+          "target": "os.boot#Shutdown"
+        },
+        {
+          "target": "os.boot#Start"
+        }
+      ],
+      "traits": {
+        "smithy.api#documentation": "Controller retained for orderly shutdown and recovery."
+      },
+      "type": "service",
+      "version": "0.4.1"
+    },
+    "os.boot#Deliver": {
+      "input": {
+        "target": "os.boot#DeliverInput"
+      },
+      "output": {
+        "target": "os.boot#DeliverOutput"
+      },
+      "traits": {
+        "smithy.api#documentation": "Hand one user action from the presentation adapter to the DisplayManager role, as one of its operations and that operation's encoded input, and return the operation's encoded output."
+      },
+      "type": "operation"
+    },
+    "os.boot#DeliverInput": {
+      "members": {
+        "input": {
+          "target": "smithy.api#Blob",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "operation": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#input": {}
+      },
+      "type": "structure"
+    },
+    "os.boot#DeliverOutput": {
+      "members": {
+        "output": {
+          "target": "smithy.api#Blob",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#output": {}
+      },
+      "type": "structure"
+    },
+    "os.boot#Shutdown": {
+      "input": {
+        "target": "os.boot#ShutdownInput"
+      },
+      "output": {
+        "target": "smithy.api#Unit"
+      },
+      "traits": {
+        "smithy.api#documentation": "Stop consumers before providers and release the epoch."
+      },
+      "type": "operation"
+    },
+    "os.boot#ShutdownInput": {
+      "members": {
+        "epoch": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#input": {}
+      },
+      "type": "structure"
+    },
+    "os.boot#Start": {
+      "input": {
+        "target": "os.boot#StartInput"
+      },
+      "output": {
+        "target": "os.boot#StartOutput"
+      },
+      "traits": {
+        "smithy.api#documentation": "Return only after every required role has exactly one ready provider."
+      },
+      "type": "operation"
+    },
+    "os.boot#StartInput": {
+      "members": {
+        "plan": {
+          "target": "os.types#Plan",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#input": {}
+      },
+      "type": "structure"
+    },
+    "os.boot#StartOutput": {
+      "members": {
+        "epoch": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#output": {}
+      },
+      "type": "structure"
+    },
+    "os.types#Artifacts": {
+      "member": {
+        "target": "smithy.api#Blob"
+      },
+      "type": "list"
+    },
+    "os.types#Choice": {
+      "members": {
+        "artifact": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "role": {
+          "target": "os.types#Contract",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "type": "structure"
+    },
+    "os.types#Choices": {
+      "member": {
+        "target": "os.types#Choice"
+      },
+      "type": "list"
+    },
+    "os.types#Contract": {
+      "members": {
+        "pin": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "service": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "version": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "type": "structure"
+    },
+    "os.types#Contracts": {
+      "member": {
+        "target": "os.types#Contract"
+      },
+      "type": "list"
+    },
+    "os.types#Id": {
+      "traits": {
+        "smithy.api#length": {
+          "min": 1
+        }
+      },
+      "type": "string"
+    },
+    "os.types#Interrupted": {
+      "members": {
+        "outcome": {
+          "target": "os.types#Outcome",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#error": "server"
+      },
+      "type": "structure"
+    },
+    "os.types#Outcome": {
+      "members": {
+        "CANCELLED": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "CANCELLED"
+          }
+        },
+        "FAILED": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "FAILED"
+          }
+        },
+        "UNKNOWN": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "UNKNOWN"
+          }
+        }
+      },
+      "type": "enum"
+    },
+    "os.types#Plan": {
+      "members": {
+        "choices": {
+          "target": "os.types#Choices",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "policy": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "profile": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "roles": {
+          "target": "os.types#Contracts",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "seeds": {
+          "target": "os.types#Artifacts",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "type": "structure"
+    },
+    "os.types#Reason": {
+      "members": {
+        "BUSY": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "BUSY"
+          }
+        },
+        "CLOSED": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "CLOSED"
+          }
+        },
+        "CONFLICT": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "CONFLICT"
+          }
+        },
+        "DENIED": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "DENIED"
+          }
+        },
+        "EXHAUSTED": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "EXHAUSTED"
+          }
+        },
+        "INVALID": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "INVALID"
+          }
+        },
+        "MISSING": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "MISSING"
+          }
+        },
+        "TIMEOUT": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "TIMEOUT"
+          }
+        },
+        "UNSUPPORTED": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "UNSUPPORTED"
+          }
+        }
+      },
+      "type": "enum"
+    },
+    "os.types#Rejected": {
+      "members": {
+        "reason": {
+          "target": "os.types#Reason",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#error": "client"
+      },
+      "type": "structure"
+    }
+  },
+  "version": "0.4.1"
+}

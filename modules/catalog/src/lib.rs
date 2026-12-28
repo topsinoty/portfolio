@@ -2,9 +2,8 @@ use os_contracts::os::types::types::{Contract, Error};
 use os_contracts::{Reason, rejected};
 
 wit_bindgen::generate!({
-    inline: "package os:catalog-service; world service { export os:catalog/catalog@0.4.0; }",
-    path: "../../os/share/contracts/wit",
-    world: "os:catalog-service/service",
+    path: "build/wit",
+    world: "module:catalog/catalog",
     with: { "os:types/types@0.4.0": os_contracts::os::types::types },
     generate_all,
 });

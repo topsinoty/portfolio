@@ -1,1 +1,298 @@
-{"service":"os.presentation#Presentation","shapes":{"os.presentation#Presentation":{"errors":[{"target":"os.types#Interrupted"},{"target":"os.types#Rejected"}],"operations":[{"target":"os.presentation#Show"}],"traits":{"smithy.api#documentation":"The presentation facility. The platform provides it, and policy names the roles that may use it."},"type":"service","version":"0.4.1"},"os.presentation#Show":{"input":{"target":"os.presentation#ShowInput"},"output":{"target":"smithy.api#Unit"},"traits":{"smithy.api#documentation":"Replace what the user sees with one complete frame, in supplied back-to-front order."},"type":"operation"},"os.presentation#ShowInput":{"members":{"focused":{"target":"os.types#Id"},"terminals":{"target":"os.types#Terminals","traits":{"smithy.api#required":{}}},"windows":{"target":"os.types#Windows","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#input":{}},"type":"structure"},"os.types#Amount":{"traits":{"smithy.api#range":{"min":1}},"type":"long"},"os.types#Contract":{"members":{"pin":{"target":"os.types#Id","traits":{"smithy.api#required":{}}},"service":{"target":"os.types#Id","traits":{"smithy.api#required":{}}},"version":{"target":"os.types#Id","traits":{"smithy.api#required":{}}}},"type":"structure"},"os.types#Id":{"traits":{"smithy.api#length":{"min":1}},"type":"string"},"os.types#Interrupted":{"members":{"outcome":{"target":"os.types#Outcome","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#error":"server"},"type":"structure"},"os.types#Outcome":{"members":{"CANCELLED":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"CANCELLED"}},"FAILED":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"FAILED"}},"UNKNOWN":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"UNKNOWN"}}},"type":"enum"},"os.types#Reason":{"members":{"BUSY":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"BUSY"}},"CLOSED":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"CLOSED"}},"CONFLICT":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"CONFLICT"}},"DENIED":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"DENIED"}},"EXHAUSTED":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"EXHAUSTED"}},"INVALID":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"INVALID"}},"MISSING":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"MISSING"}},"TIMEOUT":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"TIMEOUT"}},"UNSUPPORTED":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"UNSUPPORTED"}}},"type":"enum"},"os.types#Rejected":{"members":{"reason":{"target":"os.types#Reason","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#error":"client"},"type":"structure"},"os.types#Terminal":{"members":{"cwd":{"target":"os.types#Id","traits":{"smithy.api#required":{}}},"input":{"target":"smithy.api#String","traits":{"smithy.api#required":{}}},"transcript":{"target":"smithy.api#String","traits":{"smithy.api#required":{}}},"windowKey":{"target":"os.types#Id","traits":{"smithy.api#required":{}}}},"type":"structure"},"os.types#Terminals":{"member":{"target":"os.types#Terminal"},"type":"list"},"os.types#Window":{"members":{"height":{"target":"os.types#Amount","traits":{"smithy.api#required":{}}},"key":{"target":"os.types#Id","traits":{"smithy.api#required":{}}},"minimized":{"target":"smithy.api#Boolean","traits":{"smithy.api#required":{}}},"role":{"target":"os.types#Contract","traits":{"smithy.api#required":{}}},"width":{"target":"os.types#Amount","traits":{"smithy.api#required":{}}},"x":{"target":"smithy.api#Integer","traits":{"smithy.api#required":{}}},"y":{"target":"smithy.api#Integer","traits":{"smithy.api#required":{}}}},"type":"structure"},"os.types#Windows":{"member":{"target":"os.types#Window"},"type":"list"}},"version":"0.4.1"}
+{
+  "service": "os.presentation#Presentation",
+  "shapes": {
+    "os.presentation#Presentation": {
+      "errors": [
+        {
+          "target": "os.types#Interrupted"
+        },
+        {
+          "target": "os.types#Rejected"
+        }
+      ],
+      "operations": [
+        {
+          "target": "os.presentation#Show"
+        }
+      ],
+      "traits": {
+        "smithy.api#documentation": "The presentation facility. The platform provides it, and policy names the roles that may use it."
+      },
+      "type": "service",
+      "version": "0.4.1"
+    },
+    "os.presentation#Show": {
+      "input": {
+        "target": "os.presentation#ShowInput"
+      },
+      "output": {
+        "target": "smithy.api#Unit"
+      },
+      "traits": {
+        "smithy.api#documentation": "Replace what the user sees with one complete frame, in supplied back-to-front order."
+      },
+      "type": "operation"
+    },
+    "os.presentation#ShowInput": {
+      "members": {
+        "focused": {
+          "target": "os.types#Id"
+        },
+        "terminals": {
+          "target": "os.types#Terminals",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "windows": {
+          "target": "os.types#Windows",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#input": {}
+      },
+      "type": "structure"
+    },
+    "os.types#Amount": {
+      "traits": {
+        "smithy.api#range": {
+          "min": 1
+        }
+      },
+      "type": "long"
+    },
+    "os.types#Contract": {
+      "members": {
+        "pin": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "service": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "version": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "type": "structure"
+    },
+    "os.types#Id": {
+      "traits": {
+        "smithy.api#length": {
+          "min": 1
+        }
+      },
+      "type": "string"
+    },
+    "os.types#Interrupted": {
+      "members": {
+        "outcome": {
+          "target": "os.types#Outcome",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#error": "server"
+      },
+      "type": "structure"
+    },
+    "os.types#Outcome": {
+      "members": {
+        "CANCELLED": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "CANCELLED"
+          }
+        },
+        "FAILED": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "FAILED"
+          }
+        },
+        "UNKNOWN": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "UNKNOWN"
+          }
+        }
+      },
+      "type": "enum"
+    },
+    "os.types#Reason": {
+      "members": {
+        "BUSY": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "BUSY"
+          }
+        },
+        "CLOSED": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "CLOSED"
+          }
+        },
+        "CONFLICT": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "CONFLICT"
+          }
+        },
+        "DENIED": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "DENIED"
+          }
+        },
+        "EXHAUSTED": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "EXHAUSTED"
+          }
+        },
+        "INVALID": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "INVALID"
+          }
+        },
+        "MISSING": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "MISSING"
+          }
+        },
+        "TIMEOUT": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "TIMEOUT"
+          }
+        },
+        "UNSUPPORTED": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "UNSUPPORTED"
+          }
+        }
+      },
+      "type": "enum"
+    },
+    "os.types#Rejected": {
+      "members": {
+        "reason": {
+          "target": "os.types#Reason",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#error": "client"
+      },
+      "type": "structure"
+    },
+    "os.types#Terminal": {
+      "members": {
+        "cwd": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "input": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "transcript": {
+          "target": "smithy.api#String",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "windowKey": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "type": "structure"
+    },
+    "os.types#Terminals": {
+      "member": {
+        "target": "os.types#Terminal"
+      },
+      "type": "list"
+    },
+    "os.types#Window": {
+      "members": {
+        "height": {
+          "target": "os.types#Amount",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "key": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "minimized": {
+          "target": "smithy.api#Boolean",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "role": {
+          "target": "os.types#Contract",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "width": {
+          "target": "os.types#Amount",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "x": {
+          "target": "smithy.api#Integer",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "y": {
+          "target": "smithy.api#Integer",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "type": "structure"
+    },
+    "os.types#Windows": {
+      "member": {
+        "target": "os.types#Window"
+      },
+      "type": "list"
+    }
+  },
+  "version": "0.4.1"
+}

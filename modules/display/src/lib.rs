@@ -2,9 +2,8 @@ use os_contracts::complete;
 use os_contracts::os::types::types::{Error, Id, Terminal, Window};
 
 wit_bindgen::generate!({
-    inline: "package os:display-service; world service { import os:presentation/presentation@0.4.1; export os:display/display@0.4.0; }",
-    path: "../../os/share/contracts/wit",
-    world: "os:display-service/service",
+    path: "build/wit",
+    world: "module:display/display",
     with: { "os:types/types@0.4.0": os_contracts::os::types::types },
     generate_all,
 });

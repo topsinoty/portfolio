@@ -4,9 +4,8 @@ use std::collections::VecDeque;
 use os_contracts::os::types::types::{Error, Id};
 
 wit_bindgen::generate!({
-    inline: "package os:journal-service; world service { import os:process/process@0.4.1; export os:journal/journal@0.4.0; }",
-    path: "../../os/share/contracts/wit",
-    world: "os:journal-service/service",
+    path: "build/wit",
+    world: "module:journal/journal",
     with: { "os:types/types@0.4.0": os_contracts::os::types::types },
     generate_all,
 });

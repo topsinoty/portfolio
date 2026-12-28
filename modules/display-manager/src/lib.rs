@@ -8,9 +8,8 @@ use os_contracts::os::types::types::{Amount, Contract, Error, Id, Snapshot};
 use os_contracts::rejected;
 
 wit_bindgen::generate!({
-    inline: "package os:display-manager-service; world service { import os:display/display@0.4.0; import os:session/session@0.4.0; import os:program/program@0.4.0; export os:display-manager/display-manager@0.4.2; }",
-    path: "../../os/share/contracts/wit",
-    world: "os:display-manager-service/service",
+    path: "build/wit",
+    world: "module:display-manager/display-manager",
     with: { "os:types/types@0.4.0": os_contracts::os::types::types },
     generate_all,
 });

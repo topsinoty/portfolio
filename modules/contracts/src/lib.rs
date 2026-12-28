@@ -1,5 +1,5 @@
 wit_bindgen::generate!({
-    path: "../../os/share/contracts/wit",
+    path: "build/wit",
     world: "os:contracts/contracts",
     generate_all,
     generate_unused_types: true,

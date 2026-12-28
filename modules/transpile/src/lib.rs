@@ -2,8 +2,8 @@ pub mod meter;
 pub mod module;
 
 wit_bindgen::generate!({
-    inline: "package os:transpile; world transpiler { export transpile: func(component: list<u8>) -> result<string, string>; }",
-    world: "os:transpile/transpiler",
+    path: "build/wit",
+    world: "module:transpile/transpile",
 });
 
 /// The host's facility for running a component image as one ES module.

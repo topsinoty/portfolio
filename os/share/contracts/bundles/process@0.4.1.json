@@ -1,1 +1,531 @@
-{"service":"os.process#Process","shapes":{"os.process#ForkThread":{"input":{"target":"os.process#ForkThreadInput"},"output":{"target":"os.process#ForkThreadOutput"},"traits":{"smithy.api#documentation":"Create a suspended thread at a declared local entry."},"type":"operation"},"os.process#ForkThreadInput":{"members":{"entry":{"target":"os.types#Id","traits":{"smithy.api#required":{}}},"process":{"target":"os.types#Id","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#input":{}},"type":"structure"},"os.process#ForkThreadOutput":{"members":{"thread":{"target":"os.types#Id","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#output":{}},"type":"structure"},"os.process#Inspect":{"input":{"target":"os.process#InspectInput"},"output":{"target":"os.process#InspectOutput"},"traits":{"smithy.api#documentation":"Return the current lifecycle state."},"type":"operation"},"os.process#InspectInput":{"members":{"target":{"target":"os.types#Id","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#input":{}},"type":"structure"},"os.process#InspectOutput":{"members":{"state":{"target":"os.types#State","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#output":{}},"type":"structure"},"os.process#Kill":{"input":{"target":"os.process#KillInput"},"output":{"target":"smithy.api#Unit"},"traits":{"smithy.api#documentation":"Stop all threads and reclaim process-owned resources."},"type":"operation"},"os.process#KillInput":{"members":{"process":{"target":"os.types#Id","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#input":{}},"type":"structure"},"os.process#Origin":{"input":{"target":"smithy.api#Unit"},"output":{"target":"os.process#OriginOutput"},"traits":{"smithy.api#documentation":"Return the process whose call the current thread handles and the tick the kernel accepted it. A thread that handles no call is MISSING."},"type":"operation"},"os.process#OriginOutput":{"members":{"process":{"target":"os.types#Id","traits":{"smithy.api#required":{}}},"tick":{"target":"os.types#Amount","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#output":{}},"type":"structure"},"os.process#Process":{"errors":[{"target":"os.types#Interrupted"},{"target":"os.types#Rejected"}],"operations":[{"target":"os.process#ForkThread"},{"target":"os.process#Inspect"},{"target":"os.process#Kill"},{"target":"os.process#Origin"},{"target":"os.process#Resume"},{"target":"os.process#Spawn"},{"target":"os.process#Suspend"},{"target":"os.process#Wait"},{"target":"os.process#Yield"}],"traits":{"smithy.api#documentation":"The single process interface for the loader, utilities and authorized programs."},"type":"service","version":"0.4.1"},"os.process#Resume":{"input":{"target":"os.process#ResumeInput"},"output":{"target":"smithy.api#Unit"},"traits":{"smithy.api#documentation":"Remove the applicable suspension without satisfying outstanding waits."},"type":"operation"},"os.process#ResumeInput":{"members":{"target":{"target":"os.types#Id","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#input":{}},"type":"structure"},"os.process#Spawn":{"input":{"target":"os.process#SpawnInput"},"output":{"target":"os.process#SpawnOutput"},"traits":{"smithy.api#documentation":"Create a stopped process for a validated staged module under loader authority."},"type":"operation"},"os.process#SpawnInput":{"members":{"module":{"target":"os.types#Id","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#input":{}},"type":"structure"},"os.process#SpawnOutput":{"members":{"process":{"target":"os.types#Id","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#output":{}},"type":"structure"},"os.process#Suspend":{"input":{"target":"os.process#SuspendInput"},"output":{"target":"smithy.api#Unit"},"traits":{"smithy.api#documentation":"Preserve continuation and prevent scheduling."},"type":"operation"},"os.process#SuspendInput":{"members":{"target":{"target":"os.types#Id","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#input":{}},"type":"structure"},"os.process#Wait":{"input":{"target":"os.process#WaitInput"},"output":{"target":"os.process#WaitOutput"},"traits":{"smithy.api#documentation":"Wait for termination and read the retained exit status."},"type":"operation"},"os.process#WaitInput":{"members":{"process":{"target":"os.types#Id","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#input":{}},"type":"structure"},"os.process#WaitOutput":{"members":{"code":{"target":"smithy.api#Integer"},"end":{"target":"os.types#End","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#output":{}},"type":"structure"},"os.process#Yield":{"input":{"target":"smithy.api#Unit"},"output":{"target":"smithy.api#Unit"},"traits":{"smithy.api#documentation":"Relinquish the current thread's turn."},"type":"operation"},"os.types#Amount":{"traits":{"smithy.api#range":{"min":1}},"type":"long"},"os.types#End":{"members":{"EXITED":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"EXITED"}},"FAULTED":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"FAULTED"}},"KILLED":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"KILLED"}}},"type":"enum"},"os.types#Id":{"traits":{"smithy.api#length":{"min":1}},"type":"string"},"os.types#Interrupted":{"members":{"outcome":{"target":"os.types#Outcome","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#error":"server"},"type":"structure"},"os.types#Outcome":{"members":{"CANCELLED":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"CANCELLED"}},"FAILED":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"FAILED"}},"UNKNOWN":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"UNKNOWN"}}},"type":"enum"},"os.types#Reason":{"members":{"BUSY":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"BUSY"}},"CLOSED":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"CLOSED"}},"CONFLICT":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"CONFLICT"}},"DENIED":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"DENIED"}},"EXHAUSTED":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"EXHAUSTED"}},"INVALID":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"INVALID"}},"MISSING":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"MISSING"}},"TIMEOUT":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"TIMEOUT"}},"UNSUPPORTED":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"UNSUPPORTED"}}},"type":"enum"},"os.types#Rejected":{"members":{"reason":{"target":"os.types#Reason","traits":{"smithy.api#required":{}}}},"traits":{"smithy.api#error":"client"},"type":"structure"},"os.types#State":{"members":{"ACTIVE":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"ACTIVE"}},"READY":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"READY"}},"RUNNING":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"RUNNING"}},"SUSPENDED":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"SUSPENDED"}},"TERMINATED":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"TERMINATED"}},"WAITING":{"target":"smithy.api#Unit","traits":{"smithy.api#enumValue":"WAITING"}}},"type":"enum"}},"version":"0.4.1"}
+{
+  "service": "os.process#Process",
+  "shapes": {
+    "os.process#ForkThread": {
+      "input": {
+        "target": "os.process#ForkThreadInput"
+      },
+      "output": {
+        "target": "os.process#ForkThreadOutput"
+      },
+      "traits": {
+        "smithy.api#documentation": "Create a suspended thread at a declared local entry."
+      },
+      "type": "operation"
+    },
+    "os.process#ForkThreadInput": {
+      "members": {
+        "entry": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "process": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#input": {}
+      },
+      "type": "structure"
+    },
+    "os.process#ForkThreadOutput": {
+      "members": {
+        "thread": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#output": {}
+      },
+      "type": "structure"
+    },
+    "os.process#Inspect": {
+      "input": {
+        "target": "os.process#InspectInput"
+      },
+      "output": {
+        "target": "os.process#InspectOutput"
+      },
+      "traits": {
+        "smithy.api#documentation": "Return the current lifecycle state."
+      },
+      "type": "operation"
+    },
+    "os.process#InspectInput": {
+      "members": {
+        "target": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#input": {}
+      },
+      "type": "structure"
+    },
+    "os.process#InspectOutput": {
+      "members": {
+        "state": {
+          "target": "os.types#State",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#output": {}
+      },
+      "type": "structure"
+    },
+    "os.process#Kill": {
+      "input": {
+        "target": "os.process#KillInput"
+      },
+      "output": {
+        "target": "smithy.api#Unit"
+      },
+      "traits": {
+        "smithy.api#documentation": "Stop all threads and reclaim process-owned resources."
+      },
+      "type": "operation"
+    },
+    "os.process#KillInput": {
+      "members": {
+        "process": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#input": {}
+      },
+      "type": "structure"
+    },
+    "os.process#Origin": {
+      "input": {
+        "target": "smithy.api#Unit"
+      },
+      "output": {
+        "target": "os.process#OriginOutput"
+      },
+      "traits": {
+        "smithy.api#documentation": "Return the process whose call the current thread handles and the tick the kernel accepted it. A thread that handles no call is MISSING."
+      },
+      "type": "operation"
+    },
+    "os.process#OriginOutput": {
+      "members": {
+        "process": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "tick": {
+          "target": "os.types#Amount",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#output": {}
+      },
+      "type": "structure"
+    },
+    "os.process#Process": {
+      "errors": [
+        {
+          "target": "os.types#Interrupted"
+        },
+        {
+          "target": "os.types#Rejected"
+        }
+      ],
+      "operations": [
+        {
+          "target": "os.process#ForkThread"
+        },
+        {
+          "target": "os.process#Inspect"
+        },
+        {
+          "target": "os.process#Kill"
+        },
+        {
+          "target": "os.process#Origin"
+        },
+        {
+          "target": "os.process#Resume"
+        },
+        {
+          "target": "os.process#Spawn"
+        },
+        {
+          "target": "os.process#Suspend"
+        },
+        {
+          "target": "os.process#Wait"
+        },
+        {
+          "target": "os.process#Yield"
+        }
+      ],
+      "traits": {
+        "smithy.api#documentation": "The single process interface for the loader, utilities and authorized programs."
+      },
+      "type": "service",
+      "version": "0.4.1"
+    },
+    "os.process#Resume": {
+      "input": {
+        "target": "os.process#ResumeInput"
+      },
+      "output": {
+        "target": "smithy.api#Unit"
+      },
+      "traits": {
+        "smithy.api#documentation": "Remove the applicable suspension without satisfying outstanding waits."
+      },
+      "type": "operation"
+    },
+    "os.process#ResumeInput": {
+      "members": {
+        "target": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#input": {}
+      },
+      "type": "structure"
+    },
+    "os.process#Spawn": {
+      "input": {
+        "target": "os.process#SpawnInput"
+      },
+      "output": {
+        "target": "os.process#SpawnOutput"
+      },
+      "traits": {
+        "smithy.api#documentation": "Create a stopped process for a validated staged module under loader authority."
+      },
+      "type": "operation"
+    },
+    "os.process#SpawnInput": {
+      "members": {
+        "module": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#input": {}
+      },
+      "type": "structure"
+    },
+    "os.process#SpawnOutput": {
+      "members": {
+        "process": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#output": {}
+      },
+      "type": "structure"
+    },
+    "os.process#Suspend": {
+      "input": {
+        "target": "os.process#SuspendInput"
+      },
+      "output": {
+        "target": "smithy.api#Unit"
+      },
+      "traits": {
+        "smithy.api#documentation": "Preserve continuation and prevent scheduling."
+      },
+      "type": "operation"
+    },
+    "os.process#SuspendInput": {
+      "members": {
+        "target": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#input": {}
+      },
+      "type": "structure"
+    },
+    "os.process#Wait": {
+      "input": {
+        "target": "os.process#WaitInput"
+      },
+      "output": {
+        "target": "os.process#WaitOutput"
+      },
+      "traits": {
+        "smithy.api#documentation": "Wait for termination and read the retained exit status."
+      },
+      "type": "operation"
+    },
+    "os.process#WaitInput": {
+      "members": {
+        "process": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#input": {}
+      },
+      "type": "structure"
+    },
+    "os.process#WaitOutput": {
+      "members": {
+        "code": {
+          "target": "smithy.api#Integer"
+        },
+        "end": {
+          "target": "os.types#End",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#output": {}
+      },
+      "type": "structure"
+    },
+    "os.process#Yield": {
+      "input": {
+        "target": "smithy.api#Unit"
+      },
+      "output": {
+        "target": "smithy.api#Unit"
+      },
+      "traits": {
+        "smithy.api#documentation": "Relinquish the current thread's turn."
+      },
+      "type": "operation"
+    },
+    "os.types#Amount": {
+      "traits": {
+        "smithy.api#range": {
+          "min": 1
+        }
+      },
+      "type": "long"
+    },
+    "os.types#End": {
+      "members": {
+        "EXITED": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "EXITED"
+          }
+        },
+        "FAULTED": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "FAULTED"
+          }
+        },
+        "KILLED": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "KILLED"
+          }
+        }
+      },
+      "type": "enum"
+    },
+    "os.types#Id": {
+      "traits": {
+        "smithy.api#length": {
+          "min": 1
+        }
+      },
+      "type": "string"
+    },
+    "os.types#Interrupted": {
+      "members": {
+        "outcome": {
+          "target": "os.types#Outcome",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#error": "server"
+      },
+      "type": "structure"
+    },
+    "os.types#Outcome": {
+      "members": {
+        "CANCELLED": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "CANCELLED"
+          }
+        },
+        "FAILED": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "FAILED"
+          }
+        },
+        "UNKNOWN": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "UNKNOWN"
+          }
+        }
+      },
+      "type": "enum"
+    },
+    "os.types#Reason": {
+      "members": {
+        "BUSY": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "BUSY"
+          }
+        },
+        "CLOSED": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "CLOSED"
+          }
+        },
+        "CONFLICT": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "CONFLICT"
+          }
+        },
+        "DENIED": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "DENIED"
+          }
+        },
+        "EXHAUSTED": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "EXHAUSTED"
+          }
+        },
+        "INVALID": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "INVALID"
+          }
+        },
+        "MISSING": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "MISSING"
+          }
+        },
+        "TIMEOUT": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "TIMEOUT"
+          }
+        },
+        "UNSUPPORTED": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "UNSUPPORTED"
+          }
+        }
+      },
+      "type": "enum"
+    },
+    "os.types#Rejected": {
+      "members": {
+        "reason": {
+          "target": "os.types#Reason",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#error": "client"
+      },
+      "type": "structure"
+    },
+    "os.types#State": {
+      "members": {
+        "ACTIVE": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "ACTIVE"
+          }
+        },
+        "READY": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "READY"
+          }
+        },
+        "RUNNING": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "RUNNING"
+          }
+        },
+        "SUSPENDED": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "SUSPENDED"
+          }
+        },
+        "TERMINATED": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "TERMINATED"
+          }
+        },
+        "WAITING": {
+          "target": "smithy.api#Unit",
+          "traits": {
+            "smithy.api#enumValue": "WAITING"
+          }
+        }
+      },
+      "type": "enum"
+    }
+  },
+  "version": "0.4.1"
+}

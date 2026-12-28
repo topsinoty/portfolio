@@ -6,9 +6,8 @@ use std::collections::BTreeMap;
 use os_contracts::os::types::types::{Error, Id, Right};
 
 wit_bindgen::generate!({
-    inline: "package os:authorization-service; world service { import os:kernel/kernel@0.4.1; import os:process/process@0.4.1; export os:authorization/authorization@0.4.0; }",
-    path: "../../os/share/contracts/wit",
-    world: "os:authorization-service/service",
+    path: "build/wit",
+    world: "module:authorization/authorization",
     with: { "os:types/types@0.4.0": os_contracts::os::types::types },
     generate_all,
 });

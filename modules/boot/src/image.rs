@@ -7,9 +7,8 @@ use crate::Controller;
 use crate::config::{CATALOG, POLICY, PROFILE};
 
 wit_bindgen::generate!({
-    inline: "package os:image; world image { import os:platform/platform@0.4.1; export os:boot/boot@0.4.1; export os:kernel/kernel@0.4.1; }",
-    path: "../../os/share/contracts/wit",
-    world: "os:image/image",
+    path: "build/wit",
+    world: "module:boot/boot",
     with: { "os:types/types@0.4.0": os_contracts::os::types::types },
     generate_all,
 });

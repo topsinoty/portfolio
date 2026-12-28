@@ -5,9 +5,8 @@ use std::cell::RefCell;
 use os_contracts::os::types::types::{Contract, End, Error, Id, State};
 
 wit_bindgen::generate!({
-    inline: "package os:supervisor-service; world service { import os:process/process@0.4.1; import os:loader/loader@0.4.0; import os:journal/journal@0.4.0; export os:supervisor/supervisor@0.4.1; }",
-    path: "../../os/share/contracts/wit",
-    world: "os:supervisor-service/service",
+    path: "build/wit",
+    world: "module:supervisor/supervisor",
     with: { "os:types/types@0.4.0": os_contracts::os::types::types },
     generate_all,
 });

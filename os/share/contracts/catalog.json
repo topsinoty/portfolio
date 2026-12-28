@@ -2,103 +2,103 @@
   {
     "service": "os.authorization#Authorization",
     "version": "0.4.0",
-    "pin": "sha256:08bf77932cef35684b5237f02798304969fbe1a5578574966e22dbebe88ddda0",
+    "pin": "sha256:a77b0ed12d586c53aff9b9d7306e8258670a293712ab25f40e9b292645404850",
     "interface": "os:authorization/authorization@0.4.0"
   },
   {
     "service": "os.boot#Boot",
     "version": "0.4.1",
-    "pin": "sha256:5a62a12a51648d57dbc12d3c460be458c95f3c39e526384d544792843211738c",
+    "pin": "sha256:5a0b900b4385aad3fd87c3b0d2cfd706c338df05f045a2e955ce212dcffde380",
     "interface": "os:boot/boot@0.4.1"
   },
   {
     "service": "os.catalog#Catalog",
     "version": "0.4.0",
-    "pin": "sha256:5b2f1d8d7f824c2ec2688d479d4bda9677eea417c44ec03a8f7b5b7f187b6c92",
+    "pin": "sha256:02e1cb1d6fb67aa64986cba81124815cdf692df7ef085914cc11f67a2acf85c7",
     "interface": "os:catalog/catalog@0.4.0"
   },
   {
     "service": "os.display#Display",
     "version": "0.4.0",
-    "pin": "sha256:80b8ba25ee59dcdf75741b554487d046f9ce572c91db6aa94da7939fd91019f9",
+    "pin": "sha256:d0322635df964f79c0beaba11764ab64df0cd844880164044251f9882a0c2f87",
     "interface": "os:display/display@0.4.0"
   },
   {
     "service": "os.displaymanager#DisplayManager",
     "version": "0.4.2",
-    "pin": "sha256:0f2c877c406fbd44c998f5a235d5bdeb8eab23b2ec3d7dbd3880477548896931",
+    "pin": "sha256:06a411901f21d9ac8ca9b3678b62e0c2bb514647a4ffdd701c77fd908b838bdd",
     "interface": "os:display-manager/display-manager@0.4.2"
   },
   {
     "service": "os.files#Files",
     "version": "0.4.0",
-    "pin": "sha256:92fd0023b3aa621180589cace9b4ce47d36ffddcf1eb2c26604b1c3d7745ff64",
+    "pin": "sha256:e7e54df036beead63779be921cb063b670ae4834a6049d79746c71a1ee3739a0",
     "interface": "os:files/files@0.4.0"
   },
   {
     "service": "os.journal#Journal",
     "version": "0.4.0",
-    "pin": "sha256:eb693207e2a6ebddb628c9df6d9383126eb9663b3b0a831643a5aa1982b26011",
+    "pin": "sha256:c7d598bbb7b73fb24108497b0443c989ffb217ccaaecf08c63f1b5f8b346dcd3",
     "interface": "os:journal/journal@0.4.0"
   },
   {
     "service": "os.kernel#Kernel",
     "version": "0.4.1",
-    "pin": "sha256:b5f29e99f6ae586bca1efd17f3267233c7c2d2e4165a3168113c326b5759b8b4",
+    "pin": "sha256:b9c100fb6218fe3d8cb3d1cc0bb3b713d489db481eef08c853ac2aa651bd3588",
     "interface": "os:kernel/kernel@0.4.1"
   },
   {
     "service": "os.loader#Loader",
     "version": "0.4.0",
-    "pin": "sha256:93d8a0eb0b3e4a00a832bc86127f89e627a33bb9c0d62d7ae4c0ea57531784d6",
+    "pin": "sha256:9522b706a5efe74419cb6078c8c13ff7b902b3aba1eb0808a82dabe63ff85b02",
     "interface": "os:loader/loader@0.4.0"
   },
   {
     "service": "os.packages#Packages",
     "version": "0.4.0",
-    "pin": "sha256:3a0027841cfe29b5e9df6fb975c219a83651c683b32f6b7ebbece72160e9d9c7",
+    "pin": "sha256:88ac4c5906f7a31e4a77de05d307be3a7b35a0bda2e486ba28e5c8846d02aeb0",
     "interface": "os:packages/packages@0.4.0"
   },
   {
     "service": "os.platform#Platform",
     "version": "0.4.1",
-    "pin": "sha256:480836a85c8bd1747143b735378c8171bb2db3deff20956f883c49818bd25197",
+    "pin": "sha256:871f302f073714840fbf0ceda6138bc5cb2caef1fbd377b3bc717795c875b81b",
     "interface": "os:platform/platform@0.4.1"
   },
   {
     "service": "os.presentation#Presentation",
     "version": "0.4.1",
-    "pin": "sha256:1faee80df79653e917f6e2fb25da075d5e4ab4527e6fb34ad1699af1c8796d27",
+    "pin": "sha256:4878a7ddc40e2cdf52f456e71b50bd2cc1023e3df968ba9bb0aa3f051e8f3bf3",
     "interface": "os:presentation/presentation@0.4.1"
   },
   {
     "service": "os.process#Process",
     "version": "0.4.1",
-    "pin": "sha256:b4ebd13a535f7d482ecbeff077e46bb1fd82aaf0ff8dce8017eee2a271e0a749",
+    "pin": "sha256:5f841beee631d7e848b50e924a15f05d22f47e68e7a8eabb512238d348bd71ca",
     "interface": "os:process/process@0.4.1"
   },
   {
     "service": "os.program#Program",
     "version": "0.4.0",
-    "pin": "sha256:f314804b3d962d1cb809e6a35220026f058afc9d5c95372ae86b00138a485dce",
+    "pin": "sha256:c327503f07a21e7972da201e6bcb0992870cd9bbfbe48ef94ecd43eff5cc20bb",
     "interface": "os:program/program@0.4.0"
   },
   {
     "service": "os.session#Session",
     "version": "0.4.0",
-    "pin": "sha256:0381e92df15d46850dcfdf0f0c2ff0242ba3747bc57ce80a3feb9c3026c23dc8",
+    "pin": "sha256:bf59add9bbd3393222c0753716b8c25473a7dc58ed62f7c54a56989e02e413a0",
     "interface": "os:session/session@0.4.0"
   },
   {
     "service": "os.storage#Storage",
     "version": "0.4.1",
-    "pin": "sha256:d73e203ce1aa66ba13d5eb953b7ad5735b9c81a93ae18eaf95c84a121fd3d898",
+    "pin": "sha256:fc0e0c8b2e3f9daa571cb11a4ffe17cd40bfecea3a8941f5cb9d8897aaacbf54",
     "interface": "os:storage/storage@0.4.1"
   },
   {
     "service": "os.supervisor#Supervisor",
     "version": "0.4.1",
-    "pin": "sha256:b258326d196e8788fc131ed7d063e711d7697e965c5c0d490df8d3c20fe7df8e",
+    "pin": "sha256:d6d78cd7ab4001f930aea1c75959dbec3981f57b18a37d1947f1f23fb7a56ff7",
     "interface": "os:supervisor/supervisor@0.4.1"
   }
 ]
