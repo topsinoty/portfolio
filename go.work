@@ -12,5 +12,7 @@ use (
 	./modules/programs
 	./modules/session
 	./modules/supervisor
+	./os/etc
+	./os/share/contracts
 	./tools/pack
 )

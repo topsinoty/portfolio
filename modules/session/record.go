@@ -9,7 +9,7 @@ import (
 	"encoding/json"
 
 	"topsinoty.com/modules/contracts"
-	"topsinoty.com/modules/session/build/gen/os/types/types"
+	"topsinoty.com/os/share/contracts/types"
 )
 
 type record struct {

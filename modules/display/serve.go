@@ -5,9 +5,9 @@ package main
 import (
 	"go.bytecodealliance.org/cm"
 	"topsinoty.com/modules/contracts"
-	"topsinoty.com/modules/display/build/gen/os/display/display"
-	"topsinoty.com/modules/display/build/gen/os/presentation/presentation"
-	"topsinoty.com/modules/display/build/gen/os/types/types"
+	"topsinoty.com/os/share/contracts/call/presentation"
+	"topsinoty.com/os/share/contracts/provide/display"
+	"topsinoty.com/os/share/contracts/types"
 )
 
 type outcome = cm.Result[types.Error, struct{}, types.Error]

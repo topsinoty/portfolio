@@ -5,10 +5,10 @@ package main
 import (
 	"go.bytecodealliance.org/cm"
 	"topsinoty.com/modules/contracts"
-	"topsinoty.com/modules/programs/build/gen/os/files/files"
-	"topsinoty.com/modules/programs/build/gen/os/packages/packages"
-	"topsinoty.com/modules/programs/build/gen/os/program/program"
-	"topsinoty.com/modules/programs/build/gen/os/session/session"
+	"topsinoty.com/os/share/contracts/call/files"
+	"topsinoty.com/os/share/contracts/call/packages"
+	"topsinoty.com/os/share/contracts/call/session"
+	"topsinoty.com/os/share/contracts/provide/program"
 )
 
 const (

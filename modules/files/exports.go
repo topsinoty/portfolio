@@ -9,9 +9,9 @@ import (
 
 	"go.bytecodealliance.org/cm"
 	"topsinoty.com/modules/contracts"
-	"topsinoty.com/modules/files/build/gen/os/files/files"
-	"topsinoty.com/modules/files/build/gen/os/storage/storage"
-	"topsinoty.com/modules/files/build/gen/os/types/types"
+	"topsinoty.com/os/share/contracts/call/storage"
+	"topsinoty.com/os/share/contracts/provide/files"
+	"topsinoty.com/os/share/contracts/types"
 )
 
 type (

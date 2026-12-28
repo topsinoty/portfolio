@@ -238,7 +238,7 @@ do.
   - The plan picks which module serves Program by its module ID, which `pack` writes beside each artifact.
 - Modules in Go:
   - A Go module is one `main` package: its logic and unit tests build natively for `go test`, and a file tagged
-    `tinygo.wasm` binds it to the generated contract bindings in `build/gen`. TinyGo builds it for `wasm-unknown` with
+    `tinygo.wasm` binds it to the generated bindings in `os/share/contracts`. TinyGo builds it for `wasm-unknown` with
     the conservative collector, and jco's embed and component steps make the component, so it imports only its
     declared contracts. `modules/contracts` holds the one allocator every Go module exports and the view check
     Display and Session share.
@@ -249,8 +249,11 @@ do.
   - Boot reads TOML with BurntSushi/toml, the one TOML library. The loader reads the component
     binary's top-level sections itself, so it does not validate what lies inside them as wasmparser did.
   - Writing manifests through BurntSushi/toml changed every artifact ID, with the same meaning.
+  - Go bindings are generated once for every contract, beside the generated WIT and checked for drift with it. `call`
+    holds the packages that call a contract, `provide` those that serve one, and both share `types`. The deployment's
+    profile and policy are embedded by `os/etc`, and the catalog and bundles by `os/share/contracts`, so no module
+    reads from a `build` folder.
 - Next, the target layout. Parts are independent and own their scope, and policy is a library:
-  - Generated Go bindings sit beside the generated WIT, checked for drift, so no module imports from a `build` folder.
   - `libauthpol`, the authority policy library: each part declares its rules where they apply, and the library decides.
   - The bootloader is boot and the loader. The file system is `fs`. The display server owns the screen and the session.
     The display manager stays separate. `pkgm` is install, Packages and Catalog. Reset is a recovery program of its own.

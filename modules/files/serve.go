@@ -10,10 +10,10 @@ import (
 	"errors"
 
 	"go.bytecodealliance.org/cm"
-	"topsinoty.com/modules/files/build/gen/os/files/files"
-	"topsinoty.com/modules/files/build/gen/os/process/process"
-	"topsinoty.com/modules/files/build/gen/os/storage/storage"
-	"topsinoty.com/modules/files/build/gen/os/types/types"
+	"topsinoty.com/os/share/contracts/call/process"
+	"topsinoty.com/os/share/contracts/call/storage"
+	"topsinoty.com/os/share/contracts/provide/files"
+	"topsinoty.com/os/share/contracts/types"
 )
 
 const current = "files/tree"

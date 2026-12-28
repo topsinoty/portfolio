@@ -4,19 +4,16 @@ package main
 
 import (
 	"cmp"
-	"embed"
 	"encoding/json"
 	"slices"
 	"strings"
 
 	"go.bytecodealliance.org/cm"
-	"topsinoty.com/modules/catalog/build/gen/os/catalog/catalog"
-	"topsinoty.com/modules/catalog/build/gen/os/types/types"
 	"topsinoty.com/modules/contracts"
+	trusted "topsinoty.com/os/share/contracts"
+	"topsinoty.com/os/share/contracts/provide/catalog"
+	"topsinoty.com/os/share/contracts/types"
 )
-
-//go:embed build/contracts
-var trusted embed.FS
 
 type (
 	listed = cm.Result[catalog.Contracts, catalog.Contracts, types.Error]
@@ -36,11 +33,8 @@ func refused(reason types.Reason) got {
 
 func releases() ([]release, bool) {
 	var found []release
-	data, failure := trusted.ReadFile("build/contracts/catalog.json")
-	if failure != nil || json.Unmarshal(data, &found) != nil {
-		return found, false
-	}
-	return found, true
+	failure := json.Unmarshal(trusted.Catalog, &found)
+	return found, failure == nil
 }
 
 func triple(entry release) types.Contract {
@@ -75,7 +69,7 @@ func get(contract types.Contract) got {
 		if triple(entry) != contract || !named {
 			continue
 		}
-		bundle, failure := trusted.ReadFile("build/contracts/bundles/" + name + ".json")
+		bundle, failure := trusted.Bundles.ReadFile("bundles/" + name + ".json")
 		if failure != nil {
 			return refused(types.ReasonMissing)
 		}

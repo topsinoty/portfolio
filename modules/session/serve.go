@@ -5,10 +5,10 @@ package main
 import (
 	"go.bytecodealliance.org/cm"
 	"topsinoty.com/modules/contracts"
-	"topsinoty.com/modules/session/build/gen/os/files/files"
-	"topsinoty.com/modules/session/build/gen/os/session/session"
-	"topsinoty.com/modules/session/build/gen/os/storage/storage"
-	"topsinoty.com/modules/session/build/gen/os/types/types"
+	"topsinoty.com/os/share/contracts/call/files"
+	"topsinoty.com/os/share/contracts/call/storage"
+	"topsinoty.com/os/share/contracts/provide/session"
+	"topsinoty.com/os/share/contracts/types"
 )
 
 const committed = storage.ID("session/committed")

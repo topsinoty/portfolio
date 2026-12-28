@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	"go.bytecodealliance.org/cm"
-	"topsinoty.com/modules/display-manager/build/gen/os/types/types"
+	"topsinoty.com/os/share/contracts/types"
 )
 
 const home = "/home"

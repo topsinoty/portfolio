@@ -97,16 +97,6 @@ async function buildGo(folder: string) {
   const witPath = paths.resolve(folder, "build/wit");
   const core = `${folder}/build/core.wasm`;
 
-  await run("go", [
-    "tool",
-    "wit-bindgen-go",
-    "generate",
-    "--world",
-    world,
-    "--out",
-    `${folder}/build/gen`,
-    witPath,
-  ]);
   await run("tinygo", [
     "build",
     "-target=wasm-unknown",

@@ -3,6 +3,7 @@ import json
 import sys
 from pathlib import Path
 
+import bindings
 import wit
 
 AST = Path("spec/dist/os.json")
@@ -52,6 +53,8 @@ def generate():
         catalog.append({"service": key, "version": version, "pin": pin, "interface": f"os:{name}/{name}@{version}"})
     imports = "".join(f"    import os:{wit.kebab(wit.local(item['service']))}/{wit.kebab(wit.local(item['service']))}@{item['version']};\n" for item in catalog)
     files["wit/contracts.wit"] = f"package os:contracts;\n\nworld contracts {{\n{imports}}}\n".encode()
+    deps = {path.removeprefix("wit/"): data for path, data in files.items() if path.startswith("wit/deps/")}
+    files |= bindings.generate(deps, [item["interface"] for item in catalog])
     files["catalog.json"] = json.dumps(catalog, indent=2).encode() + b"\n"
     files["names.json"] = canonical(names(shapes))
     return files

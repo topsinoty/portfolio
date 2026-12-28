@@ -6,9 +6,9 @@ import (
 	"math"
 
 	"go.bytecodealliance.org/cm"
-	"topsinoty.com/modules/boot/build/gen/os/platform/platform"
-	"topsinoty.com/modules/boot/build/gen/os/types/types"
 	"topsinoty.com/modules/boot/kernel"
+	"topsinoty.com/os/share/contracts/call/platform"
+	"topsinoty.com/os/share/contracts/types"
 )
 
 type host struct{}

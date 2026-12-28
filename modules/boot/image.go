@@ -4,11 +4,11 @@ package main
 
 import (
 	"go.bytecodealliance.org/cm"
-	"topsinoty.com/modules/boot/build/gen/os/boot/boot"
-	kernelcontract "topsinoty.com/modules/boot/build/gen/os/kernel/kernel"
-	"topsinoty.com/modules/boot/build/gen/os/types/types"
 	"topsinoty.com/modules/boot/kernel"
 	"topsinoty.com/modules/contracts"
+	"topsinoty.com/os/share/contracts/provide/boot"
+	kernelcontract "topsinoty.com/os/share/contracts/provide/kernel"
+	"topsinoty.com/os/share/contracts/types"
 )
 
 type (

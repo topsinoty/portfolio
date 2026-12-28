@@ -2,8 +2,7 @@
 
 Every module gets build/wit: the contract packages under deps, and its world. The world is a module's own world.wit,
 or else is written from its manifest.toml, or world.toml for the image the loader never admits. Each example under
-docs/examples/<kind>/<language> with a manifest.toml gets the same, its world named after its kind. Boot also gets the
-deployment's trusted inputs under build/config, and Catalog the bundles it serves under build/contracts.
+docs/examples/<kind>/<language> with a manifest.toml gets the same, its world named after its kind.
 """
 
 import json
@@ -14,7 +13,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CONTRACTS = ROOT / "os/share/contracts"
 WIT = CONTRACTS / "wit"
-TRUSTED = [ROOT / "os/etc/profile.toml", ROOT / "os/etc/policy.toml", CONTRACTS / "catalog.json"]
 
 
 def interfaces():
@@ -57,12 +55,6 @@ def main():
         bind(module, module.name, names)
     for example in sorted(ROOT.glob("docs/examples/*/*/manifest.toml")):
         bind(example.parent, example.parent.parent.name, names)
-    config = replace(ROOT / "modules/boot/build/config")
-    for source in TRUSTED:
-        shutil.copy(source, config / source.name)
-    served = replace(ROOT / "modules/catalog/build/contracts")
-    shutil.copy(CONTRACTS / "catalog.json", served / "catalog.json")
-    shutil.copytree(CONTRACTS / "bundles", served / "bundles")
 
 
 if __name__ == "__main__":

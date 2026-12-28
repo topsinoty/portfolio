@@ -8,11 +8,11 @@ import (
 
 	"go.bytecodealliance.org/cm"
 	"topsinoty.com/modules/contracts"
-	"topsinoty.com/modules/supervisor/build/gen/os/journal/journal"
-	"topsinoty.com/modules/supervisor/build/gen/os/loader/loader"
-	"topsinoty.com/modules/supervisor/build/gen/os/process/process"
-	"topsinoty.com/modules/supervisor/build/gen/os/supervisor/supervisor"
-	"topsinoty.com/modules/supervisor/build/gen/os/types/types"
+	"topsinoty.com/os/share/contracts/call/journal"
+	"topsinoty.com/os/share/contracts/call/loader"
+	"topsinoty.com/os/share/contracts/call/process"
+	"topsinoty.com/os/share/contracts/provide/supervisor"
+	"topsinoty.com/os/share/contracts/types"
 )
 
 type (

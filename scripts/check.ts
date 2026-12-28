@@ -41,7 +41,7 @@ const linters = [
 const limits = [
   { pattern: "{scripts,docs}/**/*.py", limit: 100 },
   { pattern: "tools/*/src/**/*.rs", limit: 300 },
-  { pattern: "{modules,tools}/**/*.go", limit: 300 },
+  { pattern: "{modules,tools,os/etc}/**/*.go", limit: 300 },
 ];
 
 async function sizes() {
@@ -106,7 +106,7 @@ async function check() {
   await run("go", ["test", "topsinoty.com/..."]);
   await run("go", ["vet", "-tags", "tinygo.wasm", "topsinoty.com/..."]);
   const go = folders
-    .filter((folder) => existsSync(`${folder}/go.mod`))
+    .filter((folder) => existsSync(`${folder}/go.mod`) && !folder.startsWith("os/share/"))
     .map((folder) => `./${folder}/...`);
 
   for (const step of ["fmt", "run"]) {

@@ -1,22 +1,20 @@
 package main
 
 import (
-	_ "embed"
 	"encoding/json"
 
 	"github.com/BurntSushi/toml"
 	"topsinoty.com/modules/boot/kernel"
 	"topsinoty.com/modules/boot/loader"
+	"topsinoty.com/os/etc"
+	"topsinoty.com/os/share/contracts"
 )
 
-//go:embed build/config/profile.toml
-var profileSource []byte
-
-//go:embed build/config/policy.toml
-var policySource []byte
-
-//go:embed build/config/catalog.json
-var catalogSource []byte
+var (
+	profileSource = etc.Profile
+	policySource  = etc.Policy
+	catalogSource = contracts.Catalog
+)
 
 type profile struct {
 	id              string

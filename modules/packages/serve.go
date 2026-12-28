@@ -9,10 +9,10 @@ import (
 
 	"go.bytecodealliance.org/cm"
 	"topsinoty.com/modules/contracts"
-	"topsinoty.com/modules/packages/build/gen/os/loader/loader"
-	"topsinoty.com/modules/packages/build/gen/os/packages/packages"
-	"topsinoty.com/modules/packages/build/gen/os/storage/storage"
-	"topsinoty.com/modules/packages/build/gen/os/types/types"
+	"topsinoty.com/os/share/contracts/call/loader"
+	"topsinoty.com/os/share/contracts/call/storage"
+	"topsinoty.com/os/share/contracts/provide/packages"
+	"topsinoty.com/os/share/contracts/types"
 )
 
 const installed = "packages/installed"

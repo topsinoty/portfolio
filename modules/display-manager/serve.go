@@ -8,11 +8,11 @@ import (
 
 	"go.bytecodealliance.org/cm"
 	"topsinoty.com/modules/contracts"
-	"topsinoty.com/modules/display-manager/build/gen/os/display-manager/display-manager"
-	"topsinoty.com/modules/display-manager/build/gen/os/display/display"
-	"topsinoty.com/modules/display-manager/build/gen/os/program/program"
-	"topsinoty.com/modules/display-manager/build/gen/os/session/session"
-	"topsinoty.com/modules/display-manager/build/gen/os/types/types"
+	"topsinoty.com/os/share/contracts/call/display"
+	"topsinoty.com/os/share/contracts/call/program"
+	"topsinoty.com/os/share/contracts/call/session"
+	"topsinoty.com/os/share/contracts/provide/display-manager"
+	"topsinoty.com/os/share/contracts/types"
 )
 
 type (
