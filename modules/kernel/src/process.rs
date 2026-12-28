@@ -53,6 +53,7 @@ impl Epoch {
                 end: None,
                 last_code: None,
                 serving: false,
+                per_call: false,
             },
         );
         self.threads.insert(

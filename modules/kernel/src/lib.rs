@@ -1,5 +1,6 @@
 mod authority;
 mod epoch;
+mod invocation;
 mod invoke;
 mod leases;
 mod outcome;

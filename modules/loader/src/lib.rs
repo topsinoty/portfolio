@@ -1,4 +1,5 @@
 mod artifact;
+mod invocation;
 mod manifest;
 mod replace;
 mod resolve;
@@ -10,6 +11,7 @@ use os_contracts::os::types::types::Manifest;
 use os_kernel::{Contract, Id, Outcome, Reason, reject};
 
 pub use artifact::{BUNDLE, MANIFEST, pack, pin};
+pub use invocation::PROGRAM;
 pub use replace::Replacement;
 pub use resolve::Instance;
 
@@ -41,6 +43,8 @@ pub struct Loader {
     pub replacing: Vec<Replacement>,
     /// Processes of replaced providers, draining their admitted calls (L09).
     pub retired: BTreeSet<Id>,
+    /// S05: each call to a per-call provider and the process built for it alone.
+    pub invocations: BTreeMap<Id, Id>,
     pub next: u64,
 }
 

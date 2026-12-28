@@ -45,6 +45,7 @@ impl Controller {
             instances: Default::default(),
             replacing: Vec::new(),
             retired: Default::default(),
+            invocations: Default::default(),
             next: 0,
         };
         Ok(Self {

@@ -143,6 +143,13 @@ impl Loader {
             return reject(Reason::Conflict);
         }
         let instance = self.build(module, path, epoch, platform)?;
+        if instance
+            .exports
+            .iter()
+            .any(|contract| contract.service == crate::invocation::PROGRAM)
+        {
+            epoch.isolate(&Caller::Loader, &instance.process)?;
+        }
         let id = self.fresh(&epoch.id);
         self.instances.insert(id.clone(), instance);
         Ok(id)

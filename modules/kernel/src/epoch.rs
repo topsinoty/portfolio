@@ -29,6 +29,8 @@ pub struct Process {
     pub last_code: Option<i32>,
     /// The initial thread has instantiated the image and returned, so handlers may enter.
     pub serving: bool,
+    /// S05: a template that handles no call itself; each call is bound to a fresh process built from the same module.
+    pub per_call: bool,
 }
 
 #[derive(Debug)]
@@ -77,6 +79,8 @@ pub struct Epoch {
     pub leases: BTreeMap<Id, Lease>,
     pub calls: BTreeMap<Id, Call>,
     pub results: BTreeMap<Id, Vec<u8>>,
+    /// Calls to a per-call template waiting for their own process: the entry and encoded input.
+    pub unbound: BTreeMap<Id, (Id, Vec<u8>)>,
     pub ready: VecDeque<Id>,
 }
 
@@ -94,6 +98,7 @@ impl Epoch {
             leases: BTreeMap::new(),
             calls: BTreeMap::new(),
             results: BTreeMap::new(),
+            unbound: BTreeMap::new(),
             ready: VecDeque::new(),
         }
     }

@@ -27,18 +27,28 @@ impl Epoch {
             request.service.split('#').next().unwrap_or_default(),
             request.operation
         );
-        let handler =
-            self.fork_thread(&Caller::Loader, provider, &entry, request.payload, platform)?;
+        let handler = if self.isolated(provider) {
+            None
+        } else {
+            Some(self.fork_thread(&Caller::Loader, provider, &entry, request.payload, platform)?)
+        };
         let call = self.fresh("call");
-        if let Some(found) = self.threads.get_mut(&handler) {
-            found.call = Some(call.clone());
+        match handler
+            .as_ref()
+            .and_then(|thread| self.threads.get_mut(thread))
+        {
+            Some(found) => found.call = Some(call.clone()),
+            None => {
+                self.unbound
+                    .insert(call.clone(), (entry, request.payload.to_vec()));
+            }
         }
         let tick = platform.now()?;
         let record = Call {
             consumer: consumer.to_owned(),
             caller_thread: caller_thread.to_owned(),
             provider: provider.to_owned(),
-            handler: Some(handler),
+            handler,
             delivered: false,
             tick,
         };
@@ -68,6 +78,7 @@ impl Epoch {
     /// delivered one may have had effects, so it is UNKNOWN. Either way a late outcome reaches no later attempt.
     pub fn abandon(&mut self, call: &str) -> crate::Error {
         self.results.remove(call);
+        self.unbound.remove(call);
         let Some(record) = self.calls.remove(call) else {
             return os_contracts::rejected(Reason::Timeout);
         };

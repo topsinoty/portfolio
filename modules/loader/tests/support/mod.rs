@@ -72,7 +72,11 @@ pub fn bundle(service: &str) -> Vec<u8> {
 
 pub fn contract(service: &str) -> Contract {
     Contract {
-        service: format!("demo#{service}"),
+        service: if service == "Program" {
+            os_loader::PROGRAM.to_owned()
+        } else {
+            format!("demo#{service}")
+        },
         version: "1".into(),
         pin: pin(&bundle(service)),
     }
@@ -83,7 +87,7 @@ pub fn interface(service: &str) -> String {
 }
 
 pub fn loader() -> Loader {
-    let catalog = ["A", "B", "C", "D", "F"]
+    let catalog = ["A", "B", "C", "D", "F", "Program"]
         .iter()
         .map(|service| Release {
             contract: contract(service),
@@ -108,6 +112,7 @@ pub fn loader() -> Loader {
         instances: BTreeMap::new(),
         replacing: Vec::new(),
         retired: BTreeSet::new(),
+        invocations: BTreeMap::new(),
         next: 0,
     }
 }
