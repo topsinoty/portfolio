@@ -51,7 +51,8 @@ def bind(module, names):
 
 def main():
     names = interfaces()
-    for module in sorted(path.parent for path in ROOT.glob("modules/*/Cargo.toml")):
+    declared = [*ROOT.glob("modules/*/Cargo.toml"), *ROOT.glob("modules/*/go.mod")]
+    for module in sorted({path.parent for path in declared}):
         bind(module, names)
     config = replace(ROOT / "modules/boot/build/config")
     for source in TRUSTED:

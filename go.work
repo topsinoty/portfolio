@@ -1,8 +1,12 @@
 go 1.27.5
 
 use (
+	./modules/authorization
+	./modules/catalog
 	./modules/contracts
+	./modules/display
 	./modules/install
 	./modules/journal
 	./modules/reset
+	./modules/session
 )

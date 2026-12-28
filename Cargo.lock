@@ -399,15 +399,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "os-authorization"
-version = "0.0.0"
-dependencies = [
- "os-contracts",
- "toml",
- "wit-bindgen",
-]
-
-[[package]]
 name = "os-boot"
 version = "0.0.0"
 dependencies = [
@@ -422,29 +413,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "os-catalog"
-version = "0.0.0"
-dependencies = [
- "os-contracts",
- "serde_json",
- "wit-bindgen",
-]
-
-[[package]]
 name = "os-contracts"
 version = "0.0.0"
 dependencies = [
  "serde",
  "serde_json",
  "sha2",
- "wit-bindgen",
-]
-
-[[package]]
-name = "os-display"
-version = "0.0.0"
-dependencies = [
- "os-contracts",
  "wit-bindgen",
 ]
 
@@ -495,16 +469,6 @@ dependencies = [
  "base64",
  "os-contracts",
  "serde_json",
- "wit-bindgen",
-]
-
-[[package]]
-name = "os-session"
-version = "0.0.0"
-dependencies = [
- "os-contracts",
- "serde_json",
- "sha2",
  "wit-bindgen",
 ]
 
