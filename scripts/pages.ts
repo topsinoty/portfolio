@@ -15,7 +15,9 @@ const factory = z.custom<{ create(): Promise<Instance> }>(
 );
 const component = z.object({ site: z.object({ Instance: factory }) });
 const glue = z.object({
-  start: z.custom<(imports: unknown) => Promise<unknown>>((value) => typeof value === "function"),
+  start: z.custom<(imports: unknown, pause: () => undefined) => Promise<unknown>>(
+    (value) => typeof value === "function",
+  ),
 });
 const diagnostic = z.object({
   code: z.string(),
@@ -69,7 +71,7 @@ async function builder() {
   const module: unknown = await import(
     `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`
   );
-  const exported = await glue.parse(module).start({});
+  const exported = await glue.parse(module).start({}, () => undefined);
 
   return component.parse(exported).site.Instance.create();
 }

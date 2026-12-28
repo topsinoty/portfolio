@@ -32,7 +32,6 @@ hooks:
   - docs/hooks.py
 exclude_docs: |
   *.py
-  examples/
   requirements.txt
   __pycache__/
 markdown_extensions:
