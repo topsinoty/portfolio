@@ -19,7 +19,7 @@ type (
 )
 
 var (
-	booted *controller
+	booted controller
 	busy   bool
 )
 
@@ -30,14 +30,7 @@ func with[T any](act func(*controller) (T, kernel.Failure)) (T, kernel.Failure) 
 	}
 	busy = true
 	defer func() { busy = false }()
-	if booted == nil {
-		built, failure := newController(profileSource, policySource, catalogSource)
-		if failure.Failed {
-			return none, failure
-		}
-		booted = built
-	}
-	return act(booted)
+	return act(&booted)
 }
 
 func converted(given types.Plan) plan {
@@ -58,8 +51,9 @@ func fromContract(given types.Contract) kernel.Contract {
 	return kernel.Contract{Pin: string(given.Pin), Service: string(given.Service), Version: string(given.Version)}
 }
 
-func start(given types.Plan) identified {
-	epoch, failure := with(func(boot *controller) (string, kernel.Failure) { return boot.start(converted(given), host{}) })
+func start(catalog cm.List[uint8], given types.Plan, policy, profile cm.List[uint8]) identified {
+	declared := settings{profile: profile.Slice(), policy: policy.Slice(), catalog: catalog.Slice()}
+	epoch, failure := with(func(boot *controller) (string, kernel.Failure) { return boot.start(declared, converted(given), host{}) })
 	if failure.Failed {
 		return cm.Err[identified](refusal(failure))
 	}
@@ -107,7 +101,7 @@ func deniedNamed() identified {
 }
 
 func init() {
-	boot.Exports.Start = contracts.Serve1(start)
+	boot.Exports.Start = contracts.Serve4(start)
 	boot.Exports.Shutdown = contracts.Serve1(shutdown)
 	boot.Exports.Deliver = contracts.Serve2(deliver)
 	kernelcontract.Exports.Run = contracts.Serve1(dispatchRun)

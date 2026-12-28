@@ -6,7 +6,7 @@ import (
 	"go.bytecodealliance.org/cm"
 )
 
-// Exports represents the caller-defined exports from "os:boot/boot@0.4.1".
+// Exports represents the caller-defined exports from "os:boot/boot@0.4.2".
 var Exports struct {
 	// Deliver represents the caller-defined, exported function "deliver".
 	//
@@ -26,8 +26,11 @@ var Exports struct {
 
 	// Start represents the caller-defined, exported function "start".
 	//
-	// Return only after every required role has exactly one ready provider.
+	// Return only after every required role has exactly one ready provider. The deployment
+	// supplies the exact bytes of the profile and policy the plan names, and of the catalog
+	// of trusted contract releases.
 	//
-	//	start: func(plan: plan) -> result<id, error>
-	Start func(plan Plan) (result cm.Result[string, ID, Error])
+	//	start: func(catalog: list<u8>, plan: plan, policy: list<u8>, profile: list<u8>)
+	//	-> result<id, error>
+	Start func(catalog cm.List[uint8], plan Plan, policy cm.List[uint8], profile cm.List[uint8]) (result cm.Result[string, ID, Error])
 }

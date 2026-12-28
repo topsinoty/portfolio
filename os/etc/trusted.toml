@@ -26,17 +26,17 @@ enforcement = 'Only the kernel calls it. A domain reaches nothing but its own im
 [[trusted]]
 owner = 'os/etc/policy.toml'
 privilege = 'Approves needs for roles and names the roles that may use each facility.'
-enforcement = 'It is built into the boot image, and boot refuses a plan that names another policy.'
+enforcement = 'The browser host passes its contents to Boot.Start. The bootloader refuses a malformed policy, and a plan that names another one.'
 
 [[trusted]]
 owner = 'os/etc/profile.toml'
 privilege = 'Sets the limits, capacity and clock every guarantee is measured against.'
-enforcement = 'It is built into the boot image, and boot refuses a platform that advertises weaker bounds.'
+enforcement = 'The browser host passes its contents to Boot.Start. The bootloader refuses a malformed profile, and a platform that advertises weaker bounds.'
 
 [[trusted]]
 owner = 'os/share/contracts'
 privilege = 'Names the contract releases the loader trusts, pinned by their bytes.'
-enforcement = 'It is generated from spec/ and checked against it on every pnpm check. The loader refuses any reference not in it.'
+enforcement = 'It is generated from spec/ and checked against it on every pnpm check. The browser host passes the catalog to Boot.Start, which refuses a malformed one, and the loader refuses any reference not in it.'
 
 [[trusted]]
 owner = 'tools/transpile'
@@ -45,8 +45,8 @@ enforcement = 'It is built from pinned sources into the boot image. The glue it 
 
 [[trusted]]
 owner = 'os/boot/host'
-privilege = 'Runs the boot image in the kernel Worker, spawns every domain Worker, holds the IndexedDB store and posts each frame to the page.'
-enforcement = 'Only the kernel calls its facilities, through the platform, and the policy names the one role allowed each facility. It decides nothing about packages or grants (P07).'
+privilege = 'Reads the profile, the policy and the contract catalog and passes them to Boot.Start, runs the boot image in the kernel Worker, spawns every domain Worker, holds the IndexedDB store and posts each frame to the page.'
+enforcement = 'Only the kernel calls its facilities, through the platform, and the policy names the one role allowed each facility. The bootloader checks the settings it passes. It decides nothing about packages or grants (P07).'
 
 [[trusted]]
 owner = 'os/boot/display'

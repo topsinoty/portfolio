@@ -1,2 +1,2 @@
 imports = ['os.platform#Platform@0.4.1']
-exports = ['os.boot#Boot@0.4.1', 'os.kernel#Kernel@0.4.1']
+exports = ['os.boot#Boot@0.4.2', 'os.kernel#Kernel@0.4.1']

@@ -7,15 +7,13 @@ import (
 	"topsinoty.com/modules/bootloader/kernel"
 	"topsinoty.com/modules/bootloader/loader"
 	"topsinoty.com/modules/libauthpol"
-	"topsinoty.com/os/etc"
-	"topsinoty.com/os/share/contracts"
 )
 
-var (
-	profileSource = etc.Profile
-	policySource  = etc.Policy
-	catalogSource = contracts.Catalog
-)
+type settings struct {
+	profile []byte
+	policy  []byte
+	catalog []byte
+}
 
 type profile struct {
 	id              string
@@ -117,7 +115,8 @@ type policyEntry struct {
 func parsePolicy(source []byte) (policy, kernel.Failure) {
 	var entry policyEntry
 	found := policy{approved: libauthpol.Policy{}, facilities: map[loader.Facility]bool{}}
-	if toml.Unmarshal(source, &entry) != nil || entry.ID == "" || entry.Approve == nil || entry.Facilities == nil {
+	meta, malformed := toml.Decode(string(source), &entry)
+	if malformed != nil || len(meta.Undecoded()) > 0 || entry.ID == "" || entry.Approve == nil || entry.Facilities == nil {
 		return found, kernel.Rejected(kernel.Invalid)
 	}
 	found.id = entry.ID
@@ -143,13 +142,15 @@ func parseCatalog(source []byte) ([]loader.Release, kernel.Failure) {
 		Interface string `json:"interface"`
 	}
 	var releases []loader.Release
+	named := map[string]bool{}
 	if json.Unmarshal(source, &entries) != nil {
 		return releases, kernel.Rejected(kernel.Invalid)
 	}
 	for _, entry := range entries {
-		if entry.Service == "" || entry.Version == "" || entry.Pin == "" || entry.Interface == "" {
+		if entry.Service == "" || entry.Version == "" || entry.Pin == "" || entry.Interface == "" || named[entry.Interface] {
 			return releases, kernel.Rejected(kernel.Invalid)
 		}
+		named[entry.Interface] = true
 		contract := kernel.Contract{Service: entry.Service, Version: entry.Version, Pin: entry.Pin}
 		releases = append(releases, loader.Release{Contract: contract, Interface: entry.Interface})
 	}

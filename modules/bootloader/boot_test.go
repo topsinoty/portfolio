@@ -2,16 +2,16 @@ package main
 
 import (
 	"bytes"
+	"slices"
 	"strings"
 	"testing"
 
 	"topsinoty.com/modules/bootloader/kernel"
-	"topsinoty.com/modules/bootloader/loader"
 )
 
 func Test_f02_the_core_boots_and_shuts_down_with_no_seeds_and_no_roles(t *testing.T) {
-	boot, platform := trusted(t, policySource), &fake{}
-	epoch := started(t, boot, emptyPlan(), platform)
+	boot, platform := &controller{}, &fake{}
+	epoch := started(t, boot, desktopSettings(t), emptyPlan(), platform)
 	if !strings.HasPrefix(epoch, "epoch-") {
 		t.Fatal(epoch)
 	}
@@ -22,51 +22,83 @@ func Test_f02_the_core_boots_and_shuts_down_with_no_seeds_and_no_roles(t *testin
 }
 
 func Test_f06_a_profile_missing_a_mandatory_bound_fails_closed(t *testing.T) {
-	broken := bytes.Replace(profileSource, []byte("interrupt-ticks = 50"), []byte{}, 1)
-	_, failure := newController(broken, policySource, catalogSource)
+	broken := desktopSettings(t)
+	broken.profile = bytes.Replace(broken.profile, []byte("interrupt-ticks = 50"), []byte{}, 1)
+	_, failure := (&controller{}).start(broken, emptyPlan(), &fake{})
 	expect(t, failure, "UNSUPPORTED")
-	_, failure = trusted(t, policySource).start(emptyPlan(), &fake{interruptTicks: 500})
+	_, failure = (&controller{}).start(desktopSettings(t), emptyPlan(), &fake{interruptTicks: 500})
 	expect(t, failure, "UNSUPPORTED")
 }
 
+func Test_b02_v02_a_malformed_setting_prevents_startup_and_never_touches_a_live_epoch(t *testing.T) {
+	sound := desktopSettings(t)
+	first := bytes.Index(sound.catalog, []byte("{"))
+	twice := slices.Concat(sound.catalog[:first], sound.catalog[first:bytes.IndexByte(sound.catalog, '}')+1], []byte(","), sound.catalog[first:])
+	cases := []struct {
+		given settings
+		want  string
+	}{
+		{settings{policy: sound.policy, catalog: sound.catalog}, "UNSUPPORTED"},
+		{settings{profile: []byte("id = ["), policy: sound.policy, catalog: sound.catalog}, "UNSUPPORTED"},
+		{settings{profile: sound.profile, catalog: sound.catalog}, "INVALID"},
+		{settings{profile: sound.profile, policy: slices.Concat([]byte("permit = []\n"), sound.policy), catalog: sound.catalog}, "INVALID"},
+		{settings{profile: sound.profile, policy: bytes.Replace(sound.policy, []byte("id = 'desktop'"), []byte("id = 'other'"), 1), catalog: sound.catalog}, "INVALID"},
+		{settings{profile: sound.profile, policy: sound.policy}, "INVALID"},
+		{settings{profile: sound.profile, policy: sound.policy, catalog: []byte(`[{"service":"a"}]`)}, "INVALID"},
+		{settings{profile: sound.profile, policy: sound.policy, catalog: twice}, "INVALID"},
+	}
+	live, platform := &controller{}, &fake{}
+	epoch := started(t, live, sound, emptyPlan(), platform)
+	for _, broken := range cases {
+		boot := &controller{}
+		_, failure := boot.start(broken.given, emptyPlan(), platform)
+		expect(t, failure, broken.want)
+		_, failure = live.start(broken.given, emptyPlan(), platform)
+		expect(t, failure, "CONFLICT")
+		if boot.epoch != "" || live.epoch != epoch || platform.domains != 0 {
+			t.Fatal(boot.epoch, live.epoch, platform.domains)
+		}
+	}
+	expect(t, live.shutdown(epoch, platform), "ok")
+}
+
 func Test_b01_b07_a_second_start_conflicts_and_a_stale_epoch_is_closed(t *testing.T) {
-	boot, platform := trusted(t, policySource), &fake{}
-	epoch := started(t, boot, emptyPlan(), platform)
-	_, failure := boot.start(emptyPlan(), platform)
+	boot, platform := &controller{}, &fake{}
+	epoch := started(t, boot, desktopSettings(t), emptyPlan(), platform)
+	_, failure := boot.start(desktopSettings(t), emptyPlan(), platform)
 	expect(t, failure, "CONFLICT")
 	expect(t, boot.shutdown(epoch, platform), "ok")
 	expect(t, boot.shutdown(epoch, platform), "CLOSED")
-	if next := started(t, boot, emptyPlan(), platform); next == epoch {
+	if next := started(t, boot, desktopSettings(t), emptyPlan(), platform); next == epoch {
 		t.Fatal(next)
 	}
 }
 
 func Test_b02_b06_an_unrelated_choice_prevents_startup_and_leaves_nothing_running(t *testing.T) {
-	boot, platform := trusted(t, policySource), &fake{}
+	boot, platform := &controller{}, &fake{}
 	files := kernel.Contract{Service: "os.files#Files", Version: "0.4.0", Pin: "sha256:none"}
 	requested := emptyPlan()
 	requested.roles = []kernel.Contract{files}
 	requested.choices = []choice{{role: files, artifact: "sha256:unrelated"}}
-	_, failure := boot.start(requested, platform)
+	_, failure := boot.start(desktopSettings(t), requested, platform)
 	expect(t, failure, "INVALID")
 	if platform.domains != 0 || boot.epoch != "" {
 		t.Fatal(platform.domains, boot.epoch)
 	}
-	started(t, boot, emptyPlan(), platform)
+	started(t, boot, desktopSettings(t), emptyPlan(), platform)
 }
 
 func Test_b02_a_policy_naming_a_facility_the_platform_lacks_prevents_startup(t *testing.T) {
-	boot := trusted(t, policySource)
-	boot.policy.facilities[loader.Facility{Service: "os.missing#Screen", Role: "os.display#Display"}] = true
-	_, failure := boot.start(emptyPlan(), &fake{})
+	policy := "id = 'desktop'\napprove = []\nfacilities = [{ service = 'os.missing#Screen', role = 'os.display#Display' }]"
+	_, failure := (&controller{}).start(trapSettings(t, policy), emptyPlan(), &fake{})
 	expect(t, failure, "UNSUPPORTED")
 }
 
 func Test_d02_deliver_reaches_only_a_live_display_manager_and_never_opens_the_desktop(t *testing.T) {
-	boot, platform := trusted(t, policySource), &fake{}
+	boot, platform := &controller{}, &fake{}
 	_, failure := boot.deliver("Focus", []byte("{}"), platform)
 	expect(t, failure, "CLOSED")
-	started(t, boot, emptyPlan(), platform)
+	started(t, boot, desktopSettings(t), emptyPlan(), platform)
 	attempts := []struct {
 		operation string
 		input     string
@@ -94,20 +126,20 @@ func Test_p01_every_weaker_advertised_guarantee_prevents_startup(t *testing.T) {
 	}
 	for index, weaken := range weakenings {
 		platform := &fake{weaken: weaken}
-		_, failure := trusted(t, policySource).start(emptyPlan(), platform)
+		_, failure := (&controller{}).start(desktopSettings(t), emptyPlan(), platform)
 		if reason(failure) != "UNSUPPORTED" || platform.domains != 0 {
 			t.Fatal(index, reason(failure), platform.domains)
 		}
 	}
 	other := emptyPlan()
 	other.profile = "another-profile"
-	_, failure := trusted(t, policySource).start(other, &fake{})
+	_, failure := (&controller{}).start(desktopSettings(t), other, &fake{})
 	expect(t, failure, "UNSUPPORTED")
 }
 
 func Test_p02_a_deadline_past_the_last_tick_is_refused_before_any_call_is_scheduled(t *testing.T) {
-	boot, platform := trusted(t, policySource), &fake{}
-	started(t, boot, emptyPlan(), platform)
+	boot, platform := &controller{}, &fake{}
+	started(t, boot, desktopSettings(t), emptyPlan(), platform)
 	files := kernel.Contract{Service: "os.files#Files", Version: "0.4.0", Pin: "sha256:0"}
 	_, failure := boot.call(files, "Read", []byte("{}"), platform)
 	expect(t, failure, "MISSING")
@@ -121,11 +153,11 @@ func Test_p02_a_deadline_past_the_last_tick_is_refused_before_any_call_is_schedu
 }
 
 func Test_b03_initialize_establishes_policy_accounting_and_a_control_path_that_progresses_under_saturation(t *testing.T) {
-	boot, platform := trusted(t, policySource), &fake{}
+	boot, platform := &controller{}, &fake{}
 	if _, failure := boot.kernel.Epoch(); !failure.Failed {
 		t.Fatal("epoch before start")
 	}
-	epoch := started(t, boot, emptyPlan(), platform)
+	epoch := started(t, boot, desktopSettings(t), emptyPlan(), platform)
 	capacity := boot.profile.capacity
 	live, _ := boot.kernel.Epoch()
 	if live.Policy != "desktop" || live.Capacity.Threads != capacity.Threads || capacity.ControlThreads == 0 {
@@ -150,8 +182,8 @@ func Test_b03_initialize_establishes_policy_accounting_and_a_control_path_that_p
 }
 
 func Test_a_run_without_a_supervisor_or_journal_drops_its_faults_and_runs_the_kernel(t *testing.T) {
-	boot, platform := trusted(t, policySource), &fake{}
-	started(t, boot, emptyPlan(), platform)
+	boot, platform := &controller{}, &fake{}
+	started(t, boot, desktopSettings(t), emptyPlan(), platform)
 	boot.faults = []string{"crash"}
 	_, failure := boot.advance(10, platform)
 	expect(t, failure, "ok")

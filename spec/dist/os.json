@@ -3,7 +3,7 @@
     "shapes": {
         "os.boot#Boot": {
             "type": "service",
-            "version": "0.4.1",
+            "version": "0.4.2",
             "operations": [
                 {
                     "target": "os.boot#Deliver"
@@ -108,7 +108,7 @@
                 "target": "os.boot#StartOutput"
             },
             "traits": {
-                "smithy.api#documentation": "Return only after every required role has exactly one ready provider."
+                "smithy.api#documentation": "Return only after every required role has exactly one ready provider. The deployment supplies the exact bytes of the profile and policy the plan names, and of the catalog of trusted contract releases."
             }
         },
         "os.boot#StartInput": {
@@ -116,6 +116,24 @@
             "members": {
                 "plan": {
                     "target": "os.types#Plan",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "profile": {
+                    "target": "smithy.api#Blob",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "policy": {
+                    "target": "smithy.api#Blob",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "catalog": {
+                    "target": "smithy.api#Blob",
                     "traits": {
                         "smithy.api#required": {}
                     }

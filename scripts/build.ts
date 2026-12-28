@@ -99,6 +99,8 @@ async function boot() {
 
   return [
     [`${system}system.json`, json({ bounds, plan: { ...chosen, roles, choices, seeds } })],
+    [`${system}profile.toml`, await readFile("os/etc/profile.toml")],
+    [`${system}policy.toml`, await readFile("os/etc/policy.toml")],
     [`${system}desktop.json`, json({ terminal: pick(settings.terminal) })],
     ...(await Promise.all(
       chosen.seeds.map(async (seed): Promise<[string, Uint8Array]> => [

@@ -28,6 +28,11 @@ export async function nodeHost(
     new URL("../../../tools/transpile/build/index.js", import.meta.url).href
   );
   const transpile = await transpiler(glue);
+  const [profile, policy, catalog] = await Promise.all([
+    readFile("os/etc/profile.toml"),
+    readFile("os/etc/policy.toml"),
+    readFile("os/share/contracts/catalog.json"),
+  ]);
   const workers: Array<Worker> = [];
   const replies: Array<unknown> = [];
   const posted: Array<unknown> = [];
@@ -35,6 +40,11 @@ export async function nodeHost(
 
   return {
     profile: "browser-component",
+    settings: {
+      profile: new Uint8Array(profile),
+      policy: new Uint8Array(policy),
+      catalog: new Uint8Array(catalog),
+    },
     bounds,
     ...(await contracts(async (path) => readFile(`os/share/contracts/${path}`, "utf8"))),
     workers,

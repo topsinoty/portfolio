@@ -7,10 +7,10 @@ import (
 	"topsinoty.com/os/share/contracts/types"
 )
 
-// This file contains wasmimport and wasmexport declarations for "os:boot@0.4.1".
+// This file contains wasmimport and wasmexport declarations for "os:boot@0.4.2".
 
-//go:wasmexport os:boot/boot@0.4.1#deliver
-//export os:boot/boot@0.4.1#deliver
+//go:wasmexport os:boot/boot@0.4.2#deliver
+//export os:boot/boot@0.4.2#deliver
 func wasmexport_Deliver(input0 *uint8, input1 uint32, operation0 *uint8, operation1 uint32) (result *cm.Result[cm.List[uint8], cm.List[uint8], Error]) {
 	input := cm.LiftList[cm.List[uint8]]((*uint8)(input0), (uint32)(input1))
 	operation := cm.LiftString[types.ID]((*uint8)(operation0), (uint32)(operation1))
@@ -19,8 +19,8 @@ func wasmexport_Deliver(input0 *uint8, input1 uint32, operation0 *uint8, operati
 	return
 }
 
-//go:wasmexport os:boot/boot@0.4.1#shutdown
-//export os:boot/boot@0.4.1#shutdown
+//go:wasmexport os:boot/boot@0.4.2#shutdown
+//export os:boot/boot@0.4.2#shutdown
 func wasmexport_Shutdown(epoch0 *uint8, epoch1 uint32) (result *cm.Result[Error, struct{}, Error]) {
 	epoch := cm.LiftString[types.ID]((*uint8)(epoch0), (uint32)(epoch1))
 	result_ := Exports.Shutdown(epoch)
@@ -28,11 +28,14 @@ func wasmexport_Shutdown(epoch0 *uint8, epoch1 uint32) (result *cm.Result[Error,
 	return
 }
 
-//go:wasmexport os:boot/boot@0.4.1#start
-//export os:boot/boot@0.4.1#start
-func wasmexport_Start(plan0 *types.Choice, plan1 uint32, plan2 *uint8, plan3 uint32, plan4 *uint8, plan5 uint32, plan6 *types.Contract, plan7 uint32, plan8 *cm.List[uint8], plan9 uint32) (result *cm.Result[string, ID, Error]) {
+//go:wasmexport os:boot/boot@0.4.2#start
+//export os:boot/boot@0.4.2#start
+func wasmexport_Start(catalog0 *uint8, catalog1 uint32, plan0 *types.Choice, plan1 uint32, plan2 *uint8, plan3 uint32, plan4 *uint8, plan5 uint32, plan6 *types.Contract, plan7 uint32, plan8 *cm.List[uint8], plan9 uint32, policy0 *uint8, policy1 uint32, profile0 *uint8, profile1 uint32) (result *cm.Result[string, ID, Error]) {
+	catalog := cm.LiftList[cm.List[uint8]]((*uint8)(catalog0), (uint32)(catalog1))
 	plan := lift_Plan((*types.Choice)(plan0), (uint32)(plan1), (*uint8)(plan2), (uint32)(plan3), (*uint8)(plan4), (uint32)(plan5), (*types.Contract)(plan6), (uint32)(plan7), (*cm.List[uint8])(plan8), (uint32)(plan9))
-	result_ := Exports.Start(plan)
+	policy := cm.LiftList[cm.List[uint8]]((*uint8)(policy0), (uint32)(policy1))
+	profile := cm.LiftList[cm.List[uint8]]((*uint8)(profile0), (uint32)(profile1))
+	result_ := Exports.Start(catalog, plan, policy, profile)
 	result = &result_
 	return
 }

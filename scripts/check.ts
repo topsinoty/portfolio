@@ -41,7 +41,7 @@ const linters = [
 const limits = [
   { pattern: "{scripts,docs}/**/*.py", limit: 100 },
   { pattern: "tools/*/src/**/*.rs", limit: 300 },
-  { pattern: "{modules,tools,os/etc}/**/*.go", limit: 300 },
+  { pattern: "{modules,tools}/**/*.go", limit: 300 },
 ];
 
 async function sizes() {

@@ -42,7 +42,7 @@ func Test_f05_v01_the_trusted_base_lists_each_privilege_owner_and_enforcement_an
 		}
 	}
 	var profile map[string]any
-	if failure := toml.Unmarshal(profileSource, &profile); failure != nil {
+	if failure := toml.Unmarshal(shipped(t, "os/etc/profile.toml"), &profile); failure != nil {
 		t.Fatal(failure)
 	}
 	for _, section := range []string{"limits", "capacity", "clock", "security"} {
@@ -53,7 +53,7 @@ func Test_f05_v01_the_trusted_base_lists_each_privilege_owner_and_enforcement_an
 }
 
 func Test_f01_every_built_service_crosses_components_only_through_catalog_contracts(t *testing.T) {
-	boot := trusted(t, policySource)
+	boot := configured(t)
 	folders, failure := os.ReadDir("..")
 	if failure != nil {
 		t.Fatal(failure)
@@ -77,7 +77,7 @@ func Test_f01_every_built_service_crosses_components_only_through_catalog_contra
 }
 
 func Test_f03_the_journal_built_by_cargo_and_by_componentize_js_is_admitted_alike(t *testing.T) {
-	boot := trusted(t, policySource)
+	boot := configured(t)
 	var manifests []loader.Manifest
 	for _, path := range []string{"modules/journal/build/artifact.wasm", "docs/examples/journal/ts/build/artifact.wasm"} {
 		artifact, _ := os.ReadFile(filepath.Join(root, path))

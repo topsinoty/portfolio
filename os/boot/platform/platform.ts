@@ -16,6 +16,7 @@ export interface Bounds {
 
 export interface Host {
   profile: string;
+  settings: { profile: Uint8Array; policy: Uint8Array; catalog: Uint8Array };
   bounds: Bounds;
   bundles: Record<string, Bundle>;
   names: Names;

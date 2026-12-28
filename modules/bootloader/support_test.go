@@ -1,6 +1,8 @@
 package main
 
 import (
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -106,20 +108,41 @@ func expect(t *testing.T, failure kernel.Failure, want string) {
 	}
 }
 
-func trusted(t *testing.T, policyText []byte) *controller {
+func shipped(t *testing.T, path string) []byte {
 	t.Helper()
-	built, failure := newController(profileSource, policyText, catalogSource)
-	expect(t, failure, "ok")
-	return built
+	text, failure := os.ReadFile(filepath.Join(root, path))
+	if failure != nil {
+		t.Fatal(failure)
+	}
+	return text
+}
+
+func desktopSettings(t *testing.T) settings {
+	t.Helper()
+	return settings{profile: shipped(t, "os/etc/profile.toml"), policy: shipped(t, "os/etc/policy.toml"), catalog: shipped(t, "os/share/contracts/catalog.json")}
+}
+
+func trapSettings(t *testing.T, policyText string) settings {
+	t.Helper()
+	given := desktopSettings(t)
+	given.policy = []byte(policyText)
+	return given
+}
+
+func configured(t *testing.T) *controller {
+	t.Helper()
+	boot := &controller{}
+	expect(t, boot.configure(desktopSettings(t)), "ok")
+	return boot
 }
 
 func emptyPlan() plan {
 	return plan{profile: "browser-component", policy: "desktop"}
 }
 
-func started(t *testing.T, boot *controller, requested plan, platform kernel.Platform) string {
+func started(t *testing.T, boot *controller, given settings, requested plan, platform kernel.Platform) string {
 	t.Helper()
-	epoch, failure := boot.start(requested, platform)
+	epoch, failure := boot.start(given, requested, platform)
 	expect(t, failure, "ok")
 	return epoch
 }

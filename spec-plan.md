@@ -258,9 +258,11 @@ do.
     binary's top-level sections itself, so it does not validate what lies inside them as wasmparser did.
   - Writing manifests through BurntSushi/toml changed every artifact ID, with the same meaning.
   - Go bindings are generated once for every contract, beside the generated WIT and checked for drift with it. `call`
-    holds the packages that call a contract, `provide` those that serve one, and both share `types`. The deployment's
-    profile and policy are embedded by `os/etc`, and the catalog and bundles by `os/share/contracts`, so no module
+    holds the packages that call a contract, `provide` those that serve one, and both share `types`. No module
     reads from a `build` folder.
+  - Boot Start receives the contents of the profile, the policy and the catalog (Boot 0.4.2). The browser host reads
+    them, and the bootloader refuses a malformed one (B02). Only `pkgm` still embeds the catalog and the bundles,
+    from `os/share/contracts`.
 - Next, the target layout. Parts are independent and own their scope, and policy is a library:
   - The kernel is its own component, which the plan names and the bootloader loads (B09).
   - D01 in full: a hung domain must be stopped without freezing the desktop.

@@ -42,7 +42,8 @@ Each process is one Worker, its domain (P06). Processes reach each other only th
 The profile and the boot plan are human-written TOML in `os/etc` (F06, B02, [Deployment](spec/DEPLOYMENT.md)). The
 profile declares the image format, typed calls, pins, clock, threads, interruption, discard and every limit. The plan,
 `os/etc/plan.toml`, names the profile, the policy, the required roles and the seeds. The build pins each role from the
-catalog and writes the plan as JSON beside the seeds in `dist/assets/system/`.
+catalog and writes the plan as JSON in `dist/assets/system/`, beside the seeds, the profile, the policy and the contract
+catalog. The browser host reads them and passes their contents to Boot Start, so the boot image holds none of them (B02).
 
 ## Where a change goes
 

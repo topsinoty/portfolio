@@ -10,13 +10,13 @@ import (
 )
 
 func Test_b05_a_provider_calls_the_kernel_and_the_loader_before_it_is_ready(t *testing.T) {
-	boot := trusted(t, []byte(trapPolicy))
+	boot := &controller{}
 	seed := artifact([]imported{{"os.process#Process", "process"}, {"os.loader#Loader", "loader"}}, 0)
 	platform := &fake{traps: []scriptedTrap{
 		{"os:process/process@0.4.2", "Inspect", `{"target":"$thread"}`},
 		{"os:loader/loader@0.4.0", "Load", carrying(artifact([]imported{}, 4<<20))},
 	}}
-	started(t, boot, seeded(seed), platform)
+	started(t, boot, trapSettings(t, trapPolicy), seeded(seed), platform)
 	if len(platform.answers) < 2 || platform.answers[0] != `{"ok":{"state":"WAITING"}}` {
 		t.Fatal(platform.answers)
 	}
@@ -29,16 +29,16 @@ func Test_b05_a_provider_calls_the_kernel_and_the_loader_before_it_is_ready(t *t
 }
 
 func Test_b04_two_candidates_without_a_choice_conflict_and_a_choice_starts_only_that_one(t *testing.T) {
-	boot, platform := trusted(t, []byte(trapPolicy)), &fake{}
+	boot, platform := &controller{}, &fake{}
 	requested := seeded(artifact([]imported{}, 0), artifact([]imported{}, 64))
-	_, failure := boot.start(requested, platform)
+	_, failure := boot.start(trapSettings(t, trapPolicy), requested, platform)
 	expect(t, failure, "CONFLICT")
 	if len(boot.loader.Instances) != 0 {
 		t.Fatal(boot.loader.Instances)
 	}
 	chosen, _, _, _ := boot.loader.Inspect(requested.seeds[1])
 	requested.choices = []choice{{role: filesRole(), artifact: chosen}}
-	started(t, boot, requested, platform)
+	started(t, boot, trapSettings(t, trapPolicy), requested, platform)
 	var modules []string
 	for _, instance := range boot.loader.Instances {
 		modules = append(modules, instance.Module)
@@ -49,14 +49,14 @@ func Test_b04_two_candidates_without_a_choice_conflict_and_a_choice_starts_only_
 }
 
 func Test_f04_d02_a_role_is_filled_by_contract_whatever_its_package_is_called(t *testing.T) {
-	boot := trusted(t, []byte(trapPolicy))
+	boot := configured(t)
 	seed := packedAs("a-differently-named-file-server", []imported{}, 0)
 	_, manifest, _, failure := boot.loader.Inspect(seed)
 	expect(t, failure, "ok")
 	if manifest.Name != "a-differently-named-file-server" {
 		t.Fatal(manifest.Name)
 	}
-	started(t, boot, seeded(seed), &fake{})
+	started(t, boot, trapSettings(t, trapPolicy), seeded(seed), &fake{})
 	if len(boot.loader.Instances) != 1 {
 		t.Fatal(boot.loader.Instances)
 	}
@@ -89,7 +89,7 @@ type answer struct {
 
 func inspected(t *testing.T, policyText string) []answer {
 	t.Helper()
-	boot := trusted(t, []byte(policyText))
+	boot := &controller{}
 	seed := artifact([]imported{{"os.loader#Loader", "loader"}}, 0)
 	damaged := slices.Clone(seed)
 	damaged[len(seed)/4] ^= 1
@@ -97,7 +97,7 @@ func inspected(t *testing.T, policyText string) []answer {
 		{"os:loader/loader@0.4.0", "Inspect", carrying(seed)},
 		{"os:loader/loader@0.4.0", "Inspect", carrying(damaged)},
 	}}
-	started(t, boot, seeded(seed), platform)
+	started(t, boot, trapSettings(t, policyText), seeded(seed), platform)
 	var answers []answer
 	for _, text := range platform.answers {
 		var decoded answer

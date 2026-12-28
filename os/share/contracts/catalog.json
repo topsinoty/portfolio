@@ -1,9 +1,9 @@
 [
   {
     "service": "os.boot#Boot",
-    "version": "0.4.1",
-    "pin": "sha256:5a0b900b4385aad3fd87c3b0d2cfd706c338df05f045a2e955ce212dcffde380",
-    "interface": "os:boot/boot@0.4.1"
+    "version": "0.4.2",
+    "pin": "sha256:db187e1185f98b1a4a7703759ad8abd24e375660ad7f8107bfecc78f58031631",
+    "interface": "os:boot/boot@0.4.2"
   },
   {
     "service": "os.catalog#Catalog",

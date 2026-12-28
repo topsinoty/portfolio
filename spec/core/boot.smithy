@@ -8,7 +8,7 @@ use os.types#Rejected
 
 /// Controller retained for orderly shutdown and recovery.
 service Boot {
-    version: "0.4.1"
+    version: "0.4.2"
     operations: [
         Start
         Shutdown
@@ -17,11 +17,20 @@ service Boot {
     errors: [Rejected, Interrupted]
 }
 
-/// Return only after every required role has exactly one ready provider.
+/// Return only after every required role has exactly one ready provider. The deployment supplies the exact bytes of the profile and policy the plan names, and of the catalog of trusted contract releases.
 operation Start {
     input := {
         @required
         plan: Plan
+
+        @required
+        profile: Blob
+
+        @required
+        policy: Blob
+
+        @required
+        catalog: Blob
     }
     output := {
         @required

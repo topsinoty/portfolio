@@ -2,7 +2,7 @@
 
 Generated from the Smithy model. A question mark marks optional members. An empty structure is shown as {}.
 
-## os.boot#Boot · 0.4.1
+## os.boot#Boot · 0.4.2
 
 Controller retained for orderly shutdown and recovery.
 
@@ -10,7 +10,7 @@ Controller retained for orderly shutdown and recovery.
 |---|---|---|---|
 | Deliver | operation Id, input Blob | output Blob | Hand one user action from the presentation adapter to the DisplayManager role, as one of its operations and that operation's encoded input, and return the operation's encoded output. |
 | Shutdown | epoch Id | {} | Stop consumers before providers and release the epoch. |
-| Start | plan Plan | epoch Id | Return only after every required role has exactly one ready provider. |
+| Start | plan Plan, profile Blob, policy Blob, catalog Blob | epoch Id | Return only after every required role has exactly one ready provider. The deployment supplies the exact bytes of the profile and policy the plan names, and of the catalog of trusted contract releases. |
 
 Declared errors — Interrupted, Rejected.
 

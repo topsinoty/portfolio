@@ -25,7 +25,7 @@
         "smithy.api#documentation": "Controller retained for orderly shutdown and recovery."
       },
       "type": "service",
-      "version": "0.4.1"
+      "version": "0.4.2"
     },
     "os.boot#Deliver": {
       "input": {
@@ -107,14 +107,32 @@
         "target": "os.boot#StartOutput"
       },
       "traits": {
-        "smithy.api#documentation": "Return only after every required role has exactly one ready provider."
+        "smithy.api#documentation": "Return only after every required role has exactly one ready provider. The deployment supplies the exact bytes of the profile and policy the plan names, and of the catalog of trusted contract releases."
       },
       "type": "operation"
     },
     "os.boot#StartInput": {
       "members": {
+        "catalog": {
+          "target": "smithy.api#Blob",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
         "plan": {
           "target": "os.types#Plan",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "policy": {
+          "target": "smithy.api#Blob",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "profile": {
+          "target": "smithy.api#Blob",
           "traits": {
             "smithy.api#required": {}
           }
@@ -351,5 +369,5 @@
       "type": "structure"
     }
   },
-  "version": "0.4.1"
+  "version": "0.4.2"
 }

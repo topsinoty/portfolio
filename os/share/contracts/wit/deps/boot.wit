@@ -1,4 +1,4 @@
-package os:boot@0.4.1;
+package os:boot@0.4.2;
 
 /// Controller retained for orderly shutdown and recovery.
 interface boot {
@@ -7,6 +7,6 @@ interface boot {
     deliver: func(input: list<u8>, operation: id) -> result<list<u8>, error>;
     /// Stop consumers before providers and release the epoch.
     shutdown: func(epoch: id) -> result<_, error>;
-    /// Return only after every required role has exactly one ready provider.
-    start: func(plan: plan) -> result<id, error>;
+    /// Return only after every required role has exactly one ready provider. The deployment supplies the exact bytes of the profile and policy the plan names, and of the catalog of trusted contract releases.
+    start: func(catalog: list<u8>, plan: plan, policy: list<u8>, profile: list<u8>) -> result<id, error>;
 }

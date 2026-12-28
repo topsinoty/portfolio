@@ -1,7 +1,7 @@
 package os:contracts;
 
 world contracts {
-    import os:boot/boot@0.4.1;
+    import os:boot/boot@0.4.2;
     import os:catalog/catalog@0.4.0;
     import os:display/display@0.4.0;
     import os:display-manager/display-manager@0.4.3;

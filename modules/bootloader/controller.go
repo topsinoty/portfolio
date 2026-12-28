@@ -38,19 +38,22 @@ type controller struct {
 	missed      uint64
 }
 
-func newController(profileText, policyText, catalogText []byte) (*controller, kernel.Failure) {
-	found := &controller{}
-	var failure kernel.Failure
-	if found.profile, failure = parseProfile(profileText); failure.Failed {
-		return found, failure
-	}
-	catalog, failure := parseCatalog(catalogText)
+func (boot *controller) configure(given settings) kernel.Failure {
+	declared, failure := parseProfile(given.profile)
 	if failure.Failed {
-		return found, failure
+		return failure
 	}
-	found.loader = loader.New(found.profile.id, catalog, found.profile.maxArtifact)
-	found.policy, failure = parsePolicy(policyText)
-	return found, failure
+	decided, failure := parsePolicy(given.policy)
+	if failure.Failed {
+		return failure
+	}
+	catalog, failure := parseCatalog(given.catalog)
+	if failure.Failed {
+		return failure
+	}
+	boot.profile, boot.policy = declared, decided
+	boot.loader = loader.New(declared.id, catalog, declared.maxArtifact)
+	return kernel.Failure{}
 }
 
 func (boot *controller) validate(requested plan, platform kernel.Platform) kernel.Failure {
@@ -84,12 +87,15 @@ func (boot *controller) validate(requested plan, platform kernel.Platform) kerne
 	return kernel.Failure{}
 }
 
-func (boot *controller) start(requested plan, platform kernel.Platform) (string, kernel.Failure) {
+func (boot *controller) start(given settings, requested plan, platform kernel.Platform) (string, kernel.Failure) {
 	if boot.epoch != "" {
 		return "", kernel.Rejected(kernel.Conflict)
 	}
 	if boot.quarantined {
 		return "", kernel.Rejected(kernel.Denied)
+	}
+	if failure := boot.configure(given); failure.Failed {
+		return "", failure
 	}
 	if failure := boot.validate(requested, platform); failure.Failed {
 		return "", failure

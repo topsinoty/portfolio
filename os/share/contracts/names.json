@@ -11,7 +11,10 @@
       "epoch": "epoch"
     },
     "os.boot#StartInput": {
-      "plan": "plan"
+      "catalog": "catalog",
+      "plan": "plan",
+      "policy": "policy",
+      "profile": "profile"
     },
     "os.boot#StartOutput": {
       "epoch": "epoch"

@@ -95,8 +95,14 @@ async function boot() {
   const { bounds, plan } = system.parse(JSON.parse(await text("system.json")));
   const image: unknown = await import(here("boot.js").href);
   const transpile = await transpiler(await import(here("transpile.js").href));
+  const [profile, policy, catalog] = await Promise.all([
+    bytes("profile.toml"),
+    bytes("policy.toml"),
+    bytes("contracts/catalog.json"),
+  ]);
   const host = {
     profile: plan.profile,
+    settings: { profile, policy, catalog },
     bounds,
     ...(await contracts(async (path) => text(`contracts/${path}`))),
     facilities: {

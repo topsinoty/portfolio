@@ -24,6 +24,7 @@ export interface Plan {
 export async function startKernel(host: Host, module: unknown) {
   const imports = { "os:platform/platform": createPlatform(host) };
   const root = exported.parse(await image.parse(module).start(imports));
+  const { catalog, policy, profile } = host.settings;
   const lane = { last: Promise.resolve() };
 
   async function serial<T>(act: () => Promise<T>) {
@@ -48,7 +49,8 @@ export async function startKernel(host: Host, module: unknown) {
   }
 
   return {
-    start: async (plan: Plan) => serial(async () => z.string().parse(await root.boot.start(plan))),
+    start: async (plan: Plan) =>
+      serial(async () => z.string().parse(await root.boot.start(catalog, plan, policy, profile))),
     shutdown: async (epoch: string) =>
       serial(async () => {
         await root.boot.shutdown(epoch);
