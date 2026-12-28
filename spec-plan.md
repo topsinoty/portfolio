@@ -177,7 +177,7 @@ do.
   - Rule B08 governs Deliver. A domain answers an operation its contract lacks, or arguments that do not fit it, with
     REJECTED INVALID instead of faulting, so a bad page event cannot stop a role.
   - DisplayManager adds Open, Place, Minimize, Focus, Close and Draft. Each commits the changed desktop and then presents
-    it; a refused action changes nothing. The window logic is `modules/display-manager/src/desk.rs`.
+    it; a refused action changes nothing. The window logic is `modules/display-manager/desk.go`.
   - `test/platform/desktop.ts` delivers actions, reboots, and the first frame equals the last frame before shutdown,
     terminal draft included.
 - Authority (I01–I03, S04):
