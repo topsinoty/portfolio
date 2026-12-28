@@ -20,7 +20,7 @@ func shippedSeeds(t *testing.T) ([]byte, [][]byte) {
 	return source, seeds
 }
 
-func Test_b10_the_reviewed_policy_is_what_the_shipped_seeds_declare_for_the_roles_they_fill(t *testing.T) {
+func Test_b10_the_built_policy_is_what_the_shipped_seeds_declare_for_the_roles_they_fill(t *testing.T) {
 	source, seeds := shippedSeeds(t)
 	found, failure := derive(source, seeds, desktopSettings(t))
 	expect(t, failure, "ok")

@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCES = ["os", "scripts"]
+MODULE = "topsinoty.com/"
 
 
 def run(*command):
@@ -12,6 +13,10 @@ def run(*command):
 
 def owner(path):
     return "/".join(path.split("/")[:-1][:3])
+
+
+def part(path):
+    return "/".join(path.split("/")[: 5 if path.startswith("os/share") else 2])
 
 
 def imports():
@@ -27,14 +32,15 @@ def imports():
     return edges
 
 
-def crates():
-    found = run("cargo", "metadata", "--format-version", "1", "--no-deps")
-    folders = {item["name"]: Path(item["manifest_path"]).parent.relative_to(ROOT).as_posix() for item in found["packages"]}
-    return {(folders[item["name"]], folders[dependency["name"]]) for item in found["packages"] for dependency in item["dependencies"] if dependency["name"] in folders}
+def packages():
+    done = subprocess.run(["go", "list", "-tags", "tinygo.wasm", "-f", "{{.ImportPath}} {{join .Imports \" \"}}", f"{MODULE}..."], cwd=ROOT, check=True, capture_output=True, text=True)
+    for line in done.stdout.splitlines():
+        source, *targets = [path.removeprefix(MODULE) for path in line.split() if path.startswith(MODULE)]
+        yield from ((part(source), part(target)) for target in targets)
 
 
 def build():
-    edges = {(source, target, "imports") for source, target in imports() | crates() if source != target}
+    edges = {(source, target, "imports") for source, target in imports() | set(packages()) if source != target}
     return sorted(edges)
 
 

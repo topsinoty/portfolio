@@ -45,8 +45,8 @@ the kernel, the seeds, the roles to start and the choices. What else this deploy
 
 The rest comes from the manifests of the seeds. The bootloader's Derive operation (B10) returns the exact contract of
 each role, the module of each choice, and the policy. `scripts/plan.ts` only starts the bootloader and calls it, and the
-running system can call the same operation. The policy is kept in Git as `os/etc/policy.json`, so what the system approves
-is reviewed. `pnpm check` and `pnpm build` stop when it differs from the manifests, and `pnpm policy` writes it again.
+running system can call the same operation. It writes the policy to `os/etc/policy.json` each time the system is
+installed, checked or built. What a module may do is therefore reviewed in its manifest.
 
 The build puts the plan in `dist/assets/system/`, beside the seeds, the profile, the policy and the contract catalog. The
 browser host reads them and passes their contents to Boot Start, so the boot image holds none of them (B02). It also
@@ -60,9 +60,57 @@ starts the kernel the plan names and connects it to the bootloader (B09).
 | What a command does                               | Its own package                        |
 | Public pages: content, schemas, templates, styles | `os/srv/site`                          |
 | The bounds, or what starts at boot                | `os/etc/*.toml`                        |
-| What a module may do                              | Its manifest, then `pnpm policy`       |
+| What a module may do                              | Its manifest                           |
 | The CV page builder's pinned artifact             | `scripts/site.toml`                    |
 | Build tooling                                     | `scripts/`                             |
+
+## Today
+
+Where the code still falls short of the specification or the [foundation](foundation.md). Remove a line when it is
+fixed.
+
+### What a visitor cannot do yet
+
+- No program writes a file or fetches an artifact, so a visitor can neither edit the site's files nor install an app.
+  `pkgm install` reads an artifact that is already in Files.
+- There is no Ctrl+C. Closing the window is the only way to stop a program.
+- A terminal's input box can keep its text after Enter.
+- The system needs JSPI. A browser without it, such as Safari, shows the CV without Enter system.
+
+### Failure and recovery
+
+- A server that hangs, such as Files, blocks every action that needs it. The action ends with TIMEOUT after
+  `transition-ticks`, and nothing restarts the server, because no server can learn its own process and Watch itself.
+- Code that cannot be suspended holds the lane until its domain is discarded, at most `transition-ticks`.
+- A refused session record stops startup and keeps the saved data. `reset` needs a running system, so it cannot help.
+- A consumer suspended because its provider died stays suspended (L10).
+- A process call has no deadline (Q04), and a Wait on a live process returns BUSY.
+- A file written after the last commit is lost on reload, because Session Restore returns to the committed checkpoint.
+- Files does not hold other clients off while it restores (S08).
+- Two installs at the same moment could lose one.
+
+### Limits
+
+- `memoryBytes` reaches the platform but is not applied, so a module that leaks grows until the browser stops it.
+- Payloads in flight are bounded per call and by queue length, not in total (Q03).
+- Files keeps the whole tree in one record, and Packages every artifact in one record, so each is bounded by the
+  payload limit. Every key typed in a terminal saves the whole tree again.
+- A domain keeps every thread it was given until it is discarded.
+
+### Authority
+
+- A call through an optional import with no provider is DENIED, where L03 asks for MISSING.
+- Any holder of Loader Cancel can stop any launched program. The policy approves it for DisplayManager alone.
+- The policy cannot limit the role a Watch names, so a holder of Watch can have a role started that was not running.
+- A need is approved for every role its module fills, because a manifest does not say which export needs it.
+- Files and Session share one store and are kept apart by key names only.
+- Replace is refused with BUSY while the old provider holds any exclusive lease.
+- Nothing sets a Content Security Policy.
+
+### Code
+
+- `Plan` in `os/boot/platform/kernel.ts` and `Bounds` in `os/boot/platform/platform.ts` restate shapes the
+  specification already declares.
 
 ## See also
 

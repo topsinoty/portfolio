@@ -7,7 +7,6 @@ DERIVED = ["dist/core.json", "dist/os.json", "CORE-API.md", "REFERENCE.md", "COR
 CHECKS = [
     ["smithy", "validate", "core"],
     ["smithy", "validate", "core", "services"],
-    ["smithy", "diff", "--old", "core", "--new", "dist/core.json"],
     ["smithy", "validate", "dist/os.json"],
 ]
 GENERATORS = [
@@ -25,12 +24,14 @@ def run(command):
 
 
 def regenerate():
-    before = {path: (ROOT / path).read_bytes() for path in DERIVED}
+    for folder in ("dist", "conformance"):
+        (ROOT / folder).mkdir(exist_ok=True)
+    before = {path: (ROOT / path).read_bytes() for path in DERIVED if (ROOT / path).exists()}
     for target, command in GENERATORS:
         output = run(command)
         if target:
             (ROOT / target).write_bytes(output)
-    return [path for path in DERIVED if (ROOT / path).read_bytes() != before[path]]
+    return [path for path in DERIVED if (ROOT / path).read_bytes() != before.get(path)]
 
 
 def main():
@@ -38,8 +39,8 @@ def main():
     for command in CHECKS:
         run(command)
     run([sys.executable, "-B", "tools/selftest.py"])
-    if changed:
-        sys.exit("spec/ derived files were out of date and are now regenerated: " + ", ".join(changed))
+    if changed and "--check" in sys.argv:
+        sys.exit("spec/ derived files did not match it and are now regenerated: " + ", ".join(changed))
 
 
 if __name__ == "__main__":

@@ -12,6 +12,7 @@ Build the release and serve it on this machine, for example to check a change in
 - The dependencies are installed (see `README.md`):
 
   ```sh
+  mise install
   mise exec node@26.15.1 pnpm@12.28.0 python@3.12 -- pnpm install --frozen-lockfile
   ```
 
@@ -34,7 +35,8 @@ in the same places.
 
 ## Troubleshooting
 
-- To start clean, stop the server and delete `dist/` and `build/`. Both are generated.
+- To start clean, stop the server, run `git clean -fdX` and install again. It deletes every ignored file, including
+  `.env` files.
 
 ## See also
 

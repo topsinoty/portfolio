@@ -1,8 +1,0 @@
-package os:presentation@0.4.1;
-
-/// The presentation facility. The platform provides it, and policy names the roles that may use it.
-interface presentation {
-    use os:types/types@0.4.0.{error, id, terminals, windows};
-    /// Replace what the user sees with one complete frame, in supplied back-to-front order.
-    show: func(focused: option<id>, terminals: terminals, windows: windows) -> result<_, error>;
-}

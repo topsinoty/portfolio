@@ -24,8 +24,7 @@ Mono. The Latin WOFF2 files and their licences are in `os/srv/site/assets/fonts/
 
 The bottom bar stays in view, and the document above it keeps its own scroll position. The desktop mounts over that
 document only after a click. Standard controls have a minimum target of 44 px. A choice that blocks other work opens
-in a real dialog, which returns the reader to the same place when it closes. Window focus, the selected workspace,
-saving and publishing each look different.
+in a real dialog, which returns the reader to the same place when it closes. The focused window looks different from the rest.
 
 ## See also
 

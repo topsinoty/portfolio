@@ -3,10 +3,8 @@ import { parse } from "smol-toml";
 import * as z from "zod/mini";
 import { contracts } from "~/boot/platform/contracts";
 import { startKernel } from "~/boot/platform/kernel";
-import { logger } from "@scripts/core";
 
 const written = z.object({ kernel: z.string(), terminal: z.string(), seeds: z.array(z.string()) });
-const reviewed = "os/etc/policy.json";
 const bounds = {
   interruptTicks: 1n,
   limits: { memoryBytes: 1n, outstandingCalls: 1n, threads: 1n },
@@ -27,7 +25,7 @@ async function image(path: string): Promise<unknown> {
   return import(new URL(`../${path}`, import.meta.url).href);
 }
 
-async function derive() {
+export async function derivedPlan() {
   const source = await bytes("os/etc/plan.toml");
   const chosen = written.parse(parse(new TextDecoder().decode(source)));
   const { trusted, ...typed } = await contracts(async (path) =>
@@ -49,24 +47,11 @@ async function derive() {
   );
   const { policy, ...pinned } = await system.derive(source, seeds);
 
-  return { ...chosen, ...pinned, policy: new TextDecoder().decode(policy) };
-}
+  await writeFile("os/etc/policy.json", policy);
 
-export async function derivedPlan() {
-  const { policy, ...plan } = await derive();
-
-  if (policy !== (await readFile(reviewed, "utf8"))) {
-    throw new Error(
-      `${reviewed} differs from the seeds' manifests. Run pnpm policy and review it.`,
-    );
-  }
-
-  return plan;
+  return { ...chosen, ...pinned };
 }
 
 if (import.meta.main) {
-  const { policy } = await derive();
-
-  await writeFile(reviewed, policy);
-  logger.info("Derived", reviewed);
+  await derivedPlan();
 }

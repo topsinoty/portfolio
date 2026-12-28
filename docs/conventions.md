@@ -24,7 +24,7 @@ follow RFC 2119. Lint enforces what it can (`config/eslint.ts`, `config/boundari
 - **One implementation.** Before writing a behaviour, search for it, not only for its name. Extend the existing code
   or move it to its owner.
 - **The owner is the folder.** Each part is one folder: `os/boot/<part>/` or `modules/<x>/`.
-  Import direction is enforced by `config/boundaries.ts` and Cargo.
+  Import direction is enforced by `config/boundaries.ts` and Go modules.
 - **Restructure first.** When the current structure would force duplication or a workaround, restructure first, in
   its own commit.
 - **Separate names, not modes.** A caller that needs different behaviour MUST get a separately named function, not a
@@ -33,13 +33,10 @@ follow RFC 2119. Lint enforces what it can (`config/eslint.ts`, `config/boundari
   only purpose is to defend the system from its own client ([Trust](foundation.md#trust)). The limits the profile
   declares and the content pins the boot plan trusts are the specification's, not guards, and code MUST enforce them.
 - **No compat fallbacks.** Code MUST NOT keep fallbacks or migrations for old sessions, records or formats.
-- **Named places.** Code MUST ask the Files service for a place in the filesystem layout and MUST NOT write `/home/…`,
-  `~/.local/…` or `/etc/…` paths out.
 - **File size.** Aim for about 150 lines, and split by responsibility rather than by line count. Lint refuses more
   than 300, or 100 under `scripts/`.
 - **Forbidden by lint:** type assertions and casts, non-null `!`, regular expressions, comments, inline suppressions,
-  direct console calls (write to the journal), `null` (except the `missing` result of the filesystem), and
-  `.then`/`.catch` chains.
+  direct console calls (write to the journal), `null`, and `.then`/`.catch` chains.
 - **Invariants become checks.** A rule that can be a test, lint rule or CI check SHOULD become one, and its prose
   shrinks.
 
@@ -49,11 +46,9 @@ follow RFC 2119. Lint enforces what it can (`config/eslint.ts`, `config/boundari
   access and `satisfies`. A shape MUST be written once.
 - **Shapes live with their owner.** A part's types and schemas live in its own folder, so implementation files hold
   behaviour only. A types file shared by several owners has no owner and MUST be split.
-- **One declaration per statement.** `@endo/module-source` 1.5.0 reads an exported binding as undefined when a later
-  declarator in the same statement uses it, so lint enforces `one-var` and bundles skip syntax minification.
+- **One declaration per statement.** Lint enforces `one-var`.
 - **Immutability on the type.** Write `Readonly<{ … }>` and `ReadonlyArray<T>`, not `readonly` on every member.
-- **Narrow needs.** A command or program MUST declare the slice of the system it uses, such as
-  `Pick<ProgramContext, "fs" | "stdout">`, never the whole context.
+- **Narrow needs.** A module MUST declare in its manifest exactly the operations it calls.
 - **Outside data is `unknown`.** Network, storage, JSON and messages MUST be parsed by a schema (zod/mini) before
   use. Total TypeScript Reset applies everywhere.
 
@@ -63,7 +58,7 @@ follow RFC 2119. Lint enforces what it can (`config/eslint.ts`, `config/boundari
 - Code SHOULD stay with the owner that coordinates it. Split a package only when a consumer needs its own versioned
   contract.
 - Host code and packages MUST be typed against the projection the build generates from the contracts in `spec/`,
-  never against a package's build, and `pnpm check` refuses a stale projection.
+  never against a package's build.
 - Host code MUST reach a module only through a contract it exports, linked by the Loader (L01–L10). A package's host
   adapter lives in `os/` with its owner.
 - Import host code from the OS root, for example `~/boot/platform/kernel`.
@@ -75,13 +70,13 @@ Artifacts, manifests and pins are specified in [Core](spec/CORE.md) (M01–M05).
 Every line written is a line maintained. Before writing a parser, validator, differ, archiver, RPC layer or formatter,
 use a native API or an installed dependency (see `package.json`). A new library MUST be widely used, maintained,
 small, permissively licensed and free of install scripts. There MUST NOT be a second library for something an
-existing one does. Display components use Lit.
+existing one does.
 
 ## Scripts
 
 TypeScript is a host adapter only and MUST NOT own package logic. Tooling is written in Python where the whole job is
-Python (`scripts/links.py`, `scripts/spec.py`, `scripts/vocabulary.py` and the MkDocs hook), and otherwise as TypeScript commands of
-`scripts/cli.ts`, or as a script run on its own (`scripts/check.ts`, `scripts/wasm.ts`). No Python script only starts TypeScript. `scripts/wasm.ts` builds each package in `modules/`
+Python (`scripts/links.py`, `scripts/spec.py`, `scripts/vocabulary.py` and the MkDocs hook), and otherwise as a TypeScript script run on its own
+(`scripts/check.ts`, `scripts/wasm.ts`). No Python script only starts TypeScript. `scripts/wasm.ts` builds each package in `modules/`
 and `tools/`. `tools/pack` packs each module when the system is built. `tools/transpile` ships with the running OS: the
 browser host uses it to turn each image into a module it can run. The build uses the same code.
 
@@ -106,7 +101,7 @@ it works`, `## Troubleshooting` when there is something to troubleshoot, and `##
   DUL class, label or definition, and a doc that uses a hidden label outside code. Docs link to a term and MUST NOT
   redefine it.
 - **Structure is drawn, never written.** `docs/graph.py` builds the system diagram from TypeScript imports
-  (dependency-cruiser) and `cargo metadata`. `docs/pages.py` places it on a page.
+  (dependency-cruiser) and Go imports (`go list`). `docs/pages.py` places it on a page.
   `docs/hooks.py` adds that page, the glossary and the specification's pages to the site.
   `pnpm check` runs `mkdocs build --strict` and fails when it cannot build.
 - **`README.md`** says what the project is, how to install and use it, and links to the docs.
@@ -115,13 +110,14 @@ it works`, `## Troubleshooting` when there is something to troubleshoot, and `##
   a message, failure, limit, timing or format changes the specification first.
 - A doc MUST NOT copy data the code derives or generates, such as versions, pins, lock contents or dependency lists;
   it names the source.
-- Docs describe the specified system, never where the code still differs from it. History belongs in Git.
+- Docs describe the specified system. Where the code still differs is listed only in
+  [Architecture, Today](architecture.md#today). Plans and history do not go in the repository.
+- **Generated files are not in Git.** A lock file is the exception, because it pins what an install downloads.
 - When restructuring, discard only duplicates, derivable lists and text verified obsolete against the code.
-- An allowlist of existing violations, such as the `max-lines` list in `config/eslint.ts`, only shrinks.
 
 ## Commits and review
 
-- Treat every change as unproven, including your own. Read the whole diff, including locks and generated files.
+- Treat every change as unproven, including your own. Read the whole diff, including locks.
 - A commit message is one plain sentence describing the effect, with no body and no tool attribution.
 - Open a pull request only when asked.
 

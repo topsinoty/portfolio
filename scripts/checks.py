@@ -7,9 +7,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 CHECKS = {
-    "C01 C05 C07: spec.py validates the Smithy model, diffs it against the checked-in AST and regenerates its derived files": [
+    "C01 C05 C07: spec.py --check validates the Smithy model and generates the same derived files again": [
         "python3",
         "scripts/spec.py",
+        "--check",
     ],
     "C01 C07: contracts.py --check finds the bundles, catalog, WIT and names exactly as spec/ generates them": [
         "python3",

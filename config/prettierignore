@@ -2,13 +2,6 @@ pnpm-lock.yaml
 Cargo.lock
 Cargo.toml
 rust-toolchain.toml
-**/spec/dist/**
-**/spec/CORE.md
-**/spec/CORE-API.md
-**/spec/REFERENCE.md
-**/spec/conformance/template.json
-**/os/share/contracts/**
 .agents/
 .claude/
 **/spec/releases/**
-**/os/etc/policy.json

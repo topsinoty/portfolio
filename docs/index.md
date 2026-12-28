@@ -5,7 +5,7 @@ type: concept
 # topsinoty.com
 
 A CV published as plain HTML that, when you choose **Enter system**, boots into a small operating system running in
-your browser. The OS runs the same files that built the CV, and you can change any of them in your own copy.
+your browser.
 
 ## Start here
 
@@ -24,17 +24,18 @@ your browser. The OS runs the same files that built the CV, and you can change a
 
 - Render the CV from content, profiles and templates in one pure build.
 - Serve the CV and the system as static files from any file server.
-- Credit contributors from their merged pull requests.
 
 ### Run
 
 - Boot from a declared profile and plan, starting each role by its contract.
 - Isolate every process in its own domain, and grant contracts only through links.
-- Detect a part that stopped answering, stop it, release what it held, and restart or report it.
+- Run a program without holding the desktop, and stop it by closing its window.
 - Keep the session in one saved state and restore it exactly on reload, until Exit.
+- Clear the desktop with `reset`.
 
 ### Change
 
-- Edit any file in the visitor's own copy and keep the edits in browser storage.
-- Discard those edits with `reset`, which always returns to the published release.
-- Install packages from a released artifact, verified against its pins and contract.
+- Replace a module with another that meets the same contract, by naming it in the plan.
+- Check an artifact against its pins and contract before anything in it runs.
+
+What does not work yet is in [Architecture, Today](architecture.md#today).

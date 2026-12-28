@@ -10,23 +10,24 @@ Which checks to run, and when a test earns its place. The scripts are defined in
 
 Run every check through `mise exec node@26.15.1 pnpm@12.28.0 python@3.12 --`.
 
-| Run          | When                                          | Covers                                                                                                                                                                                                       |
-| ------------ | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `pnpm check` | Every change                                  | Rust format and Clippy, Go format, vet and lint, types, lint, unused code, CSS, format, the specification's Smithy model and derived files, unit, service and platform tests, docs vocabulary, offline links |
-| `pnpm docs`  | Docs changed                                  | Topics, glossary and the system diagram render in the local MkDocs site                                                                                                                                      |
-| `pnpm test`  | `os/`, pages, a Worker or the desktop changed | The browser suites in Chromium against `dist/` on a static file server: the CV without scripting and before entry, entering, using and reloading the desktop, Workers                                        |
+| Run          | When                                          | Covers                                                                                                                                                                                                                            |
+| ------------ | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm check` | Every change                                  | Rust format and Clippy, Go format, vet and lint, types, lint, unused code, CSS, format, the specification's Smithy model and its changes since the last release, unit, service and platform tests, docs vocabulary, offline links |
+| `pnpm docs`  | Docs changed                                  | Topics, glossary and the system diagram render in the local MkDocs site                                                                                                                                                           |
+| `pnpm test`  | `os/`, pages, a Worker or the desktop changed | The browser suites in Chromium against `dist/` on a static file server: the CV without scripting and before entry, entering, using and reloading the desktop, Workers                                                             |
 
 ### Setup
 
-- A fresh clone needs the network once. `pnpm install` runs `postinstall`, which builds the components in `modules/` and `tools/`.
-  A Go module is built with TinyGo, a Rust crate with Cargo. `tools/pack` packs a module with a
-  `manifest.toml` into `build/artifact.wasm`; the boot image, which has none, is transpiled to `build/index.js`.
-  Each twin in `docs/examples/<name>/<language>/` has its own `manifest.toml` declaring the contract it serves; the
-  build makes it with componentize-js and packs it with that manifest, so the platform and service tests run the
-  same cases on both (F03).
-  After that, the checks run offline. `pnpm check` rebuilds the components its platform tests load.
-- `pnpm check` needs Smithy CLI, pinned in `mise.toml`; run `mise install` once. `scripts/spec.py` validates `spec/`,
-  regenerates its derived files and fails if any byte changed.
+- A fresh clone needs the network once. Run `mise install`, then `pnpm install`. Its `postinstall` generates the files
+  derived from `spec/`, the contracts and their Go bindings, builds every component in `modules/` and `tools/`, and
+  derives the policy. After that, the checks run offline.
+- A Go module is built with TinyGo, a Rust crate with Cargo. `tools/pack` packs a module with a `manifest.toml` into
+  `build/artifact.wasm`; the bootloader and the kernel, which have none, are transpiled to `build/index.js`.
+- Each twin in `docs/examples/<name>/<language>/` has its own `manifest.toml` declaring the contract it serves. The
+  build makes it with componentize-js and packs it with that manifest, so the platform and service tests run the same
+  cases on both (F03).
+- `pnpm check` validates `spec/`, generates everything again, rebuilds the components its platform tests load, and builds `dist/`
+  to check its links.
 - `pnpm evidence`, after `pnpm check`, runs the Rust, Go, service and platform tests, builds `dist/`, runs the browser suites and files each outcome under every rule ID
   its test name carries, in `build/conformance/`. It fills `report.json` from the spec's template and runs
   `spec/tools/gate.py` on it, which lists every rule still without passing evidence. A test name carries only the

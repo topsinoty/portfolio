@@ -4,14 +4,14 @@ type: task
 
 # Write an app
 
-Make a module that a visitor installs from the terminal and runs, without the system knowing it exists. An app is an
-artifact: its manifest, its image and one contract bundle for each contract it names (M02). Admission is the same for
+Make a module that runs in the OS without the system knowing it exists. An app is an artifact: its manifest, its image
+and one contract bundle for each contract it names (M02). Admission is the same for
 every module, so an app takes the path the system's own programs take (M04, S05).
 
 ## Prerequisites
 
 - A language that builds the image format the profile declares.
-- A repository of its own and a place to serve the artifact.
+- A repository of its own.
 
 ## Choose what it exports
 
@@ -30,24 +30,28 @@ Implement the exported operations with the signatures in the [interface referenc
 imported roles only through the links the kernel grants (I01–I07). A failure is one of the specification's failure
 kinds.
 
-## Publish the artifact
+## Pack the artifact
 
-Serve the manifest, the image and the bundles together from any host. The artifact holds exactly those files (M02).
+`tools/pack` puts the manifest and the contract bundles into the component, as one file (M02):
+
+```sh
+go run ./tools/pack component.wasm manifest.toml artifact.wasm
+```
 
 ## Install it
 
-In a terminal in the OS, run `pkgm install <url>` with the artifact's address. Read the needs it asks for and answer
-`y`.
+In a terminal in the OS, run `pkgm install <path>`, with the path of the artifact in Files. Nothing can put a file
+there yet ([Today](../architecture.md#today)). To ship the module with the system instead, add it to `seeds` in
+`os/etc/plan.toml`.
 
 ## Check it works
 
-- Its command runs in a terminal.
-- `pkgm list` shows the app and what it was granted.
+The terminal shows `exit 0` for the install, and the program's name then runs it.
 
 ## Troubleshooting
 
-- To uninstall, run `pkgm remove <id>`.
-- An install failure names a failure kind and the rule it breaks ([Core](../spec/CORE.md)).
+- `exit 1` means the install was refused: the file is missing, or the artifact does not match its pins or contracts.
+- `exit 2` means the command was typed wrong.
 
 ## See also
 

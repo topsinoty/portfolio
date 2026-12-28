@@ -9,7 +9,7 @@ const entries = packages.map((name) => ({
   target: ["./os/**", "./scripts/**", "./config/**", "./test/**"],
   from: `./modules/${name}`,
   except: ["./build/index.js"],
-  message: `Import ${name} through @modules/ and the interface it provides`,
+  message: `Import ${name} through a contract it exports`,
 }));
 
 export const boundaries: Linter.Config = {

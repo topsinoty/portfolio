@@ -1,8 +1,0 @@
-package os:journal@0.4.0;
-
-/// One system log for failures and lifecycle observations.
-interface journal {
-    use os:types/types@0.4.0.{error, id};
-    /// Append an observation stamped with authenticated origin and time.
-    %record: func(category: id, detail: string) -> result<_, error>;
-}

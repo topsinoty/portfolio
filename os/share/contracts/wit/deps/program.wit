@@ -1,8 +1,0 @@
-package os:program@0.4.1;
-
-/// Optional typed command entry for utilities and applications.
-interface program {
-    use os:types/types@0.4.0.{arguments, error, id};
-    /// Run one command of the program with this manifest name and return its exit status.
-    run: func(arguments: arguments, program: id) -> result<s32, error>;
-}

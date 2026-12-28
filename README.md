@@ -1,15 +1,18 @@
 # topsinoty.com
 
 A CV published as plain HTML that boots, on request, into a small operating system running in the browser.
-Visitors can edit their own copy of the files that produce it.
 
 ## Install
 
-Requires [mise](https://mise.jdx.dev), Rust 1.99.1 and Python 3.12. Node and pnpm versions are pinned in `package.json`, and Smithy CLI in `mise.toml` (`mise install`).
+Requires [mise](https://mise.jdx.dev) and [rustup](https://rustup.rs). Go, TinyGo, golangci-lint, Smithy CLI and uv are pinned in
+`mise.toml`, Node and pnpm in `package.json`, and Rust in `rust-toolchain.toml`.
 
 ```sh
+mise install
 mise exec node@26.15.1 pnpm@12.28.0 python@3.12 -- pnpm install --frozen-lockfile
 ```
+
+The install also generates the contracts and builds every module, so a fresh clone holds only files written by hand.
 
 ## Usage
 

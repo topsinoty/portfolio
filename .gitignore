@@ -1,14 +1,20 @@
 /node_modules
+/target
+/dist
 /build
 /modules/*/build
 /tools/*/build
-/target
+/docs/examples/*/*/build
+/os/etc/policy.json
+/os/share
+/spec/dist
+/spec/conformance
+/spec/CORE.md
+/spec/CORE-API.md
+/spec/REFERENCE.md
 __pycache__/
-/dist
 
 .DS_Store
 *.pem
 .env*
 .idea/
-/docs/examples/*/*/build
-/docs/examples/*/rust/target

@@ -73,7 +73,7 @@ def main():
     stale = sorted({path for path, data in files.items() if not (OUT / path).exists() or (OUT / path).read_bytes() != data} | (present - files.keys()))
     if "--check" in sys.argv:
         if stale:
-            sys.exit("os/share/contracts is stale, run pnpm contracts: " + ", ".join(stale))
+            sys.exit("os/share/contracts does not match spec/, run scripts/contracts.py: " + ", ".join(stale))
         return
     for path in present - files.keys():
         (OUT / path).unlink()

@@ -32,7 +32,7 @@
 :Distro a owl:Class ;
     rdfs:subClassOf dul:InformationObject ;
     skos:prefLabel "Distro"@en ;
-    skos:definition "The file tree in os/: boot code, configuration, commands, package selection and locks."@en .
+    skos:definition "The file tree in os/: host code, settings, generated contracts and the site's content."@en .
 
 :Installation a owl:Class ;
     rdfs:subClassOf dul:Situation ;
@@ -47,7 +47,7 @@
 :Terminal a owl:Class ;
     rdfs:subClassOf dul:Agent ;
     skos:prefLabel "Terminal"@en ;
-    skos:definition "The tty package and its view: a text grid that shows program output and sends typed keys."@en .
+    skos:definition "A window that takes a typed command line and shows the transcript of what ran."@en .
 
 :Transcript a owl:Class ;
     rdfs:subClassOf dul:InformationObject ;
@@ -77,18 +77,13 @@
 :Filesystem a owl:Class ;
     rdfs:subClassOf dul:InformationObject ;
     skos:prefLabel "Filesystem"@en ;
-    skos:definition "The tree of files the Files service owns: the release, the visitor's changes on top, and generated files."@en .
-
-:FilesystemLayout a owl:Class ;
-    rdfs:subClassOf dul:Description ;
-    skos:prefLabel "Filesystem layout"@en ;
-    skos:definition "The named places ROOT, CONFIG_DIR, STATE_DIR, APPS_DIR and USER_HOME. Only the Files service names them; everything else asks."@en .
+    skos:definition "The tree of files the Files service owns, kept in browser storage."@en .
 
 :Reset a owl:Class ;
     rdfs:subClassOf dul:Process ;
     skos:prefLabel "Reset"@en ;
     skos:hiddenLabel "session reset"@en ;
-    skos:definition "Discarding the visitor's changes outside STATE_DIR after they confirm it, run as an ordinary program (D05)."@en .
+    skos:definition "Committing an empty desktop, run as an ordinary program (D05)."@en .
 
 :Process a owl:Class ;
     rdfs:subClassOf dul:Process ;
@@ -125,11 +120,6 @@
     skos:prefLabel "Command"@en ;
     skos:definition "A program's invocable entry, run by name with a list of arguments (S05)."@en .
 
-:Shell a owl:Class ;
-    rdfs:subClassOf dul:Agent ;
-    skos:prefLabel "Shell"@en ;
-    skos:definition "The program that parses command lines, finds commands on PATH and runs them."@en .
-
 :Package a owl:Class ;
     rdfs:subClassOf dul:InformationObject ;
     skos:prefLabel "Package"@en ;
@@ -143,17 +133,12 @@
 :Pkgm a owl:Class ;
     rdfs:subClassOf dul:Agent ;
     skos:prefLabel "pkgm"@en ;
-    skos:definition "The program that fetches an artifact's bytes and asks the Packages service to install, remove or list it (D05)."@en .
-
-:Lock a owl:Class ;
-    rdfs:subClassOf dul:InformationObject ;
-    skos:prefLabel "Lock"@en ;
-    skos:definition "A file that pins every package to an exact version."@en .
+    skos:definition "The module that installs artifacts as a program and serves the Packages and Catalog roles (D05)."@en .
 
 :App a owl:Class ;
     rdfs:subClassOf dul:Agent ;
     skos:prefLabel "App"@en ;
-    skos:definition "An application a visitor installs from the terminal. It runs as its own process with only what it was granted."@en .
+    skos:definition "An application kept in its own repository and installed as an artifact. It runs as its own process with only what it was granted."@en .
 
 :Core a owl:Class ;
     rdfs:subClassOf dul:Agent ;
@@ -163,7 +148,7 @@
 :BuildTooling a owl:Class ;
     rdfs:subClassOf dul:Collection ;
     skos:prefLabel "Build tooling"@en ;
-    skos:definition "The Node scripts that run the site build, release assembly, locking and the local site Worker. It lives in its own top-level folder outside os/; the folder's name is still open."@en .
+    skos:definition "The scripts in scripts/ and the tools in tools/ that generate, build and check the system."@en .
 
 :Secret a owl:Class ;
     rdfs:subClassOf dul:InformationObject ;
@@ -173,27 +158,17 @@
 :Window a owl:Class ;
     rdfs:subClassOf dul:InformationObject ;
     skos:prefLabel "Window"@en ;
-    skos:definition "A framed place on a workspace where one program draws."@en .
+    skos:definition "A framed place on the desktop that shows one role."@en .
 
 :Focus a owl:Class ;
     rdfs:subClassOf dul:Quality ;
     skos:prefLabel "Focus"@en ;
     skos:definition "Which window receives the keys."@en .
 
-:Workspace a owl:Class ;
-    rdfs:subClassOf dul:InformationObject ;
-    skos:prefLabel "Workspace"@en ;
-    skos:definition "One screen of windows; the CV is workspace 1."@en .
-
 :Storage a owl:Class ;
     rdfs:subClassOf dul:InformationObject ;
     skos:prefLabel "Storage"@en ;
-    skos:definition "The browser store that keeps the visitor's files and the session: OPFS, IndexedDB or memory."@en .
-
-:Stub a owl:Class ;
-    rdfs:subClassOf dul:InformationObject ;
-    skos:prefLabel "Stub"@en ;
-    skos:definition "A package that does the bare minimum while its real version is unwritten."@en .
+    skos:definition "The browser store, IndexedDB, that keeps the files, the session and installed artifacts."@en .
 
 :Grant a owl:Class ;
     rdfs:subClassOf dul:Description ;
@@ -203,4 +178,4 @@
 :Revision a owl:Class ;
     rdfs:subClassOf dul:InformationObject ;
     skos:prefLabel "Revision"@en ;
-    skos:definition "The number of the last saved state of the visitor's files. Each committed change adds one."@en .
+    skos:definition "The identity of one committed session. A Save made from a replaced revision is refused (S11)."@en .
