@@ -5,7 +5,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/BurntSushi/toml"
-	"topsinoty.com/modules/kernel"
+	"topsinoty.com/modules/boot/kernel"
 )
 
 type Import struct {

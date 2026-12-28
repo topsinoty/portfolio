@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"topsinoty.com/modules/kernel"
+	"topsinoty.com/modules/boot/kernel"
 )
 
 type scriptedTrap struct {

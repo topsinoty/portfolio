@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"topsinoty.com/modules/kernel"
+	"topsinoty.com/modules/boot/kernel"
 )
 
 func Test_b05_a_provider_calls_the_kernel_and_the_loader_before_it_is_ready(t *testing.T) {

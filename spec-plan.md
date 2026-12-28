@@ -81,8 +81,8 @@ roles to verified module IDs.
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- |
 | Platform                | `os/boot`. Host adapter only: Workers as domains, dispatch, interrupt, clock and facilities (P07)                                                                                                      | Kernel Worker |
 | Boot controller         | A new module that `os/boot` only hosts: `Boot.Start` and `Shutdown` from the plan. Verifying, ordering and unwinding are logic, so they stay out of TypeScript (D01)                                   | Kernel Worker |
-| Kernel and Process      | `modules/kernel`: processes, threads, grants, links, queues, reservations                                                                                                                              | Kernel Worker |
-| Loader                  | A new Rust module (the spec calls it Loader). It takes the admission and resolution logic out of `modules/pkgm` and the TypeScript in `os/lib/runtime` (`install.ts`, `apps.ts`, `lock.ts`, `plan.ts`) | Kernel Worker |
+| Kernel and Process      | `modules/boot/kernel`: processes, threads, grants, links, queues, reservations                                                                                                                         | Kernel Worker |
+| Loader                  | The Go package `modules/boot/loader` (the spec calls it Loader). It takes the admission and resolution logic out of `modules/pkgm` and the TypeScript in `os/lib/runtime` (`install.ts`, `apps.ts`, `lock.ts`, `plan.ts`) | Kernel Worker |
 | Files, Session, Journal | Separate service modules taken out of the kernel. F02 needs the core to boot without them                                                                                                              | Own Workers   |
 | Packages                | `modules/pkgm`, keeping only installation records (S02, S03)                                                                                                                                           | Own Worker    |
 | Authorization           | New service. It brings in the `ask` consent that does not work today (S04)                                                                                                                             | Own Worker    |
@@ -127,8 +127,8 @@ do.
   - Kernel adds Run.
   - Process adds Origin, the kernel-stamped caller and tick of a handled call.
 - Core, each with conformance tests:
-  - `modules/kernel` (K, I, Q, R).
-  - `modules/loader` (M, C03, C04, L, and `pack`).
+  - `modules/boot/kernel` (K, I, Q, R).
+  - `modules/boot/loader` (M, C03, C04, L, and `pack`).
   - `modules/boot` (F02, F06, B01, B02, B05, B06, B07, and the trap path through `serve`).
   - `modules/boot` also builds the trusted image component. It imports `os:platform`, exports `os:boot`, and exports
     `os:kernel` with only Run open to the host.
@@ -246,6 +246,8 @@ do.
     the conservative collector, and jco's embed and component steps make the component, so it imports only its
     declared contracts. `modules/contracts` holds the one allocator every Go module exports and the view check
     Display and Session share.
+  - The image is the boot module: its `main` package uses the `kernel` and `loader` packages under it, and `pack`
+    and `component` are packages under `loader`.
   - Every module is in Go, including the image (kernel, loader and boot) and `pack`. Transpile stays in Rust because it
     wraps jco's Rust core; it is the Cargo workspace's only crate.
   - Authorization and boot read TOML with BurntSushi/toml, the one TOML library. The loader reads the component

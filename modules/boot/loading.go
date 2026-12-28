@@ -1,8 +1,8 @@
 package main
 
 import (
-	"topsinoty.com/modules/kernel"
-	"topsinoty.com/modules/loader"
+	"topsinoty.com/modules/boot/kernel"
+	"topsinoty.com/modules/boot/loader"
 )
 
 type wireContract struct {

@@ -3,7 +3,7 @@ package main
 import (
 	"encoding/json"
 
-	"topsinoty.com/modules/kernel"
+	"topsinoty.com/modules/boot/kernel"
 )
 
 type contractFields struct {

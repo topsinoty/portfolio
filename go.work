@@ -8,8 +8,6 @@ use (
 	./modules/display
 	./modules/display-manager
 	./modules/files
-	./modules/kernel
-	./modules/loader
 	./modules/packages
 	./modules/programs
 	./modules/session

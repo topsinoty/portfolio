@@ -3,8 +3,8 @@ package loader_test
 import (
 	"testing"
 
-	"topsinoty.com/modules/kernel"
-	"topsinoty.com/modules/loader"
+	"topsinoty.com/modules/boot/kernel"
+	"topsinoty.com/modules/boot/loader"
 )
 
 func Test_s12_only_the_module_bound_to_the_role_may_link_a_facility(t *testing.T) {

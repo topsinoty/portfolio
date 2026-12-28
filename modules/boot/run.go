@@ -4,8 +4,8 @@ import (
 	"maps"
 	"slices"
 
-	"topsinoty.com/modules/kernel"
-	"topsinoty.com/modules/loader"
+	"topsinoty.com/modules/boot/kernel"
+	"topsinoty.com/modules/boot/loader"
 )
 
 func (boot *controller) unwind(platform kernel.Platform) {

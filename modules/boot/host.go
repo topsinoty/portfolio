@@ -8,7 +8,7 @@ import (
 	"go.bytecodealliance.org/cm"
 	"topsinoty.com/modules/boot/build/gen/os/platform/platform"
 	"topsinoty.com/modules/boot/build/gen/os/types/types"
-	"topsinoty.com/modules/kernel"
+	"topsinoty.com/modules/boot/kernel"
 )
 
 type host struct{}

@@ -3,8 +3,8 @@ package loader_test
 import (
 	"testing"
 
-	"topsinoty.com/modules/kernel"
-	"topsinoty.com/modules/loader"
+	"topsinoty.com/modules/boot/kernel"
+	"topsinoty.com/modules/boot/loader"
 )
 
 var (

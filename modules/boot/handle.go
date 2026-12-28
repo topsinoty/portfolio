@@ -1,6 +1,6 @@
 package main
 
-import "topsinoty.com/modules/kernel"
+import "topsinoty.com/modules/boot/kernel"
 
 type output = map[string]any
 
