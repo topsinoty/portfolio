@@ -1,2 +1,2 @@
-- The core and the system's own services live here, one crate each; an app is its own repository, `topsinoty/topsi-<id>`.
+- The core and the system's own services live here, one Go module each; an app is its own repository, `topsinoty/topsi-<id>`.
 - Each module meets others only through contracts in `spec/`, projected into `os/share/contracts`.

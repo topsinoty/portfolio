@@ -52,7 +52,7 @@ def bind(module, name, names):
 
 def main():
     names = interfaces()
-    declared = [*ROOT.glob("modules/*/Cargo.toml"), *ROOT.glob("modules/*/go.mod")]
+    declared = [*ROOT.glob("tools/*/world.wit"), *ROOT.glob("modules/*/go.mod")]
     for module in sorted({path.parent for path in declared}):
         bind(module, module.name, names)
     for example in sorted(ROOT.glob("docs/examples/*/*/manifest.toml")):

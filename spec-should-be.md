@@ -104,7 +104,7 @@ functions and records, and imports typed interfaces that it calls like functions
 
 ### 8. app@1 cannot import what it declares
 
-- **Is:** `modules/transpile/src/module.rs` refuses every import. So `uses = ['display@1']` cannot be a real import,
+- **Is:** `tools/transpile/src/module.rs` refuses every import. So `uses = ['display@1']` cannot be a real import,
   and the app has to use the `call` effect with a string interface name and JSON arguments.
 - **Supposed to be:** declared interfaces are imports that the component calls.
 

@@ -25,7 +25,7 @@ export async function nodeHost(
   }
 > {
   const glue: unknown = await import(
-    new URL("../../../modules/transpile/build/index.js", import.meta.url).href
+    new URL("../../../tools/transpile/build/index.js", import.meta.url).href
   );
   const transpile = await transpiler(glue);
   const workers: Array<Worker> = [];

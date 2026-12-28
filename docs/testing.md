@@ -18,8 +18,8 @@ Run every check through `mise exec node@26.15.1 pnpm@12.28.0 python@3.12 --`.
 
 ### Setup
 
-- A fresh clone needs the network once. `pnpm install` runs `postinstall`, which builds the components in `modules/`.
-  A Go module is built with TinyGo, a Rust crate with Cargo. `modules/boot/loader/pack` packs a module with a
+- A fresh clone needs the network once. `pnpm install` runs `postinstall`, which builds the components in `modules/` and `tools/`.
+  A Go module is built with TinyGo, a Rust crate with Cargo. `tools/pack` packs a module with a
   `manifest.toml` into `build/artifact.wasm`; the boot image, which has none, is transpiled to `build/index.js`.
   Each twin in `docs/examples/<name>/<language>/` has its own `manifest.toml` declaring the contract it serves; the
   build makes it with componentize-js and packs it with that manifest, so the platform and service tests run the

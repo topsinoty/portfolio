@@ -106,7 +106,7 @@ The same file operations appear in four vocabularies:
   against a `ProgramContext` (`os/lib/runtime/kernel/types.ts`) and calls `os/lib/runtime/*` directly. For example,
   `pkgm install` is TypeScript in `os/bin/pkgm.ts`, `os/lib/runtime/install.ts`, `apps.ts`, `lock.ts` and `pkgm.ts`;
   it calls the Rust `pkgm` component for checks and linking.
-- **Apps** are WebAssembly components on `app@1`. Installing one transpiles it to an ES module (`modules/transpile`,
+- **Apps** are WebAssembly components on `app@1`. Installing one transpiles it to an ES module (`tools/transpile`,
   jco's bindgen). That refuses any import (`UNSUPPORTED_IMPORTS`), so an app cannot import even its declared
   interfaces; it reaches them only through the `call` effect. `os/lib/runtime/app.ts` runs it.
 - `shell`, `tty` and `wm` are apps from external repos. `open` is not in this repo; it is probably a shell builtin.

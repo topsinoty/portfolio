@@ -40,8 +40,8 @@ const linters = [
 
 const limits = [
   { pattern: "{scripts,docs}/**/*.py", limit: 100 },
-  { pattern: "modules/*/src/**/*.rs", limit: 300 },
-  { pattern: "modules/**/*.go", limit: 300 },
+  { pattern: "tools/*/src/**/*.rs", limit: 300 },
+  { pattern: "{modules,tools}/**/*.go", limit: 300 },
 ];
 
 async function sizes() {
@@ -101,10 +101,10 @@ async function check() {
   ]);
   const folders = await workspaceMembers();
 
-  await buildWasm(folders.filter((folder) => folder.startsWith("modules/")));
+  await buildWasm(folders);
   await run("cargo", ["test", "--workspace", "--locked", "--quiet"]);
-  await run("go", ["test", "topsinoty.com/modules/..."]);
-  await run("go", ["vet", "-tags", "tinygo.wasm", "topsinoty.com/modules/..."]);
+  await run("go", ["test", "topsinoty.com/..."]);
+  await run("go", ["vet", "-tags", "tinygo.wasm", "topsinoty.com/..."]);
   const go = folders
     .filter((folder) => existsSync(`${folder}/go.mod`))
     .map((folder) => `./${folder}/...`);

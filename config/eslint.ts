@@ -67,6 +67,7 @@ export default defineConfig(
       "node_modules/**",
       "build/**",
       "modules/*/build/**",
+      "tools/*/build/**",
       "docs/examples/**",
       "target/**",
       "dist/**",

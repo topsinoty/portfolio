@@ -127,7 +127,7 @@ do.
   - Process adds Origin, the kernel-stamped caller and tick of a handled call.
 - Core, each with conformance tests:
   - `modules/boot/kernel` (K, I, Q, R).
-  - `modules/boot/loader` (M, C03, C04, L, and `pack`).
+  - `modules/boot/loader` (M, C03, C04, L).
   - `modules/boot` (F02, F06, B01, B02, B05, B06, B07, and the trap path through `serve`).
   - `modules/boot` also builds the trusted image component. It imports `os:platform`, exports `os:boot`, and exports
     `os:kernel` with only Run open to the host.
@@ -139,13 +139,13 @@ do.
 - Browser host in `os/boot/platform`:
   - Codec typed by the bundle, domain runner, port protocol, the kernel-side platform and the kernel entry, which
     serializes calls into the image.
-  - `modules/transpile` emits JSPI modules with `start(imports)`.
+  - `tools/transpile` emits JSPI modules with `start(imports)`.
   - `test/platform/boot.ts` boots the real image with `worker_threads` domains. `test/platform/journal.ts` boots
     `modules/journal` as a role: the controller calls Record, the handler traps Origin, the kernel answers it and the
     outcome returns across workers. Both run in `pnpm check`.
   - The controller calls roles through `Kernel` `invoke` and records lifecycle observations in the journal role.
   - A process handles one call at a time. A dispatch running past transition-ticks faults its domain.
-  - `scripts/wasm.ts` packs a module with a `manifest.toml` into `build/artifact.wasm` through the loader's `pack`
+  - `scripts/wasm.ts` packs a module with a `manifest.toml` into `build/artifact.wasm` through `tools/pack`
     command, with pins and aliases taken from the catalog.
 - Facilities (0.4.1): a facility is a contract the platform provides and Probe lists.
   - `os.presentation#Presentation` (Show) and `os.storage#Storage` (Get, Put) are the two facilities.
@@ -242,15 +242,14 @@ do.
     the conservative collector, and jco's embed and component steps make the component, so it imports only its
     declared contracts. `modules/contracts` holds the one allocator every Go module exports and the view check
     Display and Session share.
-  - The image is the boot module: its `main` package uses the `kernel` and `loader` packages under it, and `pack`
-    and `component` are packages under `loader`.
+  - The image is the boot module: its `main` package uses the `kernel` and `loader` packages under it. `tools/pack` is
+    its own module and uses the loader's packing.
   - Every module is in Go, including the image (kernel, loader and boot) and `pack`. Transpile stays in Rust because it
     wraps jco's Rust core; it is the Cargo workspace's only crate.
   - Boot reads TOML with BurntSushi/toml, the one TOML library. The loader reads the component
     binary's top-level sections itself, so it does not validate what lies inside them as wasmparser did.
   - Writing manifests through BurntSushi/toml changed every artifact ID, with the same meaning.
 - Next, the target layout. Parts are independent and own their scope, and policy is a library:
-  - Tools that build the system (`transpile`, `pack`) move out of `modules/`.
   - Generated Go bindings sit beside the generated WIT, checked for drift, so no module imports from a `build` folder.
   - `libauthpol`, the authority policy library: each part declares its rules where they apply, and the library decides.
   - The bootloader is boot and the loader. The file system is `fs`. The display server owns the screen and the session.

@@ -19,7 +19,7 @@ source and run the command again.
 | `os/`, `modules/`                                          | `dist/`, the static files served to browsers         | `pnpm build`                    |
 | `package.json`, `Cargo.toml`, `go.mod`                     | `pnpm-lock.yaml`, `Cargo.lock`, `go.sum`             | `pnpm install`, `cargo`, `go`   |
 
-Every other file is written by hand, including the Go and Rust in `modules/`, the TypeScript host code in `os/`, the
+Every other file is written by hand, including the Go in `modules/` and the build tools in `tools/`, the TypeScript host code in `os/`, the
 settings in `os/etc/`, the commands in `scripts/`, the tests in `test/` and these docs.
 
 ## See also

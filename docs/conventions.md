@@ -81,8 +81,8 @@ existing one does. Display components use Lit.
 
 TypeScript is a host adapter only and MUST NOT own package logic. Tooling is written in Python where the whole job is
 Python (`scripts/links.py`, `scripts/spec.py`, `scripts/vocabulary.py` and the MkDocs hook), and otherwise as TypeScript commands of
-`scripts/cli.ts`, or as a script run on its own (`scripts/check.ts`, `scripts/wasm.ts`). No Python script only starts TypeScript. `scripts/wasm.ts` builds each package in `modules/` and
-transpiles it for the browser.
+`scripts/cli.ts`, or as a script run on its own (`scripts/check.ts`, `scripts/wasm.ts`). No Python script only starts TypeScript. `scripts/wasm.ts` builds each package in `modules/`
+and `tools/`. `tools/` holds what builds the system: `tools/pack` and `tools/transpile`.
 
 ## Docs
 

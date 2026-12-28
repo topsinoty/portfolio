@@ -28,7 +28,7 @@ def outcomes(command, pattern, passed, name_group, result_group):
 
 
 def go():
-    done = subprocess.run(["go", "test", "-json", "topsinoty.com/modules/..."], cwd=ROOT, capture_output=True, text=True, check=False)
+    done = subprocess.run(["go", "test", "-json", "topsinoty.com/..."], cwd=ROOT, capture_output=True, text=True, check=False)
     events = [json.loads(line) for line in done.stdout.splitlines()]
     for event in events:
         if event.get("Test") and event["Action"] in ("pass", "fail"):

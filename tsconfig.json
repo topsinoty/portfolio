@@ -33,5 +33,5 @@
     "allowUnusedLabels": false
   },
   "include": ["modules/**/*.ts", "os/**/*.ts", "scripts/**/*.ts", "config/**/*.ts", "test/**/*.ts"],
-  "exclude": ["node_modules", "modules/*/build"]
+  "exclude": ["node_modules", "modules/*/build", "tools/*/build"]
 }

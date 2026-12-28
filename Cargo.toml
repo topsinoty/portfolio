@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["modules/transpile"]
+members = ["tools/transpile"]
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

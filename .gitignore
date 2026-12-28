@@ -1,6 +1,7 @@
 /node_modules
 /build
 /modules/*/build
+/tools/*/build
 /target
 __pycache__/
 /dist

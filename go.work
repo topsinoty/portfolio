@@ -12,4 +12,5 @@ use (
 	./modules/programs
 	./modules/session
 	./modules/supervisor
+	./tools/pack
 )

@@ -36,15 +36,13 @@ export async function workspaceMembers() {
   const crates = workspace.parse(parse(await readFile("Cargo.toml", "utf8"))).workspace.members;
   const work = await readFile("go.work", "utf8");
   const lines = work.split("\n").map((line) => line.trim());
-  const modules = lines
-    .filter((line) => line.startsWith("./modules/"))
-    .map((line) => line.slice(2));
+  const modules = lines.filter((line) => line.startsWith("./")).map((line) => line.slice(2));
 
   return [...new Set([...crates, ...modules])];
 }
 
 export async function pack(component: string, manifest: string, artifact: string) {
-  await run("go", ["run", "./modules/boot/loader/pack", component, manifest, artifact]);
+  await run("go", ["run", "./tools/pack", component, manifest, artifact]);
 }
 
 export async function exampleManifests() {
@@ -184,7 +182,5 @@ async function buildCrate(folder: string, flags: ReadonlyArray<string>, output: 
 }
 
 if (import.meta.main) {
-  const folders = await workspaceMembers();
-
-  await buildWasm(folders.filter((folder) => folder.startsWith("modules/")));
+  await buildWasm(await workspaceMembers());
 }

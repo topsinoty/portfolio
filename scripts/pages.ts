@@ -34,7 +34,7 @@ const output = z.object({
   ok: z.boolean(),
 });
 const built = z.tuple([z.object({ val: output })]);
-const TRANSPILER = "modules/transpile/build/index.js";
+const TRANSPILER = "tools/transpile/build/index.js";
 const project = z.object({ version: z.string() });
 
 function digest(bytes: Uint8Array) {
