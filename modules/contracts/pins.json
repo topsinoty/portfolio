@@ -1,0 +1,18 @@
+{
+  "os.boot#Boot@0.4.2": "sha256:0b3692657101db800b6e63ff8e3cebd19e99c669d95ad6a9e16b63214d42d47d",
+  "os.catalog#Catalog@0.4.0": "sha256:02e1cb1d6fb67aa64986cba81124815cdf692df7ef085914cc11f67a2acf85c7",
+  "os.display#Display@0.4.0": "sha256:d0322635df964f79c0beaba11764ab64df0cd844880164044251f9882a0c2f87",
+  "os.displaymanager#DisplayManager@0.4.3": "sha256:756e144fbbe0d4bb28f624e51d7900e48f30c12fb097bae9b2a94fbc11a567d1",
+  "os.files#Files@0.4.0": "sha256:e7e54df036beead63779be921cb063b670ae4834a6049d79746c71a1ee3739a0",
+  "os.journal#Journal@0.4.0": "sha256:c7d598bbb7b73fb24108497b0443c989ffb217ccaaecf08c63f1b5f8b346dcd3",
+  "os.kernel#Kernel@0.4.2": "sha256:ec06b0306856f573e1c8a4b9e6bc546437348289d8ba52cb9878190a74c5e4df",
+  "os.loader#Loader@0.4.1": "sha256:eec39c97a394b5ff73c6641c2f71e87005e3151aa4bba20d5c0bd4ea6a220ab7",
+  "os.packages#Packages@0.4.0": "sha256:88ac4c5906f7a31e4a77de05d307be3a7b35a0bda2e486ba28e5c8846d02aeb0",
+  "os.platform#Platform@0.4.1": "sha256:871f302f073714840fbf0ceda6138bc5cb2caef1fbd377b3bc717795c875b81b",
+  "os.presentation#Presentation@0.4.1": "sha256:4878a7ddc40e2cdf52f456e71b50bd2cc1023e3df968ba9bb0aa3f051e8f3bf3",
+  "os.process#Process@0.4.2": "sha256:2092c041e7cf8becd7e0c6d9efdea56f3403cef7f508aef8f6363e438c657f8c",
+  "os.program#Program@0.4.1": "sha256:ad97526f86ee46012b9a864082b6e7f3577ed0b8df3cfaae89f9663a733bb9cf",
+  "os.session#Session@0.4.1": "sha256:34f65445ba3200c84516a4d8a7635983a550e85614350b21d046a9970543313e",
+  "os.storage#Storage@0.4.1": "sha256:fc0e0c8b2e3f9daa571cb11a4ffe17cd40bfecea3a8941f5cb9d8897aaacbf54",
+  "os.supervisor#Supervisor@0.4.1": "sha256:d6d78cd7ab4001f930aea1c75959dbec3981f57b18a37d1947f1f23fb7a56ff7"
+}

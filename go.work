@@ -1,7 +1,7 @@
 go 1.27.5
 
 use (
-	./modules/bootloader
+	./modules/boot
 	./modules/contracts
 	./modules/display-manager
 	./modules/display-server

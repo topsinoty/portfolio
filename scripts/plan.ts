@@ -41,7 +41,7 @@ export async function derivedPlan() {
     transpile: refuse,
     spawn: refuse,
   };
-  const system = await startKernel(host, await image("modules/bootloader/build/index.js"));
+  const system = await startKernel(host, await image("modules/boot/build/index.js"));
   const seeds = await Promise.all(
     chosen.seeds.map(async (seed) => bytes(`modules/${seed}/build/artifact.wasm`)),
   );

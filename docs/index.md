@@ -9,14 +9,14 @@ your browser.
 
 ## Start here
 
-| I want to…                           | Go to                                                                                                       |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| Build and run the site on my machine | [Run it locally](runbooks/local-dev.md)                                                                     |
-| Write an app that anyone can install | [Write an app](runbooks/write-an-app.md)                                                                    |
-| Look up a contract, rule or setting  | [Specification](spec/README.md), [Interface reference](spec/REFERENCE.md), [Deployment](spec/DEPLOYMENT.md) |
-| See how the code is connected        | [What's in the system](system.md)                                                                           |
-| Understand how it works              | [Foundation](foundation.md), then [Architecture](architecture.md)                                           |
-| Change this repository               | [Conventions](conventions.md) and [Testing](testing.md)                                                     |
+| I want to…                           | Go to                                                                                |
+| ------------------------------------ | ------------------------------------------------------------------------------------ |
+| Build and run the site on my machine | [Run it locally](runbooks/local-dev.md)                                              |
+| Write an app that anyone can install | [Write an app](runbooks/write-an-app.md)                                             |
+| Look up a contract, rule or setting  | [Rules](rules/index.md), [Contracts](contracts.md), [This deployment](deployment.md) |
+| See how the code is connected        | [What's in the system](system.md)                                                    |
+| Understand how it works              | [Foundation](foundation.md), then [Architecture](architecture.md)                    |
+| Change this repository               | [Conventions](conventions.md) and [Testing](testing.md)                              |
 
 ## What you can do
 

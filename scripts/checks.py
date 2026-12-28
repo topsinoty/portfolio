@@ -7,20 +7,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 CHECKS = {
-    "C01 C05 C07: spec.py --check validates the Smithy model and generates the same derived files again": [
-        "python3",
-        "scripts/spec.py",
-        "--check",
-    ],
-    "C01 C07: contracts.py --check finds the bundles, catalog, WIT and names exactly as spec/ generates them": [
+    "C01 C04 C05 C07 V03: contracts.py --check validates every Smithy file, generates the same files again and refuses a contract changed under a pinned version": [
         "python3",
         "scripts/contracts.py",
         "--check",
-    ],
-    "V03: every changed namespace since 0.4.0 has a new version and a Differences entry, and no rule ID is dropped or silently changed": [
-        sys.executable,
-        "-I",
-        "scripts/release.py",
     ],
     "P07 F01 D01: host code lives only in os/boot, so no second host implementation decides packages or grants": [
         sys.executable,

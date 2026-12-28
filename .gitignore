@@ -7,11 +7,6 @@
 /docs/examples/*/*/build
 /os/etc/policy.json
 /os/share
-/spec/dist
-/spec/conformance
-/spec/CORE.md
-/spec/CORE-API.md
-/spec/REFERENCE.md
 __pycache__/
 
 .DS_Store

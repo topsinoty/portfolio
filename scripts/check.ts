@@ -76,9 +76,7 @@ async function sizes() {
 
 async function check() {
   await sizes();
-  await run("python3", ["scripts/spec.py"]);
   await run("python3", ["scripts/contracts.py"]);
-  await run("python3", ["-I", "scripts/release.py"]);
   await run("python3", ["scripts/worlds.py"]);
   await run("uv", [...documentation, "python", "scripts/vocabulary.py"]);
   await run("uv", [

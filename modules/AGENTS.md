@@ -1,2 +1,2 @@
 - The core and the system's own services live here, one Go module each; an app is its own repository, `topsinoty/topsi-<id>`.
-- Each module meets others only through contracts in `spec/`, projected into `os/share/contracts`.
+- A module owns the Smithy file of each contract it implements, and meets others only through theirs. Go bindings are generated into `os/share/contracts` (docs/rules/index.md).

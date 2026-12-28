@@ -8,7 +8,7 @@ import { nodeHost } from "./support/host.ts";
 import * as other from "./support/kernel.ts";
 
 const catalog = z.array(z.object({ service: z.string(), version: z.string(), pin: z.string() }));
-const bootloader = "modules/bootloader/build/index.js";
+const bootloader = "modules/boot/build/index.js";
 
 async function digest(path: string) {
   return createHash("sha256")
@@ -27,7 +27,7 @@ const empty = {
 await test("F02 B07: the trusted image boots an empty plan and shuts down", async () => {
   const host = await nodeHost();
   const image: unknown = await import(
-    new URL("../../modules/bootloader/build/index.js", import.meta.url).href
+    new URL("../../modules/boot/build/index.js", import.meta.url).href
   );
   const kernel = await startKernel(host, image);
   const epoch = await kernel.start(empty);

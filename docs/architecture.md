@@ -4,8 +4,8 @@ type: concept
 
 # Architecture
 
-A map from the [specification](spec/README.md) to the folders that own each part. What a part does, and every rule
-it follows, is in the specification; this page only says where it lives and where it runs.
+A map from the [rules](rules/index.md) to the folders that own each part. What a part does, and every rule
+it follows, is in the rules; this page only says where it lives and where it runs.
 
 ## Two versions, one tree
 
@@ -16,15 +16,15 @@ only in CI and on a developer's machine.
 
 ## Parts
 
-The portable core is Platform, Boot, Kernel with Process, and Loader ([Core](spec/CORE.md)). Everything else is a
-service selected by role in the boot plan ([Services](spec/SERVICES.md)).
+The portable core is Platform, Boot, Kernel with Process, and Loader. Everything else is a
+service selected by role in the boot plan ([Service rules](rules/services.md)).
 
 | Part                    | Owner                                                       | Runs in       |
 | ----------------------- | ----------------------------------------------------------- | ------------- |
 | Platform                | `os/boot/platform`, mechanisms only                         | Kernel Worker |
 | Browser host            | `os/boot/host`: Workers, storage, frames                    | Kernel Worker |
 | Presentation adapter    | `os/boot/display`, the only code on the page                | Main thread   |
-| Boot controller, Loader | `modules/bootloader`, which `os/boot` only hosts            | Kernel Worker |
+| Boot controller, Loader | `modules/boot`, which `os/boot` only hosts                  | Kernel Worker |
 | Kernel and Process      | `modules/kernel`, or another kernel the plan names          | Kernel Worker |
 | Files                   | `modules/fs`                                                | Own Worker    |
 | Display, Session        | `modules/display-server`                                    | Own Worker    |
@@ -34,8 +34,8 @@ service selected by role in the boot plan ([Services](spec/SERVICES.md)).
 | Supervisor              | `modules/supervisor`                                        | Own Worker    |
 | Programs                | `modules/pkgm`, `modules/reset` and installed programs      | Own Workers   |
 
-Each process is one Worker, its domain (P06). Processes reach each other only through granted links to contracts in
-`spec/` (I01–I07), so holding a link is the permission.
+Each process is one Worker, its domain (P06). Processes reach each other only through granted links to contracts
+(I01–I07), so holding a link is the permission.
 
 ## Profile and plan
 
@@ -54,19 +54,20 @@ starts the kernel the plan names and connects it to the bootloader (B09).
 
 ## Where a change goes
 
-| Change                                            | Home                                   |
-| ------------------------------------------------- | -------------------------------------- |
-| Behaviour of the OS, a contract or a word         | A revision of `spec/`, before any code |
-| What a command does                               | Its own package                        |
-| Public pages: content, schemas, templates, styles | `os/srv/site`                          |
-| The bounds, or what starts at boot                | `os/etc/*.toml`                        |
-| What a module may do                              | Its manifest                           |
-| The CV page builder's pinned artifact             | `scripts/site.toml`                    |
-| Build tooling                                     | `scripts/`                             |
+| Change                                            | Home                                                 |
+| ------------------------------------------------- | ---------------------------------------------------- |
+| What the OS must do                               | A rule in `docs/rules/`, before any code             |
+| A contract                                        | The Smithy file beside the module that implements it |
+| What a command does                               | Its own package                                      |
+| Public pages: content, schemas, templates, styles | `os/srv/site`                                        |
+| The bounds, or what starts at boot                | `os/etc/*.toml`                                      |
+| What a module may do                              | Its manifest                                         |
+| The CV page builder's pinned artifact             | `scripts/site.toml`                                  |
+| Build tooling                                     | `scripts/`                                           |
 
 ## Today
 
-Where the code still falls short of the specification or the [foundation](foundation.md). Remove a line when it is
+Where the code still falls short of the [rules](rules/index.md) or the [foundation](foundation.md). Remove a line when it is
 fixed.
 
 ### What a visitor cannot do yet
@@ -110,10 +111,10 @@ fixed.
 ### Code
 
 - `Plan` in `os/boot/platform/kernel.ts` and `Bounds` in `os/boot/platform/platform.ts` restate shapes the
-  specification already declares.
+  contracts already declare.
 
 ## See also
 
 - [Foundation](foundation.md)
 - [System](system.md)
-- [Specification](spec/README.md)
+- [Rules](rules/index.md)

@@ -1,2 +1,2 @@
-- Build tooling: Python first, TypeScript where Node is needed. `build.ts` writes `dist/` (`pnpm build`); `pages.ts` renders the CV with the builder pinned in `site.toml`; `spec.py`, `contracts.py`, `worlds.py`, `wasm.ts` and `plan.ts` generate everything else, in that order (`postinstall`).
+- Build tooling: Python first, TypeScript where Node is needed. `build.ts` writes `dist/` (`pnpm build`); `pages.ts` renders the CV with the builder pinned in `site.toml`; `contracts.py`, `worlds.py`, `wasm.ts` and `plan.ts` generate everything else, in that order (`postinstall`).
 - Never reimplement package logic here; host code lives in `os/boot`.

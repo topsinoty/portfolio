@@ -12,7 +12,7 @@ tests = [
   'l10_a_dead_provider_is_withdrawn_its_mandatory_consumers_wait_and_optional_ones_progress'
 ]
 
-[bootloader]
+[boot]
 tests = [
   'b02_b06_an_unrelated_choice_prevents_startup_and_leaves_nothing_running',
   'b02_v02_a_malformed_setting_prevents_startup_and_never_touches_a_live_epoch',

@@ -4,4 +4,3 @@ Cargo.toml
 rust-toolchain.toml
 .agents/
 .claude/
-**/spec/releases/**

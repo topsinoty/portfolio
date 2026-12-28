@@ -20,7 +20,7 @@ await test("I01 S12: packages starts as a role linked to the loader, files and s
 
   const host = await nodeHost();
   const image: unknown = await import(
-    new URL("../../modules/bootloader/build/index.js", import.meta.url).href
+    new URL("../../modules/boot/build/index.js", import.meta.url).href
   );
   const kernel = await startKernel(host, image);
   const plan = {

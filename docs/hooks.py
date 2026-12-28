@@ -11,9 +11,9 @@ sys.path.insert(0, str(ROOT / "docs"))
 graph = __import__("graph")
 vocabulary = __import__("vocabulary")
 pages = __import__("pages")
+interfaces = __import__("interfaces")
 
-GENERATED = {"glossary.md", "system.md"}
-SPEC = ["README.md", "CORE.md", "SERVICES.md", "DEPLOYMENT.md", "REFERENCE.md"]
+GENERATED = {"contracts.md", "glossary.md", "system.md"}
 
 
 def slug(label):
@@ -62,13 +62,12 @@ def linked(markdown, labels, target):
 def on_files(files, config):
     files.append(File.generated(config, "glossary.md", content=glossary()))
     files.append(File.generated(config, "system.md", content=pages.inventory()))
-    for path in SPEC:
-        files.append(File.generated(config, f"spec/{path}", content=(ROOT / "spec" / path).read_text()))
+    files.append(File.generated(config, "contracts.md", content=interfaces.reference()))
     return files
 
 
 def on_page_markdown(markdown, page, config, files):
-    if page.file.src_uri in GENERATED or page.file.src_uri.startswith(("examples/", "spec/")):
+    if page.file.src_uri in GENERATED or page.file.src_uri.startswith(("examples/", "rules/")):
         return markdown
     store = vocabulary.load()
     target = "../" * page.file.src_uri.count("/") + "glossary.md"

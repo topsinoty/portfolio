@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "postinstall": "python3 scripts/spec.py && python3 scripts/contracts.py && python3 scripts/worlds.py && node --import ./config/modules.ts scripts/wasm.ts && node --import ./config/modules.ts scripts/plan.ts",
+    "postinstall": "python3 scripts/contracts.py && python3 scripts/worlds.py && node --import ./config/modules.ts scripts/wasm.ts && node --import ./config/modules.ts scripts/plan.ts",
     "dev": "pnpm build && pnpm start",
     "build": "node --import ./config/modules.ts scripts/build.ts",
     "start": "python3 -m http.server 4390 --bind 127.0.0.1 --directory dist",

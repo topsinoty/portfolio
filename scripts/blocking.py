@@ -8,12 +8,12 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-GATE = ROOT / "spec" / "tools" / "gate.py"
+GATE = ROOT / "scripts" / "gate.py"
 
 
 def listed(report):
     done = subprocess.run([sys.executable, "-B", str(GATE), str(report)], capture_output=True, text=True, check=False)
-    return done.returncode, set(done.stdout.removeprefix("INCOMPLETE ").strip().split(", "))
+    return done.returncode, set(done.stderr.removeprefix("INCOMPLETE ").strip().split(", "))
 
 
 def removed(data, _):

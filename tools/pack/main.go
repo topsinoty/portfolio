@@ -8,7 +8,7 @@ import (
 	"strings"
 
 	"github.com/BurntSushi/toml"
-	"topsinoty.com/modules/bootloader/loader"
+	"topsinoty.com/modules/boot/loader"
 )
 
 type release struct {

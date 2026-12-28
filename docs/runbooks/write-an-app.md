@@ -16,19 +16,19 @@ every module, so an app takes the path the system's own programs take (M04, S05)
 ## Choose what it exports
 
 An app that runs as a command exports `os.program#Program` (S05). An app that serves other modules exports its own
-contract, which is added to `spec/` first. No universal lifecycle method is required (M04).
+contract. The system trusts only contracts in its own catalog, so add the Smithy file to this repository first. No universal lifecycle method is required (M04).
 
 ## Declare the manifest
 
 The manifest binds the profile, the image pin, its import aliases, its exports, the target and action pairs it needs,
 and its resource limits (M01). An import names a role by contract, never the module that provides it. The format is
-the one the profile declares ([Deployment](../spec/DEPLOYMENT.md)).
+the one the profile declares ([Deployment](../deployment.md)).
 
 ## Write the code
 
-Implement the exported operations with the signatures in the [interface reference](../spec/REFERENCE.md). Call
-imported roles only through the links the kernel grants (I01–I07). A failure is one of the specification's failure
-kinds.
+Implement the exported operations with the signatures in the [contract reference](../contracts.md). Call
+imported roles only through the links the kernel grants (I01–I07). A failure is one of the
+[failure kinds](../rules/foundation.md#failure-vocabulary).
 
 ## Pack the artifact
 
@@ -55,5 +55,5 @@ The terminal shows `exit 0` for the install, and the program's name then runs it
 
 ## See also
 
-- [Core](../spec/CORE.md)
-- [Services](../spec/SERVICES.md)
+- [Rules](../rules/index.md)
+- [Contracts](../contracts.md)

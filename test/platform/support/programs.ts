@@ -68,7 +68,7 @@ export async function boot(
   );
   const host = await nodeHost(stored);
   const image: unknown = await import(
-    new URL("../../../modules/bootloader/build/index.js", import.meta.url).href
+    new URL("../../../modules/boot/build/index.js", import.meta.url).href
   );
   const kernel = await startKernel(host, image);
   const choices = choice && shell ? [{ role: shell, artifact: choice }] : [];

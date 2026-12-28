@@ -1,13 +1,25 @@
+"""Generate everything built from the contracts. Each contract is a Smithy file beside the module that owns it."""
+
 import hashlib
 import json
+import subprocess
 import sys
 from pathlib import Path
 
 import bindings
+import pins
 import wit
 
-AST = Path("spec/dist/os.json")
 OUT = Path("os/share/contracts")
+
+
+def model():
+    sources = sorted(str(path) for folder in ("modules", "os/boot") for path in Path(folder).rglob("*.smithy"))
+    for command in ("validate", "ast"):
+        done = subprocess.run(["smithy", command, *sources], capture_output=True, text=True, check=False)
+        if done.returncode:
+            sys.exit(f"smithy {command} failed:\n{done.stdout}{done.stderr}")
+    return json.loads(done.stdout)["shapes"]
 
 
 def edges(shape):
@@ -37,8 +49,8 @@ def canonical(value):
 
 
 def generate():
-    shapes = json.loads(AST.read_text())["shapes"]
-    files, catalog = {}, []
+    shapes = model()
+    files, catalog = {"model.json": canonical(shapes)}, []
     types = closure(shapes, "os.types#Plan") | {key: shape for key, shape in shapes.items() if wit.namespace(key) == "os.types"}
     files["wit/deps/types.wit"] = wit.package("os.types", "types", wit.TYPES, types).encode()
     for key, shape in sorted(shapes.items()):
@@ -69,11 +81,12 @@ def names(shapes):
 
 def main():
     files = generate()
+    pins.keep(json.loads(files["catalog.json"]))
     present = {str(path.relative_to(OUT)) for path in OUT.rglob("*") if path.is_file()} if OUT.exists() else set()
     stale = sorted({path for path, data in files.items() if not (OUT / path).exists() or (OUT / path).read_bytes() != data} | (present - files.keys()))
     if "--check" in sys.argv:
         if stale:
-            sys.exit("os/share/contracts does not match spec/, run scripts/contracts.py: " + ", ".join(stale))
+            sys.exit("os/share/contracts does not match the contracts, run scripts/contracts.py: " + ", ".join(stale))
         return
     for path in present - files.keys():
         (OUT / path).unlink()

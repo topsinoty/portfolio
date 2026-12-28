@@ -23,10 +23,10 @@ mise exec node@26.15.1 pnpm@12.28.0 python@3.12 -- pnpm check   # run every chec
 
 ## Documentation
 
-`pnpm docs` serves the docs with MkDocs, including the specification, the glossary and a system diagram drawn from the code.
+`pnpm docs` serves the docs with MkDocs, including the rules, the contracts, the glossary and a system diagram drawn from the code.
 
 - [Home](docs/index.md): what this is and where to start.
 - Getting started: [Run it locally](docs/runbooks/local-dev.md), [Write an app](docs/runbooks/write-an-app.md).
-- Specification: [`spec/`](spec/README.md), the only home for the system's contracts, rules and words.
+- Rules and contracts: [Rules](docs/rules/index.md), what the system must do and where each contract lives.
 - How it works: [Foundation](docs/foundation.md), [Architecture](docs/architecture.md).
 - Contributing: [Conventions](docs/conventions.md), [Testing](docs/testing.md).

@@ -42,8 +42,8 @@ Topsinoty presents a CV that stands on its own, and lets anyone run and change t
   maintained library already does the job, it is used instead of new code.
 - **Unix where it helps.** One file tree, named places, plain-text settings and small commands, with no claim to be
   POSIX.
-- **Plain words.** Files, folders and windows. Every word the docs use is defined once, in the [specification](spec/README.md), and
-  [`ontology.ttl`](ontology.ttl) holds the same terms for the checks.
+- **Plain words.** Files, folders and windows. Every word the docs use is defined once, in [`ontology.ttl`](ontology.ttl)
+  or in the [rules](rules/index.md).
 - **Each fact has one home,** and no fact is inferred from another. The structure of the code is drawn from the code
   by `pnpm docs`, never written down.
 - **No secrets in public.** Tokens, secrets and unapproved personal data stay out of repositories, logs and published
@@ -57,7 +57,7 @@ Topsinoty presents a CV that stands on its own, and lets anyone run and change t
 - **Boundaries inside the tab exist for authority and recovery,** not secrecy. A link grants what it reaches, and a
   domain contains what crashes.
 - **Secrets stay in memory.** A token the visitor provides is held by one service process and handed out only through
-  a link. It is never saved and is gone after a reload. Identity is not in the specification yet; these rules define its place.
+  a link. It is never saved and is gone after a reload. Identity has no contract yet; these rules define its place.
 
 ## See also
 

@@ -28,6 +28,5 @@ in a real dialog, which returns the reader to the same place when it closes. The
 
 ## See also
 
-- [Services](spec/SERVICES.md)
-- [Deployment and claims](spec/DEPLOYMENT.md)
+- [Deployment, desktop and CV rules](rules/deployment.md)
 - [Foundation](foundation.md)
