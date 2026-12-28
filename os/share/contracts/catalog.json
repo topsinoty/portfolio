@@ -25,9 +25,9 @@
   },
   {
     "service": "os.displaymanager#DisplayManager",
-    "version": "0.4.1",
-    "pin": "sha256:e7c84d4ddcef4af5369fb89ad1056edef61853e626998de7881d1896adbc81df",
-    "interface": "os:display-manager/display-manager@0.4.1"
+    "version": "0.4.2",
+    "pin": "sha256:0f2c877c406fbd44c998f5a235d5bdeb8eab23b2ec3d7dbd3880477548896931",
+    "interface": "os:display-manager/display-manager@0.4.2"
   },
   {
     "service": "os.files#Files",

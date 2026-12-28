@@ -103,6 +103,7 @@ impl exports::os::kernel::kernel::Guest for Image {
             if controller.investigate(&mut Host).is_err() {
                 controller.missed += 1;
             }
+            controller.report(&mut Host);
             controller.run(budget, &mut Host)
         })
     }

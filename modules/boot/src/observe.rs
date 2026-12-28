@@ -94,6 +94,20 @@ impl Controller {
             .map(|_| ())
     }
 
+    /// D05: each faulted program invocation is reported to the journal once, whether or not the journal accepts it.
+    pub fn report(&mut self, platform: &mut dyn Platform) {
+        let Some(role) = self.journal.clone() else {
+            self.faults.clear();
+            return;
+        };
+        for module in std::mem::take(&mut self.faults) {
+            let detail = json!({ "category": "program", "detail": format!("{module} faulted and was stopped") });
+            if self.call(&role, "Record", &detail, platform).is_err() {
+                self.missed += 1;
+            }
+        }
+    }
+
     /// Boot Deliver: one user action for the live DisplayManager. Opening the desktop stays the system's own request (D02).
     pub fn deliver(
         &mut self,

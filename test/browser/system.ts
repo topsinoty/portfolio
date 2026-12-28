@@ -90,6 +90,6 @@ await test("D01: the kernel and every server run in Workers outside the page, wh
       false,
     );
     assert.equal(workers.filter((path) => path === `${system}kernel.js`).length, 1);
-    assert.equal(workers.filter((path) => path === `${system}domain.js`).length, 5);
+    assert.equal(workers.filter((path) => path === `${system}domain.js`).length, 7);
   });
 });

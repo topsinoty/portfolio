@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use os_kernel::{Caller, Epoch, Outcome, Platform};
+use os_kernel::{Caller, End, Epoch, Id, Outcome, Platform};
 
 use crate::Loader;
 
@@ -9,7 +9,9 @@ pub const PROGRAM: &str = "os.program#Program";
 
 impl Loader {
     /// Build a fresh process from the template's module for each waiting call, and stop each one whose call ended.
-    pub fn invoke(&mut self, epoch: &mut Epoch, platform: &mut dyn Platform) -> Outcome<()> {
+    /// Returns the module of each ended invocation whose process faulted (D05).
+    pub fn invoke(&mut self, epoch: &mut Epoch, platform: &mut dyn Platform) -> Outcome<Vec<Id>> {
+        let mut faulted = Vec::new();
         let ended: Vec<(String, String)> = self
             .invocations
             .iter()
@@ -18,12 +20,14 @@ impl Loader {
             .collect();
         for (call, process) in ended {
             self.invocations.remove(&call);
-            if epoch
-                .processes
-                .get(&process)
-                .is_some_and(|found| found.end.is_none())
-            {
-                epoch.kill(&Caller::Loader, &process, platform)?;
+            match epoch.processes.get(&process) {
+                Some(found) if found.end.is_none() => {
+                    epoch.kill(&Caller::Loader, &process, platform)?
+                }
+                Some(found) if matches!(found.end, Some((End::Faulted, _))) => {
+                    faulted.push(found.module.clone());
+                }
+                _ => {}
             }
         }
         for (call, template) in epoch.unbound() {
@@ -53,6 +57,6 @@ impl Loader {
                 }
             }
         }
-        Ok(())
+        Ok(faulted)
     }
 }

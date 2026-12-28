@@ -58,7 +58,10 @@ fn s05_each_program_invocation_runs_in_a_process_of_its_own_that_ends_with_its_c
         );
     }
     assert_eq!(live(&mut kernel).unbound().len(), 2);
-    assert_eq!(loader.invoke(live(&mut kernel), &mut platform), Ok(()));
+    assert_eq!(
+        loader.invoke(live(&mut kernel), &mut platform),
+        Ok(Vec::new())
+    );
     let providers: Vec<String> = live(&mut kernel)
         .calls
         .values()
@@ -85,7 +88,21 @@ fn s05_each_program_invocation_runs_in_a_process_of_its_own_that_ends_with_its_c
         .is_ok_and(|turn| turn != Turn::Idle)
     {}
     assert!(live(&mut kernel).calls.is_empty());
-    assert_eq!(loader.invoke(live(&mut kernel), &mut platform), Ok(()));
+    let module = loader
+        .staged
+        .iter()
+        .find(|(_, stage)| stage.manifest.name == "program")
+        .map(|(id, _)| id.clone())
+        .unwrap_or_default();
+    assert_eq!(
+        loader.invoke(live(&mut kernel), &mut platform),
+        Ok(vec![module.clone(), module]),
+        "the fake answers no output, so each invocation faults (Q05) and is reported once"
+    );
+    assert_eq!(
+        loader.invoke(live(&mut kernel), &mut platform),
+        Ok(Vec::new())
+    );
     assert!(loader.invocations.is_empty());
     for provider in &providers {
         assert!(

@@ -13,6 +13,15 @@ pub use os::types::types::{Error, Id, Interrupted, Outcome, Reason, Rejected, Te
 /// P02: the last tick a deadline may name (profile, clock overflow). A later one is INVALID before anything waits.
 pub const LAST_TICK: u64 = 1 << 53;
 
+/// The modeled name of an enum case, as the payload spells it.
+pub fn name(value: &impl std::fmt::Debug) -> String {
+    format!("{value:?}")
+        .rsplit("::")
+        .next()
+        .unwrap_or_default()
+        .to_uppercase()
+}
+
 pub fn rejected(reason: Reason) -> Error {
     Error::Rejected(Rejected { reason })
 }

@@ -7,4 +7,14 @@ roles = [
   'os.session#Session',
   'os.displaymanager#DisplayManager',
 ]
-seeds = ['journal', 'display', 'files', 'session', 'display-manager']
+choices = [{ role = 'os.program#Program', artifact = 'install' }]
+seeds = [
+  'journal',
+  'display',
+  'files',
+  'session',
+  'display-manager',
+  'packages',
+  'install',
+  'reset'
+]

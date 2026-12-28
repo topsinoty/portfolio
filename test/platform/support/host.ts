@@ -19,6 +19,7 @@ export async function nodeHost(
   Host & {
     workers: Array<Worker>;
     replies: Array<unknown>;
+    posted: Array<unknown>;
     frames: Array<string>;
     stored: Map<string, string>;
   }
@@ -29,6 +30,7 @@ export async function nodeHost(
   const transpile = await transpiler(glue);
   const workers: Array<Worker> = [];
   const replies: Array<unknown> = [];
+  const posted: Array<unknown> = [];
   const frames: Array<string> = [];
 
   return {
@@ -37,6 +39,7 @@ export async function nodeHost(
     ...(await contracts(async (path) => readFile(`os/share/contracts/${path}`, "utf8"))),
     workers,
     replies,
+    posted,
     frames,
     stored,
     facilities: {
@@ -63,6 +66,7 @@ export async function nodeHost(
 
       return {
         post: (message) => {
+          posted.push(message);
           worker.postMessage(message);
         },
         listen: (handler) => {

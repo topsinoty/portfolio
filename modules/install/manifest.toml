@@ -1,0 +1,13 @@
+name = 'install'
+version = '0.1.0'
+imports = ['os.files#Files@0.4.0', 'os.packages#Packages@0.4.0']
+exports = ['os.program#Program@0.4.0']
+needs = [
+  { target = 'os.files#Files', action = 'Read' },
+  { target = 'os.packages#Packages', action = 'Install' },
+]
+
+[limits]
+memory-bytes = 67108864
+threads = 2
+outstanding-calls = 2

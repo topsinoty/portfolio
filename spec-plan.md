@@ -224,8 +224,18 @@ do.
     static files to `dist/`, and `pnpm start` serves them with Python's file server. The CV pages come from the
     published `topsi-site-build` v0.8.0, pinned by SHA-256 in `scripts/site.toml`.
   - `test/browser/` checks U01, U02, D01 and D02 D03 in Chromium, and `pnpm evidence` files those outcomes.
+- Installation and reset (D05, DisplayManager 0.4.2):
+  - `modules/install` reads the file a command names through Files and hands it to Packages Install. `modules/reset`
+    commits an empty desktop through Session Save. Both export Program, hold only the rights policy approves for that
+    role, and run through Submit like any other program.
+  - Submit runs a terminal's draft through the Program role, words in order as arguments, then reads the desktop back
+    from the session, so what a command commits is what the screen shows.
+  - The loader reports each invocation process that faulted, and the next platform Run records it in the journal once.
+    The browser host calls Run every 250 ms.
+  - The plan picks which module serves Program by its module ID, which `pack` writes beside each artifact.
 - Next:
-  - Installation and reset as programs (D05), with a crashed invocation reported once to the journal.
+  - D01 in full: a hung domain must be stopped without freezing the desktop.
+  - Decouple modules: a world file per module from its manifest, and no repository paths inside modules.
 - Decisions for the owner:
   - A typed command has no way to pick its program. Require takes only a role and every program exports the same
     Program role, so `install` and `reset` cannot reach different modules. The boot plan's choice decides which module
@@ -258,6 +268,10 @@ do.
   - No program calls Packages yet, so S02 and S03 are checked against a fake loader and storage, and through the real
     kernel only as far as the role starting with its rights. The end-to-end check waits for Program (S05).
   - Packages holds every installed artifact in one record, so installations are bounded by the payload limit together.
+  - A command cannot pick its program: the plan's choice serves Program for every terminal.
+  - A program cannot learn its own process, so it cannot Watch itself: a hung program is not stopped. Only a crashed
+    one is reported.
+  - A call through an optional import with no provider is refused DENIED; L03 asks for MISSING.
   - D01's acceptance check fails today. The browser test checks only that the kernel and servers run in Workers
     outside the page. Hanging one server domain freezes the desktop: an action routed to it never returns, and nothing
     stops the domain, because the platform times out only Dispatch, not Transfer or Receive. No application runs yet

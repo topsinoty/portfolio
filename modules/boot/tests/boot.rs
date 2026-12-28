@@ -320,8 +320,10 @@ fn f01_every_built_service_crosses_components_only_through_catalog_contracts() {
             "display",
             "display-manager",
             "files",
+            "install",
             "journal",
             "packages",
+            "reset",
             "session",
             "supervisor"
         ]

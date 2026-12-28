@@ -180,8 +180,11 @@ impl Loader {
                 .or_else(|| self.published(&import.contract))
             {
                 Some(live) => Some(live),
-                None => match self.candidate(&import.contract) {
-                    Ok(candidate) => Some(self.activate_within(&candidate, path, epoch, platform)?),
+                None => match self
+                    .candidate(&import.contract)
+                    .and_then(|candidate| self.activate_within(&candidate, path, epoch, platform))
+                {
+                    Ok(provider) => Some(provider),
                     Err(_) if import.optional => None,
                     Err(error) => return Err(error),
                 },

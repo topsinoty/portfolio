@@ -57,11 +57,17 @@ fn main() -> Result<()> {
     };
     let mut bundles = Vec::new();
     let mut imports = Vec::new();
-    for reference in list("imports") {
+    let required = list("imports")
+        .into_iter()
+        .map(|reference| (reference, false));
+    let optional = list("optional")
+        .into_iter()
+        .map(|reference| (reference, true));
+    for (reference, optional) in required.chain(optional) {
         let (table, interface, bundle) = contract(&reference, &catalog)?;
         let mut import = Table::new();
         import.insert("alias".into(), interface.into());
-        import.insert("optional".into(), false.into());
+        import.insert("optional".into(), optional.into());
         import.insert("contract".into(), table.into());
         imports.push(Value::Table(import));
         bundles.push(bundle);
@@ -80,14 +86,13 @@ fn main() -> Result<()> {
             .ok_or_else(|| invalid("profile"))?,
     );
     manifest.insert("image-pin".into(), pin(&image).into());
+    manifest.remove("optional");
     manifest.insert("imports".into(), imports.into());
     manifest.insert("exports".into(), exports.into());
+    let text = toml::to_string(&manifest).map_err(Error::other)?;
+    std::fs::write(&output, pack(&image, text.as_bytes(), &bundles))?;
     std::fs::write(
-        output,
-        pack(
-            &image,
-            toml::to_string(&manifest).map_err(Error::other)?.as_bytes(),
-            &bundles,
-        ),
+        std::path::Path::new(&output).with_extension("id"),
+        pin(text.as_bytes()),
     )
 }

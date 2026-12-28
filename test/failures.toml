@@ -55,3 +55,9 @@ tests = [
 
 [catalog]
 tests = ['s01_get_refuses_a_malformed_triple_with_invalid']
+
+[programs]
+tests = [
+  'D05: a crashed program is stopped, cleaned up and reported to the journal once',
+  'D05: with no Program provider a command is refused, and nothing installs it by another path',
+]

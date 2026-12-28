@@ -46,7 +46,7 @@ Only the display provider may write to presentation facilities.
 
 Declared errors — Interrupted, Rejected.
 
-## os.displaymanager#DisplayManager · 0.4.1
+## os.displaymanager#DisplayManager · 0.4.2
 
 The required desktop role that coordinates presentation. Every change it accepts is committed and then presented.
 
@@ -59,6 +59,7 @@ The required desktop role that coordinates presentation. Every change it accepts
 | Open | role Contract, terminal Boolean | key Id | Open a focused window on top for a role, with a terminal when asked, and return its fresh stable key. |
 | OpenDesktop | {} | {} | Restore the session before publishing the first frame. |
 | Place | key Id, x Integer, y Integer, width Amount, height Amount | {} | Move and resize a window. |
+| Submit | key Id | {} | Run the input draft of a window's terminal as one command of the Program role, its words in order as the arguments. Append the command and its exit status or refusal to the transcript and clear the draft. |
 
 Declared errors — Interrupted, Rejected.
 

@@ -8,10 +8,12 @@ import { pages } from "@scripts/pages";
 
 const role = z.object({ service: z.string(), version: z.string(), pin: z.string() });
 const catalog = z.array(role);
+const choice = z.object({ role: z.string(), artifact: z.string() });
 const plan = z.object({
   profile: z.string(),
   policy: z.string(),
   roles: z.array(z.string()),
+  choices: z.array(choice),
   seeds: z.array(z.string()),
 });
 const profile = z.object({
@@ -87,10 +89,16 @@ async function boot() {
   const seeds = chosen.seeds.map((seed) => `seeds/${seed}.wasm`);
   const settings = desktop.parse(await toml("os/etc/desktop.toml"));
   const roles = chosen.roles.map((service) => pick(service));
+  const choices = await Promise.all(
+    chosen.choices.map(async ({ role: service, artifact }) => ({
+      role: pick(service),
+      artifact: await readFile(`modules/${artifact}/build/artifact.id`, "utf8"),
+    })),
+  );
   const json = (value: unknown) => new TextEncoder().encode(JSON.stringify(value));
 
   return [
-    [`${system}system.json`, json({ bounds, plan: { ...chosen, roles, seeds } })],
+    [`${system}system.json`, json({ bounds, plan: { ...chosen, roles, choices, seeds } })],
     [`${system}desktop.json`, json({ terminal: pick(settings.terminal) })],
     ...(await Promise.all(
       chosen.seeds.map(async (seed): Promise<[string, Uint8Array]> => [

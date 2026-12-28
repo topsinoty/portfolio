@@ -8,10 +8,12 @@ import { browserStore } from "~/boot/host/store";
 
 const tick = z.coerce.bigint();
 const role = z.object({ service: z.string(), version: z.string(), pin: z.string() });
+const choice = z.object({ role, artifact: z.string() });
 const planned = z.object({
   profile: z.string(),
   policy: z.string(),
   roles: z.array(role),
+  choices: z.array(choice),
   seeds: z.array(z.string()),
 });
 const limits = z.object({ memoryBytes: tick, outstandingCalls: tick, threads: tick });
@@ -79,6 +81,16 @@ function present(operation: string, payload: Uint8Array) {
   return new TextEncoder().encode(JSON.stringify({ ok: {} }));
 }
 
+const pulseMilliseconds = 250;
+
+async function pulse(kernel: Awaited<ReturnType<typeof startKernel>>, budget: bigint) {
+  try {
+    await kernel.run(budget);
+  } catch (error) {
+    postMessage({ failed: String(error) });
+  }
+}
+
 async function boot() {
   const { bounds, plan } = system.parse(JSON.parse(await text("system.json")));
   const image: unknown = await import(here("boot.js").href);
@@ -97,7 +109,10 @@ async function boot() {
   const kernel = await startKernel(host, image);
   const seeds = await Promise.all(plan.seeds.map(async (seed) => bytes(seed)));
 
-  await kernel.start({ ...plan, choices: [], seeds });
+  await kernel.start({ ...plan, seeds });
+  setInterval(() => {
+    void pulse(kernel, bounds.interruptTicks);
+  }, pulseMilliseconds);
 
   return kernel;
 }

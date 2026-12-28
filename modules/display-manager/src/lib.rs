@@ -1,3 +1,4 @@
+pub mod command;
 pub mod desk;
 
 use std::cell::RefCell;
@@ -7,7 +8,7 @@ use os_contracts::os::types::types::{Amount, Contract, Error, Id, Snapshot};
 use os_contracts::rejected;
 
 wit_bindgen::generate!({
-    inline: "package os:display-manager-service; world service { import os:display/display@0.4.0; import os:session/session@0.4.0; export os:display-manager/display-manager@0.4.1; }",
+    inline: "package os:display-manager-service; world service { import os:display/display@0.4.0; import os:session/session@0.4.0; import os:program/program@0.4.0; export os:display-manager/display-manager@0.4.2; }",
     path: "../../os/share/contracts/wit",
     world: "os:display-manager-service/service",
     with: { "os:types/types@0.4.0": os_contracts::os::types::types },
@@ -15,6 +16,7 @@ wit_bindgen::generate!({
 });
 
 use os::display::display;
+use os::program::program;
 use os::session::session;
 
 thread_local! {
@@ -69,6 +71,20 @@ impl exports::os::display_manager::display_manager::Guest for DisplayManager {
     }
     fn draft(input: String, key: Id) -> Result<(), Error> {
         change(|desk| desk::draft(desk, &key, input))
+    }
+    /// S05, D05: the draft runs as one Program command. The desktop is read back from the session afterwards, so a
+    /// command that commits the desktop, such as a reset, is what the screen shows.
+    fn submit(key: Id) -> Result<(), Error> {
+        let mut current = DESK
+            .with_borrow(Clone::clone)
+            .ok_or_else(|| rejected(Reason::Closed))?;
+        let line = command::draft(&mut current, &key)?;
+        let outcome = program::run(&command::arguments(&line));
+        let mut desk = session::restore()?.unwrap_or_else(desk::empty);
+        command::finish(&mut desk, &key, &line, &outcome);
+        session::save(&desk)?;
+        DESK.set(Some(desk.clone()));
+        present(&desk)
     }
 }
 

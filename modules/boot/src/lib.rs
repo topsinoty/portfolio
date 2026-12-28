@@ -23,6 +23,9 @@ pub struct Controller {
     pub desktop: Option<Contract>,
     /// The plan's Supervisor role for the live epoch, asked to investigate on each platform Run (S09).
     pub supervisor: Option<Contract>,
+    /// The plan's Journal role for the live epoch, and the faulted program invocations it has not yet been told of (D05).
+    pub journal: Option<Contract>,
+    pub faults: Vec<Id>,
     pub started: Vec<Id>,
     pub quarantined: bool,
     pub attempts: u64,
@@ -56,6 +59,8 @@ impl Controller {
             epoch: None,
             desktop: None,
             supervisor: None,
+            journal: None,
+            faults: Vec::new(),
             started: Vec::new(),
             quarantined: false,
             attempts: 0,
@@ -122,6 +127,7 @@ impl Controller {
         self.epoch = Some(epoch.clone());
         self.desktop = observe::role(plan, observe::DISPLAY_MANAGER);
         self.supervisor = observe::role(plan, observe::SUPERVISOR);
+        self.journal = observe::role(plan, observe::JOURNAL);
         self.loader.approved = self.policy.approved.clone();
         self.loader.facilities = self.policy.facilities.clone();
         if let Err(error) = self
@@ -199,6 +205,8 @@ impl Controller {
         }
         self.desktop = None;
         self.supervisor = None;
+        self.journal = None;
+        self.faults.clear();
         if let Some(epoch) = self.epoch.take() {
             self.quarantined |= self
                 .kernel

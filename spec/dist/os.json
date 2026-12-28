@@ -403,7 +403,7 @@
         },
         "os.displaymanager#DisplayManager": {
             "type": "service",
-            "version": "0.4.1",
+            "version": "0.4.2",
             "operations": [
                 {
                     "target": "os.displaymanager#Close"
@@ -425,6 +425,9 @@
                 },
                 {
                     "target": "os.displaymanager#Place"
+                },
+                {
+                    "target": "os.displaymanager#Submit"
                 }
             ],
             "errors": [
@@ -628,6 +631,32 @@
                 },
                 "height": {
                     "target": "os.types#Amount",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#input": {}
+            }
+        },
+        "os.displaymanager#Submit": {
+            "type": "operation",
+            "input": {
+                "target": "os.displaymanager#SubmitInput"
+            },
+            "output": {
+                "target": "smithy.api#Unit"
+            },
+            "traits": {
+                "smithy.api#documentation": "Run the input draft of a window's terminal as one command of the Program role, its words in order as the arguments. Append the command and its exit status or refusal to the transcript and clear the draft."
+            }
+        },
+        "os.displaymanager#SubmitInput": {
+            "type": "structure",
+            "members": {
+                "key": {
+                    "target": "os.types#Id",
                     "traits": {
                         "smithy.api#required": {}
                     }

@@ -9,7 +9,7 @@ use os.types#Rejected
 
 /// The required desktop role that coordinates presentation. Every change it accepts is committed and then presented.
 service DisplayManager {
-    version: "0.4.1"
+    version: "0.4.2"
     operations: [
         OpenDesktop
         Open
@@ -18,6 +18,7 @@ service DisplayManager {
         Focus
         Close
         Draft
+        Submit
     ]
     errors: [Rejected, Interrupted]
 }
@@ -96,5 +97,13 @@ operation Draft {
 
         @required
         input: String
+    }
+}
+
+/// Run the input draft of a window's terminal as one command of the Program role, its words in order as the arguments. Append the command and its exit status or refusal to the transcript and clear the draft.
+operation Submit {
+    input := {
+        @required
+        key: Id
     }
 }

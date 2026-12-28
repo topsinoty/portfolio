@@ -1,4 +1,4 @@
-package os:display-manager@0.4.1;
+package os:display-manager@0.4.2;
 
 /// The required desktop role that coordinates presentation. Every change it accepts is committed and then presented.
 interface display-manager {
@@ -17,4 +17,6 @@ interface display-manager {
     open-desktop: func() -> result<_, error>;
     /// Move and resize a window.
     place: func(height: amount, key: id, width: amount, x: s32, y: s32) -> result<_, error>;
+    /// Run the input draft of a window's terminal as one command of the Program role, its words in order as the arguments. Append the command and its exit status or refusal to the transcript and clear the draft.
+    submit: func(key: id) -> result<_, error>;
 }

@@ -79,7 +79,9 @@ impl Controller {
         let now = platform.now()?;
         let epoch = self.kernel.epoch()?;
         self.loader.sweep(epoch)?;
-        self.loader.invoke(epoch, platform)?;
+        for module in self.loader.invoke(epoch, platform)? {
+            self.faults.push(module);
+        }
         let settled = self.loader.settle(now, epoch, platform)?;
         for (waiter, result) in settled {
             if let Some(thread) = waiter {

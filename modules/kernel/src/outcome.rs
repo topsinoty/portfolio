@@ -3,14 +3,7 @@ use serde_json::{Value, json};
 
 use crate::{Error, Outcome, Reason};
 
-/// The modeled name of an enum case, as the payload spells it.
-pub fn name(value: &impl std::fmt::Debug) -> String {
-    format!("{value:?}")
-        .rsplit("::")
-        .next()
-        .unwrap_or_default()
-        .to_uppercase()
-}
+pub use os_contracts::name;
 
 /// The encoded outcome of a failed call (profile, transport).
 pub fn failure(error: &Error) -> Vec<u8> {

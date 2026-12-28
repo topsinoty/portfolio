@@ -124,6 +124,11 @@ function terminalBody(body: HTMLElement, key: string, send: Send) {
   input.addEventListener("input", () => {
     send("Draft", { key, input: input.value });
   });
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      send("Submit", { key });
+    }
+  });
   prompt.append(input);
   body.replaceChildren(transcript, prompt);
 

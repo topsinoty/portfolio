@@ -469,6 +469,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "os-install"
+version = "0.0.0"
+dependencies = [
+ "os-contracts",
+ "wit-bindgen",
+]
+
+[[package]]
 name = "os-journal"
 version = "0.0.0"
 dependencies = [
@@ -504,6 +512,14 @@ dependencies = [
  "base64",
  "os-contracts",
  "serde_json",
+ "wit-bindgen",
+]
+
+[[package]]
+name = "os-reset"
+version = "0.0.0"
+dependencies = [
+ "os-contracts",
  "wit-bindgen",
 ]
 
