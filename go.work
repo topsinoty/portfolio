@@ -2,5 +2,7 @@ go 1.27.5
 
 use (
 	./modules/contracts
+	./modules/install
 	./modules/journal
+	./modules/reset
 )

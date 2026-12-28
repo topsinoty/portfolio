@@ -51,7 +51,7 @@ export async function workspaceMembers() {
     .filter((line) => line.startsWith("./modules/"))
     .map((line) => line.slice(2));
 
-  return [...crates, ...modules];
+  return [...new Set([...crates, ...modules])];
 }
 
 async function buildExample(kind: string, manifest: string) {

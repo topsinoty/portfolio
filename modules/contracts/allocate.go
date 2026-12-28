@@ -24,3 +24,24 @@ func Serve2[A, B, R any](handle func(A, B) R) func(A, B) R {
 		return handle(first, second)
 	}
 }
+
+func Serve1[A, R any](handle func(A) R) func(A) R {
+	return func(only A) R {
+		held = nil
+		return handle(only)
+	}
+}
+
+func Serve0[R any](handle func() R) func() R {
+	return func() R {
+		held = nil
+		return handle()
+	}
+}
+
+func Serve3[A, B, C, R any](handle func(A, B, C) R) func(A, B, C) R {
+	return func(first A, second B, third C) R {
+		held = nil
+		return handle(first, second, third)
+	}
+}
