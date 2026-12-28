@@ -8,6 +8,7 @@ import (
 
 	"go.bytecodealliance.org/cm"
 	"topsinoty.com/modules/contracts"
+	"topsinoty.com/modules/system/build/gen/os/journal/journal"
 	"topsinoty.com/modules/system/build/gen/os/loader/loader"
 	"topsinoty.com/modules/system/build/gen/os/process/process"
 	"topsinoty.com/modules/system/build/gen/os/supervisor/supervisor"
@@ -129,10 +130,14 @@ func investigate() doneOutcome {
 		return cm.Err[doneOutcome](*failure)
 	}
 	stamped := origin.OK()
+	reported := cm.OK[doneOutcome](struct{}{})
 	for _, found := range due(uint64(stamped.Tick)) {
-		kept.add(entry{origin: string(stamped.Process), tick: uint64(stamped.Tick), category: "supervisor", detail: examine(found)})
+		recorded := record(journal.ID("supervisor"), examine(found))
+		if !reported.IsErr() {
+			reported = recorded
+		}
 	}
-	return cm.OK[doneOutcome](struct{}{})
+	return reported
 }
 
 func init() {
