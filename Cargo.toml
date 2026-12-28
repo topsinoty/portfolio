@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["modules/contracts", "modules/kernel", "modules/loader", "modules/boot", "modules/files", "modules/display-manager", "modules/packages", "modules/transpile", "modules/supervisor"]
+members = ["modules/contracts", "modules/files", "modules/display-manager", "modules/packages", "modules/transpile", "modules/supervisor"]
 
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }

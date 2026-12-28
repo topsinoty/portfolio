@@ -1,0 +1,139 @@
+package kernel
+
+type Reason uint8
+
+const (
+	Invalid Reason = iota
+	Denied
+	Missing
+	Conflict
+	Unsupported
+	Exhausted
+	Busy
+	Closed
+	Timeout
+)
+
+var reasons = map[Reason]string{
+	Invalid: "INVALID", Denied: "DENIED", Missing: "MISSING", Conflict: "CONFLICT", Unsupported: "UNSUPPORTED",
+	Exhausted: "EXHAUSTED", Busy: "BUSY", Closed: "CLOSED", Timeout: "TIMEOUT",
+}
+
+func (reason Reason) String() string { return reasons[reason] }
+
+type Ending uint8
+
+const (
+	Failed Ending = iota
+	Unknown
+	Cancelled
+)
+
+var endings = map[Ending]string{Failed: "FAILED", Unknown: "UNKNOWN", Cancelled: "CANCELLED"}
+
+func (ending Ending) String() string { return endings[ending] }
+
+type Cause uint8
+
+const (
+	Yield Cause = iota
+	Trap
+	Expired
+	Exit
+	Fault
+)
+
+type End uint8
+
+const (
+	Exited End = iota
+	Killed
+	Faulted
+)
+
+var ends = [...]string{"EXITED", "KILLED", "FAULTED"}
+
+func (end End) String() string { return ends[end] }
+
+type State uint8
+
+const (
+	Suspended State = iota
+	Ready
+	Running
+	Waiting
+	Active
+	Terminated
+)
+
+var states = [...]string{"SUSPENDED", "READY", "RUNNING", "WAITING", "ACTIVE", "TERMINATED"}
+
+func (state State) String() string { return states[state] }
+
+type Failure struct {
+	Failed      bool
+	Interrupted bool
+	Reason      Reason
+	Ending      Ending
+}
+
+func Rejected(reason Reason) Failure {
+	return Failure{Failed: true, Reason: reason}
+}
+
+func Interrupted(ending Ending) Failure {
+	return Failure{Failed: true, Interrupted: true, Ending: ending}
+}
+
+type Limits struct {
+	MemoryBytes      uint64
+	Threads          int
+	OutstandingCalls int
+}
+
+type Bounds struct {
+	InterruptTicks  uint64
+	Limits          Limits
+	MaxPayloadBytes int
+	TicksPerSecond  uint64
+	TransitionTicks uint64
+}
+
+type Contract struct {
+	Pin     string
+	Service string
+	Version string
+}
+
+type Right struct {
+	Action  string
+	Subject string
+	Target  string
+}
+
+type Need struct {
+	Target string
+	Action string
+}
+
+type Ended struct {
+	End  End
+	Code *int32
+}
+
+type Dispatched struct {
+	Cause Cause
+	Code  *int32
+}
+
+type Received struct {
+	Alias     string
+	Operation string
+	Payload   []byte
+}
+
+type Probed struct {
+	Profiles   []string
+	Facilities []string
+	Bounds     Bounds
+}

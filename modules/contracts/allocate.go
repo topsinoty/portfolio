@@ -45,3 +45,10 @@ func Serve3[A, B, C, R any](handle func(A, B, C) R) func(A, B, C) R {
 		return handle(first, second, third)
 	}
 }
+
+func Serve4[A, B, C, D, R any](handle func(A, B, C, D) R) func(A, B, C, D) R {
+	return func(first A, second B, third C, fourth D) R {
+		held = nil
+		return handle(first, second, third, fourth)
+	}
+}

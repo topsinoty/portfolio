@@ -1,0 +1,63 @@
+package loader_test
+
+import (
+	"testing"
+
+	"topsinoty.com/modules/kernel"
+	"topsinoty.com/modules/loader"
+)
+
+func Test_s12_only_the_module_bound_to_the_role_may_link_a_facility(t *testing.T) {
+	loading, booted, platform := fresh(), epoch(t), &fake{}
+	loading.Facilities[loader.Facility{Service: "demo#F", Role: "demo#A"}] = true
+	loading.Approved[loader.Approval{Role: "demo#A", Target: "demo#F", Action: "Show"}] = true
+	driving := func(name string, exports ...string) spec {
+		return spec{name: name, imports: []imported{{service: "F"}}, exports: exports, needs: []kernel.Need{{Target: "demo#F", Action: "Show"}}, threads: 1}
+	}
+	driver, _ := loading.Load(artifact(driving("driver", "A")))
+	loading.Load(artifact(driving("app", "B")))
+	posing, _ := loading.Load(artifact(driving("posing", "A", "C")))
+	if driver == posing {
+		t.Fatal(driver)
+	}
+	loading.Choices[contract("A")] = driver
+	for _, role := range []string{"B", "C"} {
+		_, failure := loading.Require(contract(role), live(booted), platform)
+		expect(t, failure, "DENIED")
+	}
+	required, failure := loading.Require(contract("A"), live(booted), platform)
+	expect(t, failure, "ok")
+	process, _ := loading.Locate(required)
+	linked := ""
+	for route, link := range live(booted).Links {
+		if route.Consumer == process {
+			linked = link.Provider
+		}
+	}
+	if linked != kernel.PlatformProvider {
+		t.Fatal(linked)
+	}
+}
+
+func Test_i01_a_need_is_granted_at_start_only_to_the_module_bound_to_the_role_it_is_approved_for(t *testing.T) {
+	loading, booted, platform := fresh(), epoch(t), &fake{}
+	loading.Approved = map[loader.Approval]bool{{Role: "demo#A", Target: "demo#Kernel", Action: "Grant"}: true}
+	granting := func(name string, export string) spec {
+		return spec{name: name, exports: []string{export}, needs: []kernel.Need{{Target: "demo#Kernel", Action: "Grant"}}, threads: 1}
+	}
+	loading.Load(artifact(granting("granter", "A")))
+	loading.Load(artifact(granting("app", "B")))
+	holds := func(role string) bool {
+		instance, _ := loading.Require(contract(role), live(booted), platform)
+		process, _ := loading.Locate(instance)
+		for _, right := range live(booted).Grants {
+			if process != "" && right.Subject == process {
+				return true
+			}
+		}
+		return false
+	}
+	if holds("B") || !holds("A") {
+		t.Fatal("grants")
+	}
+}

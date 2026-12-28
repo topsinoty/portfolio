@@ -2,11 +2,14 @@ go 1.27.5
 
 use (
 	./modules/authorization
+	./modules/boot
 	./modules/catalog
 	./modules/contracts
 	./modules/display
 	./modules/install
 	./modules/journal
+	./modules/kernel
+	./modules/loader
 	./modules/reset
 	./modules/session
 )

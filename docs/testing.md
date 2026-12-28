@@ -19,8 +19,8 @@ Run every check through `mise exec node@26.15.1 pnpm@12.28.0 python@3.12 --`.
 ### Setup
 
 - A fresh clone needs the network once. `pnpm install` runs `postinstall`, which builds the components in `modules/`.
-  A module with a `manifest.toml` is packed into `build/artifact.wasm`: a Go module is built with TinyGo, a Rust crate
-  with Cargo. The other crates are transpiled to `build/index.js`.
+  A Go module is built with TinyGo, a Rust crate with Cargo. `modules/loader/pack` packs a module with a
+  `manifest.toml` into `build/artifact.wasm`; the boot image, which has none, is transpiled to `build/index.js`.
   A service with a TypeScript twin in `docs/examples/<name>/ts/` is also built with componentize-js and packed
   with the same `manifest.toml`, so the platform and service tests run the same cases on both (F03).
   After that, the checks run offline. `pnpm check` rebuilds the components its platform tests load.
