@@ -24,9 +24,9 @@ func bundle(name, version string) []byte {
 }
 
 func contract(service, name string) (string, kernel.Contract) {
-	version := "0.4.0"
-	if name == "process" {
-		version = "0.4.2"
+	version, revised := map[string]string{"process": "0.4.2", "loader": "0.4.1"}[name]
+	if !revised {
+		version = "0.4.0"
 	}
 	return "os:" + name + "/" + name + "@" + version, kernel.Contract{Service: service, Version: version, Pin: loader.Pin(bundle(name, version))}
 }

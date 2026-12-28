@@ -197,9 +197,10 @@ do.
   - `modules/pkgm` serves Catalog as an ordinary service, as catalog.smithy says. It is not
     served from the trusted image: I04 checks a grant on every call, local ones included, so serving it locally would
     widen the trusted base and still need a grant.
-  - "Without requiring a provider" means without a provider of the contract fetched. The service has no imports and no
-    needs, so it works offline, and a Get adds no route or grant.
-  - Visible releases are the ones `catalog.json` trusts. Catalog embeds each bundle's exact bytes beside its triple.
+  - "Without requiring a provider" means without a provider of the contract fetched. It needs only the Loader, so it
+    works offline, and a Get adds no route or grant.
+  - Visible releases are the ones `catalog.json` trusts. Catalog asks the Loader for them and
+    for each bundle's exact bytes (Loader 0.4.1), so it always publishes what the Loader enforces.
   - No plan role or policy approval names Catalog yet. A consumer will need an approval for List and Get.
 - Packages (S02, S03): `modules/pkgm` keeps every installation under one storage key, `packages/installed`, so
   Install and Remove are each one Put. Install verifies through Loader Inspect, which the controller now serves, and
@@ -260,9 +261,8 @@ do.
   - Go bindings are generated once for every contract, beside the generated WIT and checked for drift with it. `call`
     holds the packages that call a contract, `provide` those that serve one, and both share `types`. No module
     reads from a `build` folder.
-  - Boot Start receives the contents of the profile, the policy and the catalog (Boot 0.4.2). The browser host reads
-    them, and the bootloader refuses a malformed one (B02). Only `pkgm` still embeds the catalog and the bundles,
-    from `os/share/contracts`.
+  - Boot Start receives the contents of the profile, the policy, the catalog and the bundles (Boot 0.4.2). The
+    browser host reads them, and the bootloader refuses a malformed one (B02). No module embeds any of them.
 - Next, the target layout. Parts are independent and own their scope, and policy is a library:
   - The kernel is its own component, which the plan names and the bootloader loads (B09).
   - D01 in full: a hung domain must be stopped without freezing the desktop.

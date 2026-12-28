@@ -9,16 +9,6 @@ from tempfile import TemporaryDirectory
 MODULE = "topsinoty.com/os/share/contracts"
 SIDES = {"call": "import", "provide": "export"}
 GO_MOD = f"module {MODULE}\n\ngo 1.27.5\n\nrequire go.bytecodealliance.org/cm v0.3.0\n"
-EMBED = """package contracts
-
-import "embed"
-
-//go:embed catalog.json
-var Catalog []byte
-
-//go:embed bundles
-var Bundles embed.FS
-"""
 
 
 def worlds(interfaces):
@@ -28,13 +18,16 @@ def worlds(interfaces):
 
 
 def package(folder, target):
+    """Yield one generated package: its types come from the shared package, and a private field loses its JSON tag, which has no effect."""
     shared = re.compile(r'"[^"]+/os/types/types"')
+    private = re.compile(r'^(\t[a-z]\w* .*?) +`json:"[^"]*"`$', re.MULTILINE)
     for source in sorted(folder.iterdir()):
-        yield f"{target}/{source.name}", shared.sub(f'"{MODULE}/types"', source.read_text()).encode()
+        text = shared.sub(f'"{MODULE}/types"', source.read_text())
+        yield f"{target}/{source.name}", private.sub(r"\1", text).encode()
 
 
 def generate(wit, interfaces):
-    files = {"go.mod": GO_MOD.encode(), "contracts.go": EMBED.encode()}
+    files = {"go.mod": GO_MOD.encode()}
     with TemporaryDirectory() as scratch:
         source = Path(scratch, "wit")
         for path, data in wit.items():

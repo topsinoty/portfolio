@@ -13,6 +13,10 @@ export const bounds = {
   transitionTicks: 5000n,
 };
 
+async function read(path: string) {
+  return new Uint8Array(await readFile(path));
+}
+
 export async function nodeHost(
   stored = new Map<string, string>(),
 ): Promise<
@@ -28,11 +32,9 @@ export async function nodeHost(
     new URL("../../../tools/transpile/build/index.js", import.meta.url).href
   );
   const transpile = await transpiler(glue);
-  const [profile, policy, catalog] = await Promise.all([
-    readFile("os/etc/profile.toml"),
-    readFile("os/etc/policy.toml"),
-    readFile("os/share/contracts/catalog.json"),
-  ]);
+  const profile = await read("os/etc/profile.toml");
+  const policy = await read("os/etc/policy.toml");
+  const { trusted, ...typed } = await contracts(async (path) => read(`os/share/contracts/${path}`));
   const workers: Array<Worker> = [];
   const replies: Array<unknown> = [];
   const posted: Array<unknown> = [];
@@ -40,13 +42,9 @@ export async function nodeHost(
 
   return {
     profile: "browser-component",
-    settings: {
-      profile: new Uint8Array(profile),
-      policy: new Uint8Array(policy),
-      catalog: new Uint8Array(catalog),
-    },
+    settings: { profile, policy, ...trusted },
     bounds,
-    ...(await contracts(async (path) => readFile(`os/share/contracts/${path}`, "utf8"))),
+    ...typed,
     workers,
     replies,
     posted,

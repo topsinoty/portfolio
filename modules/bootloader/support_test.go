@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -119,7 +120,18 @@ func shipped(t *testing.T, path string) []byte {
 
 func desktopSettings(t *testing.T) settings {
 	t.Helper()
-	return settings{profile: shipped(t, "os/etc/profile.toml"), policy: shipped(t, "os/etc/policy.toml"), catalog: shipped(t, "os/share/contracts/catalog.json")}
+	catalog := shipped(t, "os/share/contracts/catalog.json")
+	var releases []struct {
+		Interface string `json:"interface"`
+	}
+	if failure := json.Unmarshal(catalog, &releases); failure != nil {
+		t.Fatal(failure)
+	}
+	var bundles [][]byte
+	for _, release := range releases {
+		bundles = append(bundles, shipped(t, "os/share/contracts/bundles/"+filepath.Base(release.Interface)+".json"))
+	}
+	return settings{profile: shipped(t, "os/etc/profile.toml"), policy: shipped(t, "os/etc/policy.toml"), catalog: catalog, bundles: bundles}
 }
 
 func trapSettings(t *testing.T, policyText string) settings {

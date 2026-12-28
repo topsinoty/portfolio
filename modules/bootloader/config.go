@@ -13,6 +13,7 @@ type settings struct {
 	profile []byte
 	policy  []byte
 	catalog []byte
+	bundles [][]byte
 }
 
 type profile struct {
@@ -134,7 +135,7 @@ func parsePolicy(source []byte) (policy, kernel.Failure) {
 	return found, kernel.Failure{}
 }
 
-func parseCatalog(source []byte) ([]loader.Release, kernel.Failure) {
+func parseCatalog(source []byte, bundles [][]byte) ([]loader.Release, kernel.Failure) {
 	var entries []struct {
 		Service   string `json:"service"`
 		Version   string `json:"version"`
@@ -143,16 +144,21 @@ func parseCatalog(source []byte) ([]loader.Release, kernel.Failure) {
 	}
 	var releases []loader.Release
 	named := map[string]bool{}
-	if json.Unmarshal(source, &entries) != nil {
+	carried := map[string][]byte{}
+	for _, bundle := range bundles {
+		carried[loader.Pin(bundle)] = bundle
+	}
+	if json.Unmarshal(source, &entries) != nil || len(bundles) != len(entries) {
 		return releases, kernel.Rejected(kernel.Invalid)
 	}
 	for _, entry := range entries {
-		if entry.Service == "" || entry.Version == "" || entry.Pin == "" || entry.Interface == "" || named[entry.Interface] {
+		bundle, held := carried[entry.Pin]
+		if !held || entry.Service == "" || entry.Version == "" || entry.Interface == "" || named[entry.Interface] {
 			return releases, kernel.Rejected(kernel.Invalid)
 		}
 		named[entry.Interface] = true
 		contract := kernel.Contract{Service: entry.Service, Version: entry.Version, Pin: entry.Pin}
-		releases = append(releases, loader.Release{Contract: contract, Interface: entry.Interface})
+		releases = append(releases, loader.Release{Contract: contract, Interface: entry.Interface, Bundle: bundle})
 	}
 	return releases, kernel.Failure{}
 }

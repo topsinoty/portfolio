@@ -3,17 +3,28 @@ import { bundle, names } from "~/boot/platform/codec";
 
 const catalog = z.array(z.object({ interface: z.string() }));
 
-export async function contracts(read: (path: string) => Promise<string>) {
-  const entries = catalog.parse(JSON.parse(await read("catalog.json")));
-  const loaded = entries.map(async (entry) => {
-    const name = entry.interface.split("/", 2)[1] ?? "";
-    const found = bundle.parse(JSON.parse(await read(`bundles/${name}.json`)));
+function decoded(data: Uint8Array): unknown {
+  return JSON.parse(new TextDecoder().decode(data));
+}
 
-    return [entry.interface, found] satisfies [string, z.infer<typeof bundle>];
-  });
+export async function contracts(read: (path: string) => Promise<Uint8Array>) {
+  const source = await read("catalog.json");
+  const entries = catalog.parse(decoded(source));
+  const releases = await Promise.all(
+    entries.map(async (entry) => {
+      const name = entry.interface.split("/", 2)[1] ?? "";
+
+      return { alias: entry.interface, data: await read(`bundles/${name}.json`) };
+    }),
+  );
+  const shapes = releases.map(({ alias, data }): [string, z.infer<typeof bundle>] => [
+    alias,
+    bundle.parse(decoded(data)),
+  ]);
 
   return {
-    bundles: Object.fromEntries(await Promise.all(loaded)),
-    names: names.parse(JSON.parse(await read("names.json"))),
+    trusted: { catalog: source, bundles: releases.map(({ data }) => data) },
+    bundles: Object.fromEntries(shapes),
+    names: names.parse(decoded(await read("names.json"))),
   };
 }

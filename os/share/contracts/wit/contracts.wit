@@ -8,7 +8,7 @@ world contracts {
     import os:files/files@0.4.0;
     import os:journal/journal@0.4.0;
     import os:kernel/kernel@0.4.1;
-    import os:loader/loader@0.4.0;
+    import os:loader/loader@0.4.1;
     import os:packages/packages@0.4.0;
     import os:platform/platform@0.4.1;
     import os:presentation/presentation@0.4.1;

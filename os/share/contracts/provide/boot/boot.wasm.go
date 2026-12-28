@@ -30,12 +30,8 @@ func wasmexport_Shutdown(epoch0 *uint8, epoch1 uint32) (result *cm.Result[Error,
 
 //go:wasmexport os:boot/boot@0.4.2#start
 //export os:boot/boot@0.4.2#start
-func wasmexport_Start(catalog0 *uint8, catalog1 uint32, plan0 *types.Choice, plan1 uint32, plan2 *uint8, plan3 uint32, plan4 *uint8, plan5 uint32, plan6 *types.Contract, plan7 uint32, plan8 *cm.List[uint8], plan9 uint32, policy0 *uint8, policy1 uint32, profile0 *uint8, profile1 uint32) (result *cm.Result[string, ID, Error]) {
-	catalog := cm.LiftList[cm.List[uint8]]((*uint8)(catalog0), (uint32)(catalog1))
-	plan := lift_Plan((*types.Choice)(plan0), (uint32)(plan1), (*uint8)(plan2), (uint32)(plan3), (*uint8)(plan4), (uint32)(plan5), (*types.Contract)(plan6), (uint32)(plan7), (*cm.List[uint8])(plan8), (uint32)(plan9))
-	policy := cm.LiftList[cm.List[uint8]]((*uint8)(policy0), (uint32)(policy1))
-	profile := cm.LiftList[cm.List[uint8]]((*uint8)(profile0), (uint32)(profile1))
-	result_ := Exports.Start(catalog, plan, policy, profile)
+func wasmexport_Start(params *wasmexport_Start_params) (result *cm.Result[string, ID, Error]) {
+	result_ := Exports.Start(params.bundles, params.catalog, params.plan, params.policy, params.profile)
 	result = &result_
 	return
 }

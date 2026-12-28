@@ -36,7 +36,7 @@ enforcement = 'The browser host passes its contents to Boot.Start. The bootloade
 [[trusted]]
 owner = 'os/share/contracts'
 privilege = 'Names the contract releases the loader trusts, pinned by their bytes.'
-enforcement = 'It is generated from spec/ and checked against it on every pnpm check. The browser host passes the catalog to Boot.Start, which refuses a malformed one, and the loader refuses any reference not in it.'
+enforcement = 'It is generated from spec/ and checked against it on every pnpm check. The browser host passes the catalog and its bundles to Boot.Start, which refuses a malformed catalog or a release without its exact bundle, and the loader refuses any reference not in it.'
 
 [[trusted]]
 owner = 'tools/transpile'

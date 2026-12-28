@@ -38,14 +38,22 @@ func Test_b02_v02_a_malformed_setting_prevents_startup_and_never_touches_a_live_
 		given settings
 		want  string
 	}{
-		{settings{policy: sound.policy, catalog: sound.catalog}, "UNSUPPORTED"},
-		{settings{profile: []byte("id = ["), policy: sound.policy, catalog: sound.catalog}, "UNSUPPORTED"},
-		{settings{profile: sound.profile, catalog: sound.catalog}, "INVALID"},
-		{settings{profile: sound.profile, policy: slices.Concat([]byte("permit = []\n"), sound.policy), catalog: sound.catalog}, "INVALID"},
-		{settings{profile: sound.profile, policy: bytes.Replace(sound.policy, []byte("id = 'desktop'"), []byte("id = 'other'"), 1), catalog: sound.catalog}, "INVALID"},
-		{settings{profile: sound.profile, policy: sound.policy}, "INVALID"},
+		{settings{policy: sound.policy, catalog: sound.catalog, bundles: sound.bundles}, "UNSUPPORTED"},
+		{settings{profile: []byte("id = ["), policy: sound.policy, catalog: sound.catalog, bundles: sound.bundles}, "UNSUPPORTED"},
+		{settings{profile: sound.profile, catalog: sound.catalog, bundles: sound.bundles}, "INVALID"},
+		{settings{profile: sound.profile, policy: slices.Concat([]byte("permit = []\n"), sound.policy), catalog: sound.catalog, bundles: sound.bundles}, "INVALID"},
+		{settings{profile: sound.profile, policy: bytes.Replace(sound.policy, []byte("id = 'desktop'"), []byte("id = 'other'"), 1), catalog: sound.catalog, bundles: sound.bundles}, "INVALID"},
+		{settings{profile: sound.profile, policy: sound.policy, bundles: sound.bundles}, "INVALID"},
 		{settings{profile: sound.profile, policy: sound.policy, catalog: []byte(`[{"service":"a"}]`)}, "INVALID"},
-		{settings{profile: sound.profile, policy: sound.policy, catalog: twice}, "INVALID"},
+		{settings{profile: sound.profile, policy: sound.policy, catalog: twice, bundles: append(slices.Clone(sound.bundles), sound.bundles[0])}, "INVALID"},
+	}
+	damaged := slices.Clone(sound.bundles)
+	damaged[0] = append(slices.Clone(damaged[0]), ' ')
+	for _, bundles := range [][][]byte{{}, sound.bundles[1:], damaged, append(slices.Clone(sound.bundles), []byte("extra"))} {
+		given := sound
+		given.bundles = bundles
+		_, failure := (&controller{}).start(given, emptyPlan(), &fake{})
+		expect(t, failure, "INVALID")
 	}
 	live, platform := &controller{}, &fake{}
 	epoch := started(t, live, sound, emptyPlan(), platform)

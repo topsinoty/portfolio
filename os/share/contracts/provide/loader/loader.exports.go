@@ -6,7 +6,7 @@ import (
 	"go.bytecodealliance.org/cm"
 )
 
-// Exports represents the caller-defined exports from "os:loader/loader@0.4.0".
+// Exports represents the caller-defined exports from "os:loader/loader@0.4.1".
 var Exports struct {
 	// Activate represents the caller-defined, exported function "activate".
 	//
@@ -22,12 +22,28 @@ var Exports struct {
 	//	deactivate: func(instance: id) -> result<_, error>
 	Deactivate func(instance ID) (result cm.Result[Error, struct{}, Error])
 
+	// GetRelease represents the caller-defined, exported function "get-release".
+	//
+	// Return the exact bundle bytes of one trusted release, or MISSING for any other
+	// contract.
+	//
+	//	get-release: func(contract: contract) -> result<list<u8>, error>
+	GetRelease func(contract Contract) (result cm.Result[cm.List[uint8], cm.List[uint8], Error])
+
 	// Inspect represents the caller-defined, exported function "inspect".
 	//
 	// Validate the supplied bytes without retaining or running them.
 	//
 	//	inspect: func(artifact: list<u8>) -> result<inspect-output, error>
 	Inspect func(artifact cm.List[uint8]) (result cm.Result[InspectOutputShape, InspectOutput, Error])
+
+	// ListReleases represents the caller-defined, exported function "list-releases".
+	//
+	// List the contract releases this loader trusts. It admits an artifact only against
+	// these.
+	//
+	//	list-releases: func() -> result<contracts, error>
+	ListReleases func() (result cm.Result[Contracts, Contracts, Error])
 
 	// Load represents the caller-defined, exported function "load".
 	//

@@ -4,13 +4,11 @@ package main
 
 import (
 	"cmp"
-	"encoding/json"
 	"slices"
-	"strings"
 
 	"go.bytecodealliance.org/cm"
 	"topsinoty.com/modules/contracts"
-	trusted "topsinoty.com/os/share/contracts"
+	"topsinoty.com/os/share/contracts/call/loader"
 	"topsinoty.com/os/share/contracts/provide/catalog"
 	"topsinoty.com/os/share/contracts/types"
 )
@@ -20,62 +18,19 @@ type (
 	got    = cm.Result[cm.List[uint8], cm.List[uint8], types.Error]
 )
 
-type release struct {
-	Service   types.ID `json:"service"`
-	Version   types.ID `json:"version"`
-	Pin       types.ID `json:"pin"`
-	Interface string   `json:"interface"`
-}
-
-func ungiven(reason types.Reason) got {
-	return cm.Err[got](*rejected(reason))
-}
-
-func releases() ([]release, bool) {
-	var found []release
-	failure := json.Unmarshal(trusted.Catalog, &found)
-	return found, failure == nil
-}
-
-func triple(entry release) types.Contract {
-	return types.Contract{Service: entry.Service, Version: entry.Version, Pin: entry.Pin}
-}
-
 func list() listed {
-	found, sound := releases()
-	if !sound {
-		return cm.Err[listed](*rejected(types.ReasonInvalid))
+	found := loader.ListReleases()
+	if failure := found.Err(); failure != nil {
+		return cm.Err[listed](*failure)
 	}
-	sorted := []types.Contract{}
-	for _, entry := range found {
-		sorted = append(sorted, triple(entry))
-	}
-	slices.SortFunc(sorted, func(left, right types.Contract) int {
+	releases := slices.SortedFunc(slices.Values(cm.List[types.Contract](*found.OK()).Slice()), func(left, right types.Contract) int {
 		return cmp.Or(cmp.Compare(left.Service, right.Service), cmp.Compare(left.Version, right.Version), cmp.Compare(left.Pin, right.Pin))
 	})
-	return cm.OK[listed](catalog.Contracts(cm.ToList(sorted)))
+	return cm.OK[listed](catalog.Contracts(cm.ToList(releases)))
 }
 
 func get(contract types.Contract) got {
-	if contract.Service == "" || contract.Version == "" || contract.Pin == "" {
-		return ungiven(types.ReasonInvalid)
-	}
-	found, sound := releases()
-	if !sound {
-		return ungiven(types.ReasonInvalid)
-	}
-	for _, entry := range found {
-		_, name, named := strings.Cut(entry.Interface, "/")
-		if triple(entry) != contract || !named {
-			continue
-		}
-		bundle, failure := trusted.Bundles.ReadFile("bundles/" + name + ".json")
-		if failure != nil {
-			return ungiven(types.ReasonMissing)
-		}
-		return cm.OK[got](cm.ToList(bundle))
-	}
-	return ungiven(types.ReasonMissing)
+	return loader.GetRelease(contract)
 }
 
 func init() {

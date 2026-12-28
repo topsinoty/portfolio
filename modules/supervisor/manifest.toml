@@ -1,6 +1,6 @@
 name = 'supervisor'
 version = '0.1.0'
-imports = ['os.process#Process@0.4.2', 'os.loader#Loader@0.4.0', 'os.journal#Journal@0.4.0']
+imports = ['os.process#Process@0.4.2', 'os.loader#Loader@0.4.1', 'os.journal#Journal@0.4.0']
 exports = ['os.supervisor#Supervisor@0.4.1']
 needs = [
   { target = 'os.process#Process', action = 'Origin' },

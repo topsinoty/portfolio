@@ -21,6 +21,8 @@ approve = [
   { role = 'os.packages#Packages', target = 'os.loader#Loader', action = 'Load' },
   { role = 'os.packages#Packages', target = 'os.loader#Loader', action = 'Activate' },
   { role = 'os.packages#Packages', target = 'os.loader#Loader', action = 'Unload' },
+  { role = 'os.packages#Packages', target = 'os.loader#Loader', action = 'ListReleases' },
+  { role = 'os.packages#Packages', target = 'os.loader#Loader', action = 'GetRelease' },
   { role = 'os.packages#Packages', target = 'os.storage#Storage', action = 'Get' },
   { role = 'os.packages#Packages', target = 'os.storage#Storage', action = 'Put' },
   { role = 'os.supervisor#Supervisor', target = 'os.process#Process', action = 'Origin' },

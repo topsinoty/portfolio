@@ -11,6 +11,7 @@ import (
 type Release struct {
 	Contract  kernel.Contract
 	Interface string
+	Bundle    []byte
 }
 
 type Stage struct {
@@ -60,6 +61,22 @@ func (loader *Loader) release(contract kernel.Contract) (Release, kernel.Failure
 		}
 	}
 	return Release{}, kernel.Rejected(kernel.Invalid)
+}
+
+func (loader *Loader) Releases() []kernel.Contract {
+	var trusted []kernel.Contract
+	for _, release := range loader.Catalog {
+		trusted = append(trusted, release.Contract)
+	}
+	return trusted
+}
+
+func (loader *Loader) Bundle(contract kernel.Contract) ([]byte, kernel.Failure) {
+	release, failure := loader.release(contract)
+	if failure.Failed {
+		return []byte{}, kernel.Rejected(kernel.Missing)
+	}
+	return release.Bundle, kernel.Failure{}
 }
 
 func (loader *Loader) interfaces(contracts []kernel.Contract) (map[string]bool, kernel.Failure) {

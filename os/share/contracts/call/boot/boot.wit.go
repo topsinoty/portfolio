@@ -10,6 +10,11 @@ import (
 	"go.bytecodealliance.org/cm"
 )
 
+// Artifacts represents the type alias "os:boot/boot@0.4.2#artifacts".
+//
+// See [types.Artifacts] for more information.
+type Artifacts = types.Artifacts
+
 // Error represents the type alias "os:boot/boot@0.4.2#error".
 //
 // See [types.Error] for more information.
@@ -57,18 +62,26 @@ func Shutdown(epoch ID) (result cm.Result[Error, struct{}, Error]) {
 // Start represents the imported function "start".
 //
 // Return only after every required role has exactly one ready provider. The deployment
-// supplies the exact bytes of the profile and policy the plan names, and of the catalog
-// of trusted contract releases.
+// supplies the exact bytes of the profile and policy the plan names, of the catalog
+// of trusted contract releases, and of the bundle of every release in it.
 //
-//	start: func(catalog: list<u8>, plan: plan, policy: list<u8>, profile: list<u8>)
-//	-> result<id, error>
+//	start: func(bundles: artifacts, catalog: list<u8>, plan: plan, policy: list<u8>,
+//	profile: list<u8>) -> result<id, error>
 //
 //go:nosplit
-func Start(catalog cm.List[uint8], plan Plan, policy cm.List[uint8], profile cm.List[uint8]) (result cm.Result[string, ID, Error]) {
-	catalog0, catalog1 := cm.LowerList(catalog)
-	plan0, plan1, plan2, plan3, plan4, plan5, plan6, plan7, plan8, plan9 := lower_Plan(plan)
-	policy0, policy1 := cm.LowerList(policy)
-	profile0, profile1 := cm.LowerList(profile)
-	wasmimport_Start((*uint8)(catalog0), (uint32)(catalog1), (*types.Choice)(plan0), (uint32)(plan1), (*uint8)(plan2), (uint32)(plan3), (*uint8)(plan4), (uint32)(plan5), (*types.Contract)(plan6), (uint32)(plan7), (*cm.List[uint8])(plan8), (uint32)(plan9), (*uint8)(policy0), (uint32)(policy1), (*uint8)(profile0), (uint32)(profile1), &result)
+func Start(bundles Artifacts, catalog cm.List[uint8], plan Plan, policy cm.List[uint8], profile cm.List[uint8]) (result cm.Result[string, ID, Error]) {
+	params := wasmimport_Start_params{bundles: bundles, catalog: catalog, plan: plan, policy: policy, profile: profile}
+	wasmimport_Start(&params, &result)
 	return
+}
+
+// wasmimport_Start_params represents the flattened function params for [wasmimport_Start].
+// See the Canonical ABI flattening rules for more information.
+type wasmimport_Start_params struct {
+	_       cm.HostLayout  `json:"-"`
+	bundles Artifacts
+	catalog cm.List[uint8]
+	plan    Plan
+	policy  cm.List[uint8]
+	profile cm.List[uint8]
 }

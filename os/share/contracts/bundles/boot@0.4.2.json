@@ -107,12 +107,18 @@
         "target": "os.boot#StartOutput"
       },
       "traits": {
-        "smithy.api#documentation": "Return only after every required role has exactly one ready provider. The deployment supplies the exact bytes of the profile and policy the plan names, and of the catalog of trusted contract releases."
+        "smithy.api#documentation": "Return only after every required role has exactly one ready provider. The deployment supplies the exact bytes of the profile and policy the plan names, of the catalog of trusted contract releases, and of the bundle of every release in it."
       },
       "type": "operation"
     },
     "os.boot#StartInput": {
       "members": {
+        "bundles": {
+          "target": "os.types#Artifacts",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
         "catalog": {
           "target": "smithy.api#Blob",
           "traits": {

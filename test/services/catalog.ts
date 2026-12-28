@@ -1,12 +1,11 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import * as z from "zod/mini";
 import { contract, ok, refused } from "./support/service.ts";
 
 const release = z.object({ service: z.string(), version: z.string(), pin: z.string() });
+const asked = z.object({ contract: release });
 const catalog = z.array(z.extend(release, { interface: z.string() }));
-const got = z.object({ ok: z.object({ bundle: z.string() }) });
 
 type Triple = z.infer<typeof release>;
 
@@ -28,50 +27,46 @@ const entries = catalog.parse(
 await contract(
   "pkgm",
   "os.catalog",
-  "S01: Catalog lists and returns pinned bundles offline, with no provider, route or grant",
+  "S01: Catalog lists the loader's releases in lexical order and returns their exact bytes",
   async (open) => {
-    const service = await open({});
-    const contracts = entries
-      .map(({ service: name, version, pin }) => ({ service: name, version, pin }))
-      .toSorted(lexical);
+    const releases = entries.map(({ service, version, pin }) => ({ service, version, pin }));
+    const bundles = new Map(
+      await Promise.all(
+        entries.map(async ({ interface: name, pin }): Promise<[string, string]> => {
+          const file = `os/share/contracts/bundles/${name.split("/", 2)[1] ?? ""}.json`;
+          const data = new Uint8Array(await readFile(file));
 
-    assert.deepEqual(await service.call("List"), ok({ contracts }));
+          return [pin, data.toBase64()];
+        }),
+      ),
+    );
+    const service = await open({
+      ListReleases: () => ok({ contracts: releases.toReversed() }),
+      GetRelease: (value) => ok({ bundle: bundles.get(asked.parse(value).contract.pin) }),
+    });
 
-    for (const { interface: name, ...triple } of entries) {
-      const { bundle } = got.parse(await service.call("Get", { contract: triple })).ok;
-      const bytes = Uint8Array.fromBase64(bundle);
-      const file = `os/share/contracts/bundles/${name.split("/", 2)[1] ?? ""}.json`;
+    assert.deepEqual(await service.call("List"), ok({ contracts: releases.toSorted(lexical) }));
 
-      assert.equal(`sha256:${createHash("sha256").update(bytes).digest("hex")}`, triple.pin);
-      assert.deepEqual(bytes, new Uint8Array(await readFile(file)));
+    for (const triple of releases) {
+      const found = await service.call("Get", { contract: triple });
+
+      assert.deepEqual(found, ok({ bundle: bundles.get(triple.pin) }));
     }
-
-    assert.deepEqual(service.calls, []);
   },
 );
 
 await contract(
   "pkgm",
   "os.catalog",
-  "S01 V02: Get refuses an untrusted triple with MISSING and a malformed one with INVALID",
+  "S01 V02: Catalog passes on what the loader refuses",
   async (open) => {
-    const service = await open({});
-    const [first] = entries;
+    const service = await open({
+      ListReleases: () => refused("DENIED"),
+      GetRelease: () => refused("MISSING"),
+    });
+    const untrusted = { service: "os.none#None", version: "1", pin: "sha256:00" };
 
-    assert.ok(first);
-
-    const known = release.parse(first);
-
-    for (const wrong of [{ service: "os.none#None" }, { version: "9.9.9" }, { pin: "sha256:00" }]) {
-      const asked = { contract: { ...known, ...wrong } };
-
-      assert.deepEqual(await service.call("Get", asked), refused("MISSING"));
-    }
-
-    for (const empty of [{ service: "" }, { version: "" }, { pin: "" }]) {
-      const asked = { contract: { ...known, ...empty } };
-
-      assert.deepEqual(await service.call("Get", asked), refused("INVALID"));
-    }
+    assert.deepEqual(await service.call("List"), refused("DENIED"));
+    assert.deepEqual(await service.call("Get", { contract: untrusted }), refused("MISSING"));
   },
 );

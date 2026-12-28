@@ -27,10 +27,10 @@ var Exports struct {
 	// Start represents the caller-defined, exported function "start".
 	//
 	// Return only after every required role has exactly one ready provider. The deployment
-	// supplies the exact bytes of the profile and policy the plan names, and of the catalog
-	// of trusted contract releases.
+	// supplies the exact bytes of the profile and policy the plan names, of the catalog
+	// of trusted contract releases, and of the bundle of every release in it.
 	//
-	//	start: func(catalog: list<u8>, plan: plan, policy: list<u8>, profile: list<u8>)
-	//	-> result<id, error>
-	Start func(catalog cm.List[uint8], plan Plan, policy cm.List[uint8], profile cm.List[uint8]) (result cm.Result[string, ID, Error])
+	//	start: func(bundles: artifacts, catalog: list<u8>, plan: plan, policy: list<u8>,
+	//	profile: list<u8>) -> result<id, error>
+	Start func(bundles Artifacts, catalog cm.List[uint8], plan Plan, policy cm.List[uint8], profile cm.List[uint8]) (result cm.Result[string, ID, Error])
 }

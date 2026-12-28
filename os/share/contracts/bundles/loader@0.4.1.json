@@ -67,6 +67,46 @@
       },
       "type": "structure"
     },
+    "os.loader#GetRelease": {
+      "input": {
+        "target": "os.loader#GetReleaseInput"
+      },
+      "output": {
+        "target": "os.loader#GetReleaseOutput"
+      },
+      "traits": {
+        "smithy.api#documentation": "Return the exact bundle bytes of one trusted release, or MISSING for any other contract."
+      },
+      "type": "operation"
+    },
+    "os.loader#GetReleaseInput": {
+      "members": {
+        "contract": {
+          "target": "os.types#Contract",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#input": {}
+      },
+      "type": "structure"
+    },
+    "os.loader#GetReleaseOutput": {
+      "members": {
+        "bundle": {
+          "target": "smithy.api#Blob",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#output": {}
+      },
+      "type": "structure"
+    },
     "os.loader#Inspect": {
       "input": {
         "target": "os.loader#InspectInput"
@@ -103,6 +143,32 @@
         },
         "module": {
           "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#output": {}
+      },
+      "type": "structure"
+    },
+    "os.loader#ListReleases": {
+      "input": {
+        "target": "smithy.api#Unit"
+      },
+      "output": {
+        "target": "os.loader#ListReleasesOutput"
+      },
+      "traits": {
+        "smithy.api#documentation": "List the contract releases this loader trusts. It admits an artifact only against these."
+      },
+      "type": "operation"
+    },
+    "os.loader#ListReleasesOutput": {
+      "members": {
+        "contracts": {
+          "target": "os.types#Contracts",
           "traits": {
             "smithy.api#required": {}
           }
@@ -170,7 +236,13 @@
           "target": "os.loader#Deactivate"
         },
         {
+          "target": "os.loader#GetRelease"
+        },
+        {
           "target": "os.loader#Inspect"
+        },
+        {
+          "target": "os.loader#ListReleases"
         },
         {
           "target": "os.loader#Load"
@@ -192,7 +264,7 @@
         "smithy.api#documentation": "Admit executable bytes, resolve roles and manage live bindings."
       },
       "type": "service",
-      "version": "0.4.0"
+      "version": "0.4.1"
     },
     "os.loader#Locate": {
       "input": {
@@ -633,5 +705,5 @@
       "type": "structure"
     }
   },
-  "version": "0.4.0"
+  "version": "0.4.1"
 }

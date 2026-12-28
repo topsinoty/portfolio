@@ -1,18 +1,22 @@
-package os:loader@0.4.0;
+package os:loader@0.4.1;
 
 /// Admit executable bytes, resolve roles and manage live bindings.
 interface loader {
-    use os:types/types@0.4.0.{contract, error, id, manifest};
+    use os:types/types@0.4.0.{contract, contracts, error, id, manifest};
     /// Start one module and atomically publish its declared ready exports.
     activate: func(module: id) -> result<id, error>;
     /// Withdraw, drain and stop when no required users remain.
     deactivate: func(instance: id) -> result<_, error>;
+    /// Return the exact bundle bytes of one trusted release, or MISSING for any other contract.
+    get-release: func(contract: contract) -> result<list<u8>, error>;
     record inspect-output {
         manifest: manifest,
         module: id,
     }
     /// Validate the supplied bytes without retaining or running them.
     inspect: func(artifact: list<u8>) -> result<inspect-output, error>;
+    /// List the contract releases this loader trusts. It admits an artifact only against these.
+    list-releases: func() -> result<contracts, error>;
     /// Stage verified bytes for this epoch without execution or grants.
     load: func(artifact: list<u8>) -> result<id, error>;
     /// Resolve a live loader instance to its process for authorized supervision.

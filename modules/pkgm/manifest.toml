@@ -2,7 +2,7 @@ name = 'pkgm'
 version = '0.1.0'
 imports = [
   'os.files#Files@0.4.0',
-  'os.loader#Loader@0.4.0',
+  'os.loader#Loader@0.4.1',
   'os.process#Process@0.4.2',
   'os.storage#Storage@0.4.1'
 ]
@@ -14,6 +14,8 @@ needs = [
   { target = 'os.loader#Loader', action = 'Load' },
   { target = 'os.loader#Loader', action = 'Activate' },
   { target = 'os.loader#Loader', action = 'Unload' },
+  { target = 'os.loader#Loader', action = 'ListReleases' },
+  { target = 'os.loader#Loader', action = 'GetRelease' },
   { target = 'os.storage#Storage', action = 'Get' },
   { target = 'os.storage#Storage', action = 'Put' },
 ]

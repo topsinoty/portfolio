@@ -65,14 +65,24 @@ func wire(manifest loader.Manifest) wireManifest {
 func (boot *controller) handleLoader(delivery kernel.Delivery, given arguments, epoch *kernel.Epoch, platform kernel.Platform) (any, kernel.Failure) {
 	switch delivery.Operation {
 	case "Require":
-		if given.Role == nil {
-			return output{}, kernel.Rejected(kernel.Invalid)
-		}
-		role := kernel.Contract{Service: given.Role.Service, Version: given.Role.Version, Pin: given.Role.Pin}
-		if role.Service == "" || role.Version == "" || role.Pin == "" {
-			return output{}, kernel.Rejected(kernel.Invalid)
+		role, failure := reference(given.Role)
+		if failure.Failed {
+			return output{}, failure
 		}
 		return keyed("instance")(boot.loader.Require(role, epoch, platform))
+	case "ListReleases":
+		trusted := []wireContract{}
+		for _, contract := range boot.loader.Releases() {
+			trusted = append(trusted, wired(contract))
+		}
+		return output{"contracts": trusted}, kernel.Failure{}
+	case "GetRelease":
+		contract, failure := reference(given.Contract)
+		if failure.Failed {
+			return output{}, failure
+		}
+		bundle, failure := boot.loader.Bundle(contract)
+		return output{"bundle": bundle}, failure
 	case "Locate":
 		return named(given.Instance, func(instance string) (any, kernel.Failure) { return keyed("process")(boot.loader.Locate(instance)) })
 	case "Deactivate":

@@ -2,6 +2,7 @@ $version: "2"
 namespace os.loader
 
 use os.types#Contract
+use os.types#Contracts
 use os.types#Id
 use os.types#Interrupted
 use os.types#Manifest
@@ -9,7 +10,7 @@ use os.types#Rejected
 
 /// Admit executable bytes, resolve roles and manage live bindings.
 service Loader {
-    version: "0.4.0"
+    version: "0.4.1"
     operations: [
         Inspect
         Load
@@ -19,6 +20,8 @@ service Loader {
         Deactivate
         Unload
         Replace
+        ListReleases
+        GetRelease
     ]
     errors: [Rejected, Interrupted]
 }
@@ -112,5 +115,25 @@ operation Locate {
     output := {
         @required
         process: Id
+    }
+}
+
+/// List the contract releases this loader trusts. It admits an artifact only against these.
+operation ListReleases {
+    output := {
+        @required
+        contracts: Contracts
+    }
+}
+
+/// Return the exact bundle bytes of one trusted release, or MISSING for any other contract.
+operation GetRelease {
+    input := {
+        @required
+        contract: Contract
+    }
+    output := {
+        @required
+        bundle: Blob
     }
 }

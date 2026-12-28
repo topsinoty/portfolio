@@ -8,15 +8,15 @@ import (
 	"unsafe"
 )
 
-// InspectOutputShape is used for storage in variant or result types.
-type InspectOutputShape struct {
-	_     cm.HostLayout
-	shape [unsafe.Sizeof(InspectOutput{})]byte
-}
-
 func lift_Contract(f0 *uint8, f1 uint32, f2 *uint8, f3 uint32, f4 *uint8, f5 uint32) (v types.Contract) {
 	v.Pin = cm.LiftString[types.ID](f0, f1)
 	v.Service = cm.LiftString[types.ID](f2, f3)
 	v.Version = cm.LiftString[types.ID](f4, f5)
 	return
+}
+
+// InspectOutputShape is used for storage in variant or result types.
+type InspectOutputShape struct {
+	_     cm.HostLayout
+	shape [unsafe.Sizeof(InspectOutput{})]byte
 }

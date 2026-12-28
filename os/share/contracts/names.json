@@ -11,6 +11,7 @@
       "epoch": "epoch"
     },
     "os.boot#StartInput": {
+      "bundles": "bundles",
       "catalog": "catalog",
       "plan": "plan",
       "policy": "policy",
@@ -155,12 +156,21 @@
     "os.loader#DeactivateInput": {
       "instance": "instance"
     },
+    "os.loader#GetReleaseInput": {
+      "contract": "contract"
+    },
+    "os.loader#GetReleaseOutput": {
+      "bundle": "bundle"
+    },
     "os.loader#InspectInput": {
       "artifact": "artifact"
     },
     "os.loader#InspectOutput": {
       "manifest": "manifest",
       "module": "module"
+    },
+    "os.loader#ListReleasesOutput": {
+      "contracts": "contracts"
     },
     "os.loader#LoadInput": {
       "artifact": "artifact"
@@ -504,7 +514,9 @@
     "os.kernel#Unlink": "unlink",
     "os.loader#Activate": "activate",
     "os.loader#Deactivate": "deactivate",
+    "os.loader#GetRelease": "getRelease",
     "os.loader#Inspect": "inspect",
+    "os.loader#ListReleases": "listReleases",
     "os.loader#Load": "load",
     "os.loader#Locate": "locate",
     "os.loader#Replace": "replace",

@@ -2,7 +2,7 @@
   {
     "service": "os.boot#Boot",
     "version": "0.4.2",
-    "pin": "sha256:db187e1185f98b1a4a7703759ad8abd24e375660ad7f8107bfecc78f58031631",
+    "pin": "sha256:6a60c5ecd59d2d0470caf46a927eb04977184d4272ca45e912f0294e8ced5f54",
     "interface": "os:boot/boot@0.4.2"
   },
   {
@@ -43,9 +43,9 @@
   },
   {
     "service": "os.loader#Loader",
-    "version": "0.4.0",
-    "pin": "sha256:9522b706a5efe74419cb6078c8c13ff7b902b3aba1eb0808a82dabe63ff85b02",
-    "interface": "os:loader/loader@0.4.0"
+    "version": "0.4.1",
+    "pin": "sha256:57e00eba771480a7f9feffc8c0aae0b4916595486af65acd215b77eade023cb1",
+    "interface": "os:loader/loader@0.4.1"
   },
   {
     "service": "os.packages#Packages",

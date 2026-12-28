@@ -47,7 +47,7 @@ func (boot *controller) configure(given settings) kernel.Failure {
 	if failure.Failed {
 		return failure
 	}
-	catalog, failure := parseCatalog(given.catalog)
+	catalog, failure := parseCatalog(given.catalog, given.bundles)
 	if failure.Failed {
 		return failure
 	}

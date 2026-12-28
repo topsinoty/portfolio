@@ -10,7 +10,7 @@ Controller retained for orderly shutdown and recovery.
 |---|---|---|---|
 | Deliver | operation Id, input Blob | output Blob | Hand one user action from the presentation adapter to the DisplayManager role, as one of its operations and that operation's encoded input, and return the operation's encoded output. |
 | Shutdown | epoch Id | {} | Stop consumers before providers and release the epoch. |
-| Start | plan Plan, profile Blob, policy Blob, catalog Blob | epoch Id | Return only after every required role has exactly one ready provider. The deployment supplies the exact bytes of the profile and policy the plan names, and of the catalog of trusted contract releases. |
+| Start | plan Plan, profile Blob, policy Blob, catalog Blob, bundles Artifacts | epoch Id | Return only after every required role has exactly one ready provider. The deployment supplies the exact bytes of the profile and policy the plan names, of the catalog of trusted contract releases, and of the bundle of every release in it. |
 
 Declared errors — Interrupted, Rejected.
 
@@ -32,7 +32,7 @@ Privileged mechanisms for isolation, authority, communication and accounting.
 
 Declared errors — Interrupted, Rejected.
 
-## os.loader#Loader · 0.4.0
+## os.loader#Loader · 0.4.1
 
 Admit executable bytes, resolve roles and manage live bindings.
 
@@ -40,7 +40,9 @@ Admit executable bytes, resolve roles and manage live bindings.
 |---|---|---|---|
 | Activate | module Id | instance Id | Start one module and atomically publish its declared ready exports. |
 | Deactivate | instance Id | {} | Withdraw, drain and stop when no required users remain. |
+| GetRelease | contract Contract | bundle Blob | Return the exact bundle bytes of one trusted release, or MISSING for any other contract. |
 | Inspect | artifact Blob | module Id, manifest Manifest | Validate the supplied bytes without retaining or running them. |
+| ListReleases | {} | contracts Contracts | List the contract releases this loader trusts. It admits an artifact only against these. |
 | Load | artifact Blob | module Id | Stage verified bytes for this epoch without execution or grants. |
 | Locate | instance Id | process Id | Resolve a live loader instance to its process for authorized supervision. |
 | Replace | instance Id, artifact Blob | replacement Id | Switch compatible providers at one publication boundary. |

@@ -6,36 +6,44 @@ import (
 	"go.bytecodealliance.org/cm"
 )
 
-// This file contains wasmimport and wasmexport declarations for "os:loader@0.4.0".
+// This file contains wasmimport and wasmexport declarations for "os:loader@0.4.1".
 
-//go:wasmimport os:loader/loader@0.4.0 activate
+//go:wasmimport os:loader/loader@0.4.1 activate
 //go:noescape
 func wasmimport_Activate(module0 *uint8, module1 uint32, result *cm.Result[string, ID, Error])
 
-//go:wasmimport os:loader/loader@0.4.0 deactivate
+//go:wasmimport os:loader/loader@0.4.1 deactivate
 //go:noescape
 func wasmimport_Deactivate(instance0 *uint8, instance1 uint32, result *cm.Result[Error, struct{}, Error])
 
-//go:wasmimport os:loader/loader@0.4.0 inspect
+//go:wasmimport os:loader/loader@0.4.1 get-release
+//go:noescape
+func wasmimport_GetRelease(contract0 *uint8, contract1 uint32, contract2 *uint8, contract3 uint32, contract4 *uint8, contract5 uint32, result *cm.Result[cm.List[uint8], cm.List[uint8], Error])
+
+//go:wasmimport os:loader/loader@0.4.1 inspect
 //go:noescape
 func wasmimport_Inspect(artifact0 *uint8, artifact1 uint32, result *cm.Result[InspectOutputShape, InspectOutput, Error])
 
-//go:wasmimport os:loader/loader@0.4.0 load
+//go:wasmimport os:loader/loader@0.4.1 list-releases
+//go:noescape
+func wasmimport_ListReleases(result *cm.Result[Contracts, Contracts, Error])
+
+//go:wasmimport os:loader/loader@0.4.1 load
 //go:noescape
 func wasmimport_Load(artifact0 *uint8, artifact1 uint32, result *cm.Result[string, ID, Error])
 
-//go:wasmimport os:loader/loader@0.4.0 locate
+//go:wasmimport os:loader/loader@0.4.1 locate
 //go:noescape
 func wasmimport_Locate(instance0 *uint8, instance1 uint32, result *cm.Result[string, ID, Error])
 
-//go:wasmimport os:loader/loader@0.4.0 replace
+//go:wasmimport os:loader/loader@0.4.1 replace
 //go:noescape
 func wasmimport_Replace(artifact0 *uint8, artifact1 uint32, instance0 *uint8, instance1 uint32, result *cm.Result[string, ID, Error])
 
-//go:wasmimport os:loader/loader@0.4.0 require
+//go:wasmimport os:loader/loader@0.4.1 require
 //go:noescape
 func wasmimport_Require(role0 *uint8, role1 uint32, role2 *uint8, role3 uint32, role4 *uint8, role5 uint32, result *cm.Result[string, ID, Error])
 
-//go:wasmimport os:loader/loader@0.4.0 unload
+//go:wasmimport os:loader/loader@0.4.1 unload
 //go:noescape
 func wasmimport_Unload(module0 *uint8, module1 uint32, result *cm.Result[Error, struct{}, Error])

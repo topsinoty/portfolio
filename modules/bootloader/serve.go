@@ -28,7 +28,15 @@ type arguments struct {
 		Target  string `json:"target"`
 		Action  string `json:"action"`
 	} `json:"right"`
-	Role *contractFields `json:"role"`
+	Role     *contractFields `json:"role"`
+	Contract *contractFields `json:"contract"`
+}
+
+func reference(given *contractFields) (kernel.Contract, kernel.Failure) {
+	if given == nil || given.Service == "" || given.Version == "" || given.Pin == "" {
+		return kernel.Contract{}, kernel.Rejected(kernel.Invalid)
+	}
+	return kernel.Contract{Service: given.Service, Version: given.Version, Pin: given.Pin}, kernel.Failure{}
 }
 
 func field(text string) (string, kernel.Failure) {

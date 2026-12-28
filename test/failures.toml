@@ -15,6 +15,7 @@ tests = [
 [bootloader]
 tests = [
   'b02_b06_an_unrelated_choice_prevents_startup_and_leaves_nothing_running',
+  'b02_v02_a_malformed_setting_prevents_startup_and_never_touches_a_live_epoch',
   'p01_every_weaker_advertised_guarantee_prevents_startup'
 ]
 
@@ -59,7 +60,7 @@ tests = [
 tests = [
   'S02 V02: a damaged artifact or an interrupted retention changes nothing',
   'S03 V02: retained bytes that verify as another module are refused and never started',
-  'S01 V02: Get refuses an untrusted triple with MISSING and a malformed one with INVALID',
+  'S01 V02: Catalog passes on what the loader refuses',
 ]
 
 [programs]

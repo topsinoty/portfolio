@@ -7,10 +7,10 @@ import (
 	"topsinoty.com/os/share/contracts/types"
 )
 
-// This file contains wasmimport and wasmexport declarations for "os:loader@0.4.0".
+// This file contains wasmimport and wasmexport declarations for "os:loader@0.4.1".
 
-//go:wasmexport os:loader/loader@0.4.0#activate
-//export os:loader/loader@0.4.0#activate
+//go:wasmexport os:loader/loader@0.4.1#activate
+//export os:loader/loader@0.4.1#activate
 func wasmexport_Activate(module0 *uint8, module1 uint32) (result *cm.Result[string, ID, Error]) {
 	module := cm.LiftString[types.ID]((*uint8)(module0), (uint32)(module1))
 	result_ := Exports.Activate(module)
@@ -18,8 +18,8 @@ func wasmexport_Activate(module0 *uint8, module1 uint32) (result *cm.Result[stri
 	return
 }
 
-//go:wasmexport os:loader/loader@0.4.0#deactivate
-//export os:loader/loader@0.4.0#deactivate
+//go:wasmexport os:loader/loader@0.4.1#deactivate
+//export os:loader/loader@0.4.1#deactivate
 func wasmexport_Deactivate(instance0 *uint8, instance1 uint32) (result *cm.Result[Error, struct{}, Error]) {
 	instance := cm.LiftString[types.ID]((*uint8)(instance0), (uint32)(instance1))
 	result_ := Exports.Deactivate(instance)
@@ -27,8 +27,17 @@ func wasmexport_Deactivate(instance0 *uint8, instance1 uint32) (result *cm.Resul
 	return
 }
 
-//go:wasmexport os:loader/loader@0.4.0#inspect
-//export os:loader/loader@0.4.0#inspect
+//go:wasmexport os:loader/loader@0.4.1#get-release
+//export os:loader/loader@0.4.1#get-release
+func wasmexport_GetRelease(contract0 *uint8, contract1 uint32, contract2 *uint8, contract3 uint32, contract4 *uint8, contract5 uint32) (result *cm.Result[cm.List[uint8], cm.List[uint8], Error]) {
+	contract := lift_Contract((*uint8)(contract0), (uint32)(contract1), (*uint8)(contract2), (uint32)(contract3), (*uint8)(contract4), (uint32)(contract5))
+	result_ := Exports.GetRelease(contract)
+	result = &result_
+	return
+}
+
+//go:wasmexport os:loader/loader@0.4.1#inspect
+//export os:loader/loader@0.4.1#inspect
 func wasmexport_Inspect(artifact0 *uint8, artifact1 uint32) (result *cm.Result[InspectOutputShape, InspectOutput, Error]) {
 	artifact := cm.LiftList[cm.List[uint8]]((*uint8)(artifact0), (uint32)(artifact1))
 	result_ := Exports.Inspect(artifact)
@@ -36,8 +45,16 @@ func wasmexport_Inspect(artifact0 *uint8, artifact1 uint32) (result *cm.Result[I
 	return
 }
 
-//go:wasmexport os:loader/loader@0.4.0#load
-//export os:loader/loader@0.4.0#load
+//go:wasmexport os:loader/loader@0.4.1#list-releases
+//export os:loader/loader@0.4.1#list-releases
+func wasmexport_ListReleases() (result *cm.Result[Contracts, Contracts, Error]) {
+	result_ := Exports.ListReleases()
+	result = &result_
+	return
+}
+
+//go:wasmexport os:loader/loader@0.4.1#load
+//export os:loader/loader@0.4.1#load
 func wasmexport_Load(artifact0 *uint8, artifact1 uint32) (result *cm.Result[string, ID, Error]) {
 	artifact := cm.LiftList[cm.List[uint8]]((*uint8)(artifact0), (uint32)(artifact1))
 	result_ := Exports.Load(artifact)
@@ -45,8 +62,8 @@ func wasmexport_Load(artifact0 *uint8, artifact1 uint32) (result *cm.Result[stri
 	return
 }
 
-//go:wasmexport os:loader/loader@0.4.0#locate
-//export os:loader/loader@0.4.0#locate
+//go:wasmexport os:loader/loader@0.4.1#locate
+//export os:loader/loader@0.4.1#locate
 func wasmexport_Locate(instance0 *uint8, instance1 uint32) (result *cm.Result[string, ID, Error]) {
 	instance := cm.LiftString[types.ID]((*uint8)(instance0), (uint32)(instance1))
 	result_ := Exports.Locate(instance)
@@ -54,8 +71,8 @@ func wasmexport_Locate(instance0 *uint8, instance1 uint32) (result *cm.Result[st
 	return
 }
 
-//go:wasmexport os:loader/loader@0.4.0#replace
-//export os:loader/loader@0.4.0#replace
+//go:wasmexport os:loader/loader@0.4.1#replace
+//export os:loader/loader@0.4.1#replace
 func wasmexport_Replace(artifact0 *uint8, artifact1 uint32, instance0 *uint8, instance1 uint32) (result *cm.Result[string, ID, Error]) {
 	artifact := cm.LiftList[cm.List[uint8]]((*uint8)(artifact0), (uint32)(artifact1))
 	instance := cm.LiftString[types.ID]((*uint8)(instance0), (uint32)(instance1))
@@ -64,8 +81,8 @@ func wasmexport_Replace(artifact0 *uint8, artifact1 uint32, instance0 *uint8, in
 	return
 }
 
-//go:wasmexport os:loader/loader@0.4.0#require
-//export os:loader/loader@0.4.0#require
+//go:wasmexport os:loader/loader@0.4.1#require
+//export os:loader/loader@0.4.1#require
 func wasmexport_Require(role0 *uint8, role1 uint32, role2 *uint8, role3 uint32, role4 *uint8, role5 uint32) (result *cm.Result[string, ID, Error]) {
 	role := lift_Contract((*uint8)(role0), (uint32)(role1), (*uint8)(role2), (uint32)(role3), (*uint8)(role4), (uint32)(role5))
 	result_ := Exports.Require(role)
@@ -73,8 +90,8 @@ func wasmexport_Require(role0 *uint8, role1 uint32, role2 *uint8, role3 uint32, 
 	return
 }
 
-//go:wasmexport os:loader/loader@0.4.0#unload
-//export os:loader/loader@0.4.0#unload
+//go:wasmexport os:loader/loader@0.4.1#unload
+//export os:loader/loader@0.4.1#unload
 func wasmexport_Unload(module0 *uint8, module1 uint32) (result *cm.Result[Error, struct{}, Error]) {
 	module := cm.LiftString[types.ID]((*uint8)(module0), (uint32)(module1))
 	result_ := Exports.Unload(module)

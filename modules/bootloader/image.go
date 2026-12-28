@@ -33,6 +33,14 @@ func with[T any](act func(*controller) (T, kernel.Failure)) (T, kernel.Failure) 
 	return act(&booted)
 }
 
+func blobs(given types.Artifacts) [][]byte {
+	var found [][]byte
+	for _, blob := range cm.List[cm.List[uint8]](given).Slice() {
+		found = append(found, blob.Slice())
+	}
+	return found
+}
+
 func converted(given types.Plan) plan {
 	requested := plan{profile: string(given.Profile), policy: string(given.Policy)}
 	for _, role := range cm.List[types.Contract](given.Roles).Slice() {
@@ -41,9 +49,7 @@ func converted(given types.Plan) plan {
 	for _, chosen := range cm.List[types.Choice](given.Choices).Slice() {
 		requested.choices = append(requested.choices, choice{role: fromContract(chosen.Role), artifact: string(chosen.Artifact)})
 	}
-	for _, seed := range cm.List[cm.List[uint8]](given.Seeds).Slice() {
-		requested.seeds = append(requested.seeds, seed.Slice())
-	}
+	requested.seeds = blobs(given.Seeds)
 	return requested
 }
 
@@ -51,8 +57,8 @@ func fromContract(given types.Contract) kernel.Contract {
 	return kernel.Contract{Pin: string(given.Pin), Service: string(given.Service), Version: string(given.Version)}
 }
 
-func start(catalog cm.List[uint8], given types.Plan, policy, profile cm.List[uint8]) identified {
-	declared := settings{profile: profile.Slice(), policy: policy.Slice(), catalog: catalog.Slice()}
+func start(bundles types.Artifacts, catalog cm.List[uint8], given types.Plan, policy, profile cm.List[uint8]) identified {
+	declared := settings{profile: profile.Slice(), policy: policy.Slice(), catalog: catalog.Slice(), bundles: blobs(bundles)}
 	epoch, failure := with(func(boot *controller) (string, kernel.Failure) { return boot.start(declared, converted(given), host{}) })
 	if failure.Failed {
 		return cm.Err[identified](refusal(failure))
@@ -101,7 +107,7 @@ func deniedNamed() identified {
 }
 
 func init() {
-	boot.Exports.Start = contracts.Serve4(start)
+	boot.Exports.Start = contracts.Serve5(start)
 	boot.Exports.Shutdown = contracts.Serve1(shutdown)
 	boot.Exports.Deliver = contracts.Serve2(deliver)
 	kernelcontract.Exports.Run = contracts.Serve1(dispatchRun)

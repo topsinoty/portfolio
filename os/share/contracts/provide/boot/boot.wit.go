@@ -6,8 +6,14 @@
 package boot
 
 import (
+	"go.bytecodealliance.org/cm"
 	"topsinoty.com/os/share/contracts/types"
 )
+
+// Artifacts represents the type alias "os:boot/boot@0.4.2#artifacts".
+//
+// See [types.Artifacts] for more information.
+type Artifacts = types.Artifacts
 
 // Error represents the type alias "os:boot/boot@0.4.2#error".
 //
@@ -23,3 +29,14 @@ type ID = types.ID
 //
 // See [types.Plan] for more information.
 type Plan = types.Plan
+
+// wasmexport_Start_params represents the flattened function params for [wasmexport_Start].
+// See the Canonical ABI flattening rules for more information.
+type wasmexport_Start_params struct {
+	_       cm.HostLayout  `json:"-"`
+	bundles Artifacts
+	catalog cm.List[uint8]
+	plan    Plan
+	policy  cm.List[uint8]
+	profile cm.List[uint8]
+}

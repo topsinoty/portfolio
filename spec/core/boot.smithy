@@ -1,6 +1,7 @@
 $version: "2"
 namespace os.boot
 
+use os.types#Artifacts
 use os.types#Id
 use os.types#Interrupted
 use os.types#Plan
@@ -17,7 +18,7 @@ service Boot {
     errors: [Rejected, Interrupted]
 }
 
-/// Return only after every required role has exactly one ready provider. The deployment supplies the exact bytes of the profile and policy the plan names, and of the catalog of trusted contract releases.
+/// Return only after every required role has exactly one ready provider. The deployment supplies the exact bytes of the profile and policy the plan names, of the catalog of trusted contract releases, and of the bundle of every release in it.
 operation Start {
     input := {
         @required
@@ -31,6 +32,9 @@ operation Start {
 
         @required
         catalog: Blob
+
+        @required
+        bundles: Artifacts
     }
     output := {
         @required
