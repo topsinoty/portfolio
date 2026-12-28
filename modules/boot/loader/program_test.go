@@ -4,8 +4,8 @@ import (
 	"slices"
 	"testing"
 
-	"topsinoty.com/modules/kernel"
-	"topsinoty.com/modules/loader"
+	"topsinoty.com/modules/boot/kernel"
+	"topsinoty.com/modules/boot/loader"
 )
 
 func template(epoch *kernel.Epoch) string {

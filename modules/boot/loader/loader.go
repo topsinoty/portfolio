@@ -4,7 +4,7 @@ import (
 	"maps"
 	"strconv"
 
-	"topsinoty.com/modules/kernel"
+	"topsinoty.com/modules/boot/kernel"
 )
 
 type Release struct {

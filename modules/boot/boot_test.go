@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"topsinoty.com/modules/kernel"
-	"topsinoty.com/modules/loader"
+	"topsinoty.com/modules/boot/kernel"
+	"topsinoty.com/modules/boot/loader"
 )
 
 func Test_f02_the_core_boots_and_shuts_down_with_no_seeds_and_no_roles(t *testing.T) {

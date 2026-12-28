@@ -3,7 +3,7 @@ package loader
 import (
 	"slices"
 
-	"topsinoty.com/modules/kernel"
+	"topsinoty.com/modules/boot/kernel"
 )
 
 func (loader *Loader) Sweep(epoch *kernel.Epoch) kernel.Failure {

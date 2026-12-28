@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"topsinoty.com/modules/kernel"
-	"topsinoty.com/modules/loader"
-	"topsinoty.com/modules/loader/component"
+	"topsinoty.com/modules/boot/kernel"
+	"topsinoty.com/modules/boot/loader"
+	"topsinoty.com/modules/boot/loader/component"
 )
 
 type fake struct {

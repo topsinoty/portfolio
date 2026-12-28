@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"slices"
 
-	"topsinoty.com/modules/loader"
+	"topsinoty.com/modules/boot/loader"
 )
 
 const (

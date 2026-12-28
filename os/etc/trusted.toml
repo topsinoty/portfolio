@@ -1,10 +1,10 @@
 [[trusted]]
-owner = 'modules/kernel'
+owner = 'modules/boot/kernel'
 privilege = 'Spawns and ends processes, links aliases, records grants and leases, dispatches threads and forwards facility access.'
 enforcement = 'Each entry checks its caller: the controller and the loader by identity, a process only through a grant it holds for that operation.'
 
 [[trusted]]
-owner = 'modules/loader'
+owner = 'modules/boot/loader'
 privilege = 'Calls the kernel as the loader: spawns verified modules, grants approved needs and links facilities.'
 enforcement = 'It admits only artifacts pinned to the catalog, and grants a need or links a facility only for a module bound to a role the policy names.'
 

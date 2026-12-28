@@ -1,6 +1,6 @@
 package loader
 
-import "topsinoty.com/modules/kernel"
+import "topsinoty.com/modules/boot/kernel"
 
 type binding struct {
 	alias    string

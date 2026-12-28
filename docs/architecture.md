@@ -25,8 +25,8 @@ service selected by role in the boot plan ([Services](spec/SERVICES.md)).
 | Browser host            | `os/boot/host`: Workers, storage, frames     | Kernel Worker |
 | Presentation adapter    | `os/boot/display`, the only code on the page | Main thread   |
 | Boot controller         | `modules/boot`, which `os/boot` only hosts   | Kernel Worker |
-| Kernel and Process      | `modules/kernel`                             | Kernel Worker |
-| Loader                  | `modules/loader`                             | Kernel Worker |
+| Kernel and Process      | `modules/boot/kernel`                        | Kernel Worker |
+| Loader                  | `modules/boot/loader`                        | Kernel Worker |
 | Files, Session, Journal | `modules/files`, `session`, `journal`        | Own Workers   |
 | Packages                | A new module                                 | Own Worker    |
 | Authorization           | `modules/authorization`                      | Own Worker    |

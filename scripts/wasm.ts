@@ -44,7 +44,7 @@ export async function workspaceMembers() {
 }
 
 export async function pack(component: string, manifest: string, artifact: string) {
-  await run("go", ["run", "./modules/loader/pack", component, manifest, artifact]);
+  await run("go", ["run", "./modules/boot/loader/pack", component, manifest, artifact]);
 }
 
 async function buildExample(kind: string, manifest: string) {

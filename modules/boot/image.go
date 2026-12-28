@@ -7,8 +7,8 @@ import (
 	"topsinoty.com/modules/boot/build/gen/os/boot/boot"
 	kernelcontract "topsinoty.com/modules/boot/build/gen/os/kernel/kernel"
 	"topsinoty.com/modules/boot/build/gen/os/types/types"
+	"topsinoty.com/modules/boot/kernel"
 	"topsinoty.com/modules/contracts"
-	"topsinoty.com/modules/kernel"
 )
 
 type (

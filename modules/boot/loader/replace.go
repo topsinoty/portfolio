@@ -4,7 +4,7 @@ import (
 	"maps"
 	"slices"
 
-	"topsinoty.com/modules/kernel"
+	"topsinoty.com/modules/boot/kernel"
 )
 
 type choice struct {

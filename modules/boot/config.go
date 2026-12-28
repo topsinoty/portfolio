@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 
 	"github.com/BurntSushi/toml"
-	"topsinoty.com/modules/kernel"
-	"topsinoty.com/modules/loader"
+	"topsinoty.com/modules/boot/kernel"
+	"topsinoty.com/modules/boot/loader"
 )
 
 //go:embed build/config/profile.toml

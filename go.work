@@ -10,8 +10,6 @@ use (
 	./modules/files
 	./modules/install
 	./modules/journal
-	./modules/kernel
-	./modules/loader
 	./modules/packages
 	./modules/reset
 	./modules/session

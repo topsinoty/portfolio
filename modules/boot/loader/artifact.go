@@ -7,7 +7,7 @@ import (
 	"encoding/hex"
 	"slices"
 
-	"topsinoty.com/modules/kernel"
+	"topsinoty.com/modules/boot/kernel"
 )
 
 const (

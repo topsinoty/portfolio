@@ -41,12 +41,14 @@ const linters = [
 const limits = [
   { pattern: "{scripts,docs}/**/*.py", limit: 100 },
   { pattern: "modules/*/src/**/*.rs", limit: 300 },
-  { pattern: "modules/*/*.go", limit: 300 },
+  { pattern: "modules/**/*.go", limit: 300 },
 ];
 
 async function sizes() {
   for (const { pattern, limit } of limits) {
-    for await (const path of glob(pattern)) {
+    const files = glob(pattern, { exclude: (found) => found.split("/").includes("build") });
+
+    for await (const path of files) {
       const text = await readFile(path, "utf8");
       const lines = text.split("\n").length - 1;
 

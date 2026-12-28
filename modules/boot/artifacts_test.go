@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/BurntSushi/toml"
-	"topsinoty.com/modules/loader"
+	"topsinoty.com/modules/boot/loader"
 )
 
 const root = "../.."
@@ -35,7 +35,7 @@ func Test_f05_v01_the_trusted_base_lists_each_privilege_owner_and_enforcement_an
 		}
 		owners = append(owners, entry.Owner)
 	}
-	privileged := []string{"modules/kernel", "modules/loader", "modules/boot", "modules/transpile", "os/boot/platform", "os/etc/policy.toml", "os/etc/profile.toml"}
+	privileged := []string{"modules/boot/kernel", "modules/boot/loader", "modules/boot", "modules/transpile", "os/boot/platform", "os/etc/policy.toml", "os/etc/profile.toml"}
 	for _, owner := range privileged {
 		if !slices.Contains(owners, owner) {
 			t.Fatal(owner)
