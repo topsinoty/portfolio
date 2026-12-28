@@ -14,6 +14,9 @@ answers differently. The system test then installs them in a browser.
 | `screen` | A window of its own (`display@1`): draws, reacts to keys, redraws on resize | `screen`                       |
 | `notes`  | Files under `STATE_DIR/notes`, a command mode and an interactive mode       | `notes add milk`, `notes list` |
 
+`journal/ts/` is the Journal service written in TypeScript. The build packs it with the manifest of
+`modules/journal`, and the platform tests run the same cases on it and on the Rust build (F03).
+
 ## Start your own
 
 Each language folder stands alone: copy one, such as `cowsay/rust/`, to the root of an empty repository, put the

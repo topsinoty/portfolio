@@ -25,6 +25,8 @@ Run every check through `mise exec node@26.15.1 pnpm@12.28.0 python@3.12 --`.
 
 - A fresh clone needs the network once. `pnpm install` runs `postinstall`, which builds the components in `modules/`.
   A crate with a `manifest.toml` is packed into `build/artifact.wasm`; the others are transpiled to `build/index.js`.
+  A service with a TypeScript twin in `docs/examples/<name>/ts/` is also built with componentize-js and packed
+  with the same `manifest.toml`, so the platform tests run the same cases on both (F03).
   After that, the checks run offline. `pnpm check` rebuilds the components its platform tests load.
 - `pnpm check` needs Smithy CLI, pinned in `mise.toml`; run `mise install` once. `scripts/spec.py` validates `spec/`,
   regenerates its derived files and fails if any byte changed.

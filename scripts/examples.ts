@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { copyFile, glob, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import paths from "node:path";
@@ -83,7 +84,7 @@ export async function exampleKinds() {
   const entries = await readdir(examples, { withFileTypes: true });
 
   return entries
-    .filter((entry) => entry.isDirectory())
+    .filter((entry) => existsSync(`${examples}/${entry.name}/package.toml`))
     .map((entry) => entry.name)
     .toSorted((left, right) => left.localeCompare(right));
 }

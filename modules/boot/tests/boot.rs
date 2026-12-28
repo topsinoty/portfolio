@@ -1,6 +1,6 @@
 use os_boot::Controller;
 use os_boot::config::{CATALOG, POLICY, PROFILE};
-use os_contracts::os::types::types::{Choice, Contract, Plan};
+use os_contracts::os::types::types::{Choice, Contract, Manifest, Plan};
 use os_kernel::Error;
 
 mod support;
@@ -326,4 +326,27 @@ fn f01_every_built_service_crosses_components_only_through_catalog_contracts() {
             "supervisor"
         ]
     );
+}
+
+#[test]
+fn f03_the_journal_built_by_cargo_and_by_componentize_js_is_admitted_alike() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let controller = controller();
+    let admitted: Vec<_> = [
+        "modules/journal/build/artifact.wasm",
+        "docs/examples/journal/ts/build/artifact.wasm",
+    ]
+    .iter()
+    .map(|path| {
+        let bytes = std::fs::read(root.join(path)).unwrap_or_default();
+        let inspected = controller.loader.inspect(&bytes);
+        assert!(inspected.is_ok(), "{path}: {inspected:?}");
+        inspected.map(|(_, manifest, _)| Manifest {
+            image_pin: String::new(),
+            ..manifest
+        })
+    })
+    .collect();
+    assert_eq!(admitted.first(), admitted.last());
+    assert_eq!(admitted.len(), 2);
 }

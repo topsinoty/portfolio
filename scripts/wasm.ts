@@ -1,7 +1,10 @@
 import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
-import { homedir } from "node:os";
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { homedir, tmpdir } from "node:os";
+import paths from "node:path";
+import { componentize } from "@bytecodealliance/componentize-js";
 import { componentNew } from "@bytecodealliance/jco-transpile/wasm-tools";
+import { transform } from "esbuild";
 import { parse } from "smol-toml";
 import * as z from "zod/mini";
 import { emit } from "@scripts/emit";
@@ -15,6 +18,12 @@ const library = z.object({ "crate-type": z.optional(kinds) });
 const named = z.object({ name: z.string() });
 const crate = z.object({ package: named, lib: z.optional(library) });
 
+const contracts = z.object({ imports: z.array(z.string()), exports: z.array(z.string()) });
+const releases = z.array(
+  z.object({ service: z.string(), version: z.string(), interface: z.string() }),
+);
+
+const examples = "docs/examples";
 const separator = "\u{1F}";
 const pack = [
   "run",
@@ -45,6 +54,58 @@ export async function workspaceMembers() {
   return workspace.parse(parse(text)).workspace.members;
 }
 
+async function serviceWorld(manifest: string, folder: string) {
+  const declared = contracts.parse(parse(await readFile(manifest, "utf8")));
+  const catalog = releases.parse(
+    JSON.parse(await readFile("os/share/contracts/catalog.json", "utf8")),
+  );
+  const alias = (reference: string) =>
+    catalog.find((entry) => `${entry.service}@${entry.version}` === reference)?.interface ??
+    reference;
+  const lines = [
+    ...declared.imports.map((reference) => `import ${alias(reference)};`),
+    ...declared.exports.map((reference) => `export ${alias(reference)};`),
+  ];
+
+  await cp("os/share/contracts/wit/deps", `${folder}/deps`, { recursive: true });
+  await writeFile(
+    `${folder}/world.wit`,
+    `package os:example;\nworld service { ${lines.join(" ")} }\n`,
+  );
+}
+
+async function buildExample(kind: string, manifest: string) {
+  const folder = `${examples}/${kind}/ts`;
+  const scratch = await mkdtemp(paths.join(tmpdir(), "service-"));
+
+  try {
+    await serviceWorld(manifest, scratch);
+    const source = await readFile(`${folder}/${kind}.ts`, "utf8");
+    const { code } = await transform(source, { loader: "ts", format: "esm" });
+
+    await writeFile(`${scratch}/${kind}.js`, code);
+
+    const { component } = await componentize({
+      sourcePath: `${scratch}/${kind}.js`,
+      witPath: scratch,
+      worldName: "os:example/service",
+      disableFeatures: ["stdio", "random", "clocks", "http", "fetch-event"],
+    });
+
+    await mkdir(`${folder}/build`, { recursive: true });
+    await writeFile(`${folder}/build/package.wasm`, component);
+  } finally {
+    await rm(scratch, { recursive: true, force: true });
+  }
+
+  await run("cargo", [
+    ...pack,
+    `${folder}/build/package.wasm`,
+    manifest,
+    `${folder}/build/artifact.wasm`,
+  ]);
+}
+
 async function buildComponent(
   folder: string,
   name: string,
@@ -71,6 +132,12 @@ async function buildComponent(
 
   await emit(new Map([["/package.wasm", component]]), `${folder}/build`);
   await run("cargo", step);
+
+  const kind = paths.basename(folder);
+
+  if (isService && existsSync(`${examples}/${kind}/ts/${kind}.ts`)) {
+    await buildExample(kind, `${folder}/manifest.toml`);
+  }
 }
 
 export async function buildWasm(folders: ReadonlyArray<string>) {
