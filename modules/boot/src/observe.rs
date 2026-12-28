@@ -1,3 +1,4 @@
+use os_contracts::LAST_TICK;
 use os_contracts::os::types::types::{Contract, Plan};
 use os_kernel::{Caller, Outcome, Platform, Reason, Request, decode, reject};
 use serde_json::{Value, json};
@@ -7,8 +8,6 @@ use crate::Controller;
 /// The system log role (S10). Lifecycle observations go there when the plan names it.
 pub const JOURNAL: &str = "os.journal#Journal";
 pub const DISPLAY_MANAGER: &str = "os.displaymanager#DisplayManager";
-/// P02: the last tick a deadline may name (profile, clock overflow). A later one is INVALID before anything waits.
-pub const LAST_TICK: u64 = 1 << 53;
 
 /// The plan's DisplayManager role, if it has one.
 pub fn desktop(plan: &Plan) -> Option<Contract> {

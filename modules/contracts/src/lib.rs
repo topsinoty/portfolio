@@ -10,6 +10,9 @@ use std::collections::BTreeSet;
 
 pub use os::types::types::{Error, Id, Interrupted, Outcome, Reason, Rejected, Terminal, Window};
 
+/// P02: the last tick a deadline may name (profile, clock overflow). A later one is INVALID before anything waits.
+pub const LAST_TICK: u64 = 1 << 53;
+
 pub fn rejected(reason: Reason) -> Error {
     Error::Rejected(Rejected { reason })
 }
