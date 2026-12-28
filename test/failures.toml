@@ -46,3 +46,12 @@ tests = ['s12_only_a_complete_frame_is_presented']
 
 [display-manager]
 tests = ['d02_deliver_reaches_only_a_live_display_manager_and_never_opens_the_desktop']
+
+[packages]
+tests = [
+  's02_a_damaged_byte_is_invalid_and_changes_nothing',
+  's02_an_interrupted_retention_leaves_no_record',
+]
+
+[catalog]
+tests = ['s01_get_refuses_a_malformed_triple_with_invalid']

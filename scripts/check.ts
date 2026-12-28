@@ -88,10 +88,10 @@ async function check() {
     "-D",
     "warnings",
   ]);
-  await run("cargo", ["test", "--workspace", "--locked", "--quiet"]);
   const folders = await workspaceMembers();
 
   await buildWasm(folders.filter((folder) => folder.startsWith("modules/")));
+  await run("cargo", ["test", "--workspace", "--locked", "--quiet"]);
   await run("node", [
     "--import",
     "./config/modules.ts",

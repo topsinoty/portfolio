@@ -7,7 +7,7 @@ import { nodeHost } from "./support/host.ts";
 
 const catalog = z.array(z.object({ service: z.string(), version: z.string(), pin: z.string() }));
 
-await test("S02 S03: packages starts as a role linked to the loader and storage that policy approves, and writes nothing", async () => {
+await test("I01 S12: packages starts as a role linked to the loader and storage that policy approves, and writes nothing", async () => {
   const entries = catalog.parse(
     JSON.parse(await readFile("os/share/contracts/catalog.json", "utf8")),
   );
