@@ -5,8 +5,12 @@ use (
 	./modules/catalog
 	./modules/contracts
 	./modules/display
+	./modules/display-manager
+	./modules/files
 	./modules/install
 	./modules/journal
+	./modules/packages
 	./modules/reset
 	./modules/session
+	./modules/supervisor
 )
