@@ -1,0 +1,119 @@
+package loader_test
+
+import (
+	"testing"
+
+	"topsinoty.com/modules/kernel"
+	"topsinoty.com/modules/loader"
+)
+
+var (
+	successorSpec = spec{name: "a2", exports: []string{"A"}, threads: 1}
+	consumerSpec  = spec{name: "b", imports: []imported{{service: "A"}}, exports: []string{"B"}, threads: 1}
+)
+
+func bound(t *testing.T) (*loader.Loader, *kernel.Kernel, *fake, string, string) {
+	loading, booted, platform := fresh(), epoch(t), &fake{}
+	loading.Load(artifact(single))
+	loading.Load(artifact(consumerSpec))
+	loading.Require(contract("B"), live(booted), platform)
+	provider, consumer := "", ""
+	for id, found := range loading.Instances {
+		if found.Exports[0].Service == "demo#A" {
+			provider = id
+		}
+	}
+	run(booted, platform)
+	for _, found := range loading.Instances {
+		if len(found.Required) > 0 {
+			consumer = found.Process
+		}
+	}
+	return loading, booted, platform, provider, consumer
+}
+
+func route(epoch *kernel.Epoch, consumer string) string {
+	for found, link := range epoch.Links {
+		if found.Consumer == consumer {
+			return link.Provider
+		}
+	}
+	return ""
+}
+
+func Test_l08_replace_is_busy_under_an_exclusive_lease_and_a_failed_candidate_keeps_the_previous_provider(t *testing.T) {
+	loading, booted, platform, provider, consumer := bound(t)
+	old, _ := loading.Locate(provider)
+	lease, _ := live(booted).Reserve(kernel.Loader, old, "display", 1)
+	processes := len(live(booted).Processes)
+	expect(t, loading.Replace(provider, artifact(successorSpec), "", 100, live(booted), platform), "BUSY")
+	if len(live(booted).Processes) != processes || route(live(booted), consumer) != old {
+		t.Fatal(live(booted).Processes)
+	}
+	expect(t, live(booted).ReleaseLease(kernel.Loader, lease), "ok")
+	other := spec{name: "a3", exports: []string{"A", "B"}, threads: 1}
+	expect(t, loading.Replace(provider, artifact(other), "", 100, live(booted), platform), "INVALID")
+	expect(t, loading.Replace(provider, artifact(successorSpec), "", 100, live(booted), platform), "ok")
+	settled, _ := loading.Settle(101, live(booted), platform)
+	if len(settled) != 1 || reason(settled[0].Failure) != "TIMEOUT" {
+		t.Fatal(settled)
+	}
+	if located, _ := loading.Locate(provider); route(live(booted), consumer) != old || located != old || len(loading.Choices) > 0 {
+		t.Fatal(located, loading.Choices)
+	}
+	expect(t, loading.Replace(provider, artifact(successorSpec), "", 100, live(booted), platform), "ok")
+	if route(live(booted), consumer) != old {
+		t.Fatal("moved early")
+	}
+	run(booted, platform)
+	settled, _ = loading.Settle(1, live(booted), platform)
+	successor := ""
+	for _, found := range settled {
+		if !found.Failure.Failed {
+			successor = found.Replacement
+		}
+	}
+	replaced, _ := loading.Locate(successor)
+	if replaced == old || route(live(booted), consumer) != replaced {
+		t.Fatal(replaced, old)
+	}
+	_, failure := loading.Locate(provider)
+	expect(t, failure, "MISSING")
+	providers := 0
+	for _, found := range loading.Instances {
+		if found.Exports[0].Service == "demo#A" {
+			providers++
+		}
+		for _, bound := range found.Providers {
+			if bound == provider {
+				t.Fatal(found)
+			}
+		}
+	}
+	if providers != 1 || live(booted).Processes[old].End == nil {
+		t.Fatal(providers)
+	}
+}
+
+func Test_l09_a_delivered_call_drains_on_the_retired_provider_while_new_calls_route_to_the_successor(t *testing.T) {
+	loading, booted, platform, provider, consumer := bound(t)
+	old, _ := loading.Locate(provider)
+	live(booted).Calls["held"] = &kernel.Call{Consumer: consumer, Provider: old, Delivered: true}
+	expect(t, loading.Replace(provider, artifact(successorSpec), "waiter", 100, live(booted), platform), "ok")
+	run(booted, platform)
+	settled, _ := loading.Settle(1, live(booted), platform)
+	if len(settled) != 1 || settled[0].Waiter != "waiter" {
+		t.Fatal(settled)
+	}
+	moved := route(live(booted), consumer)
+	if moved == old || live(booted).Processes[old].End != nil || live(booted).Calls["held"].Provider != old {
+		t.Fatal(moved, old)
+	}
+	delete(live(booted).Calls, "held")
+	if again, failure := loading.Settle(2, live(booted), platform); failure.Failed || len(again) > 0 {
+		t.Fatal(again)
+	}
+	if live(booted).Processes[old].End == nil || route(live(booted), consumer) != moved {
+		t.Fatal("retired provider kept")
+	}
+}

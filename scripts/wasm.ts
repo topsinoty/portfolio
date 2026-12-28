@@ -20,17 +20,6 @@ const crate = z.object({ package: named, lib: z.optional(library) });
 
 const examples = "docs/examples";
 const separator = "\u{1F}";
-const pack = [
-  "run",
-  "--quiet",
-  "--locked",
-  "--release",
-  "-p",
-  "os-loader",
-  "--example",
-  "pack",
-  "--",
-];
 const transpile = [
   "run",
   "--quiet",
@@ -52,6 +41,10 @@ export async function workspaceMembers() {
     .map((line) => line.slice(2));
 
   return [...new Set([...crates, ...modules])];
+}
+
+export async function pack(component: string, manifest: string, artifact: string) {
+  await run("go", ["run", "./modules/loader/pack", component, manifest, artifact]);
 }
 
 async function buildExample(kind: string, manifest: string) {
@@ -77,12 +70,7 @@ async function buildExample(kind: string, manifest: string) {
     await rm(scratch, { recursive: true, force: true });
   }
 
-  await run("cargo", [
-    ...pack,
-    `${folder}/build/package.wasm`,
-    manifest,
-    `${folder}/build/artifact.wasm`,
-  ]);
+  await pack(`${folder}/build/package.wasm`, manifest, `${folder}/build/artifact.wasm`);
 }
 
 async function buildRust(
@@ -133,21 +121,24 @@ async function buildGo(folder: string) {
 
 async function finish(folder: string, component: Uint8Array) {
   const isService = existsSync(`${folder}/manifest.toml`);
-  const step = isService
-    ? [
-        ...pack,
-        `${folder}/build/package.wasm`,
-        `${folder}/manifest.toml`,
-        `${folder}/build/artifact.wasm`,
-      ]
-    : [...transpile, `${folder}/build/package.wasm`, `${folder}/build/index.js`];
 
   await emit(new Map([["/package.wasm", component]]), `${folder}/build`);
-  await run("cargo", step);
+
+  if (!isService) {
+    await run("cargo", [...transpile, `${folder}/build/package.wasm`, `${folder}/build/index.js`]);
+
+    return;
+  }
+
+  await pack(
+    `${folder}/build/package.wasm`,
+    `${folder}/manifest.toml`,
+    `${folder}/build/artifact.wasm`,
+  );
 
   const kind = paths.basename(folder);
 
-  if (isService && existsSync(`${examples}/${kind}/ts/${kind}.ts`)) {
+  if (existsSync(`${examples}/${kind}/ts/${kind}.ts`)) {
     await buildExample(kind, `${folder}/manifest.toml`);
   }
 }
@@ -161,7 +152,12 @@ export async function buildWasm(folders: ReadonlyArray<string>) {
   const output = `${process.env["CARGO_TARGET_DIR"] ?? "target"}/${target}/release`;
 
   for (const folder of folders) {
-    if (existsSync(`${folder}/go.mod`) && existsSync(`${folder}/manifest.toml`)) {
+    const isGo = existsSync(`${folder}/go.mod`);
+    const isDeclared = ["manifest.toml", "world.toml"].some((name) =>
+      existsSync(`${folder}/${name}`),
+    );
+
+    if (isGo && isDeclared) {
       await buildGo(folder);
     }
 

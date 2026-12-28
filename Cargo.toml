@@ -1,11 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["modules/contracts", "modules/kernel", "modules/loader", "modules/boot", "modules/transpile"]
-
-[workspace.dependencies]
-serde = { version = "1", features = ["derive"] }
-semver = "1"
-url = "2"
+members = ["modules/transpile"]
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

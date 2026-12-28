@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { parse } from "@bytecodealliance/jco-transpile/wasm-tools";
 import * as z from "zod/mini";
 import { startKernel } from "~/boot/platform/kernel";
-import { run } from "../../scripts/core/run.ts";
+import { pack } from "../../scripts/wasm.ts";
 import { nodeHost } from "./support/host.ts";
 
 const catalog = z.array(z.object({ service: z.string(), version: z.string(), pin: z.string() }));
@@ -41,19 +41,11 @@ async function crashing() {
 
   await writeFile(path.join(folder, "image.wasm"), image);
   await writeFile(path.join(folder, "manifest.toml"), manifest);
-  await run("cargo", [
-    "run",
-    "--quiet",
-    "--locked",
-    "-p",
-    "os-loader",
-    "--example",
-    "pack",
-    "--",
+  await pack(
     path.join(folder, "image.wasm"),
     path.join(folder, "manifest.toml"),
     path.join(folder, "artifact.wasm"),
-  ]);
+  );
 
   return {
     artifact: new Uint8Array(await readFile(path.join(folder, "artifact.wasm"))),
