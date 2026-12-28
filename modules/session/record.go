@@ -13,7 +13,7 @@ import (
 )
 
 type record struct {
-	FilesRevision string          `json:"files_revision"`
+	FilesRevision string          `json:"files-revision"`
 	Focused       *string         `json:"focused"`
 	Revision      string          `json:"revision"`
 	Terminals     types.Terminals `json:"terminals"`
