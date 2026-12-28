@@ -13,17 +13,15 @@ const received = z.object({
   tag: z.literal("ok"),
   val: z.object({ payload: z.instanceof(Uint8Array) }),
 });
-const trap = z.object({
-  tag: z.literal("ok"),
-  val: z.object({ operation: z.optional(z.string()) }),
-});
+const named = z.object({ operation: z.optional(z.string()) });
+const trap = z.object({ tag: z.literal("ok"), val: named });
 
 const initializer =
   'export async function start(imports) { await imports["os:process/process"].origin(); return {}; }';
 
 await test("P03: Prepare makes a stopped domain and an initializer that calls an import runs only on the initial dispatch", async () => {
   const host = await nodeHost();
-  const platform = createPlatform({ ...host, transpile: async () => Promise.resolve(initializer) });
+  const platform = createPlatform({ ...host, transpile: () => Promise.resolve(initializer) });
   const domain = prepared.parse(await platform.prepare(new Uint8Array(), "browser-component")).val;
 
   await setTimeout(100);
