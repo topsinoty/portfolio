@@ -321,6 +321,7 @@ fn f01_every_built_service_crosses_components_only_through_catalog_contracts() {
             "display-manager",
             "files",
             "journal",
+            "packages",
             "session"
         ]
     );

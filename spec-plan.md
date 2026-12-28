@@ -196,11 +196,16 @@ do.
     needs, so it works offline, and a Get adds no route or grant.
   - Visible releases are the ones `catalog.json` trusts. `build.rs` embeds each bundle's exact bytes beside its triple.
   - No plan role or policy approval names Catalog yet. A consumer will need an approval for List and Get.
+- Packages (S02, S03): `modules/packages` keeps every installation under one storage key, `packages/installed`, so
+  Install and Remove are each one Put. Install verifies through Loader Inspect, which the controller now serves, and
+  stores nothing for bytes already installed. Describe inspects the retained bytes again. Start calls Load and then
+  Activate, and Remove leaves BUSY to the loader's Unload. Policy approves those loader operations and storage for the
+  Packages role. `modules/pkgm` is the old package manager and is not extended.
 - Evidence (step 11): `pnpm evidence` files each test outcome under the rules its name carries and runs the gate.
   It reports 43 of 94 rules with passing evidence. A rule with evidence still needs review against V02's paths.
 - Next:
   - Program (S05) and a terminal Submit action, so a typed command runs a program; then S04's end-to-end check.
-  - Supervisor (S09), Packages (S02, S03), pkgm and reset as programs (D05), then the page switchover.
+  - Supervisor (S09), pkgm and reset as programs (D05), then the page switchover.
 - The old runtime in `os/lib/runtime`, the rest of `os/boot` and the old pkgm lock pipeline are deleted at switchover.
   They no longer work on this tree: transpile output is now JSPI with `start(imports)`, the old kernel crate is gone, and
   `postinstall` no longer runs `scripts/pkgm/pins.ts`. `pnpm check` runs `scripts/check.ts` on its own and passes; it
@@ -228,3 +233,6 @@ do.
     committed checkpoint. Only DisplayManager actions commit.
   - Every Draft keystroke checkpoints the whole file tree and makes two storage Puts.
   - Terminal cwd and transcript change only through programs, and no Program role (S05) exists yet.
+  - No program calls Packages yet, so S02 and S03 are checked against a fake loader and storage, and through the real
+    kernel only as far as the role starting with its rights. The end-to-end check waits for Program (S05).
+  - Packages holds every installed artifact in one record, so installations are bounded by the payload limit together.

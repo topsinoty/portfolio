@@ -1,0 +1,23 @@
+[package]
+name = "os-packages"
+edition = "2024"
+publish = false
+
+[lib]
+path = "src/lib.rs"
+crate-type = ["cdylib", "rlib"]
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+indexing_slicing = "deny"
+todo = "deny"
+unimplemented = "deny"
+unreachable = "deny"
+
+[dependencies]
+base64 = "0.23"
+os-contracts = { path = "../contracts" }
+serde_json = "1"
+wit-bindgen = "0.64"

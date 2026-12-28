@@ -1,6 +1,6 @@
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
-use os_contracts::os::types::types::{Contract, Right};
+use os_contracts::os::types::types::{Contract, Manifest, Right};
 use os_kernel::{Delivery, Outcome, Platform, Reason, name, reject};
 use serde_json::{Value, json};
 
@@ -172,6 +172,10 @@ impl Controller {
                     .map(Value::from),
             ),
             ("os.loader#Loader", "Unload") => done(self.loader.unload(&text("module")?)),
+            ("os.loader#Loader", "Inspect") => self
+                .loader
+                .inspect(&blob(arguments.get("artifact"))?)
+                .map(|(module, manifest, _)| json!({ "module": module, "manifest": wire(&manifest) })),
             ("os.loader#Loader", "Load") => one(
                 "module",
                 self.loader
@@ -189,4 +193,27 @@ fn blob(value: Option<&Value>) -> Outcome<Vec<u8>> {
         .and_then(Value::as_str)
         .and_then(|text| STANDARD.decode(text).ok())
         .map_or_else(|| reject(Reason::Invalid), Ok)
+}
+
+/// A manifest in its Smithy member names, as the wire carries it (profile, transport).
+fn wire(manifest: &Manifest) -> Value {
+    let contract = |found: &Contract| json!({ "service": found.service, "version": found.version, "pin": found.pin });
+    json!({
+        "name": manifest.name,
+        "version": manifest.version,
+        "profile": manifest.profile,
+        "imagePin": manifest.image_pin,
+        "imports": manifest.imports.iter().map(|import| json!({
+            "alias": import.alias,
+            "contract": contract(&import.contract),
+            "optional": import.optional,
+        })).collect::<Vec<_>>(),
+        "exports": manifest.exports.iter().map(contract).collect::<Vec<_>>(),
+        "needs": manifest.needs.iter().map(|need| json!({ "target": need.target, "action": need.action })).collect::<Vec<_>>(),
+        "limits": {
+            "memoryBytes": manifest.limits.memory_bytes,
+            "threads": manifest.limits.threads,
+            "outstandingCalls": manifest.limits.outstanding_calls,
+        },
+    })
 }

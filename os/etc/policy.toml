@@ -15,9 +15,16 @@ approve = [
   { role = 'os.displaymanager#DisplayManager', target = 'os.display#Display', action = 'Present' },
   { role = 'os.displaymanager#DisplayManager', target = 'os.session#Session', action = 'Restore' },
   { role = 'os.displaymanager#DisplayManager', target = 'os.session#Session', action = 'Save' },
+  { role = 'os.packages#Packages', target = 'os.loader#Loader', action = 'Inspect' },
+  { role = 'os.packages#Packages', target = 'os.loader#Loader', action = 'Load' },
+  { role = 'os.packages#Packages', target = 'os.loader#Loader', action = 'Activate' },
+  { role = 'os.packages#Packages', target = 'os.loader#Loader', action = 'Unload' },
+  { role = 'os.packages#Packages', target = 'os.storage#Storage', action = 'Get' },
+  { role = 'os.packages#Packages', target = 'os.storage#Storage', action = 'Put' },
 ]
 facilities = [
   { service = 'os.presentation#Presentation', role = 'os.display#Display' },
   { service = 'os.storage#Storage', role = 'os.files#Files' },
   { service = 'os.storage#Storage', role = 'os.session#Session' },
+  { service = 'os.storage#Storage', role = 'os.packages#Packages' },
 ]

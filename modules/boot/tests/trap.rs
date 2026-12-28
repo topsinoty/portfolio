@@ -65,15 +65,15 @@ fn named(name: &str, imports: &[(&str, &str)], padding: usize) -> Vec<u8> {
         .collect();
     let needs: Vec<String> = imports
         .iter()
-        .map(|(service, _)| {
-            format!(
-                "{{ target = '{service}', action = '{}' }}",
-                if *service == "os.loader#Loader" {
-                    "Load"
-                } else {
-                    "Inspect"
-                }
-            )
+        .flat_map(|(service, _)| {
+            let actions: &[&str] = if *service == "os.loader#Loader" {
+                &["Load", "Inspect"]
+            } else {
+                &["Inspect"]
+            };
+            actions
+                .iter()
+                .map(move |action| format!("{{ target = '{service}', action = '{action}' }}"))
         })
         .collect();
     let manifest = format!(
@@ -203,4 +203,58 @@ fn f04_d02_a_role_is_filled_by_contract_whatever_its_package_is_called() {
     let started = controller.start(&plan, &mut Fake::default());
     assert!(started.is_ok(), "{started:?}");
     assert_eq!(controller.loader.instances.len(), 1);
+}
+
+/// The answer to one Loader.Inspect trap of a Files provider started under this policy.
+fn inspected(policy: &str) -> serde_json::Value {
+    let mut controller =
+        Controller::new(PROFILE, policy, CATALOG).unwrap_or_else(|_| std::process::abort());
+    let seed = artifact(&[("os.loader#Loader", "loader")], 0);
+    let mut platform = Fake::default();
+    platform.traps.push_back((
+        "os:loader/loader@0.4.0".into(),
+        "Inspect".into(),
+        format!(r#"{{"artifact":"{}"}}"#, STANDARD.encode(&seed)),
+    ));
+    let plan = Plan {
+        profile: "browser-component".into(),
+        roles: vec![contract("os.files#Files", "files").1],
+        choices: vec![],
+        seeds: vec![seed],
+        policy: "desktop".into(),
+    };
+    let epoch = controller.start(&plan, &mut platform);
+    assert!(epoch.is_ok(), "{epoch:?}");
+    serde_json::from_str(platform.answers.first().map_or("null", String::as_str))
+        .unwrap_or_default()
+}
+
+#[test]
+fn s02_a_process_inspects_through_the_loader_only_with_an_approved_need() {
+    let denied = inspected(POLICY);
+    assert_eq!(denied["err"]["rejected"]["reason"], "DENIED", "{denied}");
+    let approved = POLICY.replace(
+        "action = 'Load' }",
+        "action = 'Load' }, { role = 'os.files#Files', target = 'os.loader#Loader', action = 'Inspect' }",
+    );
+    let answer = inspected(&approved);
+    let manifest = &answer["ok"]["manifest"];
+    assert!(
+        answer["ok"]["module"]
+            .as_str()
+            .is_some_and(|module| module.starts_with("sha256:")),
+        "{answer}"
+    );
+    assert_eq!(manifest["name"], "files");
+    assert!(
+        manifest["imagePin"]
+            .as_str()
+            .is_some_and(|pin| pin.starts_with("sha256:"))
+    );
+    assert_eq!(manifest["imports"][0]["alias"], "os:loader/loader@0.4.0");
+    assert_eq!(manifest["imports"][0]["optional"], false);
+    assert_eq!(manifest["exports"][0]["service"], "os.files#Files");
+    assert_eq!(manifest["needs"][1]["action"], "Inspect");
+    assert_eq!(manifest["limits"]["outstandingCalls"], 2);
+    assert_eq!(manifest["limits"]["memoryBytes"], 100);
 }
