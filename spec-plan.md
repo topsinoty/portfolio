@@ -188,6 +188,14 @@ do.
     (Files reads and writes), asks the kernel for the grant, and lets only the holder withdraw it.
   - S04's end-to-end check (deny, approve and withdraw one need, with access tested at each step) needs a program to
     make the calls, so it waits for Program (S05).
+- Catalog (S01):
+  - `modules/catalog` is an ordinary service in its own Worker, as catalog.smithy and the owners table say. It is not
+    served from the trusted image: I04 checks a grant on every call, local ones included, so serving it locally would
+    widen the trusted base and still need a grant.
+  - "Without requiring a provider" means without a provider of the contract fetched. The service has no imports and no
+    needs, so it works offline, and a Get adds no route or grant.
+  - Visible releases are the ones `catalog.json` trusts. `build.rs` embeds each bundle's exact bytes beside its triple.
+  - No plan role or policy approval names Catalog yet. A consumer will need an approval for List and Get.
 - Evidence (step 11): `pnpm evidence` files each test outcome under the rules its name carries and runs the gate.
   It reports 43 of 94 rules with passing evidence. A rule with evidence still needs review against V02's paths.
 - Next:
