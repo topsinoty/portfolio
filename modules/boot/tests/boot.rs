@@ -341,12 +341,21 @@ fn f03_the_journal_built_by_cargo_and_by_componentize_js_is_admitted_alike() {
         let bytes = std::fs::read(root.join(path)).unwrap_or_default();
         let inspected = controller.loader.inspect(&bytes);
         assert!(inspected.is_ok(), "{path}: {inspected:?}");
-        inspected.map(|(_, manifest, _)| Manifest {
-            image_pin: String::new(),
-            ..manifest
+        inspected.map(|(_, manifest, _)| {
+            let pin = manifest.image_pin.clone();
+            (
+                pin,
+                Manifest {
+                    image_pin: String::new(),
+                    ..manifest
+                },
+            )
         })
     })
     .collect();
-    assert_eq!(admitted.first(), admitted.last());
-    assert_eq!(admitted.len(), 2);
+    let pins: Vec<_> = admitted.iter().flatten().map(|(pin, _)| pin).collect();
+    let manifests: Vec<_> = admitted.iter().flatten().map(|(_, found)| found).collect();
+    assert_eq!(manifests.len(), 2);
+    assert_ne!(pins.first(), pins.last());
+    assert_eq!(manifests.first(), manifests.last());
 }
