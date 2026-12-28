@@ -84,9 +84,28 @@ function present(operation: string, payload: Uint8Array) {
 
 const pulseMilliseconds = 250;
 
-async function pulse(kernel: Awaited<ReturnType<typeof startKernel>>, budget: bigint) {
+const waiting = { wake: () => undefined };
+
+async function idle() {
+  const woken = Promise.withResolvers<undefined>();
+  const timer = setTimeout(woken.resolve, pulseMilliseconds);
+
+  waiting.wake = () => {
+    woken.resolve(undefined);
+  };
+  await woken.promise;
+  clearTimeout(timer);
+}
+
+async function pump(kernel: Awaited<ReturnType<typeof startKernel>>, budget: bigint) {
   try {
-    await kernel.run(budget);
+    for (;;) {
+      const { more } = await kernel.run(budget);
+
+      if (!more) {
+        await idle();
+      }
+    }
   } catch (error) {
     postMessage({ failed: String(error) });
   }
@@ -117,9 +136,7 @@ async function boot() {
   const seeds = await Promise.all(plan.seeds.map(async (seed) => bytes(seed)));
 
   await kernel.start({ ...plan, seeds });
-  setInterval(() => {
-    void pulse(kernel, bounds.interruptTicks);
-  }, pulseMilliseconds);
+  void pump(kernel, bounds.interruptTicks);
 
   return kernel;
 }
@@ -133,6 +150,7 @@ async function deliver(data: unknown) {
     const kernel = await booted;
 
     await kernel.deliver(operation, input);
+    waiting.wake();
   } catch {
     postMessage({ refused: operation });
   }

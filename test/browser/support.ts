@@ -65,12 +65,16 @@ export async function withBrowser(run: (browser: Browser) => Promise<void>) {
   }
 }
 
-export async function entered(browser: Browser) {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-
+export async function enter(page: Page) {
   await page.goto(`${origin}/`);
   await page.locator("#enter-system").click();
   await page.locator("html[data-system=running]").waitFor({ timeout: 30_000 });
+}
+
+export async function entered(browser: Browser) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+
+  await enter(page);
 
   return page;
 }

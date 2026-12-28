@@ -282,8 +282,14 @@ do.
   - A need is approved for every role its module fills, since a manifest does not say which export needs it. The grants
     of the shipped modules are the same as under the hand-written policy. A module that filled only one of Display and
     Session, or of Packages and Catalog, would get the needs of both until the policy is derived again.
-- Next, the target layout. Parts are independent and own their scope, and policy is a library:
-  - D01 in full: a hung domain must be stopped without freezing the desktop.
+- A running program never holds the desktop (D01, S05, S11):
+  - DisplayManager records the command, starts it with Loader Launch and returns. The bootloader hands the result back
+    once through Finish. Closing the window cancels the program, and the journal records that it was stopped.
+  - The host gives up the kernel lane after every turn, so an action waits for one turn and not for all work to end.
+  - Every message to a domain is bounded by `transition-ticks`, not only Dispatch.
+  - Session Save refuses a snapshot made from a replaced revision. DisplayManager then restores and applies the action
+    again. It no longer restores after each command, which put the files back to their last checkpoint.
+  - `test/platform/hang.ts` and `test/browser/system.ts` hang a real program and use the desktop beside it.
 - Decisions for the owner:
   - Reset cannot write the session directly: DisplayManager keeps the desktop in memory, and its next action would
     overwrite the reset. Reset has to go through the desktop's owner.
@@ -312,15 +318,15 @@ do.
   - Packages holds every installed artifact in one record, so installations are bounded by the payload limit together.
   - The program `pkgm install` and a running Packages service are two processes over one stored record, so two
     installs at the same moment could lose one. Nothing calls Packages Install today but that program.
-  - A program cannot learn its own process, so it cannot Watch itself: a hung program is not stopped. Only a crashed
-    one is reported.
+  - A program cannot learn its own process, so it cannot Watch itself: a hung program runs until its window is closed.
   - A call through an optional import with no provider is refused DENIED; L03 asks for MISSING.
   - The platform receives each module's `memoryBytes` limit but does not apply it, so a module that leaks grows
     until the browser stops it.
-  - D01's acceptance check fails today. The browser test checks only that the kernel and servers run in Workers
-    outside the page. Hanging one server domain freezes the desktop: an action routed to it never returns, and nothing
-    stops the domain, because the platform times out only Dispatch, not Transfer or Receive. No application runs yet
-    to hang instead.
+  - D01 covers applications. A server that hangs, such as Files, still blocks every action that needs it: the action
+    ends with TIMEOUT after `transition-ticks`, and nothing restarts the server, because no server Watches itself.
+  - Code that cannot be suspended holds the lane until its domain is discarded, at most `transition-ticks` (5 s).
+  - Any holder of Loader Cancel can stop any launched program, not only its own. Policy approves it for DisplayManager
+    alone.
   - The system needs JSPI. A browser without it, such as WebKit, shows the CV without Enter system; the browser suites
     run in Chromium only.
   - Without the old site Worker, nothing sets a Content Security Policy.

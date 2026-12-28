@@ -10,6 +10,11 @@ import (
 	"topsinoty.com/os/share/contracts/types"
 )
 
+// Arguments represents the type alias "os:loader/loader@0.4.1#arguments".
+//
+// See [types.Arguments] for more information.
+type Arguments = types.Arguments
+
 // Contract represents the type alias "os:loader/loader@0.4.1#contract".
 //
 // See [types.Contract] for more information.

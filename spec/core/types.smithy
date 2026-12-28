@@ -163,3 +163,5 @@ structure Bounds {
     @required
     limits: Limits
 }
+
+list Arguments { member: String }

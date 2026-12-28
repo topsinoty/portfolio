@@ -10,6 +10,11 @@ import (
 	"go.bytecodealliance.org/cm"
 )
 
+// Arguments represents the type alias "os:loader/loader@0.4.1#arguments".
+//
+// See [types.Arguments] for more information.
+type Arguments = types.Arguments
+
 // Contract represents the type alias "os:loader/loader@0.4.1#contract".
 //
 // See [types.Contract] for more information.
@@ -60,6 +65,19 @@ func Activate(module ID) (result cm.Result[string, ID, Error]) {
 	return
 }
 
+// Cancel represents the imported function "cancel".
+//
+// Stop a launched program that has not ended. Any other process is MISSING.
+//
+//	cancel: func(process: id) -> result<_, error>
+//
+//go:nosplit
+func Cancel(process ID) (result cm.Result[Error, struct{}, Error]) {
+	process0, process1 := cm.LowerString(process)
+	wasmimport_Cancel((*uint8)(process0), (uint32)(process1), &result)
+	return
+}
+
 // Deactivate represents the imported function "deactivate".
 //
 // Withdraw, drain and stop when no required users remain.
@@ -97,6 +115,22 @@ func GetRelease(contract Contract) (result cm.Result[cm.List[uint8], cm.List[uin
 func Inspect(artifact cm.List[uint8]) (result cm.Result[InspectOutputShape, InspectOutput, Error]) {
 	artifact0, artifact1 := cm.LowerList(artifact)
 	wasmimport_Inspect((*uint8)(artifact0), (uint32)(artifact1), &result)
+	return
+}
+
+// Launch represents the imported function "launch".
+//
+// Start the program with this manifest name in a fresh process, hand it the arguments
+// through Program Run and return before it ends. The bootloader reports its result
+// once to the DisplayManager role.
+//
+//	launch: func(arguments: arguments, program: id) -> result<id, error>
+//
+//go:nosplit
+func Launch(arguments Arguments, program ID) (result cm.Result[string, ID, Error]) {
+	arguments0, arguments1 := cm.LowerList(arguments)
+	program0, program1 := cm.LowerString(program)
+	wasmimport_Launch((*string)(arguments0), (uint32)(arguments1), (*uint8)(program0), (uint32)(program1), &result)
 	return
 }
 

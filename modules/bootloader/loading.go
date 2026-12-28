@@ -109,6 +109,14 @@ func (boot *controller) answer(operation string, given arguments, system System)
 		return named(given.Instance, func(instance string) (any, values.Failure) {
 			return done(boot.loader.Deactivate(instance, system))
 		})
+	case "Cancel":
+		return named(given.Process, func(process string) (any, values.Failure) {
+			module, failure := boot.loader.Cancel(process, system)
+			if !failure.Failed {
+				boot.faults = append(boot.faults, module+" was stopped before it ended")
+			}
+			return done(failure)
+		})
 	case "Activate":
 		return named(given.Module, func(module string) (any, values.Failure) {
 			return keyed("instance")(boot.loader.Activate(module, system))

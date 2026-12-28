@@ -9,7 +9,7 @@
         "target": "smithy.api#Unit"
       },
       "traits": {
-        "smithy.api#documentation": "Close a window and its terminal."
+        "smithy.api#documentation": "Close a window and its terminal, and stop the program its terminal runs."
       },
       "type": "operation"
     },
@@ -42,6 +42,9 @@
         },
         {
           "target": "os.displaymanager#Draft"
+        },
+        {
+          "target": "os.displaymanager#Finish"
         },
         {
           "target": "os.displaymanager#Focus"
@@ -93,6 +96,41 @@
           "traits": {
             "smithy.api#required": {}
           }
+        }
+      },
+      "traits": {
+        "smithy.api#input": {}
+      },
+      "type": "structure"
+    },
+    "os.displaymanager#Finish": {
+      "input": {
+        "target": "os.displaymanager#FinishInput"
+      },
+      "output": {
+        "target": "smithy.api#Unit"
+      },
+      "traits": {
+        "smithy.api#documentation": "Append the result of a launched program to the transcript of the terminal that started it: its exit code, the reason it was refused or how it was interrupted. Only the bootloader calls it. A program whose window is gone changes nothing."
+      },
+      "type": "operation"
+    },
+    "os.displaymanager#FinishInput": {
+      "members": {
+        "code": {
+          "target": "smithy.api#Integer"
+        },
+        "outcome": {
+          "target": "os.types#Outcome"
+        },
+        "process": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "reason": {
+          "target": "os.types#Reason"
         }
       },
       "traits": {
@@ -274,7 +312,7 @@
         "target": "smithy.api#Unit"
       },
       "traits": {
-        "smithy.api#documentation": "Run the input draft of a window's terminal as one command of the Program role, its first word naming the program and the rest, in order, its arguments. Append the command and its exit status or refusal to the transcript and clear the draft."
+        "smithy.api#documentation": "Run the input draft of a window's terminal as one command of the Program role, its first word naming the program and the rest, in order, its arguments. Append the command to the transcript, with its refusal if it could not start, clear the draft and return without waiting for the program to end. A terminal whose program still runs is BUSY."
       },
       "type": "operation"
     },

@@ -20,7 +20,7 @@
   {
     "service": "os.displaymanager#DisplayManager",
     "version": "0.4.3",
-    "pin": "sha256:7f31ac33766f4c9f70325dd6962d2a4815cec08a0ba652ad6b3fd332e363cdf5",
+    "pin": "sha256:756e144fbbe0d4bb28f624e51d7900e48f30c12fb097bae9b2a94fbc11a567d1",
     "interface": "os:display-manager/display-manager@0.4.3"
   },
   {
@@ -44,7 +44,7 @@
   {
     "service": "os.loader#Loader",
     "version": "0.4.1",
-    "pin": "sha256:57e00eba771480a7f9feffc8c0aae0b4916595486af65acd215b77eade023cb1",
+    "pin": "sha256:eec39c97a394b5ff73c6641c2f71e87005e3151aa4bba20d5c0bd4ea6a220ab7",
     "interface": "os:loader/loader@0.4.1"
   },
   {
@@ -79,9 +79,9 @@
   },
   {
     "service": "os.session#Session",
-    "version": "0.4.0",
-    "pin": "sha256:bf59add9bbd3393222c0753716b8c25473a7dc58ed62f7c54a56989e02e413a0",
-    "interface": "os:session/session@0.4.0"
+    "version": "0.4.1",
+    "pin": "sha256:34f65445ba3200c84516a4d8a7635983a550e85614350b21d046a9970543313e",
+    "interface": "os:session/session@0.4.1"
   },
   {
     "service": "os.storage#Storage",

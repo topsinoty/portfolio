@@ -59,6 +59,12 @@
       "input": "input",
       "key": "key"
     },
+    "os.displaymanager#FinishInput": {
+      "code": "code",
+      "outcome": "outcome",
+      "process": "process",
+      "reason": "reason"
+    },
     "os.displaymanager#FocusInput": {
       "key": "key"
     },
@@ -230,6 +236,9 @@
     "os.loader#ActivateOutput": {
       "instance": "instance"
     },
+    "os.loader#CancelInput": {
+      "process": "process"
+    },
     "os.loader#DeactivateInput": {
       "instance": "instance"
     },
@@ -245,6 +254,13 @@
     "os.loader#InspectOutput": {
       "manifest": "manifest",
       "module": "module"
+    },
+    "os.loader#LaunchInput": {
+      "arguments": "arguments",
+      "program": "program"
+    },
+    "os.loader#LaunchOutput": {
+      "process": "process"
     },
     "os.loader#ListReleasesOutput": {
       "contracts": "contracts"
@@ -413,6 +429,9 @@
     "os.session#SaveInput": {
       "snapshot": "snapshot"
     },
+    "os.session#SaveOutput": {
+      "revision": "revision"
+    },
     "os.storage#GetInput": {
       "key": "key"
     },
@@ -569,6 +588,7 @@
     "os.display#Present": "present",
     "os.displaymanager#Close": "close",
     "os.displaymanager#Draft": "draft",
+    "os.displaymanager#Finish": "finish",
     "os.displaymanager#Focus": "focus",
     "os.displaymanager#Minimize": "minimize",
     "os.displaymanager#Open": "open",
@@ -601,9 +621,11 @@
     "os.kernel#Take": "take",
     "os.kernel#Unlink": "unlink",
     "os.loader#Activate": "activate",
+    "os.loader#Cancel": "cancel",
     "os.loader#Deactivate": "deactivate",
     "os.loader#GetRelease": "getRelease",
     "os.loader#Inspect": "inspect",
+    "os.loader#Launch": "launch",
     "os.loader#ListReleases": "listReleases",
     "os.loader#Load": "load",
     "os.loader#Locate": "locate",

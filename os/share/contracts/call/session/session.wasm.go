@@ -7,12 +7,12 @@ import (
 	"go.bytecodealliance.org/cm"
 )
 
-// This file contains wasmimport and wasmexport declarations for "os:session@0.4.0".
+// This file contains wasmimport and wasmexport declarations for "os:session@0.4.1".
 
-//go:wasmimport os:session/session@0.4.0 restore
+//go:wasmimport os:session/session@0.4.1 restore
 //go:noescape
 func wasmimport_Restore(result *cm.Result[OptionSnapshotShape, cm.Option[Snapshot], Error])
 
-//go:wasmimport os:session/session@0.4.0 save
+//go:wasmimport os:session/session@0.4.1 save
 //go:noescape
-func wasmimport_Save(snapshot0 *uint8, snapshot1 uint32, snapshot2 uint32, snapshot3 *uint8, snapshot4 uint32, snapshot5 *uint8, snapshot6 uint32, snapshot7 *types.Terminal, snapshot8 uint32, snapshot9 *types.Window, snapshot10 uint32, result *cm.Result[Error, struct{}, Error])
+func wasmimport_Save(snapshot0 *uint8, snapshot1 uint32, snapshot2 uint32, snapshot3 *uint8, snapshot4 uint32, snapshot5 *uint8, snapshot6 uint32, snapshot7 *types.Terminal, snapshot8 uint32, snapshot9 *types.Window, snapshot10 uint32, result *cm.Result[string, ID, Error])

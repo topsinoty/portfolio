@@ -114,3 +114,47 @@ func Test_s05_other_exports_of_a_program_keep_their_shared_process(t *testing.T)
 		}
 	}
 }
+
+func Test_s05_d01_a_launched_program_runs_after_launch_returns_and_its_result_is_taken_once(t *testing.T) {
+	loading, booted, platform := fresh(), epoch(t), &fake{}
+	loading.Load(artifact(spec{name: "program", exports: []string{"Program"}, threads: 2}))
+	service := system(booted, platform)
+	asked := []byte(`{"arguments":[],"program":"program"}`)
+	process, failure := loading.Launch(asked, service)
+	expect(t, failure, "ok")
+	if finished, _ := loading.Finished(service); len(finished) > 0 {
+		t.Fatal(finished)
+	}
+	run(booted, platform)
+	finished, _ := loading.Finished(service)
+	if len(finished) != 1 || finished[0].Process != process || len(finished[0].Outcome) == 0 {
+		t.Fatal(finished)
+	}
+	if again, _ := loading.Finished(service); len(again) > 0 {
+		t.Fatal(again)
+	}
+	_, failure = loading.Launch([]byte(`{"arguments":[],"program":"absent"}`), service)
+	expect(t, failure, "MISSING")
+}
+
+func Test_d01_cancel_stops_only_a_launched_program_that_still_runs(t *testing.T) {
+	loading, booted, platform := fresh(), epoch(t), &fake{}
+	loading.Load(artifact(spec{name: "program", exports: []string{"Program"}, threads: 2}))
+	loading.Load(artifact(spec{name: "service", exports: []string{"B"}}))
+	service := system(booted, platform)
+	instance, _ := loading.Require(contract("B"), service)
+	other, _ := loading.Locate(instance)
+	_, failure := loading.Cancel(other, service)
+	expect(t, failure, "MISSING")
+	process, _ := loading.Launch([]byte(`{"arguments":[],"program":"program"}`), service)
+	_, failure = loading.Cancel(process, service)
+	expect(t, failure, "ok")
+	if ended, _ := service.Wait(process); ended.End != values.Killed || len(loading.Faulted(service)) > 0 {
+		t.Fatal(ended)
+	}
+	_, failure = loading.Cancel(process, service)
+	expect(t, failure, "MISSING")
+	if finished, _ := loading.Finished(service); len(finished) != 1 {
+		t.Fatal(finished)
+	}
+}

@@ -43,14 +43,15 @@ The required desktop role that coordinates presentation. Every change it accepts
 
 | Operation | Input | Output | Guarantee |
 |---|---|---|---|
-| Close | key Id | {} | Close a window and its terminal. |
+| Close | key Id | {} | Close a window and its terminal, and stop the program its terminal runs. |
 | Draft | key Id, input String | {} | Replace the input draft of a window's terminal. |
+| Finish | process Id, code? Integer, reason? Reason, outcome? Outcome | {} | Append the result of a launched program to the transcript of the terminal that started it: its exit code, the reason it was refused or how it was interrupted. Only the bootloader calls it. A program whose window is gone changes nothing. |
 | Focus | key Id | {} | Raise a window to the top and focus it, restoring it if minimized. |
 | Minimize | key Id, minimized Boolean | {} | Minimize or restore a window. A minimized window loses focus. |
 | Open | role Contract, terminal Boolean | key Id | Open a focused window on top for a role, with a terminal when asked, and return its fresh stable key. |
 | OpenDesktop | {} | {} | Restore the session before publishing the first frame. |
 | Place | key Id, x Integer, y Integer, width Amount, height Amount | {} | Move and resize a window. |
-| Submit | key Id | {} | Run the input draft of a window's terminal as one command of the Program role, its first word naming the program and the rest, in order, its arguments. Append the command and its exit status or refusal to the transcript and clear the draft. |
+| Submit | key Id | {} | Run the input draft of a window's terminal as one command of the Program role, its first word naming the program and the rest, in order, its arguments. Append the command to the transcript, with its refusal if it could not start, clear the draft and return without waiting for the program to end. A terminal whose program still runs is BUSY. |
 
 Declared errors — Interrupted, Rejected.
 
@@ -113,9 +114,11 @@ Admit executable bytes, resolve roles and manage live bindings.
 | Operation | Input | Output | Guarantee |
 |---|---|---|---|
 | Activate | module Id | instance Id | Start one module and atomically publish its declared ready exports. |
+| Cancel | process Id | {} | Stop a launched program that has not ended. Any other process is MISSING. |
 | Deactivate | instance Id | {} | Withdraw, drain and stop when no required users remain. |
 | GetRelease | contract Contract | bundle Blob | Return the exact bundle bytes of one trusted release, or MISSING for any other contract. |
 | Inspect | artifact Blob | module Id, manifest Manifest | Validate the supplied bytes without retaining or running them. |
+| Launch | program Id, arguments Arguments | process Id | Start the program with this manifest name in a fresh process, hand it the arguments through Program Run and return before it ends. The bootloader reports its result once to the DisplayManager role. |
 | ListReleases | {} | contracts Contracts | List the contract releases this loader trusts. It admits an artifact only against these. |
 | Load | artifact Blob | module Id | Stage verified bytes for this epoch without execution or grants. |
 | Locate | instance Id | process Id | Resolve a live loader instance to its process for authorized supervision. |
@@ -195,14 +198,14 @@ Optional typed command entry for utilities and applications.
 
 Declared errors — Interrupted, Rejected.
 
-## os.session#Session · 0.4.0
+## os.session#Session · 0.4.1
 
 The desktop profile owns exactly one committed session.
 
 | Operation | Input | Output | Guarantee |
 |---|---|---|---|
 | Restore | {} | snapshot? Snapshot | Return the last committed revision or an empty result on first use. |
-| Save | snapshot Snapshot | {} | Commit a complete revision and the matching file checkpoint. |
+| Save | snapshot Snapshot | revision Id | Commit a complete revision and the matching file checkpoint, and return the committed revision. A snapshot names the revision it was made from. One that is no longer the last committed is CONFLICT, and an empty one replaces whatever is committed. |
 
 Declared errors — Interrupted, Rejected.
 

@@ -17,7 +17,8 @@ const windows = z.array(
 const terminals = z.array(z.object({ windowKey: z.string(), input: z.string() }));
 const shown = z.object({ windows, terminals, focused: z.optional(z.string()) });
 
-const imports = { Restore: () => ok(), Save: () => ok(), Present: () => ok() };
+const save = () => ok({ revision: "r1" });
+const imports = { Restore: () => ok(), Save: save, Present: () => ok() };
 
 function key(answer: unknown) {
   return opened.parse(answer).ok;
@@ -100,18 +101,97 @@ await contract(
   "os.displaymanager",
   "D03 V02: an action whose commit is refused is never shown",
   async (open) => {
-    const save = { serve: imports.Save };
-    const manager = await open({ ...imports, Save: () => save.serve() });
+    const store: { serve: () => unknown } = { serve: imports.Save };
+    const manager = await open({ ...imports, Save: () => store.serve() });
 
     await manager.call("OpenDesktop");
-    save.serve = () => refused("EXHAUSTED");
+    store.serve = () => refused("EXHAUSTED");
     assert.deepEqual(await manager.call("Open", { role, terminal: true }), refused("EXHAUSTED"));
     assert.equal(manager.calls.at(-1)?.operation, "Save");
-    save.serve = imports.Save;
+    store.serve = imports.Save;
     await manager.call("Open", { role, terminal: false });
     const frame = shown.parse(manager.calls.at(-1)?.input);
 
     assert.equal(frame.windows.length, 1);
     assert.deepEqual(frame.terminals, []);
+  },
+);
+
+const transcribed = z.object({ transcript: z.string() });
+const transcripts = z.object({ terminals: z.array(transcribed) });
+
+await contract(
+  "display-manager",
+  "os.displaymanager",
+  "D01 S05: Submit returns while the program runs, its terminal is BUSY, Finish reports once and Close cancels",
+  async (open) => {
+    const launched = { count: 0 };
+    const manager = await open({
+      ...imports,
+      Launch: () => {
+        launched.count += 1;
+
+        return ok({ process: `p${String(launched.count)}` });
+      },
+      Cancel: () => ok(),
+    });
+    const text = () => transcripts.parse(manager.calls.at(-1)?.input).terminals.at(0)?.transcript;
+
+    await manager.call("OpenDesktop");
+    const shell = key(await manager.call("Open", { role, terminal: true }));
+
+    await manager.call("Draft", { ...shell, input: "count  to ten" });
+    assert.deepEqual(await manager.call("Submit", shell), ok());
+    assert.deepEqual(manager.calls.at(-1), {
+      operation: "Launch",
+      input: { program: "count", arguments: ["to", "ten"] },
+    });
+    assert.deepEqual(await manager.call("Submit", shell), refused("BUSY"));
+    assert.deepEqual(await manager.call("Draft", { ...shell, input: "next" }), ok());
+    assert.equal(text(), "$ count  to ten\n");
+    assert.deepEqual(await manager.call("Finish", { process: "p1", code: 3 }), ok());
+    assert.equal(text(), "$ count  to ten\nexit 3\n");
+
+    const before = manager.calls.length;
+
+    assert.deepEqual(await manager.call("Finish", { process: "p1", code: 3 }), ok());
+    assert.equal(manager.calls.length, before);
+    await manager.call("Submit", shell);
+    assert.deepEqual(await manager.call("Close", shell), ok());
+    assert.deepEqual(
+      manager.calls.filter(({ operation }) => operation === "Cancel").map(({ input }) => input),
+      [{ process: "p2" }],
+    );
+  },
+);
+
+await contract(
+  "display-manager",
+  "os.displaymanager",
+  "S11 V02: an action refused CONFLICT is applied again to the session that replaced it",
+  async (open) => {
+    const saves = { conflicts: 0 };
+    const manager = await open({
+      ...imports,
+      Save: () => {
+        saves.conflicts -= 1;
+
+        return saves.conflicts === 0 ? refused("CONFLICT") : save();
+      },
+    });
+
+    await manager.call("OpenDesktop");
+    const first = key(await manager.call("Open", { role, terminal: true }));
+
+    saves.conflicts = 1;
+    const second = key(await manager.call("Open", { role, terminal: true }));
+
+    assert.equal(second.key, first.key);
+    assert.equal(shown.parse(manager.calls.at(-1)?.input).windows.length, 1);
+    saves.conflicts = 0;
+    await manager.call("Open", { role, terminal: true });
+    saves.conflicts = 1;
+    assert.deepEqual(await manager.call("Close", second), refused("MISSING"));
+    assert.deepEqual(shown.parse(manager.calls.at(-1)?.input).windows, []);
   },
 );

@@ -29,10 +29,10 @@
         "target": "os.session#SaveInput"
       },
       "output": {
-        "target": "smithy.api#Unit"
+        "target": "os.session#SaveOutput"
       },
       "traits": {
-        "smithy.api#documentation": "Commit a complete revision and the matching file checkpoint."
+        "smithy.api#documentation": "Commit a complete revision and the matching file checkpoint, and return the committed revision. A snapshot names the revision it was made from. One that is no longer the last committed is CONFLICT, and an empty one replaces whatever is committed."
       },
       "type": "operation"
     },
@@ -47,6 +47,20 @@
       },
       "traits": {
         "smithy.api#input": {}
+      },
+      "type": "structure"
+    },
+    "os.session#SaveOutput": {
+      "members": {
+        "revision": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#output": {}
       },
       "type": "structure"
     },
@@ -71,7 +85,7 @@
         "smithy.api#documentation": "The desktop profile owns exactly one committed session."
       },
       "type": "service",
-      "version": "0.4.0"
+      "version": "0.4.1"
     },
     "os.types#Amount": {
       "traits": {
@@ -343,5 +357,5 @@
       "type": "list"
     }
   },
-  "version": "0.4.0"
+  "version": "0.4.1"
 }

@@ -16,6 +16,10 @@ func wasmimport_Close(key0 *uint8, key1 uint32, result *cm.Result[Error, struct{
 //go:noescape
 func wasmimport_Draft(input0 *uint8, input1 uint32, key0 *uint8, key1 uint32, result *cm.Result[Error, struct{}, Error])
 
+//go:wasmimport os:display-manager/display-manager@0.4.3 finish
+//go:noescape
+func wasmimport_Finish(code0 uint32, code1 uint32, outcome0 uint32, outcome1 uint32, process0 *uint8, process1 uint32, reason0 uint32, reason1 uint32, result *cm.Result[Error, struct{}, Error])
+
 //go:wasmimport os:display-manager/display-manager@0.4.3 focus
 //go:noescape
 func wasmimport_Focus(key0 *uint8, key1 uint32, result *cm.Result[Error, struct{}, Error])

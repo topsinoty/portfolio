@@ -80,7 +80,10 @@ func (epoch *Epoch) ForkThread(caller Caller, process, entry string, payload []b
 	}
 	thread := epoch.fresh("thread")
 	if failure := platform.Transfer(owner.Domain, thread, entry, payload); failure.Failed {
-		return "", failure
+		if stopped := epoch.End(process, values.Faulted, platform); stopped.Failed {
+			return "", stopped
+		}
+		return "", values.Rejected(values.Closed)
 	}
 	epoch.Threads[thread] = &Thread{Process: process, State: values.Suspended}
 	owner.Threads = append(owner.Threads, thread)

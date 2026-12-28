@@ -37,6 +37,7 @@ type Loader struct {
 	Instances   map[string]*Instance
 	Replacing   []Replacement
 	Invocations map[string]string
+	Launches    []Launched
 	next        uint64
 }
 

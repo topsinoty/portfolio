@@ -79,11 +79,7 @@ export async function startKernel(host: Host, module: unknown) {
   }
 
   async function run(budget: bigint) {
-    return serial(async () => {
-      while (z.boolean().parse(await root.boot.run(budget))) {
-        await Promise.resolve();
-      }
-    });
+    return serial(async () => ({ more: z.boolean().parse(await root.boot.run(budget)) }));
   }
 
   return {

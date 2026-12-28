@@ -22,6 +22,7 @@ tests = [
 [platform]
 tests = [
   'P08: a facility lost before a call is CLOSED, and one lost or silent after it is UNKNOWN within the transition bound',
+  'D01 P08: a domain that stops answering is discarded within the transition bound, whatever it was asked',
   "P06: Discard stops the domain's Worker, refuses every later use and never reuses it"
 ]
 
@@ -46,6 +47,7 @@ tests = [
 tests = [
   'S12 V02: only a complete frame is presented, in the order supplied',
   'S11 D04 V02: a record damaged at any byte is refused before any file is restored',
+  'S11 V02: a Save from a revision another commit replaced is CONFLICT and changes nothing',
   'S11 V02: an incomplete snapshot or an interrupted commit keeps the previous one',
   'D04 S11: a damaged session record is refused and left as it was',
 ]
@@ -65,6 +67,7 @@ tests = [
 
 [programs]
 tests = [
+  'D01 D05: a hung program leaves the desktop responsive, and closing its window stops, cleans up and reports it once',
   'D05: a crashed program is stopped, cleaned up and reported to the journal once',
   'D05: with no Program provider a command is refused, and nothing installs it by another path',
 ]

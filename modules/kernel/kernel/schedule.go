@@ -4,6 +4,8 @@ import "topsinoty.com/modules/contracts/values"
 
 import "slices"
 
+const patience = 16
+
 type Turn struct {
 	Idle bool
 }
@@ -55,6 +57,21 @@ func (epoch *Epoch) domain(process string) string {
 	return ""
 }
 
+func (epoch *Epoch) pick() string {
+	at := slices.IndexFunc(epoch.Ready, func(id string) bool {
+		found, known := epoch.Threads[id]
+		return !known || found.Yielding == 0
+	})
+	picked := epoch.Ready[max(at, 0)]
+	epoch.Ready = slices.Delete(epoch.Ready, max(at, 0), max(at, 0)+1)
+	for _, id := range epoch.Ready {
+		if passed, known := epoch.Threads[id]; known && passed.Yielding > 0 {
+			passed.Yielding--
+		}
+	}
+	return picked
+}
+
 func (epoch *Epoch) Turn(platform Platform) (Turn, values.Failure) {
 	if failure := epoch.reap(platform); failure.Failed {
 		return Turn{}, failure
@@ -62,13 +79,12 @@ func (epoch *Epoch) Turn(platform Platform) (Turn, values.Failure) {
 	if len(epoch.Ready) == 0 {
 		return Turn{Idle: true}, values.Failure{}
 	}
-	thread := epoch.Ready[0]
-	epoch.Ready = epoch.Ready[1:]
+	thread := epoch.pick()
 	found, known := epoch.Threads[thread]
 	if !known || found.State != values.Ready {
 		return Turn{}, values.Failure{}
 	}
-	found.State = values.Running
+	found.State, found.Yielding = values.Running, 0
 	process, call := found.Process, found.Call
 	if record, recorded := epoch.Calls[call]; recorded {
 		record.Delivered = true
@@ -76,15 +92,15 @@ func (epoch *Epoch) Turn(platform Platform) (Turn, values.Failure) {
 	domain := epoch.domain(process)
 	returned, failure := platform.Dispatch(domain, thread, epoch.Capacity.Budget)
 	found.State = values.Ready
+	if returned.Cause == values.Expired {
+		found.Yielding = patience
+	}
 	switch {
 	case failure.Failed || returned.Cause == values.Fault || returned.Code != nil && returned.Cause != values.Exit:
 		return Turn{}, epoch.End(process, values.Faulted, platform)
 	case returned.Cause == values.Trap:
 		received, failure := platform.Receive(domain, thread)
-		if failure.Failed {
-			return Turn{}, failure
-		}
-		if received.Alias == "" || received.Operation == "" {
+		if failure.Failed || received.Alias == "" || received.Operation == "" {
 			return Turn{}, epoch.End(process, values.Faulted, platform)
 		}
 		if failure := epoch.Route(process, thread, received.Alias, received.Operation, received.Payload, platform); failure.Failed {

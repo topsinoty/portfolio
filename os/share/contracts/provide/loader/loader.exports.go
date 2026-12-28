@@ -15,6 +15,13 @@ var Exports struct {
 	//	activate: func(module: id) -> result<id, error>
 	Activate func(module ID) (result cm.Result[string, ID, Error])
 
+	// Cancel represents the caller-defined, exported function "cancel".
+	//
+	// Stop a launched program that has not ended. Any other process is MISSING.
+	//
+	//	cancel: func(process: id) -> result<_, error>
+	Cancel func(process ID) (result cm.Result[Error, struct{}, Error])
+
 	// Deactivate represents the caller-defined, exported function "deactivate".
 	//
 	// Withdraw, drain and stop when no required users remain.
@@ -36,6 +43,15 @@ var Exports struct {
 	//
 	//	inspect: func(artifact: list<u8>) -> result<inspect-output, error>
 	Inspect func(artifact cm.List[uint8]) (result cm.Result[InspectOutputShape, InspectOutput, Error])
+
+	// Launch represents the caller-defined, exported function "launch".
+	//
+	// Start the program with this manifest name in a fresh process, hand it the arguments
+	// through Program Run and return before it ends. The bootloader reports its result
+	// once to the DisplayManager role.
+	//
+	//	launch: func(arguments: arguments, program: id) -> result<id, error>
+	Launch func(arguments Arguments, program ID) (result cm.Result[string, ID, Error])
 
 	// ListReleases represents the caller-defined, exported function "list-releases".
 	//

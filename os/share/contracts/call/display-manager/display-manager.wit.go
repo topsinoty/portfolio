@@ -31,9 +31,19 @@ type Error = types.Error
 // See [types.ID] for more information.
 type ID = types.ID
 
+// Outcome represents the type alias "os:display-manager/display-manager@0.4.3#outcome".
+//
+// See [types.Outcome] for more information.
+type Outcome = types.Outcome
+
+// Reason represents the type alias "os:display-manager/display-manager@0.4.3#reason".
+//
+// See [types.Reason] for more information.
+type Reason = types.Reason
+
 // Close represents the imported function "close".
 //
-// Close a window and its terminal.
+// Close a window and its terminal, and stop the program its terminal runs.
 //
 //	close: func(key: id) -> result<_, error>
 //
@@ -55,6 +65,25 @@ func Draft(input string, key ID) (result cm.Result[Error, struct{}, Error]) {
 	input0, input1 := cm.LowerString(input)
 	key0, key1 := cm.LowerString(key)
 	wasmimport_Draft((*uint8)(input0), (uint32)(input1), (*uint8)(key0), (uint32)(key1), &result)
+	return
+}
+
+// Finish represents the imported function "finish".
+//
+// Append the result of a launched program to the transcript of the terminal that
+// started it: its exit code, the reason it was refused or how it was interrupted.
+// Only the bootloader calls it. A program whose window is gone changes nothing.
+//
+//	finish: func(code: option<s32>, outcome: option<outcome>, process: id, reason:
+//	option<reason>) -> result<_, error>
+//
+//go:nosplit
+func Finish(code cm.Option[int32], outcome cm.Option[Outcome], process ID, reason cm.Option[Reason]) (result cm.Result[Error, struct{}, Error]) {
+	code0, code1 := lower_OptionS32(code)
+	outcome0, outcome1 := lower_OptionOutcome(outcome)
+	process0, process1 := cm.LowerString(process)
+	reason0, reason1 := lower_OptionReason(reason)
+	wasmimport_Finish((uint32)(code0), (uint32)(code1), (uint32)(outcome0), (uint32)(outcome1), (*uint8)(process0), (uint32)(process1), (uint32)(reason0), (uint32)(reason1), &result)
 	return
 }
 
@@ -134,7 +163,9 @@ func Place(height Amount, key ID, width Amount, x int32, y int32) (result cm.Res
 //
 // Run the input draft of a window's terminal as one command of the Program role,
 // its first word naming the program and the rest, in order, its arguments. Append
-// the command and its exit status or refusal to the transcript and clear the draft.
+// the command to the transcript, with its refusal if it could not start, clear the
+// draft and return without waiting for the program to end. A terminal whose program
+// still runs is BUSY.
 //
 //	submit: func(key: id) -> result<_, error>
 //

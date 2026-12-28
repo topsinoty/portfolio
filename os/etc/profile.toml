@@ -1,11 +1,11 @@
 id = 'browser-component'
 
 [artifact]
-max-artifact-bytes = 33554432
+max-artifact-bytes = 33554432  # 32MB
 
 [transport]
 queue-capacity = 64
-max-payload-bytes = 50331648
+max-payload-bytes = 50331648  # 48MB
 
 [clock]
 ticks-per-second = 1000
@@ -13,12 +13,12 @@ interrupt-ticks = 50
 transition-ticks = 5000
 
 [limits]
-memory-bytes = 268435456
+memory-bytes = 268435456  # 256 MB
 threads = 16
 outstanding-calls = 64
 
 [capacity]
-memory-bytes = 2147483648
+memory-bytes = 2147483648  # 2GB
 threads = 512
 outstanding-calls = 2048
 leases = 4096

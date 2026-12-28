@@ -12,6 +12,10 @@ import (
 //go:noescape
 func wasmimport_Activate(module0 *uint8, module1 uint32, result *cm.Result[string, ID, Error])
 
+//go:wasmimport os:loader/loader@0.4.1 cancel
+//go:noescape
+func wasmimport_Cancel(process0 *uint8, process1 uint32, result *cm.Result[Error, struct{}, Error])
+
 //go:wasmimport os:loader/loader@0.4.1 deactivate
 //go:noescape
 func wasmimport_Deactivate(instance0 *uint8, instance1 uint32, result *cm.Result[Error, struct{}, Error])
@@ -23,6 +27,10 @@ func wasmimport_GetRelease(contract0 *uint8, contract1 uint32, contract2 *uint8,
 //go:wasmimport os:loader/loader@0.4.1 inspect
 //go:noescape
 func wasmimport_Inspect(artifact0 *uint8, artifact1 uint32, result *cm.Result[InspectOutputShape, InspectOutput, Error])
+
+//go:wasmimport os:loader/loader@0.4.1 launch
+//go:noescape
+func wasmimport_Launch(arguments0 *string, arguments1 uint32, program0 *uint8, program1 uint32, result *cm.Result[string, ID, Error])
 
 //go:wasmimport os:loader/loader@0.4.1 list-releases
 //go:noescape

@@ -438,7 +438,7 @@
                 "target": "smithy.api#Unit"
             },
             "traits": {
-                "smithy.api#documentation": "Close a window and its terminal."
+                "smithy.api#documentation": "Close a window and its terminal, and stop the program its terminal runs."
             }
         },
         "os.displaymanager#CloseInput": {
@@ -464,6 +464,9 @@
                 },
                 {
                     "target": "os.displaymanager#Draft"
+                },
+                {
+                    "target": "os.displaymanager#Finish"
                 },
                 {
                     "target": "os.displaymanager#Focus"
@@ -522,6 +525,41 @@
                     "traits": {
                         "smithy.api#required": {}
                     }
+                }
+            },
+            "traits": {
+                "smithy.api#input": {}
+            }
+        },
+        "os.displaymanager#Finish": {
+            "type": "operation",
+            "input": {
+                "target": "os.displaymanager#FinishInput"
+            },
+            "output": {
+                "target": "smithy.api#Unit"
+            },
+            "traits": {
+                "smithy.api#documentation": "Append the result of a launched program to the transcript of the terminal that started it: its exit code, the reason it was refused or how it was interrupted. Only the bootloader calls it. A program whose window is gone changes nothing."
+            }
+        },
+        "os.displaymanager#FinishInput": {
+            "type": "structure",
+            "members": {
+                "process": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "code": {
+                    "target": "smithy.api#Integer"
+                },
+                "reason": {
+                    "target": "os.types#Reason"
+                },
+                "outcome": {
+                    "target": "os.types#Outcome"
                 }
             },
             "traits": {
@@ -703,7 +741,7 @@
                 "target": "smithy.api#Unit"
             },
             "traits": {
-                "smithy.api#documentation": "Run the input draft of a window's terminal as one command of the Program role, its first word naming the program and the rest, in order, its arguments. Append the command and its exit status or refusal to the transcript and clear the draft."
+                "smithy.api#documentation": "Run the input draft of a window's terminal as one command of the Program role, its first word naming the program and the rest, in order, its arguments. Append the command to the transcript, with its refusal if it could not start, clear the draft and return without waiting for the program to end. A terminal whose program still runs is BUSY."
             }
         },
         "os.displaymanager#SubmitInput": {
@@ -1882,6 +1920,32 @@
                 "smithy.api#output": {}
             }
         },
+        "os.loader#Cancel": {
+            "type": "operation",
+            "input": {
+                "target": "os.loader#CancelInput"
+            },
+            "output": {
+                "target": "smithy.api#Unit"
+            },
+            "traits": {
+                "smithy.api#documentation": "Stop a launched program that has not ended. Any other process is MISSING."
+            }
+        },
+        "os.loader#CancelInput": {
+            "type": "structure",
+            "members": {
+                "process": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#input": {}
+            }
+        },
         "os.loader#Deactivate": {
             "type": "operation",
             "input": {
@@ -1994,6 +2058,52 @@
                 "smithy.api#output": {}
             }
         },
+        "os.loader#Launch": {
+            "type": "operation",
+            "input": {
+                "target": "os.loader#LaunchInput"
+            },
+            "output": {
+                "target": "os.loader#LaunchOutput"
+            },
+            "traits": {
+                "smithy.api#documentation": "Start the program with this manifest name in a fresh process, hand it the arguments through Program Run and return before it ends. The bootloader reports its result once to the DisplayManager role."
+            }
+        },
+        "os.loader#LaunchInput": {
+            "type": "structure",
+            "members": {
+                "program": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "arguments": {
+                    "target": "os.types#Arguments",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#input": {}
+            }
+        },
+        "os.loader#LaunchOutput": {
+            "type": "structure",
+            "members": {
+                "process": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#output": {}
+            }
+        },
         "os.loader#ListReleases": {
             "type": "operation",
             "input": {
@@ -2068,6 +2178,9 @@
                     "target": "os.loader#Activate"
                 },
                 {
+                    "target": "os.loader#Cancel"
+                },
+                {
                     "target": "os.loader#Deactivate"
                 },
                 {
@@ -2075,6 +2188,9 @@
                 },
                 {
                     "target": "os.loader#Inspect"
+                },
+                {
+                    "target": "os.loader#Launch"
                 },
                 {
                     "target": "os.loader#ListReleases"
@@ -3366,10 +3482,10 @@
                 "target": "os.session#SaveInput"
             },
             "output": {
-                "target": "smithy.api#Unit"
+                "target": "os.session#SaveOutput"
             },
             "traits": {
-                "smithy.api#documentation": "Commit a complete revision and the matching file checkpoint."
+                "smithy.api#documentation": "Commit a complete revision and the matching file checkpoint, and return the committed revision. A snapshot names the revision it was made from. One that is no longer the last committed is CONFLICT, and an empty one replaces whatever is committed."
             }
         },
         "os.session#SaveInput": {
@@ -3386,9 +3502,23 @@
                 "smithy.api#input": {}
             }
         },
+        "os.session#SaveOutput": {
+            "type": "structure",
+            "members": {
+                "revision": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#output": {}
+            }
+        },
         "os.session#Session": {
             "type": "service",
-            "version": "0.4.0",
+            "version": "0.4.1",
             "operations": [
                 {
                     "target": "os.session#Restore"

@@ -50,6 +50,10 @@ function rejected(reason: string) {
   return { tag: "err", val: { tag: "rejected", val: { reason } } };
 }
 
+async function boxed<T>(work: Promise<T>) {
+  return { value: await work };
+}
+
 async function attempt(act: () => Promise<unknown>) {
   try {
     return { tag: "ok", val: await act() };
@@ -63,10 +67,17 @@ export function createPlatform(host: Host) {
   const running = new Map<string, Promise<unknown>>();
   const counter = { next: 0 };
 
-  async function on<T>(id: string, act: (send: ReturnType<typeof connect>) => Promise<T>) {
-    const found = domains.get(id);
+  async function bounded<T>(work: Promise<T>) {
+    const expired = Promise.withResolvers<undefined>();
+    const timer = setTimeout(() => {
+      expired.resolve(undefined);
+    }, Number(host.bounds.transitionTicks));
 
-    return found ? attempt(async () => act(found.send)) : rejected("missing");
+    try {
+      return await Promise.race([boxed(work), expired.promise]);
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   function stop(id: string) {
@@ -75,6 +86,24 @@ export function createPlatform(host: Host) {
     running.delete(id);
 
     return Promise.resolve({ tag: "ok", val: undefined });
+  }
+
+  async function on<T>(id: string, act: (send: ReturnType<typeof connect>) => Promise<T>) {
+    const found = domains.get(id);
+
+    if (!found) {
+      return rejected("missing");
+    }
+
+    const answered = await bounded(attempt(async () => act(found.send)));
+
+    if (answered) {
+      return answered.value;
+    }
+
+    await stop(id);
+
+    return rejected("closed");
   }
 
   return {
@@ -99,7 +128,15 @@ export function createPlatform(host: Host) {
         counter.next += 1;
         const id = `domain-${String(counter.next)}`;
 
-        await send("load", { glue, bundles: host.bundles, names: host.names });
+        const loaded = await bounded(
+          send("load", { glue, bundles: host.bundles, names: host.names }),
+        );
+
+        if (!loaded) {
+          domain.terminate();
+          throw new Error("The domain did not load in time");
+        }
+
         domains.set(id, { domain, send });
 
         return id;
@@ -107,27 +144,12 @@ export function createPlatform(host: Host) {
     },
     dispatch: async (budget: bigint, domain: string, thread: string) =>
       on(domain, async (send) => {
-        const limit = AbortSignal.timeout(Number(host.bounds.transitionTicks));
-        const expired = Promise.withResolvers<{ cause: "fault" }>();
-
-        limit.addEventListener("abort", () => {
-          expired.resolve({ cause: "fault" });
-        });
-
         const milliseconds = Number((budget * 1000n) / host.bounds.ticksPerSecond);
-        const returned = Promise.race([
-          send("dispatch", { thread, budget: milliseconds }),
-          expired.promise,
-        ]);
+        const returned = send("dispatch", { thread, budget: milliseconds });
 
         running.set(domain, returned);
-        const done = await returned;
 
-        if (limit.aborted) {
-          await stop(domain);
-        }
-
-        return event.parse(done);
+        return event.parse(await returned);
       }),
     receive: async (domain: string, thread: string) =>
       on(domain, async (send) => received.parse(await send("receive", { thread }))),
@@ -147,19 +169,12 @@ export function createPlatform(host: Host) {
         return rejected("closed");
       }
 
-      const expired = Promise.withResolvers<undefined>();
-      const timer = setTimeout(() => {
-        expired.resolve(undefined);
-      }, Number(host.bounds.transitionTicks));
-
       try {
-        const output = await Promise.race([serve(operation, payload), expired.promise]);
+        const output = await bounded(Promise.resolve(serve(operation, payload)));
 
-        return output === undefined ? unknown : { tag: "ok", val: output };
+        return output ? { tag: "ok", val: output.value } : unknown;
       } catch {
         return unknown;
-      } finally {
-        clearTimeout(timer);
       }
     },
     interrupt: async (domain: string) =>

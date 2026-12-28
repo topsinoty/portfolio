@@ -1107,6 +1107,32 @@
                 "smithy.api#output": {}
             }
         },
+        "os.loader#Cancel": {
+            "type": "operation",
+            "input": {
+                "target": "os.loader#CancelInput"
+            },
+            "output": {
+                "target": "smithy.api#Unit"
+            },
+            "traits": {
+                "smithy.api#documentation": "Stop a launched program that has not ended. Any other process is MISSING."
+            }
+        },
+        "os.loader#CancelInput": {
+            "type": "structure",
+            "members": {
+                "process": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#input": {}
+            }
+        },
         "os.loader#Deactivate": {
             "type": "operation",
             "input": {
@@ -1219,6 +1245,52 @@
                 "smithy.api#output": {}
             }
         },
+        "os.loader#Launch": {
+            "type": "operation",
+            "input": {
+                "target": "os.loader#LaunchInput"
+            },
+            "output": {
+                "target": "os.loader#LaunchOutput"
+            },
+            "traits": {
+                "smithy.api#documentation": "Start the program with this manifest name in a fresh process, hand it the arguments through Program Run and return before it ends. The bootloader reports its result once to the DisplayManager role."
+            }
+        },
+        "os.loader#LaunchInput": {
+            "type": "structure",
+            "members": {
+                "program": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "arguments": {
+                    "target": "os.types#Arguments",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#input": {}
+            }
+        },
+        "os.loader#LaunchOutput": {
+            "type": "structure",
+            "members": {
+                "process": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#output": {}
+            }
+        },
         "os.loader#ListReleases": {
             "type": "operation",
             "input": {
@@ -1293,6 +1365,9 @@
                     "target": "os.loader#Activate"
                 },
                 {
+                    "target": "os.loader#Cancel"
+                },
+                {
                     "target": "os.loader#Deactivate"
                 },
                 {
@@ -1300,6 +1375,9 @@
                 },
                 {
                     "target": "os.loader#Inspect"
+                },
+                {
+                    "target": "os.loader#Launch"
                 },
                 {
                     "target": "os.loader#ListReleases"
@@ -2243,6 +2321,12 @@
                 "smithy.api#range": {
                     "min": 1
                 }
+            }
+        },
+        "os.types#Arguments": {
+            "type": "list",
+            "member": {
+                "target": "smithy.api#String"
             }
         },
         "os.types#Artifacts": {

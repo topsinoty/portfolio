@@ -1,6 +1,7 @@
 $version: "2"
 namespace os.loader
 
+use os.types#Arguments
 use os.types#Contract
 use os.types#Contracts
 use os.types#Id
@@ -22,6 +23,8 @@ service Loader {
         Replace
         ListReleases
         GetRelease
+        Launch
+        Cancel
     ]
     errors: [Rejected, Interrupted]
 }
@@ -135,5 +138,28 @@ operation GetRelease {
     output := {
         @required
         bundle: Blob
+    }
+}
+
+/// Start the program with this manifest name in a fresh process, hand it the arguments through Program Run and return before it ends. The bootloader reports its result once to the DisplayManager role.
+operation Launch {
+    input := {
+        @required
+        program: Id
+
+        @required
+        arguments: Arguments
+    }
+    output := {
+        @required
+        process: Id
+    }
+}
+
+/// Stop a launched program that has not ended. Any other process is MISSING.
+operation Cancel {
+    input := {
+        @required
+        process: Id
     }
 }

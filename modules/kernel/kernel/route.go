@@ -72,7 +72,7 @@ func (epoch *Epoch) Answer(thread string, payload []byte, platform Platform) val
 	}
 	found.Waiting = false
 	if failure := platform.Transfer(epoch.domain(found.Process), thread, "", payload); failure.Failed {
-		return failure
+		return epoch.End(found.Process, values.Faulted, platform)
 	}
 	epoch.settle()
 	return values.Failure{}

@@ -8,6 +8,8 @@ type Kernel interface {
 	Grant(right values.Right) (string, values.Failure)
 	Link(consumer, provider, alias string, contract values.Contract) values.Failure
 	Retarget(from, to string) values.Failure
+	Invoke(provider string, request values.Request) (string, values.Failure)
+	Take(call string) ([]byte, bool, values.Failure)
 	Forward(call, process string) values.Failure
 	Resume(target string) values.Failure
 	Suspend(target string) values.Failure

@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 
+	"topsinoty.com/modules/bootloader/loader"
 	"topsinoty.com/modules/contracts/values"
 )
 
@@ -92,8 +93,8 @@ func (boot *controller) report(system System) {
 	if boot.journal.Service == "" {
 		return
 	}
-	for _, module := range faults {
-		detail := map[string]string{"category": "program", "detail": module + " faulted and was stopped"}
+	for _, fault := range faults {
+		detail := map[string]string{"category": "program", "detail": fault}
 		if _, failure := boot.call(boot.journal, "Record", values.Encode(detail), system); failure.Failed {
 			boot.missed++
 		}
@@ -105,7 +106,7 @@ func (boot *controller) deliver(operation string, input []byte, system System) (
 		return []byte{}, values.Rejected(values.Closed)
 	}
 	var fields map[string]json.RawMessage
-	if json.Unmarshal(input, &fields) != nil || fields == nil || operation == "OpenDesktop" {
+	if json.Unmarshal(input, &fields) != nil || fields == nil || operation == "OpenDesktop" || operation == "Finish" {
 		return []byte{}, values.Rejected(values.Invalid)
 	}
 	if boot.desktop.Service == "" {
@@ -119,5 +120,54 @@ func (boot *controller) advance(budget uint64, system System) (bool, values.Fail
 		boot.missed++
 	}
 	boot.report(system)
-	return boot.run(budget, system)
+	more, failure := boot.run(budget, system)
+	boot.finish(system)
+	return more, failure
+}
+
+type programResult struct {
+	Process string  `json:"process"`
+	Code    *int32  `json:"code,omitempty"`
+	Reason  *string `json:"reason,omitempty"`
+	Outcome *string `json:"outcome,omitempty"`
+}
+
+func resulting(ended loader.Launched) programResult {
+	var decoded struct {
+		Ok struct {
+			Code *int32 `json:"code"`
+		} `json:"ok"`
+	}
+	result := programResult{Process: ended.Process}
+	_, failure := values.Decode(ended.Outcome)
+	text := reasonOf(failure)
+	switch {
+	case failure.Interrupted:
+		result.Outcome = &text
+	case failure.Failed:
+		result.Reason = &text
+	case json.Unmarshal(ended.Outcome, &decoded) == nil:
+		result.Code = decoded.Ok.Code
+	}
+	return result
+}
+
+func reasonOf(failure values.Failure) string {
+	if failure.Interrupted {
+		return failure.Ending.String()
+	}
+	return failure.Reason.String()
+}
+
+func (boot *controller) finish(system System) {
+	finished := boot.finished
+	boot.finished = []loader.Launched{}
+	if boot.desktop.Service == "" {
+		return
+	}
+	for _, found := range finished {
+		if _, failure := boot.call(boot.desktop, "Finish", values.Encode(resulting(found)), system); failure.Failed {
+			boot.missed++
+		}
+	}
 }

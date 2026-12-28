@@ -7,6 +7,9 @@ import { store } from "./support/store.ts";
 const record = z.looseObject({ revision: z.string(), filesRevision: z.string() });
 const restored = z.object({ ok: z.object({ snapshot: record }) });
 
+const revised = z.object({ revision: z.string().check(z.minLength(1)) });
+const saved = z.object({ ok: revised });
+
 function snapshot(focused = "a") {
   return {
     revision: "",
@@ -38,12 +41,11 @@ await contract(
     const session = await open(setup().imports);
 
     assert.deepEqual(await session.call("Restore"), ok());
-    assert.deepEqual(await session.call("Save", { snapshot: snapshot() }), ok());
-
+    const committed = saved.parse(await session.call("Save", { snapshot: snapshot() })).ok;
     const found = restored.parse(await session.call("Restore")).ok.snapshot;
 
     assert.equal(found.filesRevision, "files-1");
-    assert.notEqual(found.revision, "");
+    assert.equal(found.revision, committed.revision);
     assert.deepEqual({ ...found, revision: "", filesRevision: "stale" }, snapshot());
     assert.deepEqual(session.calls.at(-1), {
       operation: "Restore",
@@ -106,5 +108,24 @@ await contract(
     }
 
     assert.ok(session.calls.every(({ operation }) => operation !== "Restore"));
+  },
+);
+
+await contract(
+  "display-server",
+  "os.session",
+  "S11 V02: a Save from a revision another commit replaced is CONFLICT and changes nothing",
+  async (open) => {
+    const { stored, imports } = setup();
+    const session = await open(imports);
+    const first = saved.parse(await session.call("Save", { snapshot: snapshot() })).ok;
+    const next = { ...snapshot(), ...first, windows: [window("a")] };
+    const second = saved.parse(await session.call("Save", { snapshot: next })).ok;
+    const before = new Map(stored);
+
+    assert.notEqual(second.revision, first.revision);
+    assert.deepEqual(await session.call("Save", { snapshot: next }), refused("CONFLICT"));
+    assert.deepEqual(stored, before);
+    saved.parse(await session.call("Save", { snapshot: snapshot() }));
   },
 );

@@ -1,13 +1,13 @@
 name = 'display-manager'
 version = '0.1.0'
-imports = ['os.display#Display@0.4.0', 'os.session#Session@0.4.0']
-optional = ['os.program#Program@0.4.1']
+imports = ['os.display#Display@0.4.0', 'os.loader#Loader@0.4.1', 'os.session#Session@0.4.1']
 exports = ['os.displaymanager#DisplayManager@0.4.3']
 needs = [
   { target = 'os.display#Display', action = 'Present' },
   { target = 'os.session#Session', action = 'Restore' },
   { target = 'os.session#Session', action = 'Save' },
-  { target = 'os.program#Program', action = 'Run' },
+  { target = 'os.loader#Loader', action = 'Launch' },
+  { target = 'os.loader#Loader', action = 'Cancel' },
 ]
 
 [limits]

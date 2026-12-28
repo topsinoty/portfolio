@@ -18,6 +18,15 @@ func wasmexport_Activate(module0 *uint8, module1 uint32) (result *cm.Result[stri
 	return
 }
 
+//go:wasmexport os:loader/loader@0.4.1#cancel
+//export os:loader/loader@0.4.1#cancel
+func wasmexport_Cancel(process0 *uint8, process1 uint32) (result *cm.Result[Error, struct{}, Error]) {
+	process := cm.LiftString[types.ID]((*uint8)(process0), (uint32)(process1))
+	result_ := Exports.Cancel(process)
+	result = &result_
+	return
+}
+
 //go:wasmexport os:loader/loader@0.4.1#deactivate
 //export os:loader/loader@0.4.1#deactivate
 func wasmexport_Deactivate(instance0 *uint8, instance1 uint32) (result *cm.Result[Error, struct{}, Error]) {
@@ -41,6 +50,16 @@ func wasmexport_GetRelease(contract0 *uint8, contract1 uint32, contract2 *uint8,
 func wasmexport_Inspect(artifact0 *uint8, artifact1 uint32) (result *cm.Result[InspectOutputShape, InspectOutput, Error]) {
 	artifact := cm.LiftList[cm.List[uint8]]((*uint8)(artifact0), (uint32)(artifact1))
 	result_ := Exports.Inspect(artifact)
+	result = &result_
+	return
+}
+
+//go:wasmexport os:loader/loader@0.4.1#launch
+//export os:loader/loader@0.4.1#launch
+func wasmexport_Launch(arguments0 *string, arguments1 uint32, program0 *uint8, program1 uint32) (result *cm.Result[string, ID, Error]) {
+	arguments := cm.LiftList[types.Arguments]((*string)(arguments0), (uint32)(arguments1))
+	program := cm.LiftString[types.ID]((*uint8)(program0), (uint32)(program1))
+	result_ := Exports.Launch(arguments, program)
 	result = &result_
 	return
 }

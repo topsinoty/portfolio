@@ -49,6 +49,5 @@ structure Snapshot {
     focused: Id
 }
 
-list Arguments { member: String }
 @range(min: 0)
 long ByteCount

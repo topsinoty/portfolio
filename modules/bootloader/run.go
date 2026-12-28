@@ -14,7 +14,7 @@ func (boot *controller) unwind(system System) {
 		boot.quarantined = boot.loader.Deactivate(instance, system).Failed || boot.quarantined
 	}
 	boot.desktop, boot.supervisor, boot.journal = values.Contract{}, values.Contract{}, values.Contract{}
-	boot.faults = []string{}
+	boot.faults, boot.finished = []string{}, []loader.Launched{}
 	if boot.epoch != "" {
 		epoch := boot.epoch
 		boot.epoch = ""
@@ -67,7 +67,14 @@ func (boot *controller) settle(system System) (bool, values.Failure) {
 	if failure := boot.loader.Sweep(system); failure.Failed {
 		return false, failure
 	}
-	boot.faults = append(boot.faults, boot.loader.Faulted(system)...)
+	for _, module := range boot.loader.Faulted(system) {
+		boot.faults = append(boot.faults, module+" faulted and was stopped")
+	}
+	finished, failure := boot.loader.Finished(system)
+	boot.finished = append(boot.finished, finished...)
+	if failure.Failed {
+		return false, failure
+	}
 	settled, failure := boot.loader.Settle(now, system)
 	if failure.Failed {
 		return false, failure
@@ -80,7 +87,7 @@ func (boot *controller) settle(system System) (bool, values.Failure) {
 			return false, failure
 		}
 	}
-	return len(settled) > 0, values.Failure{}
+	return len(settled) > 0 || len(finished) > 0, values.Failure{}
 }
 
 func replacement(settled loader.Settled) map[string]string {

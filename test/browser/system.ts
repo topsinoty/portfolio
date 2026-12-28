@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import type { Page } from "playwright";
-import { desktop, entered, origin, system, withBrowser } from "./support.ts";
+import * as z from "zod/mini";
+import { program } from "../platform/support/programs.ts";
+import { desktop, enter, entered, origin, system, withBrowser } from "./support.ts";
 
 async function terminal(page: Page, count: number) {
   await page.getByRole("button", { name: "New terminal" }).click();
@@ -91,5 +94,56 @@ await test("D01: the kernel and every server run in Workers outside the page, wh
     );
     assert.equal(workers.filter((path) => path === `${system}kernel.js`).length, 1);
     assert.equal(workers.filter((path) => path === `${system}domain.js`).length, 5);
+  });
+});
+
+const seeded = z.looseObject({ seeds: z.array(z.string()) });
+const deployed = z.looseObject({ plan: seeded });
+
+await test("D01: with a program hung, another terminal still answers, and closing the window ends its Worker", async () => {
+  const hang = await program("hang", "(loop $again (br $again)) (i32.const 0)");
+  const shipped = deployed.parse(JSON.parse(await readFile(`dist${system}system.json`, "utf8")));
+  const plan = { ...shipped.plan, seeds: [...shipped.plan.seeds, "seeds/hang.wasm"] };
+
+  await withBrowser(async (browser) => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+
+    await page.route(`**${system}system.json`, async (route) =>
+      route.fulfill({ json: { ...shipped, plan } }),
+    );
+    await page.route(`**${system}seeds/hang.wasm`, async (route) =>
+      route.fulfill({ body: Buffer.from(hang.artifact), contentType: "application/wasm" }),
+    );
+    await enter(page);
+    const idle = page.workers().length;
+    const hung = await terminal(page, 1);
+
+    const launched = page.waitForEvent("worker");
+
+    await hung.locator("input").fill("hang");
+    await hung.locator("input").press("Enter");
+    await hung.getByText("$ hang").waitFor();
+    const worker = await launched;
+
+    const started = performance.now();
+    const second = page.locator(".window[data-key=w2]");
+
+    await page.getByRole("button", { name: "New terminal" }).click();
+    await second.waitFor();
+    await second.locator("input").fill("reset now");
+    await second.locator("input").press("Enter");
+    await second.getByText("exit 2").waitFor();
+    assert.ok(performance.now() - started < 5000);
+
+    const ended = worker.waitForEvent("close");
+
+    await page.getByRole("button", { name: "Terminal", exact: true }).first().click();
+    await page.locator(".window[data-key=w1].focused").waitFor();
+    await page.locator(".window[data-key=w1]").getByRole("button", { name: "Close" }).click();
+    await ended;
+    await page.locator(".window[data-key=w1]").waitFor({ state: "detached" });
+    assert.equal(page.workers().length, idle);
+    await second.locator("input").fill("still here");
+    assert.equal(await second.locator("input").inputValue(), "still here");
   });
 });

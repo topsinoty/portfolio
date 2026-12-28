@@ -29,3 +29,13 @@ type Error = types.Error
 //
 // See [types.ID] for more information.
 type ID = types.ID
+
+// Outcome represents the type alias "os:display-manager/display-manager@0.4.3#outcome".
+//
+// See [types.Outcome] for more information.
+type Outcome = types.Outcome
+
+// Reason represents the type alias "os:display-manager/display-manager@0.4.3#reason".
+//
+// See [types.Reason] for more information.
+type Reason = types.Reason

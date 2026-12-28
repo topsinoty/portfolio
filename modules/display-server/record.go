@@ -37,12 +37,12 @@ func pin(kept record) (string, error) {
 	return "sha256:" + hex.EncodeToString(digest[:]), failure
 }
 
-func commit(kept record, filesRevision string) ([]byte, bool) {
+func commit(kept record, filesRevision string) (string, []byte, bool) {
 	kept.FilesRevision = filesRevision
 	revision, failure := pin(kept)
 	kept.Revision = revision
 	body, broken := json.Marshal(kept)
-	return body, whole(kept) && failure == nil && broken == nil
+	return revision, body, whole(kept) && failure == nil && broken == nil
 }
 
 func read(data []byte) (record, bool) {

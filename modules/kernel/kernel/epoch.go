@@ -29,6 +29,7 @@ type Thread struct {
 	State     values.State
 	Suspended bool
 	Waiting   bool
+	Yielding  int
 	Call      string
 }
 

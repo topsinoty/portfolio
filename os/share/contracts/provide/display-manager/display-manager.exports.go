@@ -10,7 +10,7 @@ import (
 var Exports struct {
 	// Close represents the caller-defined, exported function "close".
 	//
-	// Close a window and its terminal.
+	// Close a window and its terminal, and stop the program its terminal runs.
 	//
 	//	close: func(key: id) -> result<_, error>
 	Close func(key ID) (result cm.Result[Error, struct{}, Error])
@@ -21,6 +21,16 @@ var Exports struct {
 	//
 	//	draft: func(input: string, key: id) -> result<_, error>
 	Draft func(input string, key ID) (result cm.Result[Error, struct{}, Error])
+
+	// Finish represents the caller-defined, exported function "finish".
+	//
+	// Append the result of a launched program to the transcript of the terminal that
+	// started it: its exit code, the reason it was refused or how it was interrupted.
+	// Only the bootloader calls it. A program whose window is gone changes nothing.
+	//
+	//	finish: func(code: option<s32>, outcome: option<outcome>, process: id, reason:
+	//	option<reason>) -> result<_, error>
+	Finish func(code cm.Option[int32], outcome cm.Option[Outcome], process ID, reason cm.Option[Reason]) (result cm.Result[Error, struct{}, Error])
 
 	// Focus represents the caller-defined, exported function "focus".
 	//
@@ -63,7 +73,9 @@ var Exports struct {
 	//
 	// Run the input draft of a window's terminal as one command of the Program role,
 	// its first word naming the program and the rest, in order, its arguments. Append
-	// the command and its exit status or refusal to the transcript and clear the draft.
+	// the command to the transcript, with its refusal if it could not start, clear the
+	// draft and return without waiting for the program to end. A terminal whose program
+	// still runs is BUSY.
 	//
 	//	submit: func(key: id) -> result<_, error>
 	Submit func(key ID) (result cm.Result[Error, struct{}, Error])

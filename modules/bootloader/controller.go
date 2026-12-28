@@ -31,6 +31,7 @@ type controller struct {
 	supervisor  values.Contract
 	journal     values.Contract
 	faults      []string
+	finished    []loader.Launched
 	started     []string
 	quarantined bool
 	attempts    uint64

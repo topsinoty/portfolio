@@ -138,8 +138,13 @@
     },
     {
       "role": "os.displaymanager#DisplayManager",
-      "target": "os.program#Program",
-      "action": "Run"
+      "target": "os.loader#Loader",
+      "action": "Launch"
+    },
+    {
+      "role": "os.displaymanager#DisplayManager",
+      "target": "os.loader#Loader",
+      "action": "Cancel"
     },
     {
       "role": "os.catalog#Catalog",

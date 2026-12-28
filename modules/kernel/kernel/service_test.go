@@ -79,3 +79,22 @@ func Test_l08_l09_retarget_is_busy_under_an_exclusive_lease_and_then_ends_the_ol
 	_, failure = service.Wait(successor)
 	expect(t, failure, "BUSY")
 }
+
+func Test_k03_a_thread_that_uses_its_whole_budget_yields_to_ready_peers_but_never_starves(t *testing.T) {
+	kernel, platform := booted(t), scripted()
+	hog, peer := spawn(t, kernel, platform), spawn(t, kernel, platform)
+	epoch := kernel.current()
+	for _, process := range []string{hog, peer} {
+		expect(t, epoch.Resume(Loader, process), "ok")
+		epoch.Processes[process].Serving = true
+	}
+	epoch.Threads[kernel.initial(hog)].Yielding = patience
+	waited := 0
+	for epoch.pick() == kernel.initial(peer) {
+		epoch.Ready = append(epoch.Ready, kernel.initial(peer))
+		waited++
+	}
+	if waited != patience {
+		t.Fatal(waited)
+	}
+}

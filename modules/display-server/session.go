@@ -14,14 +14,36 @@ import (
 const committed = storage.ID("session/committed")
 
 type (
-	saved    = cm.Result[types.Error, struct{}, types.Error]
+	saved    = cm.Result[string, types.ID, types.Error]
 	restored = cm.Result[session.OptionSnapshotShape, cm.Option[types.Snapshot], types.Error]
 )
 
-var invalid = types.ErrorRejected(types.Rejected{Reason: types.ReasonInvalid})
+var (
+	invalid = types.ErrorRejected(types.Rejected{Reason: types.ReasonInvalid})
+	stale   = types.ErrorRejected(types.Rejected{Reason: types.ReasonConflict})
+)
+
+func current(revision string) *types.Error {
+	if revision == "" {
+		return nil
+	}
+	stored := storage.Get(committed)
+	if failure := stored.Err(); failure != nil {
+		return failure
+	}
+	if data := stored.OK().Some(); data != nil {
+		if kept, sound := read(data.Slice()); sound && kept.Revision == revision {
+			return nil
+		}
+	}
+	return &stale
+}
 
 func save(snapshot types.Snapshot) saved {
 	if failure := allowed("os.session#Session", "Save"); failure != nil {
+		return cm.Err[saved](*failure)
+	}
+	if failure := current(string(snapshot.Revision)); failure != nil {
 		return cm.Err[saved](*failure)
 	}
 	checkpoint := files.Checkpoint()
@@ -29,11 +51,15 @@ func save(snapshot types.Snapshot) saved {
 		return cm.Err[saved](*failure)
 	}
 	kept := record{Focused: (*string)(snapshot.Focused.Some()), Terminals: snapshot.Terminals, Windows: snapshot.Windows}
-	body, sound := commit(kept, string(*checkpoint.OK()))
+	revision, body, sound := commit(kept, string(*checkpoint.OK()))
 	if !sound {
 		return cm.Err[saved](invalid)
 	}
-	return storage.Put(cm.ToList(body), committed)
+	put := storage.Put(cm.ToList(body), committed)
+	if failure := put.Err(); failure != nil {
+		return cm.Err[saved](*failure)
+	}
+	return cm.OK[saved](types.ID(revision))
 }
 
 func restore() restored {

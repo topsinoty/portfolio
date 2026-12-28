@@ -16,6 +16,7 @@ type contractFields struct {
 type arguments struct {
 	Instance string          `json:"instance"`
 	Module   string          `json:"module"`
+	Process  string          `json:"process"`
 	Artifact *[]byte         `json:"artifact"`
 	Role     *contractFields `json:"role"`
 	Contract *contractFields `json:"contract"`
@@ -66,6 +67,8 @@ func (boot *controller) serve(asked values.Asked, system System) values.Failure 
 		if failure = boot.loader.Run(asked, system); !failure.Failed {
 			return failure
 		}
+	case asked.Operation == "Launch":
+		value, failure = keyed("process")(boot.loader.Launch(asked.Payload, system))
 	case asked.Operation == "Replace":
 		if failure = boot.replace(asked.Call, given, system); !failure.Failed {
 			return failure

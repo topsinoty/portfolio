@@ -49,9 +49,11 @@ Admit executable bytes, resolve roles and manage live bindings.
 | Operation | Input | Output | Guarantee |
 |---|---|---|---|
 | Activate | module Id | instance Id | Start one module and atomically publish its declared ready exports. |
+| Cancel | process Id | {} | Stop a launched program that has not ended. Any other process is MISSING. |
 | Deactivate | instance Id | {} | Withdraw, drain and stop when no required users remain. |
 | GetRelease | contract Contract | bundle Blob | Return the exact bundle bytes of one trusted release, or MISSING for any other contract. |
 | Inspect | artifact Blob | module Id, manifest Manifest | Validate the supplied bytes without retaining or running them. |
+| Launch | program Id, arguments Arguments | process Id | Start the program with this manifest name in a fresh process, hand it the arguments through Program Run and return before it ends. The bootloader reports its result once to the DisplayManager role. |
 | ListReleases | {} | contracts Contracts | List the contract releases this loader trusts. It admits an artifact only against these. |
 | Load | artifact Blob | module Id | Stage verified bytes for this epoch without execution or grants. |
 | Locate | instance Id | process Id | Resolve a live loader instance to its process for authorized supervision. |
@@ -102,6 +104,7 @@ Declared errors — Interrupted, Rejected.
 | Name | Definition |
 |---|---|
 | Amount | long min 1 |
+| Arguments | list of String |
 | Artifacts | list of Blob |
 | Bounds | ticksPerSecond Amount, interruptTicks Amount, transitionTicks Amount, maxPayloadBytes Amount, limits Limits |
 | Cause | YIELD, TRAP, EXPIRED, EXIT, FAULT |

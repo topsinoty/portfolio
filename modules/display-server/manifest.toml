@@ -6,7 +6,7 @@ imports = [
   'os.process#Process@0.4.2',
   'os.storage#Storage@0.4.1'
 ]
-exports = ['os.display#Display@0.4.0', 'os.session#Session@0.4.0']
+exports = ['os.display#Display@0.4.0', 'os.session#Session@0.4.1']
 needs = [
   { target = 'os.process#Process', action = 'Origin' },
   { target = 'os.presentation#Presentation', action = 'Show' },

@@ -28,6 +28,18 @@ func wasmexport_Draft(input0 *uint8, input1 uint32, key0 *uint8, key1 uint32) (r
 	return
 }
 
+//go:wasmexport os:display-manager/display-manager@0.4.3#finish
+//export os:display-manager/display-manager@0.4.3#finish
+func wasmexport_Finish(code0 uint32, code1 uint32, outcome0 uint32, outcome1 uint32, process0 *uint8, process1 uint32, reason0 uint32, reason1 uint32) (result *cm.Result[Error, struct{}, Error]) {
+	code := lift_OptionS32((uint32)(code0), (uint32)(code1))
+	outcome := lift_OptionOutcome((uint32)(outcome0), (uint32)(outcome1))
+	process := cm.LiftString[types.ID]((*uint8)(process0), (uint32)(process1))
+	reason := lift_OptionReason((uint32)(reason0), (uint32)(reason1))
+	result_ := Exports.Finish(code, outcome, process, reason)
+	result = &result_
+	return
+}
+
 //go:wasmexport os:display-manager/display-manager@0.4.3#focus
 //export os:display-manager/display-manager@0.4.3#focus
 func wasmexport_Focus(key0 *uint8, key1 uint32) (result *cm.Result[Error, struct{}, Error]) {

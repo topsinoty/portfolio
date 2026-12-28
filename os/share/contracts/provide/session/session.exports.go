@@ -6,7 +6,7 @@ import (
 	"go.bytecodealliance.org/cm"
 )
 
-// Exports represents the caller-defined exports from "os:session/session@0.4.0".
+// Exports represents the caller-defined exports from "os:session/session@0.4.1".
 var Exports struct {
 	// Restore represents the caller-defined, exported function "restore".
 	//
@@ -17,8 +17,10 @@ var Exports struct {
 
 	// Save represents the caller-defined, exported function "save".
 	//
-	// Commit a complete revision and the matching file checkpoint.
+	// Commit a complete revision and the matching file checkpoint, and return the committed
+	// revision. A snapshot names the revision it was made from. One that is no longer
+	// the last committed is CONFLICT, and an empty one replaces whatever is committed.
 	//
-	//	save: func(snapshot: snapshot) -> result<_, error>
-	Save func(snapshot Snapshot) (result cm.Result[Error, struct{}, Error])
+	//	save: func(snapshot: snapshot) -> result<id, error>
+	Save func(snapshot Snapshot) (result cm.Result[string, ID, Error])
 }
