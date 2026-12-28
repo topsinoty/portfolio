@@ -237,9 +237,15 @@ do.
   - The loader reports each invocation process that faulted, and the next platform Run records it in the journal once.
     The browser host calls Run every 250 ms.
   - The plan picks which module serves Program by its module ID, which `pack` writes beside each artifact.
+- Modules in Go:
+  - A Go module is one `main` package: its logic and unit tests build natively for `go test`, and a file tagged
+    `tinygo.wasm` binds it to the generated contract bindings in `build/gen`. TinyGo builds it for `wasm-unknown` with
+    the conservative collector, and jco's embed and component steps make the component, so it imports only its
+    declared contracts. `modules/contracts` holds the one allocator every Go module exports.
+  - Journal is in Go. The other modules follow; transpile stays in Rust because it wraps jco's Rust core.
 - Next:
+  - Port the remaining modules to Go.
   - D01 in full: a hung domain must be stopped without freezing the desktop.
-  - Decouple modules: a world file per module from its manifest, and no repository paths inside modules.
 - Decisions for the owner:
   - A typed command has no way to pick its program. Require takes only a role and every program exports the same
     Program role, so `install` and `reset` cannot reach different modules. The boot plan's choice decides which module
@@ -276,6 +282,8 @@ do.
   - A program cannot learn its own process, so it cannot Watch itself: a hung program is not stopped. Only a crashed
     one is reported.
   - A call through an optional import with no provider is refused DENIED; L03 asks for MISSING.
+  - The platform receives each module's `memoryBytes` limit but does not apply it, so a module that leaks grows
+    until the browser stops it.
   - D01's acceptance check fails today. The browser test checks only that the kernel and servers run in Workers
     outside the page. Hanging one server domain freezes the desktop: an action routed to it never returns, and nothing
     stops the domain, because the platform times out only Dispatch, not Transfer or Receive. No application runs yet

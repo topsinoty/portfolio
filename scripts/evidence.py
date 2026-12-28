@@ -27,6 +27,14 @@ def outcomes(command, pattern, passed, name_group, result_group):
             yield match.group(name_group), match.group(result_group) == passed
 
 
+def go():
+    done = subprocess.run(["go", "test", "-json", "topsinoty.com/modules/..."], cwd=ROOT, capture_output=True, text=True, check=False)
+    events = [json.loads(line) for line in done.stdout.splitlines()]
+    for event in events:
+        if event.get("Test") and event["Action"] in ("pass", "fail"):
+            yield event["Test"].removeprefix("Test_"), event["Action"] == "pass"
+
+
 def collected():
     rust = outcomes(["cargo", "test", "--workspace", "--locked"], RUST, "ok", 1, 2)
     node = outcomes(
@@ -36,7 +44,7 @@ def collected():
         2,
         1,
     )
-    return [*rust, *node, *outcomes(suites(), NODE, "ok", 2, 1), *checks()]
+    return [*rust, *go(), *node, *outcomes(suites(), NODE, "ok", 2, 1), *checks()]
 
 
 def rules(name):

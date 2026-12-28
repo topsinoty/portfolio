@@ -9,7 +9,7 @@ const catalog = z.array(z.object({ service: z.string(), version: z.string(), pin
 const trapped = z.object({ value: z.object({ alias: z.string(), operation: z.string() }) });
 
 const builds = [
-  { language: "rust", path: "modules/journal/build/artifact.wasm" },
+  { language: "go", path: "modules/journal/build/artifact.wasm" },
   { language: "typescript", path: "docs/examples/journal/ts/build/artifact.wasm" },
 ];
 

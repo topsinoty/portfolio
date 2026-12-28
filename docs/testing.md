@@ -10,22 +10,23 @@ Which checks to run, and when a test earns its place. The scripts are defined in
 
 Run every check through `mise exec node@26.15.1 pnpm@12.28.0 python@3.12 --`.
 
-| Run          | When                                          | Covers                                                                                                                                                                              |
-| ------------ | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm check` | Every change                                  | Rust format and Clippy, types, lint, unused code, CSS, format, the specification's Smithy model and derived files, unit, service and platform tests, docs vocabulary, offline links |
-| `pnpm docs`  | Docs changed                                  | Topics, glossary and the system diagram render in the local MkDocs site                                                                                                             |
-| `pnpm test`  | `os/`, pages, a Worker or the desktop changed | The browser suites in Chromium against `dist/` on a static file server: the CV without scripting and before entry, entering, using and reloading the desktop, Workers               |
+| Run          | When                                          | Covers                                                                                                                                                                                                       |
+| ------------ | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm check` | Every change                                  | Rust format and Clippy, Go format, vet and lint, types, lint, unused code, CSS, format, the specification's Smithy model and derived files, unit, service and platform tests, docs vocabulary, offline links |
+| `pnpm docs`  | Docs changed                                  | Topics, glossary and the system diagram render in the local MkDocs site                                                                                                                                      |
+| `pnpm test`  | `os/`, pages, a Worker or the desktop changed | The browser suites in Chromium against `dist/` on a static file server: the CV without scripting and before entry, entering, using and reloading the desktop, Workers                                        |
 
 ### Setup
 
 - A fresh clone needs the network once. `pnpm install` runs `postinstall`, which builds the components in `modules/`.
-  A crate with a `manifest.toml` is packed into `build/artifact.wasm`; the others are transpiled to `build/index.js`.
+  A module with a `manifest.toml` is packed into `build/artifact.wasm`: a Go module is built with TinyGo, a Rust crate
+  with Cargo. The other crates are transpiled to `build/index.js`.
   A service with a TypeScript twin in `docs/examples/<name>/ts/` is also built with componentize-js and packed
   with the same `manifest.toml`, so the platform and service tests run the same cases on both (F03).
   After that, the checks run offline. `pnpm check` rebuilds the components its platform tests load.
 - `pnpm check` needs Smithy CLI, pinned in `mise.toml`; run `mise install` once. `scripts/spec.py` validates `spec/`,
   regenerates its derived files and fails if any byte changed.
-- `pnpm evidence`, after `pnpm check`, runs the Rust, service and platform tests, builds `dist/`, runs the browser suites and files each outcome under every rule ID
+- `pnpm evidence`, after `pnpm check`, runs the Rust, Go, service and platform tests, builds `dist/`, runs the browser suites and files each outcome under every rule ID
   its test name carries, in `build/conformance/`. It fills `report.json` from the spec's template and runs
   `spec/tools/gate.py` on it, which lists every rule still without passing evidence. A test name carries only the
   rules the test checks.

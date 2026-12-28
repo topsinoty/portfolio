@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { glob, readFile } from "node:fs/promises";
 import { run } from "@scripts/core";
 import { buildWasm, workspaceMembers } from "@scripts/wasm";
@@ -40,6 +41,7 @@ const linters = [
 const limits = [
   { pattern: "{scripts,docs}/**/*.py", limit: 100 },
   { pattern: "modules/*/src/**/*.rs", limit: 300 },
+  { pattern: "modules/*/*.go", limit: 300 },
 ];
 
 async function sizes() {
@@ -50,6 +52,12 @@ async function sizes() {
 
       if (lines > limit) {
         throw new Error(`${path} exceeds ${String(limit)} lines`);
+      }
+
+      const notes = text.split("\n").filter((line) => line.trimStart().startsWith("//"));
+
+      if (path.endsWith(".go") && notes.some((line) => !line.startsWith("//go:"))) {
+        throw new Error(`${path} holds a comment`);
       }
     }
   }
@@ -93,6 +101,15 @@ async function check() {
 
   await buildWasm(folders.filter((folder) => folder.startsWith("modules/")));
   await run("cargo", ["test", "--workspace", "--locked", "--quiet"]);
+  await run("go", ["test", "topsinoty.com/modules/..."]);
+  await run("go", ["vet", "-tags", "tinygo.wasm", "topsinoty.com/modules/..."]);
+  const go = folders
+    .filter((folder) => existsSync(`${folder}/go.mod`))
+    .map((folder) => `./${folder}/...`);
+
+  for (const step of ["fmt", "run"]) {
+    await run("golangci-lint", [step, "--config", "config/golangci.yaml", ...go]);
+  }
   await run("node", [
     "--import",
     "./config/modules.ts",

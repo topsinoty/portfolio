@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import paths from "node:path";
 import { componentize } from "@bytecodealliance/componentize-js";
-import { componentNew } from "@bytecodealliance/jco-transpile/wasm-tools";
+import { componentEmbed, componentNew } from "@bytecodealliance/jco-transpile/wasm-tools";
 import { transform } from "esbuild";
 import { parse } from "smol-toml";
 import * as z from "zod/mini";
@@ -44,9 +44,14 @@ const transpile = [
 ];
 
 export async function workspaceMembers() {
-  const text = await readFile("Cargo.toml", "utf8");
+  const crates = workspace.parse(parse(await readFile("Cargo.toml", "utf8"))).workspace.members;
+  const work = await readFile("go.work", "utf8");
+  const lines = work.split("\n").map((line) => line.trim());
+  const modules = lines
+    .filter((line) => line.startsWith("./modules/"))
+    .map((line) => line.slice(2));
 
-  return workspace.parse(parse(text)).workspace.members;
+  return [...crates, ...modules];
 }
 
 async function buildExample(kind: string, manifest: string) {
@@ -80,7 +85,7 @@ async function buildExample(kind: string, manifest: string) {
   ]);
 }
 
-async function buildComponent(
+async function buildRust(
   folder: string,
   name: string,
   flags: ReadonlyArray<string>,
@@ -90,10 +95,43 @@ async function buildComponent(
     env: { ...process.env, CARGO_ENCODED_RUSTFLAGS: flags.join(separator) },
   });
 
-  const component = await componentNew(
-    await readFile(`${output}/${name.replaceAll("-", "_")}.wasm`),
-  );
+  const compiled = `${output}/${name.replaceAll("-", "_")}.wasm`;
 
+  await finish(folder, await componentNew(await readFile(compiled)));
+}
+
+async function buildGo(folder: string) {
+  const name = paths.basename(folder);
+  const world = `module:${name}/${name}`;
+  const witPath = paths.resolve(folder, "build/wit");
+  const core = `${folder}/build/core.wasm`;
+
+  await run("go", [
+    "tool",
+    "wit-bindgen-go",
+    "generate",
+    "--world",
+    world,
+    "--out",
+    `${folder}/build/gen`,
+    witPath,
+  ]);
+  await run("tinygo", [
+    "build",
+    "-target=wasm-unknown",
+    "-gc=conservative",
+    "-no-debug",
+    "-opt=z",
+    "-o",
+    core,
+    `./${folder}`,
+  ]);
+  const binary = await readFile(core);
+
+  await finish(folder, await componentNew(await componentEmbed({ binary, witPath, world })));
+}
+
+async function finish(folder: string, component: Uint8Array) {
   const isService = existsSync(`${folder}/manifest.toml`);
   const step = isService
     ? [
@@ -123,13 +161,24 @@ export async function buildWasm(folders: ReadonlyArray<string>) {
   const output = `${process.env["CARGO_TARGET_DIR"] ?? "target"}/${target}/release`;
 
   for (const folder of folders) {
-    const manifest = crate.parse(parse(await readFile(`${folder}/Cargo.toml`, "utf8")));
-    const { name } = manifest.package;
-    const isComponent = manifest.lib?.["crate-type"]?.includes("cdylib") ?? false;
-
-    if (isComponent) {
-      await buildComponent(folder, name, flags, output);
+    if (existsSync(`${folder}/go.mod`) && existsSync(`${folder}/manifest.toml`)) {
+      await buildGo(folder);
     }
+
+    await buildCrate(folder, flags, output);
+  }
+}
+
+async function buildCrate(folder: string, flags: ReadonlyArray<string>, output: string) {
+  if (!existsSync(`${folder}/Cargo.toml`)) {
+    return;
+  }
+
+  const manifest = crate.parse(parse(await readFile(`${folder}/Cargo.toml`, "utf8")));
+  const isComponent = manifest.lib?.["crate-type"]?.includes("cdylib") ?? false;
+
+  if (isComponent) {
+    await buildRust(folder, manifest.package.name, flags, output);
   }
 }
 
