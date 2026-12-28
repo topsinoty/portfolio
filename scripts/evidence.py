@@ -7,6 +7,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from blocking import blocks
+
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "build" / "conformance"
 RUST = re.compile(r"^test (\S+) \.\.\. (ok|FAILED)$")
@@ -83,6 +85,8 @@ def main():
     results = collected()
     if not results:
         sys.exit("no test outcomes were read")
+    path = report(results)
+    results.append(("V04: removing one passing record or changing one evidence byte leaves the gate incomplete", blocks(path)))
     path = report(results)
     passed = sum(1 for record in json.loads(path.read_text())["records"].values() if record["status"] == "PASS")
     print(f"{len(results)} test outcomes; {passed} rules with passing evidence; report at {path.relative_to(ROOT)}")
