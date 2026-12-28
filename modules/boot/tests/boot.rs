@@ -193,3 +193,44 @@ fn p02_a_deadline_past_the_last_tick_is_refused_before_any_call_is_scheduled() {
     );
     assert_eq!(platform.domains, domains);
 }
+
+#[test]
+fn b03_initialize_establishes_policy_accounting_and_a_control_path_that_progresses_under_saturation()
+ {
+    let (mut controller, mut platform) = (controller(), Fake::default());
+    assert!(controller.kernel.epoch().is_err());
+    let epoch = controller
+        .start(&empty(), &mut platform)
+        .unwrap_or_default();
+    let capacity = controller.profile.capacity.clone();
+    let live = controller
+        .kernel
+        .epoch()
+        .unwrap_or_else(|_| std::process::abort());
+    assert_eq!(
+        (live.policy.as_str(), live.capacity.threads),
+        ("desktop", capacity.threads)
+    );
+    assert!(capacity.control_threads > 0);
+    let staged = os_kernel::Staged {
+        module: "m",
+        profile: "browser-component",
+        image: b"i",
+        limits: capacity.limits,
+        needs: &[],
+    };
+    let mut spawned = 0_u64;
+    while live
+        .spawn(&os_kernel::Caller::Loader, &staged, &mut platform)
+        .is_ok()
+    {
+        spawned += 1;
+    }
+    assert_eq!(
+        reason(live.spawn(&os_kernel::Caller::Loader, &staged, &mut platform)),
+        "Exhausted"
+    );
+    assert_eq!(spawned, capacity.threads - capacity.control_threads);
+    assert_eq!(controller.shutdown(&epoch, &mut platform), Ok(()));
+    assert!(!controller.quarantined && controller.kernel.epoch().is_err());
+}
