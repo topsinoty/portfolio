@@ -205,8 +205,9 @@ fn f04_d02_a_role_is_filled_by_contract_whatever_its_package_is_called() {
     assert_eq!(controller.loader.instances.len(), 1);
 }
 
-/// The answer to one Loader.Inspect trap of a Files provider started under this policy.
-fn inspected(policy: &str) -> serde_json::Value {
+/// The answers to Loader.Inspect traps, of the seed and then of the seed with one image byte flipped, made by a Files
+/// provider started under this policy.
+fn inspected(policy: &str) -> Vec<serde_json::Value> {
     let mut controller =
         Controller::new(PROFILE, policy, CATALOG).unwrap_or_else(|_| std::process::abort());
     let seed = artifact(&[("os.loader#Loader", "loader")], 0);
@@ -215,6 +216,15 @@ fn inspected(policy: &str) -> serde_json::Value {
         "os:loader/loader@0.4.0".into(),
         "Inspect".into(),
         format!(r#"{{"artifact":"{}"}}"#, STANDARD.encode(&seed)),
+    ));
+    let mut damaged = seed.clone();
+    if let Some(byte) = damaged.get_mut(seed.len() / 4) {
+        *byte ^= 1;
+    }
+    platform.traps.push_back((
+        "os:loader/loader@0.4.0".into(),
+        "Inspect".into(),
+        format!(r#"{{"artifact":"{}"}}"#, STANDARD.encode(&damaged)),
     ));
     let plan = Plan {
         profile: "browser-component".into(),
@@ -225,19 +235,31 @@ fn inspected(policy: &str) -> serde_json::Value {
     };
     let epoch = controller.start(&plan, &mut platform);
     assert!(epoch.is_ok(), "{epoch:?}");
-    serde_json::from_str(platform.answers.first().map_or("null", String::as_str))
-        .unwrap_or_default()
+    platform
+        .answers
+        .iter()
+        .map(|answer| serde_json::from_str(answer).unwrap_or_default())
+        .collect()
 }
 
 #[test]
-fn s02_a_process_inspects_through_the_loader_only_with_an_approved_need() {
+fn s02_a_process_inspects_through_the_loader_only_with_an_approved_need_and_damage_is_invalid() {
     let denied = inspected(POLICY);
-    assert_eq!(denied["err"]["rejected"]["reason"], "DENIED", "{denied}");
+    assert_eq!(denied.len(), 2);
+    assert!(
+        denied
+            .iter()
+            .all(|answer| answer["err"]["rejected"]["reason"] == "DENIED"),
+        "{denied:?}"
+    );
     let approved = POLICY.replace(
         "action = 'Load' }",
         "action = 'Load' }, { role = 'os.files#Files', target = 'os.loader#Loader', action = 'Inspect' }",
     );
-    let answer = inspected(&approved);
+    let answers = inspected(&approved);
+    let answer = answers.first().cloned().unwrap_or_default();
+    let damaged = answers.get(1).cloned().unwrap_or_default();
+    assert_eq!(damaged["err"]["rejected"]["reason"], "INVALID", "{damaged}");
     let manifest = &answer["ok"]["manifest"];
     assert!(
         answer["ok"]["module"]

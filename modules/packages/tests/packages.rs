@@ -149,3 +149,23 @@ fn s03_remove_refuses_live_use_and_releases_the_contents_after_stop() {
         Some(Reason::Missing)
     );
 }
+
+#[test]
+fn s03_start_refuses_retained_bytes_of_another_module() {
+    let mut host = Fake::default();
+    let app = host.artifact("app", &[]);
+    let other = host.artifact("other", &[]);
+    assert!(install(&mut host, &app).is_ok() && install(&mut host, &other).is_ok());
+    let text = String::from_utf8(host.stored.get(INSTALLED).cloned().unwrap_or_default())
+        .unwrap_or_default();
+    let records: std::collections::BTreeMap<String, String> =
+        serde_json::from_str(&text).unwrap_or_default();
+    let swapped = serde_json::json!({ "sha256:app": records.get("sha256:other") });
+    host.stored
+        .insert(INSTALLED.into(), swapped.to_string().into_bytes());
+    assert_eq!(
+        reason(start(&mut host, "sha256:app")),
+        Some(Reason::Invalid)
+    );
+    assert!(host.live.is_empty());
+}

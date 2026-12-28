@@ -67,10 +67,14 @@ pub fn describe(host: &mut dyn Host, module: &str) -> Result<Manifest, Error> {
     }
 }
 
-/// S03: stage the retained bytes and request activation. A failure leaves the installation as it was.
+/// S03: stage the retained bytes, which must still be this module, and request activation. A failure leaves the
+/// installation as it was.
 pub fn start(host: &mut dyn Host, module: &str) -> Result<Id, Error> {
     let bytes = retained(host, module)?;
     let staged = host.load(&bytes)?;
+    if staged != module {
+        return Err(rejected(Reason::Invalid));
+    }
     host.activate(&staged)
 }
 
