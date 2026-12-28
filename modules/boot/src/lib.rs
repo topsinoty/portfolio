@@ -41,6 +41,8 @@ impl Controller {
             max_artifact: profile.max_artifact,
             staged: Default::default(),
             instances: Default::default(),
+            replacing: Vec::new(),
+            retired: Default::default(),
             next: 0,
         };
         Ok(Self {
@@ -223,7 +225,7 @@ impl Controller {
                 Turn::Local(delivery) => self.serve(delivery, platform)?,
                 Turn::Ran => {}
             }
-            self.loader.sweep(self.kernel.epoch()?)?;
+            self.settle(platform)?;
             if platform.now()? >= deadline {
                 return Ok(!self.kernel.epoch()?.ready.is_empty());
             }

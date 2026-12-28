@@ -1,5 +1,6 @@
 mod artifact;
 mod manifest;
+mod replace;
 mod resolve;
 mod supervise;
 
@@ -9,6 +10,7 @@ use os_contracts::os::types::types::Manifest;
 use os_kernel::{Contract, Id, Outcome, Reason, reject};
 
 pub use artifact::{BUNDLE, MANIFEST, pack, pin};
+pub use replace::Replacement;
 pub use resolve::Instance;
 
 /// One contract release the deployment trusts, with the name its image uses for it (C04).
@@ -35,6 +37,10 @@ pub struct Loader {
     pub max_artifact: usize,
     pub staged: BTreeMap<Id, Stage>,
     pub instances: BTreeMap<Id, Instance>,
+    /// Successors built by Replace and not yet cut over (L08).
+    pub replacing: Vec<Replacement>,
+    /// Processes of replaced providers, draining their admitted calls (L09).
+    pub retired: BTreeSet<Id>,
     pub next: u64,
 }
 

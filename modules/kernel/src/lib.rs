@@ -7,7 +7,7 @@ mod process;
 mod route;
 mod schedule;
 
-pub use epoch::{Capacity, Epoch};
+pub use epoch::{Call, Capacity, Epoch};
 pub use invoke::{CONTROLLER, Request};
 pub use os_contracts::os::types::types::{
     Bounds, Cause, Contract, End, Error, Id, Limits, Reason, Right, State,

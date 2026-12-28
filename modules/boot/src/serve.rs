@@ -29,14 +29,64 @@ impl Controller {
     /// Answer a process's call to the kernel's or the loader's own contract, as that process (I02).
     pub fn serve(&mut self, delivery: Delivery, platform: &mut dyn Platform) -> Outcome<()> {
         let arguments: Value = serde_json::from_slice(&delivery.payload).unwrap_or(Value::Null);
-        let result = self.handle(&delivery, &arguments, platform);
+        let result = if (delivery.service.as_str(), delivery.operation.as_str())
+            == ("os.loader#Loader", "Replace")
+        {
+            match self.replace(&delivery, &arguments, platform) {
+                Ok(()) => return Ok(()),
+                Err(error) => Err(error),
+            }
+        } else {
+            self.handle(&delivery, &arguments, platform)
+        };
+        self.reply(&delivery.thread, result, platform)
+    }
+
+    /// Answer a trapped thread with an operation's output or its error.
+    pub fn reply(
+        &mut self,
+        thread: &str,
+        result: Outcome<Value>,
+        platform: &mut dyn Platform,
+    ) -> Outcome<()> {
         let payload = match result {
             Ok(value) => json!({ "ok": value }).to_string().into_bytes(),
             Err(error) => os_kernel::failure(&error),
         };
-        self.kernel
-            .epoch()?
-            .answer(&delivery.thread, &payload, platform)
+        self.kernel.epoch()?.answer(thread, &payload, platform)
+    }
+
+    /// L08: begin a replacement for the caller. The answer comes from `settle` at cutover or failure.
+    fn replace(
+        &mut self,
+        delivery: &Delivery,
+        arguments: &Value,
+        platform: &mut dyn Platform,
+    ) -> Outcome<()> {
+        let deadline = platform
+            .now()?
+            .saturating_add(self.profile.transition_ticks);
+        let waiter = (Some(delivery.thread.clone()), deadline);
+        let instance = field(arguments, "instance")?;
+        let artifact = blob(arguments.get("artifact"))?;
+        let epoch = self.kernel.epoch()?;
+        self.loader
+            .replace(&instance, &artifact, waiter, epoch, platform)
+    }
+
+    /// L08 to L10: withdraw dead providers, then cut over or drop each pending replacement and answer its waiter.
+    pub fn settle(&mut self, platform: &mut dyn Platform) -> Outcome<()> {
+        let now = platform.now()?;
+        let epoch = self.kernel.epoch()?;
+        self.loader.sweep(epoch)?;
+        let settled = self.loader.settle(now, epoch, platform)?;
+        for (waiter, result) in settled {
+            if let Some(thread) = waiter {
+                let output = result.map(|replacement| json!({ "replacement": replacement }));
+                self.reply(&thread, output, platform)?;
+            }
+        }
+        Ok(())
     }
 
     fn handle(

@@ -201,7 +201,11 @@ do.
 - Known gaps:
   - P05 interruption needs image instrumentation; Dispatch ignores its budget.
   - A blocking Wait returns BUSY.
-  - L08 and L09 replacement is not implemented. A consumer L10 suspends stays suspended: no supervisor restarts its provider. Q04 covers only the controller's own calls: a process call has no deadline yet.
+  - A consumer L10 suspends stays suspended: no supervisor restarts its provider.
+  - Replace refuses with BUSY while the old provider holds any exclusive lease, since the manifest declares no
+    leases to compare. Its deadline is checked only after a turn, so an idle system answers late. A process's
+    Replace trap has no boot-level test yet.
+  - Q04 covers only the controller's own calls: a process call has no deadline yet.
   - A domain Worker keeps every thread it was given, finished or abandoned, until the domain is discarded.
   - Q03 asks for bounded memory, but payloads in flight are bounded only per call (48 MiB) and by queue length. They
     are not bounded in total.

@@ -106,6 +106,8 @@ pub fn loader() -> Loader {
         max_artifact: 1 << 20,
         staged: BTreeMap::new(),
         instances: BTreeMap::new(),
+        replacing: Vec::new(),
+        retired: BTreeSet::new(),
         next: 0,
     }
 }

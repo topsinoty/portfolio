@@ -157,4 +157,23 @@ impl Epoch {
         }
         self.fail_calls_to(process, platform)
     }
+
+    /// L08, L09: move every route to one provider onto its successor at once. Calls already admitted keep the
+    /// provider they were admitted to and drain there.
+    pub fn retarget(&mut self, caller: &Caller, from: &str, to: &str) -> Outcome<()> {
+        if !matches!(caller, Caller::Controller | Caller::Loader) {
+            return reject(Reason::Denied);
+        }
+        if !self
+            .processes
+            .get(to)
+            .is_some_and(|process| process.end.is_none())
+        {
+            return reject(Reason::Missing);
+        }
+        for link in self.links.values_mut().filter(|link| link.provider == from) {
+            link.provider = to.to_owned();
+        }
+        Ok(())
+    }
 }

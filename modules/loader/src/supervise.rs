@@ -44,12 +44,20 @@ impl Loader {
     pub fn ready(&self, instance: &str, epoch: &Epoch) -> bool {
         self.instances
             .get(instance)
-            .and_then(|found| epoch.processes.get(&found.process))
-            .and_then(|process| process.threads.first())
-            .and_then(|thread| epoch.threads.get(thread))
-            .is_some_and(|thread| thread.state == State::Waiting)
+            .is_some_and(|found| serving(&found.process, epoch))
     }
+}
 
+pub fn serving(process: &str, epoch: &Epoch) -> bool {
+    epoch
+        .processes
+        .get(process)
+        .and_then(|process| process.threads.first())
+        .and_then(|thread| epoch.threads.get(thread))
+        .is_some_and(|thread| thread.state == State::Waiting)
+}
+
+impl Loader {
     /// L07: a provider a live consumer requires is BUSY. Otherwise stop it and withdraw its exports.
     pub fn deactivate(
         &mut self,
