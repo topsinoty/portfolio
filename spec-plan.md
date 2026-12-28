@@ -209,11 +209,22 @@ do.
   - Investigate is the trigger apart from the target: the controller calls it on the plan's Supervisor role at each
     platform Run. Each due watch is inspected first; a live target is suspended and killed, Wait must confirm the end
     before any restart, and the finding is one journal record. A target already ended is never killed.
+- Program (S05): the loader keeps a provider of `os.program#Program` as a template that runs no call itself. Each Run
+  routed to it waits in the kernel until the loader builds a fresh process from the same staged module, and that
+  process is stopped when its call ends. The provider's other exports stay on the shared process.
 - Evidence (step 11): `pnpm evidence` files each test outcome under the rules its name carries and runs the gate.
-  It reports 43 of 94 rules with passing evidence. A rule with evidence still needs review against V02's paths.
+  It reports 87 of 94 rules with passing evidence. A rule with evidence still needs review against V02's paths.
 - Next:
-  - Program (S05) and a terminal Submit action, so a typed command runs a program; then S04's end-to-end check.
-  - Supervisor (S09), pkgm and reset as programs (D05), then the page switchover.
+  - Merge the page switchover (D01, U01, U02, and P07 and F01 once the old runtime is gone).
+  - Installation and reset as programs (D05), with a crashed invocation reported once to the journal.
+- Decisions for the owner:
+  - A typed command has no way to pick its program. Require takes only a role and every program exports the same
+    Program role, so `install` and `reset` cannot reach different modules. The boot plan's choice decides which module
+    serves Program until the spec says how a command names its program.
+  - Reset cannot write the session directly: DisplayManager keeps the desktop in memory, and its next action would
+    overwrite the reset. Reset has to go through the desktop's owner.
+  - Watch's `role` cannot be limited by policy. A role granted Watch can name a role that is not running, and the
+    Supervisor's Require starts it. Closing this needs a loader lookup that starts nothing.
 - The old runtime in `os/lib/runtime`, the rest of `os/boot` and the old pkgm lock pipeline are deleted at switchover.
   They no longer work on this tree: transpile output is now JSPI with `start(imports)`, the old kernel crate is gone, and
   `postinstall` no longer runs `scripts/pkgm/pins.ts`. `pnpm check` runs `scripts/check.ts` on its own and passes; it
