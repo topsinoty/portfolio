@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 
 	"github.com/BurntSushi/toml"
@@ -24,46 +25,39 @@ type profile struct {
 	maxArtifact     int
 }
 
-type section struct{}
-
 type profileEntry struct {
-	ID        string `toml:"id"`
-	Execution *struct {
-		Lanes uint64 `toml:"lanes"`
-	} `toml:"execution"`
-	Artifact *struct {
+	ID       string `toml:"id"`
+	Artifact struct {
 		MaxArtifactBytes int `toml:"max-artifact-bytes"`
 	} `toml:"artifact"`
-	Transport *struct {
+	Transport struct {
 		QueueCapacity   int `toml:"queue-capacity"`
 		MaxPayloadBytes int `toml:"max-payload-bytes"`
 	} `toml:"transport"`
-	Clock *struct {
+	Clock struct {
 		TicksPerSecond  uint64 `toml:"ticks-per-second"`
 		InterruptTicks  uint64 `toml:"interrupt-ticks"`
 		TransitionTicks uint64 `toml:"transition-ticks"`
 	} `toml:"clock"`
-	Limits *struct {
+	Limits struct {
 		MemoryBytes      uint64 `toml:"memory-bytes"`
 		Threads          int    `toml:"threads"`
 		OutstandingCalls int    `toml:"outstanding-calls"`
 	} `toml:"limits"`
-	Capacity *struct {
+	Capacity struct {
 		MemoryBytes           uint64 `toml:"memory-bytes"`
 		Threads               int    `toml:"threads"`
 		OutstandingCalls      int    `toml:"outstanding-calls"`
 		Leases                int    `toml:"leases"`
 		ControlReserveThreads int    `toml:"control-reserve-threads"`
 	} `toml:"capacity"`
-	Security *section `toml:"security"`
-	Failure  *section `toml:"failure"`
 }
 
 func parseProfile(source []byte) (profile, values.Failure) {
 	var entry profileEntry
 	unsupported := values.Rejected(values.Unsupported)
-	if toml.Unmarshal(source, &entry) != nil || entry.ID == "" || entry.Execution == nil || entry.Artifact == nil || entry.Transport == nil ||
-		entry.Clock == nil || entry.Limits == nil || entry.Capacity == nil || entry.Security == nil || entry.Failure == nil {
+	meta, malformed := toml.Decode(string(source), &entry)
+	if malformed != nil || len(meta.Undecoded()) > 0 || entry.ID == "" {
 		return profile{}, unsupported
 	}
 	limits, capacity, clock, transport := entry.Limits, entry.Capacity, entry.Clock, entry.Transport
@@ -88,7 +82,7 @@ func parseProfile(source []byte) (profile, values.Failure) {
 		limits.MemoryBytes > 0, limits.Threads > 0, limits.OutstandingCalls > 0, capacity.MemoryBytes > 0, capacity.Threads > 0,
 		capacity.OutstandingCalls > 0, capacity.Leases > 0, capacity.ControlReserveThreads > 0, transport.QueueCapacity > 0,
 		transport.MaxPayloadBytes > 0, clock.InterruptTicks > 0, clock.TicksPerSecond > 0, clock.TransitionTicks > 0,
-		entry.Execution.Lanes > 0, entry.Artifact.MaxArtifactBytes > 0,
+		entry.Artifact.MaxArtifactBytes > 0,
 	}
 	for _, held := range positive {
 		if !held {
@@ -105,19 +99,17 @@ type policy struct {
 }
 
 type policyEntry struct {
-	ID         string             `toml:"id"`
-	Approve    *[]libauthpol.Rule `toml:"approve"`
-	Facilities *[]struct {
-		Service string `toml:"service"`
-		Role    string `toml:"role"`
-	} `toml:"facilities"`
+	ID         string             `json:"id"`
+	Approve    *[]libauthpol.Rule `json:"approve"`
+	Facilities *[]loader.Facility `json:"facilities"`
 }
 
 func parsePolicy(source []byte) (policy, values.Failure) {
 	var entry policyEntry
 	found := policy{approved: libauthpol.Policy{}, facilities: map[loader.Facility]bool{}}
-	meta, malformed := toml.Decode(string(source), &entry)
-	if malformed != nil || len(meta.Undecoded()) > 0 || entry.ID == "" || entry.Approve == nil || entry.Facilities == nil {
+	reading := json.NewDecoder(bytes.NewReader(source))
+	reading.DisallowUnknownFields()
+	if reading.Decode(&entry) != nil || reading.More() || entry.ID == "" || entry.Approve == nil || entry.Facilities == nil {
 		return found, values.Rejected(values.Invalid)
 	}
 	found.id = entry.ID
@@ -130,7 +122,7 @@ func parsePolicy(source []byte) (policy, values.Failure) {
 		if facility.Service == "" || facility.Role == "" {
 			return found, values.Rejected(values.Invalid)
 		}
-		found.facilities[loader.Facility{Service: facility.Service, Role: facility.Role}] = true
+		found.facilities[facility] = true
 	}
 	return found, values.Failure{}
 }

@@ -12,8 +12,9 @@ import (
 )
 
 type (
-	encoded  = cm.Result[cm.List[uint8], cm.List[uint8], types.Error]
-	progress = cm.Result[boot.ErrorShape, bool, types.Error]
+	encoded       = cm.Result[cm.List[uint8], cm.List[uint8], types.Error]
+	derivedResult = cm.Result[boot.DeriveOutputShape, boot.DeriveOutput, types.Error]
+	progress      = cm.Result[boot.ErrorShape, bool, types.Error]
 )
 
 var (
@@ -57,6 +58,27 @@ func start(bundles types.Artifacts, catalog cm.List[uint8], given types.Plan, po
 	return wire.Identified(epoch, failure)
 }
 
+func derivation(bundles types.Artifacts, catalog, written, profile cm.List[uint8], seeds types.Artifacts) derivedResult {
+	given := settings{profile: profile.Slice(), catalog: catalog.Slice(), bundles: blobs(bundles)}
+	found, failure := with(func(*controller) (derived, values.Failure) { return derive(written.Slice(), blobs(seeds), given) })
+	if failure.Failed {
+		return cm.Err[derivedResult](wire.Refusal(failure))
+	}
+	var roles []types.Contract
+	for _, role := range found.roles {
+		roles = append(roles, wire.ToContract(role))
+	}
+	var choices []types.Choice
+	for _, chosen := range found.choices {
+		choices = append(choices, types.Choice{Role: wire.ToContract(chosen.role), Artifact: types.ID(chosen.artifact)})
+	}
+	return cm.OK[derivedResult](boot.DeriveOutput{
+		Roles:   types.Contracts(cm.ToList(roles)),
+		Choices: types.Choices(cm.ToList(choices)),
+		Policy:  cm.ToList(found.policy),
+	})
+}
+
 func shutdown(epoch types.ID) wire.Unit {
 	_, failure := with(func(boot *controller) (struct{}, values.Failure) {
 		return struct{}{}, boot.shutdown(string(epoch), host{})
@@ -86,5 +108,6 @@ func init() {
 	boot.Exports.Start = contracts.Serve5(start)
 	boot.Exports.Shutdown = contracts.Serve1(shutdown)
 	boot.Exports.Deliver = contracts.Serve2(deliver)
+	boot.Exports.Derive = contracts.Serve5(derivation)
 	boot.Exports.Run = contracts.Serve1(run)
 }

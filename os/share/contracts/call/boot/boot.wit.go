@@ -20,6 +20,16 @@ type Amount = types.Amount
 // See [types.Artifacts] for more information.
 type Artifacts = types.Artifacts
 
+// Choices represents the type alias "os:boot/boot@0.4.2#choices".
+//
+// See [types.Choices] for more information.
+type Choices = types.Choices
+
+// Contracts represents the type alias "os:boot/boot@0.4.2#contracts".
+//
+// See [types.Contracts] for more information.
+type Contracts = types.Contracts
+
 // Error represents the type alias "os:boot/boot@0.4.2#error".
 //
 // See [types.Error] for more information.
@@ -35,6 +45,20 @@ type ID = types.ID
 // See [types.Plan] for more information.
 type Plan = types.Plan
 
+// DeriveOutput represents the record "os:boot/boot@0.4.2#derive-output".
+//
+//	record derive-output {
+//		choices: choices,
+//		policy: list<u8>,
+//		roles: contracts,
+//	}
+type DeriveOutput struct {
+	_       cm.HostLayout  `json:"-"`
+	Choices Choices        `json:"choices"`
+	Policy  cm.List[uint8] `json:"policy"`
+	Roles   Contracts      `json:"roles"`
+}
+
 // Deliver represents the imported function "deliver".
 //
 // Hand one user action from the presentation adapter to the DisplayManager role,
@@ -48,6 +72,26 @@ func Deliver(input cm.List[uint8], operation ID) (result cm.Result[cm.List[uint8
 	input0, input1 := cm.LowerList(input)
 	operation0, operation1 := cm.LowerString(operation)
 	wasmimport_Deliver((*uint8)(input0), (uint32)(input1), (*uint8)(operation0), (uint32)(operation1), &result)
+	return
+}
+
+// Derive represents the imported function "derive".
+//
+// Derive what a plan leaves to its seeds: the exact contract of each role, the module
+// of each choice, and the policy that approves what each seed declares for the roles
+// it fills. It changes nothing and is allowed with or without a live epoch.
+//
+//	derive: func(bundles: artifacts, catalog: list<u8>, plan: list<u8>, profile: list<u8>,
+//	seeds: artifacts) -> result<derive-output, error>
+//
+//go:nosplit
+func Derive(bundles Artifacts, catalog cm.List[uint8], plan cm.List[uint8], profile cm.List[uint8], seeds Artifacts) (result cm.Result[DeriveOutputShape, DeriveOutput, Error]) {
+	bundles0, bundles1 := cm.LowerList(bundles)
+	catalog0, catalog1 := cm.LowerList(catalog)
+	plan0, plan1 := cm.LowerList(plan)
+	profile0, profile1 := cm.LowerList(profile)
+	seeds0, seeds1 := cm.LowerList(seeds)
+	wasmimport_Derive((*cm.List[uint8])(bundles0), (uint32)(bundles1), (*uint8)(catalog0), (uint32)(catalog1), (*uint8)(plan0), (uint32)(plan1), (*uint8)(profile0), (uint32)(profile1), (*cm.List[uint8])(seeds0), (uint32)(seeds1), &result)
 	return
 }
 

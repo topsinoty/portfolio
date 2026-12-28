@@ -21,6 +21,7 @@ nav:
   - How it works:
       - Foundation: foundation.md
       - Architecture: architecture.md
+      - This deployment: deployment.md
       - Design: design.md
   - Contributing:
       - Conventions: conventions.md

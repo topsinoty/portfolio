@@ -4,7 +4,14 @@ import { type Host, createPlatform } from "~/boot/platform/platform";
 const call = z.custom<(...values: ReadonlyArray<unknown>) => Promise<unknown>>(
   (value) => typeof value === "function",
 );
-const boot = z.object({ start: call, shutdown: call, deliver: call, run: call });
+const boot = z.object({ start: call, shutdown: call, deliver: call, run: call, derive: call });
+const contract = z.object({ service: z.string(), version: z.string(), pin: z.string() });
+const choice = z.object({ role: contract, artifact: z.string() });
+const derived = z.object({
+  roles: z.array(contract),
+  choices: z.array(choice),
+  policy: z.instanceof(Uint8Array),
+});
 const exported = z.object({ boot });
 const operations = z.record(z.string(), call);
 const kernels = z.object({ kernel: operations, process: operations });
@@ -83,6 +90,10 @@ export async function startKernel(host: Host, module: unknown) {
     start: async (plan: Plan) =>
       serial(async () =>
         z.string().parse(await root.boot.start(bundles, catalog, plan, policy, profile)),
+      ),
+    derive: async (plan: Uint8Array, seeds: ReadonlyArray<Uint8Array>) =>
+      serial(async () =>
+        derived.parse(await root.boot.derive(bundles, catalog, plan, profile, seeds)),
       ),
     shutdown: async (epoch: string) =>
       serial(async () => {

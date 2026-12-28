@@ -39,11 +39,18 @@ Each process is one Worker, its domain (P06). Processes reach each other only th
 
 ## Profile and plan
 
-The profile and the boot plan are human-written TOML in `os/etc` (F06, B02, [Deployment](spec/DEPLOYMENT.md)). The
-profile declares the image format, typed calls, pins, clock, threads, interruption, discard and every limit. The plan,
-`os/etc/plan.toml`, names the kernel, the profile, the policy, the required roles and the seeds. The build pins each role from the
-catalog and writes the plan as JSON in `dist/assets/system/`, beside the seeds, the profile, the policy and the contract
-catalog. The browser host reads them and passes their contents to Boot Start, so the boot image holds none of them (B02). It also starts the kernel the plan names and connects it to the bootloader (B09).
+The profile and the plan are human-written TOML in `os/etc` (F06, B02). The profile holds the bounds, and the plan names
+the kernel, the seeds, the roles to start and the choices. What else this deployment declares is in
+[This deployment](deployment.md).
+
+The rest comes from the manifests of the seeds. The bootloader's Derive operation (B10) returns the exact contract of
+each role, the module of each choice, and the policy. `scripts/plan.ts` only starts the bootloader and calls it, and the
+running system can call the same operation. The policy is kept in Git as `os/etc/policy.json`, so what the system approves
+is reviewed. `pnpm check` and `pnpm build` stop when it differs from the manifests, and `pnpm policy` writes it again.
+
+The build puts the plan in `dist/assets/system/`, beside the seeds, the profile, the policy and the contract catalog. The
+browser host reads them and passes their contents to Boot Start, so the boot image holds none of them (B02). It also
+starts the kernel the plan names and connects it to the bootloader (B09).
 
 ## Where a change goes
 
@@ -52,7 +59,8 @@ catalog. The browser host reads them and passes their contents to Boot Start, so
 | Behaviour of the OS, a contract or a word         | A revision of `spec/`, before any code |
 | What a command does                               | Its own package                        |
 | Public pages: content, schemas, templates, styles | `os/srv/site`                          |
-| The profile, the plan and visitor defaults        | `os/etc/*.toml`                        |
+| The bounds, or what starts at boot                | `os/etc/*.toml`                        |
+| What a module may do                              | Its manifest, then `pnpm policy`       |
 | The CV page builder's pinned artifact             | `scripts/site.toml`                    |
 | Build tooling                                     | `scripts/`                             |
 

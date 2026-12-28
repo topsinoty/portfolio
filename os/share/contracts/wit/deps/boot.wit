@@ -2,9 +2,16 @@ package os:boot@0.4.2;
 
 /// Controller retained for orderly shutdown and recovery.
 interface boot {
-    use os:types/types@0.4.0.{amount, artifacts, error, id, plan};
+    use os:types/types@0.4.0.{amount, artifacts, choices, contracts, error, id, plan};
     /// Hand one user action from the presentation adapter to the DisplayManager role, as one of its operations and that operation's encoded input, and return the operation's encoded output.
     deliver: func(input: list<u8>, operation: id) -> result<list<u8>, error>;
+    record derive-output {
+        choices: choices,
+        policy: list<u8>,
+        roles: contracts,
+    }
+    /// Derive what a plan leaves to its seeds: the exact contract of each role, the module of each choice, and the policy that approves what each seed declares for the roles it fills. It changes nothing and is allowed with or without a live epoch.
+    derive: func(bundles: artifacts, catalog: list<u8>, plan: list<u8>, profile: list<u8>, seeds: artifacts) -> result<derive-output, error>;
     /// Advance the live epoch for up to budget ticks. The platform calls it whenever an event may make a thread eligible, and the result says whether work is left.
     run: func(budget: amount) -> result<bool, error>;
     /// Stop consumers before providers and release the epoch.

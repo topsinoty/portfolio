@@ -4,19 +4,12 @@ import { parse } from "smol-toml";
 import * as z from "zod/mini";
 import { logger } from "@scripts/core";
 import { publish } from "@scripts/emit";
+import { derivedPlan } from "@scripts/plan";
 import { pages } from "@scripts/pages";
 
 const role = z.object({ service: z.string(), version: z.string(), pin: z.string() });
 const catalog = z.array(role);
-const choice = z.object({ role: z.string(), artifact: z.string() });
-const plan = z.object({
-  kernel: z.string(),
-  profile: z.string(),
-  policy: z.string(),
-  roles: z.array(z.string()),
-  choices: z.array(choice),
-  seeds: z.array(z.string()),
-});
+const named = z.object({ profile: z.string(), policy: z.string() });
 const profile = z.object({
   clock: z.object({
     "interrupt-ticks": z.number(),
@@ -30,7 +23,6 @@ const profile = z.object({
   }),
   transport: z.object({ "max-payload-bytes": z.number() }),
 });
-const desktop = z.object({ terminal: z.string() });
 const system = "/assets/system/";
 const entries = {
   "system-entry": "os/boot/display/entry.ts",
@@ -74,7 +66,8 @@ async function boot() {
 
     return { service: found.service, version: found.version, pin: found.pin };
   };
-  const { kernel, ...chosen } = plan.parse(await toml("os/etc/plan.toml"));
+  const { kernel, terminal, seeds: names, roles, choices } = await derivedPlan();
+  const { profile: declared, policy } = named.parse(await toml("os/etc/plan.toml"));
   const image = `images/${kernel}.js`;
   const { clock, limits, transport } = profile.parse(await toml("os/etc/profile.toml"));
   const bounds = {
@@ -88,28 +81,20 @@ async function boot() {
     ticksPerSecond: clock["ticks-per-second"],
     transitionTicks: clock["transition-ticks"],
   };
-  const seeds = chosen.seeds.map((seed) => `seeds/${seed}.wasm`);
-  const settings = desktop.parse(await toml("os/etc/desktop.toml"));
-  const roles = chosen.roles.map((service) => pick(service));
-  const choices = await Promise.all(
-    chosen.choices.map(async ({ role: service, artifact }) => ({
-      role: pick(service),
-      artifact: await readFile(`modules/${artifact}/build/artifact.id`, "utf8"),
-    })),
-  );
+  const seeds = names.map((seed) => `seeds/${seed}.wasm`);
   const json = (value: unknown) => new TextEncoder().encode(JSON.stringify(value));
 
   return [
     [
       `${system}system.json`,
-      json({ bounds, kernel: image, plan: { ...chosen, roles, choices, seeds } }),
+      json({ bounds, kernel: image, plan: { profile: declared, policy, roles, choices, seeds } }),
     ],
     [`${system}${image}`, await readFile(`modules/${kernel}/build/index.js`)],
     [`${system}profile.toml`, await readFile("os/etc/profile.toml")],
-    [`${system}policy.toml`, await readFile("os/etc/policy.toml")],
-    [`${system}desktop.json`, json({ terminal: pick(settings.terminal) })],
+    [`${system}policy.json`, await readFile("os/etc/policy.json")],
+    [`${system}desktop.json`, json({ terminal: pick(terminal) })],
     ...(await Promise.all(
-      chosen.seeds.map(async (seed): Promise<[string, Uint8Array]> => [
+      names.map(async (seed): Promise<[string, Uint8Array]> => [
         `${system}seeds/${seed}.wasm`,
         await readFile(`modules/${seed}/build/artifact.wasm`),
       ]),

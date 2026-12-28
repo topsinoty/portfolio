@@ -17,6 +17,16 @@ var Exports struct {
 	//	deliver: func(input: list<u8>, operation: id) -> result<list<u8>, error>
 	Deliver func(input cm.List[uint8], operation ID) (result cm.Result[cm.List[uint8], cm.List[uint8], Error])
 
+	// Derive represents the caller-defined, exported function "derive".
+	//
+	// Derive what a plan leaves to its seeds: the exact contract of each role, the module
+	// of each choice, and the policy that approves what each seed declares for the roles
+	// it fills. It changes nothing and is allowed with or without a live epoch.
+	//
+	//	derive: func(bundles: artifacts, catalog: list<u8>, plan: list<u8>, profile: list<u8>,
+	//	seeds: artifacts) -> result<derive-output, error>
+	Derive func(bundles Artifacts, catalog cm.List[uint8], plan cm.List[uint8], profile cm.List[uint8], seeds Artifacts) (result cm.Result[DeriveOutputShape, DeriveOutput, Error])
+
 	// Run represents the caller-defined, exported function "run".
 	//
 	// Advance the live epoch for up to budget ticks. The platform calls it whenever an

@@ -149,7 +149,7 @@ do.
     command, with pins and aliases taken from the catalog.
 - Facilities (0.4.1): a facility is a contract the platform provides and Probe lists.
   - `os.presentation#Presentation` (Show) and `os.storage#Storage` (Get, Put) are the two facilities.
-  - Policy maps each facility to the one role allowed to use it (`facilities` in `os/etc/policy.toml`). Boot refuses a
+  - Policy maps each facility to the one role allowed to use it (`facilities` in `os/etc/policy.json`). Boot refuses a
     policy naming a facility the platform lacks.
   - The loader links a facility only for a module exporting its role, and refuses any other module with DENIED (S12).
   - The kernel forwards a linked, granted call to the platform through Platform Access.
@@ -188,7 +188,7 @@ do.
     activation what the trust policy approves. No program can ask for a right at runtime.
   - S04: `modules/libauthpol` holds one kind of rule, a role, a target and an action, and decides against a set of
     them. A target that is a path covers everything below it. A malformed policy allows nothing.
-  - The bootloader decides grants with it from `os/etc/policy.toml`. Files, Display, Session and Packages each
+  - The bootloader decides grants with it from `os/etc/policy.json`. Files, Display, Session and Packages each
     decide every request with it from their own `rules.toml`, for the roles Process Origin reports (0.4.2). The
     loader binds a process to its roles and the kernel stamps them, so nothing in a request can name another caller.
   - Journal accepts a record from any process the trust policy lets call it, and Supervisor lets a process watch
@@ -274,6 +274,14 @@ do.
   - The evidence boots one plan on the shipped kernel and on `test/platform/support/kernel.ts`, an independent
     kernel that implements only what that plan uses. It is not a full kernel.
   - `modules/contracts/values` holds the plain values both sides share, and `modules/contracts/wire` converts them.
+- Settings (B10):
+  - `os/etc` holds `profile.toml` and `plan.toml`, written by hand, and `policy.json`, derived. The bootloader refuses a
+    value it does not read. The declarations nothing read, and the trusted base, are in `docs/deployment.md`.
+  - `Boot.Derive` works out the pinned roles, the choices and the policy from the seeds. The build and a running system
+    call the same component. Start never derives: it uses the policy it receives.
+  - A need is approved for every role its module fills, since a manifest does not say which export needs it. The grants
+    of the shipped modules are the same as under the hand-written policy. A module that filled only one of Display and
+    Session, or of Packages and Catalog, would get the needs of both until the policy is derived again.
 - Next, the target layout. Parts are independent and own their scope, and policy is a library:
   - D01 in full: a hung domain must be stopped without freezing the desktop.
 - Decisions for the owner:

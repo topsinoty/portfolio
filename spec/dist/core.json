@@ -9,6 +9,9 @@
                     "target": "os.boot#Deliver"
                 },
                 {
+                    "target": "os.boot#Derive"
+                },
+                {
                     "target": "os.boot#Run"
                 },
                 {
@@ -66,6 +69,82 @@
             "type": "structure",
             "members": {
                 "output": {
+                    "target": "smithy.api#Blob",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#output": {}
+            }
+        },
+        "os.boot#Derive": {
+            "type": "operation",
+            "input": {
+                "target": "os.boot#DeriveInput"
+            },
+            "output": {
+                "target": "os.boot#DeriveOutput"
+            },
+            "traits": {
+                "smithy.api#documentation": "Derive what a plan leaves to its seeds: the exact contract of each role, the module of each choice, and the policy that approves what each seed declares for the roles it fills. It changes nothing and is allowed with or without a live epoch."
+            }
+        },
+        "os.boot#DeriveInput": {
+            "type": "structure",
+            "members": {
+                "plan": {
+                    "target": "smithy.api#Blob",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "profile": {
+                    "target": "smithy.api#Blob",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "catalog": {
+                    "target": "smithy.api#Blob",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "bundles": {
+                    "target": "os.types#Artifacts",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "seeds": {
+                    "target": "os.types#Artifacts",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#input": {}
+            }
+        },
+        "os.boot#DeriveOutput": {
+            "type": "structure",
+            "members": {
+                "roles": {
+                    "target": "os.types#Contracts",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "choices": {
+                    "target": "os.types#Choices",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "policy": {
                     "target": "smithy.api#Blob",
                     "traits": {
                         "smithy.api#required": {}

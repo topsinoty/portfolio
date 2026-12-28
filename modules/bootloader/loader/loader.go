@@ -20,8 +20,8 @@ type Stage struct {
 }
 
 type Facility struct {
-	Service string
-	Role    string
+	Service string `json:"service"`
+	Role    string `json:"role"`
 }
 
 type Loader struct {

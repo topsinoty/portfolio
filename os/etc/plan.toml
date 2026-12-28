@@ -11,3 +11,4 @@ roles = [
 ]
 choices = [{ role = 'os.program#Program', artifact = 'reset' }]
 seeds = ['journal', 'supervisor', 'fs', 'display-server', 'display-manager', 'pkgm', 'reset']
+terminal = 'os.program#Program'

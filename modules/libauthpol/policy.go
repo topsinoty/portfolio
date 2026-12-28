@@ -8,9 +8,9 @@ import (
 )
 
 type Rule struct {
-	Role   string `toml:"role"`
-	Target string `toml:"target"`
-	Action string `toml:"action"`
+	Role   string `json:"role" toml:"role"`
+	Target string `json:"target" toml:"target"`
+	Action string `json:"action" toml:"action"`
 }
 
 type Policy map[Rule]bool

@@ -114,7 +114,7 @@ func Test_s02_a_process_inspects_through_the_loader_only_with_an_approved_need_a
 	if len(denied) != 2 || denied[0].Err.Rejected.Reason != "DENIED" || denied[1].Err.Rejected.Reason != "DENIED" {
 		t.Fatal(denied)
 	}
-	approved := strings.Replace(trapPolicy, "action = 'Load' }", "action = 'Load' }, { role = 'os.files#Files', target = 'os.loader#Loader', action = 'Inspect' }", 1)
+	approved := strings.Replace(trapPolicy, `"action": "Load"}`, `"action": "Load"}, {"role": "os.files#Files", "target": "os.loader#Loader", "action": "Inspect"}`, 1)
 	answers := inspected(t, approved)
 	if len(answers) != 2 || answers[1].Err.Rejected.Reason != "INVALID" {
 		t.Fatal(answers)

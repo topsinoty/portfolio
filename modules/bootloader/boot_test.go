@@ -40,10 +40,11 @@ func Test_b02_v02_a_malformed_setting_prevents_startup_and_never_touches_a_live_
 		want  string
 	}{
 		{settings{policy: sound.policy, catalog: sound.catalog, bundles: sound.bundles}, "UNSUPPORTED"},
+		{settings{profile: append(slices.Clone(sound.profile), "unread = 1\n"...), policy: sound.policy, catalog: sound.catalog, bundles: sound.bundles}, "UNSUPPORTED"},
 		{settings{profile: []byte("id = ["), policy: sound.policy, catalog: sound.catalog, bundles: sound.bundles}, "UNSUPPORTED"},
 		{settings{profile: sound.profile, catalog: sound.catalog, bundles: sound.bundles}, "INVALID"},
-		{settings{profile: sound.profile, policy: slices.Concat([]byte("permit = []\n"), sound.policy), catalog: sound.catalog, bundles: sound.bundles}, "INVALID"},
-		{settings{profile: sound.profile, policy: bytes.Replace(sound.policy, []byte("id = 'desktop'"), []byte("id = 'other'"), 1), catalog: sound.catalog, bundles: sound.bundles}, "INVALID"},
+		{settings{profile: sound.profile, policy: bytes.Replace(sound.policy, []byte("{"), []byte(`{"permit": [],`), 1), catalog: sound.catalog, bundles: sound.bundles}, "INVALID"},
+		{settings{profile: sound.profile, policy: bytes.Replace(sound.policy, []byte(`"id": "desktop"`), []byte(`"id": "other"`), 1), catalog: sound.catalog, bundles: sound.bundles}, "INVALID"},
 		{settings{profile: sound.profile, policy: sound.policy, bundles: sound.bundles}, "INVALID"},
 		{settings{profile: sound.profile, policy: sound.policy, catalog: []byte(`[{"service":"a"}]`)}, "INVALID"},
 		{settings{profile: sound.profile, policy: sound.policy, catalog: twice, bundles: append(slices.Clone(sound.bundles), sound.bundles[0])}, "INVALID"},
@@ -98,7 +99,7 @@ func Test_b02_b06_an_unrelated_choice_prevents_startup_and_leaves_nothing_runnin
 }
 
 func Test_b02_a_policy_naming_a_facility_the_platform_lacks_prevents_startup(t *testing.T) {
-	policy := "id = 'desktop'\napprove = []\nfacilities = [{ service = 'os.missing#Screen', role = 'os.display#Display' }]"
+	policy := `{"id": "desktop", "approve": [], "facilities": [{"service": "os.missing#Screen", "role": "os.display#Display"}]}`
 	_, failure := (&controller{}).start(trapSettings(t, policy), emptyPlan(), (&fake{}).system())
 	expect(t, failure, "UNSUPPORTED")
 }

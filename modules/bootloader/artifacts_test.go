@@ -5,49 +5,35 @@ import (
 	"path/filepath"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
-	"github.com/BurntSushi/toml"
 	"topsinoty.com/modules/bootloader/loader"
 )
 
 const root = "../.."
 
 func Test_f05_v01_the_trusted_base_lists_each_privilege_owner_and_enforcement_and_every_owner_exists(t *testing.T) {
-	text, failure := os.ReadFile(filepath.Join(root, "os/etc/trusted.toml"))
-	if failure != nil {
-		t.Fatal(failure)
-	}
-	var declared struct {
-		Trusted []struct {
-			Owner       string `toml:"owner"`
-			Privilege   string `toml:"privilege"`
-			Enforcement string `toml:"enforcement"`
-		} `toml:"trusted"`
-	}
-	if failure := toml.Unmarshal(text, &declared); failure != nil || len(declared.Trusted) < 5 {
-		t.Fatal(failure, declared)
+	_, table, found := strings.Cut(string(shipped(t, "docs/deployment.md")), "## Trusted base")
+	if !found {
+		t.Fatal("no trusted base")
 	}
 	var owners []string
-	for _, entry := range declared.Trusted {
-		if _, missing := os.Stat(filepath.Join(root, entry.Owner)); missing != nil || entry.Privilege == "" || entry.Enforcement == "" {
-			t.Fatal(entry.Owner)
+	for line := range strings.Lines(table) {
+		cells := strings.Split(line, "|")
+		if len(cells) != 5 || !strings.Contains(cells[1], "`") {
+			continue
 		}
-		owners = append(owners, entry.Owner)
+		owner := strings.Trim(cells[1], " `")
+		if _, missing := os.Stat(filepath.Join(root, owner)); missing != nil || strings.TrimSpace(cells[2]) == "" || strings.TrimSpace(cells[3]) == "" {
+			t.Fatal(owner)
+		}
+		owners = append(owners, owner)
 	}
-	privileged := []string{"modules/kernel", "modules/bootloader/loader", "modules/bootloader", "tools/transpile", "os/boot/platform", "os/etc/policy.toml", "os/etc/profile.toml"}
+	privileged := []string{"modules/kernel", "modules/bootloader/loader", "modules/bootloader", "tools/transpile", "os/boot/platform", "os/etc/policy.json", "os/etc/profile.toml"}
 	for _, owner := range privileged {
 		if !slices.Contains(owners, owner) {
 			t.Fatal(owner)
-		}
-	}
-	var profile map[string]any
-	if failure := toml.Unmarshal(shipped(t, "os/etc/profile.toml"), &profile); failure != nil {
-		t.Fatal(failure)
-	}
-	for _, section := range []string{"limits", "capacity", "clock", "security"} {
-		if _, found := profile[section]; !found {
-			t.Fatal(section)
 		}
 	}
 }

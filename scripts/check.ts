@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { glob, readFile } from "node:fs/promises";
 import { run } from "@scripts/core";
+import { derivedPlan } from "@scripts/plan";
 import { buildWasm, workspaceMembers } from "@scripts/wasm";
 
 export const documentation = [
@@ -102,6 +103,7 @@ async function check() {
   const folders = await workspaceMembers();
 
   await buildWasm(folders);
+  await derivedPlan();
   await run("cargo", ["test", "--workspace", "--locked", "--quiet"]);
   await run("go", ["test", "topsinoty.com/..."]);
   await run("go", ["vet", "-tags", "tinygo.wasm", "topsinoty.com/..."]);

@@ -20,6 +20,16 @@ type Amount = types.Amount
 // See [types.Artifacts] for more information.
 type Artifacts = types.Artifacts
 
+// Choices represents the type alias "os:boot/boot@0.4.2#choices".
+//
+// See [types.Choices] for more information.
+type Choices = types.Choices
+
+// Contracts represents the type alias "os:boot/boot@0.4.2#contracts".
+//
+// See [types.Contracts] for more information.
+type Contracts = types.Contracts
+
 // Error represents the type alias "os:boot/boot@0.4.2#error".
 //
 // See [types.Error] for more information.
@@ -34,6 +44,20 @@ type ID = types.ID
 //
 // See [types.Plan] for more information.
 type Plan = types.Plan
+
+// DeriveOutput represents the record "os:boot/boot@0.4.2#derive-output".
+//
+//	record derive-output {
+//		choices: choices,
+//		policy: list<u8>,
+//		roles: contracts,
+//	}
+type DeriveOutput struct {
+	_       cm.HostLayout  `json:"-"`
+	Choices Choices        `json:"choices"`
+	Policy  cm.List[uint8] `json:"policy"`
+	Roles   Contracts      `json:"roles"`
+}
 
 // wasmexport_Start_params represents the flattened function params for [wasmexport_Start].
 // See the Canonical ABI flattening rules for more information.

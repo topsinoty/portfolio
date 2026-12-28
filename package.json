@@ -7,6 +7,7 @@
     "postinstall": "python3 scripts/worlds.py && node --import ./config/modules.ts scripts/wasm.ts",
     "dev": "pnpm build && pnpm start",
     "build": "node --import ./config/modules.ts scripts/build.ts",
+    "policy": "node --import ./config/modules.ts scripts/plan.ts",
     "start": "python3 -m http.server 4390 --bind 127.0.0.1 --directory dist",
     "check": "node --import ./config/modules.ts scripts/check.ts",
     "format": "prettier --config config/prettier.json --ignore-path .gitignore --ignore-path config/prettierignore --write .",

@@ -15,6 +15,7 @@ source and run the command again.
 | `spec/dist/*.json`                                         | `spec/CORE-API.md`, `spec/REFERENCE.md`              | `spec/tools/reference.py`       |
 | `spec/docs/*.md`, `spec/CORE-API.md`                       | `spec/CORE.md`                                       | `spec/tools/assemble.py`        |
 | `spec/docs/*.md`, `spec/SERVICES.md`, `spec/DEPLOYMENT.md` | `spec/conformance/requirements.csv`, `template.json` | `spec/tools/matrix.py`          |
+| `os/etc/plan.toml`, `modules/*/manifest.toml`              | `os/etc/policy.json`                                 | `pnpm policy`                   |
 | `spec/*.md`                                                | The Specification section of the docs site           | `pnpm docs`                     |
 | `os/`, `modules/`                                          | `dist/`, the static files served to browsers         | `pnpm build`                    |
 | `package.json`, `Cargo.toml`, `go.mod`                     | `pnpm-lock.yaml`, `Cargo.lock`, `go.sum`             | `pnpm install`, `cargo`, `go`   |

@@ -36,7 +36,7 @@ export async function nodeHost(
     new URL("../../../modules/kernel/build/index.js", import.meta.url).href
   );
   const profile = await read("os/etc/profile.toml");
-  const policy = await read("os/etc/policy.toml");
+  const policy = await read("os/etc/policy.json");
   const { trusted, ...typed } = await contracts(async (path) => read(`os/share/contracts/${path}`));
   const workers: Array<Worker> = [];
   const replies: Array<unknown> = [];

@@ -3,6 +3,8 @@ namespace os.boot
 
 use os.types#Amount
 use os.types#Artifacts
+use os.types#Choices
+use os.types#Contracts
 use os.types#Id
 use os.types#Interrupted
 use os.types#Plan
@@ -16,6 +18,7 @@ service Boot {
         Shutdown
         Deliver
         Run
+        Derive
     ]
     errors: [Rejected, Interrupted]
 }
@@ -76,5 +79,35 @@ operation Run {
     output := {
         @required
         ready: Boolean
+    }
+}
+
+/// Derive what a plan leaves to its seeds: the exact contract of each role, the module of each choice, and the policy that approves what each seed declares for the roles it fills. It changes nothing and is allowed with or without a live epoch.
+operation Derive {
+    input := {
+        @required
+        plan: Blob
+
+        @required
+        profile: Blob
+
+        @required
+        catalog: Blob
+
+        @required
+        bundles: Artifacts
+
+        @required
+        seeds: Artifacts
+    }
+    output := {
+        @required
+        roles: Contracts
+
+        @required
+        choices: Choices
+
+        @required
+        policy: Blob
     }
 }

@@ -16,7 +16,7 @@ type imported struct {
 	name    string
 }
 
-const trapPolicy = "id = 'desktop'\napprove = [{ role = 'os.files#Files', target = 'os.process#Process', action = 'Inspect' }, { role = 'os.files#Files', target = 'os.loader#Loader', action = 'Load' }]\nfacilities = []\n"
+const trapPolicy = `{"id": "desktop", "approve": [{"role": "os.files#Files", "target": "os.process#Process", "action": "Inspect"}, {"role": "os.files#Files", "target": "os.loader#Loader", "action": "Load"}], "facilities": []}`
 
 func bundle(name, version string) []byte {
 	contents, _ := os.ReadFile(root + "/os/share/contracts/bundles/" + name + "@" + version + ".json")

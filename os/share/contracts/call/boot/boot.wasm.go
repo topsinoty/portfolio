@@ -12,6 +12,10 @@ import (
 //go:noescape
 func wasmimport_Deliver(input0 *uint8, input1 uint32, operation0 *uint8, operation1 uint32, result *cm.Result[cm.List[uint8], cm.List[uint8], Error])
 
+//go:wasmimport os:boot/boot@0.4.2 derive
+//go:noescape
+func wasmimport_Derive(bundles0 *cm.List[uint8], bundles1 uint32, catalog0 *uint8, catalog1 uint32, plan0 *uint8, plan1 uint32, profile0 *uint8, profile1 uint32, seeds0 *cm.List[uint8], seeds1 uint32, result *cm.Result[DeriveOutputShape, DeriveOutput, Error])
+
 //go:wasmimport os:boot/boot@0.4.2 run
 //go:noescape
 func wasmimport_Run(budget0 uint64, result *cm.Result[ErrorShape, bool, Error])

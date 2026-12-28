@@ -19,6 +19,19 @@ func wasmexport_Deliver(input0 *uint8, input1 uint32, operation0 *uint8, operati
 	return
 }
 
+//go:wasmexport os:boot/boot@0.4.2#derive
+//export os:boot/boot@0.4.2#derive
+func wasmexport_Derive(bundles0 *cm.List[uint8], bundles1 uint32, catalog0 *uint8, catalog1 uint32, plan0 *uint8, plan1 uint32, profile0 *uint8, profile1 uint32, seeds0 *cm.List[uint8], seeds1 uint32) (result *cm.Result[DeriveOutputShape, DeriveOutput, Error]) {
+	bundles := cm.LiftList[types.Artifacts]((*cm.List[uint8])(bundles0), (uint32)(bundles1))
+	catalog := cm.LiftList[cm.List[uint8]]((*uint8)(catalog0), (uint32)(catalog1))
+	plan := cm.LiftList[cm.List[uint8]]((*uint8)(plan0), (uint32)(plan1))
+	profile := cm.LiftList[cm.List[uint8]]((*uint8)(profile0), (uint32)(profile1))
+	seeds := cm.LiftList[types.Artifacts]((*cm.List[uint8])(seeds0), (uint32)(seeds1))
+	result_ := Exports.Derive(bundles, catalog, plan, profile, seeds)
+	result = &result_
+	return
+}
+
 //go:wasmexport os:boot/boot@0.4.2#run
 //export os:boot/boot@0.4.2#run
 func wasmexport_Run(budget0 uint64) (result *cm.Result[ErrorShape, bool, Error]) {

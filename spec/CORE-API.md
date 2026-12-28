@@ -9,6 +9,7 @@ Controller retained for orderly shutdown and recovery.
 | Operation | Input | Output | Guarantee |
 |---|---|---|---|
 | Deliver | operation Id, input Blob | output Blob | Hand one user action from the presentation adapter to the DisplayManager role, as one of its operations and that operation's encoded input, and return the operation's encoded output. |
+| Derive | plan Blob, profile Blob, catalog Blob, bundles Artifacts, seeds Artifacts | roles Contracts, choices Choices, policy Blob | Derive what a plan leaves to its seeds: the exact contract of each role, the module of each choice, and the policy that approves what each seed declares for the roles it fills. It changes nothing and is allowed with or without a live epoch. |
 | Run | budget Amount | ready Boolean | Advance the live epoch for up to budget ticks. The platform calls it whenever an event may make a thread eligible, and the result says whether work is left. |
 | Shutdown | epoch Id | {} | Stop consumers before providers and release the epoch. |
 | Start | plan Plan, profile Blob, policy Blob, catalog Blob, bundles Artifacts | epoch Id | Return only after every required role has exactly one ready provider. The deployment supplies the exact bytes of the profile and policy the plan names, of the catalog of trusted contract releases, and of the bundle of every release in it. |

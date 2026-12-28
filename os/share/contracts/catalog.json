@@ -2,7 +2,7 @@
   {
     "service": "os.boot#Boot",
     "version": "0.4.2",
-    "pin": "sha256:7968728ea8cfa7038cd60252014f59a892cadbfe32fcb285487192dc10604835",
+    "pin": "sha256:0b3692657101db800b6e63ff8e3cebd19e99c669d95ad6a9e16b63214d42d47d",
     "interface": "os:boot/boot@0.4.2"
   },
   {

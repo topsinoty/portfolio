@@ -38,6 +38,35 @@ await test("F02 B07: the trusted image boots an empty plan and shuts down", asyn
   await assert.rejects(kernel.shutdown(epoch));
 });
 
+await test("B10: a running system derives the policy it runs on from its own seeds, and nothing starts", async () => {
+  const names = [
+    "journal",
+    "supervisor",
+    "fs",
+    "display-server",
+    "display-manager",
+    "pkgm",
+    "reset",
+  ];
+  const seeds = await Promise.all(
+    names.map(
+      async (name) => new Uint8Array(await readFile(`modules/${name}/build/artifact.wasm`)),
+    ),
+  );
+  const written = new Uint8Array(await readFile("os/etc/plan.toml"));
+  const host = await nodeHost();
+  const image: unknown = await import(new URL(`../../${bootloader}`, import.meta.url).href);
+  const machine = await startKernel(host, image);
+  const { roles, choices } = await machine.derive(written, seeds);
+  const epoch = await machine.start({ ...empty, roles, choices, seeds });
+  const running = host.workers.length;
+  const { policy } = await machine.derive(written, seeds);
+
+  assert.deepEqual(Buffer.from(policy), await readFile("os/etc/policy.json"));
+  assert.equal(host.workers.length, running);
+  await machine.shutdown(epoch);
+});
+
 await test("B09: one plan reaches readiness on two different kernels with the same bootloader", async () => {
   const trusted = catalog.parse(
     JSON.parse(await readFile("os/share/contracts/catalog.json", "utf8")),

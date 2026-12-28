@@ -98,7 +98,7 @@ async function boot() {
   const chosen: unknown = await import(here(artifact).href);
   const transpile = await transpiler(await import(here("transpile.js").href));
   const profile = await bytes("profile.toml");
-  const policy = await bytes("policy.toml");
+  const policy = await bytes("policy.json");
   const { trusted, ...typed } = await contracts(async (path) => bytes(`contracts/${path}`));
   const host = {
     profile: plan.profile,

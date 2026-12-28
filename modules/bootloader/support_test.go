@@ -149,7 +149,7 @@ func desktopSettings(t *testing.T) settings {
 	for _, release := range releases {
 		bundles = append(bundles, shipped(t, "os/share/contracts/bundles/"+filepath.Base(release.Interface)+".json"))
 	}
-	return settings{profile: shipped(t, "os/etc/profile.toml"), policy: shipped(t, "os/etc/policy.toml"), catalog: catalog, bundles: bundles}
+	return settings{profile: shipped(t, "os/etc/profile.toml"), policy: shipped(t, "os/etc/policy.json"), catalog: catalog, bundles: bundles}
 }
 
 func trapSettings(t *testing.T, policyText string) settings {

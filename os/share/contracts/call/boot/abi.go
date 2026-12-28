@@ -7,6 +7,12 @@ import (
 	"unsafe"
 )
 
+// DeriveOutputShape is used for storage in variant or result types.
+type DeriveOutputShape struct {
+	_     cm.HostLayout
+	shape [unsafe.Sizeof(DeriveOutput{})]byte
+}
+
 // ErrorShape is used for storage in variant or result types.
 type ErrorShape struct {
 	_     cm.HostLayout

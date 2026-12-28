@@ -11,3 +11,4 @@ rust-toolchain.toml
 .agents/
 .claude/
 **/spec/releases/**
+**/os/etc/policy.json

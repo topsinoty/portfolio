@@ -7,6 +7,18 @@
     "os.boot#DeliverOutput": {
       "output": "output"
     },
+    "os.boot#DeriveInput": {
+      "bundles": "bundles",
+      "catalog": "catalog",
+      "plan": "plan",
+      "profile": "profile",
+      "seeds": "seeds"
+    },
+    "os.boot#DeriveOutput": {
+      "choices": "choices",
+      "policy": "policy",
+      "roles": "roles"
+    },
     "os.boot#RunInput": {
       "budget": "budget"
     },
@@ -548,6 +560,7 @@
   },
   "operations": {
     "os.boot#Deliver": "deliver",
+    "os.boot#Derive": "derive",
     "os.boot#Run": "run",
     "os.boot#Shutdown": "shutdown",
     "os.boot#Start": "start",
