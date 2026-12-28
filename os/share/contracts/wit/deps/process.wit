@@ -18,8 +18,12 @@ interface process {
     origin: func() -> result<origin-output, error>;
     /// Remove the applicable suspension without satisfying outstanding waits.
     resume: func(target: id) -> result<_, error>;
-    /// Create a stopped process for a validated staged module under loader authority.
-    spawn: func(module: id) -> result<id, error>;
+    record spawn-output {
+        process: id,
+        thread: id,
+    }
+    /// Create a stopped process for a validated staged module under loader authority, and return it with its initial thread. The process can accept calls once that thread is WAITING.
+    spawn: func(module: id) -> result<spawn-output, error>;
     /// Preserve continuation and prevent scheduling.
     suspend: func(target: id) -> result<_, error>;
     record wait-output {

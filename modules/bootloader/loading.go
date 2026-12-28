@@ -1,8 +1,8 @@
 package main
 
 import (
-	"topsinoty.com/modules/bootloader/kernel"
 	"topsinoty.com/modules/bootloader/loader"
+	"topsinoty.com/modules/contracts/values"
 )
 
 type wireContract struct {
@@ -39,11 +39,11 @@ type wireManifest struct {
 	Limits   wireLimits     `json:"limits"`
 }
 
-func wired(contract kernel.Contract) wireContract {
+func wired(contract values.Contract) wireContract {
 	return wireContract{Service: contract.Service, Version: contract.Version, Pin: contract.Pin}
 }
 
-func wire(manifest loader.Manifest) wireManifest {
+func described(manifest loader.Manifest) wireManifest {
 	limits := manifest.Limits
 	found := wireManifest{
 		Name: manifest.Name, Version: manifest.Version, Profile: manifest.Profile, ImagePin: manifest.ImagePin,
@@ -62,20 +62,40 @@ func wire(manifest loader.Manifest) wireManifest {
 	return found
 }
 
-func (boot *controller) handleLoader(delivery kernel.Delivery, given arguments, epoch *kernel.Epoch, platform kernel.Platform) (any, kernel.Failure) {
-	switch delivery.Operation {
+type output = map[string]any
+
+func keyed(key string) func(string, values.Failure) (any, values.Failure) {
+	return func(value string, failure values.Failure) (any, values.Failure) {
+		return output{key: value}, failure
+	}
+}
+
+func named(text string, act func(string) (any, values.Failure)) (any, values.Failure) {
+	checked, failure := field(text)
+	if failure.Failed {
+		return output{}, failure
+	}
+	return act(checked)
+}
+
+func done(failure values.Failure) (any, values.Failure) {
+	return output{}, failure
+}
+
+func (boot *controller) answer(operation string, given arguments, system System) (any, values.Failure) {
+	switch operation {
 	case "Require":
 		role, failure := reference(given.Role)
 		if failure.Failed {
 			return output{}, failure
 		}
-		return keyed("instance")(boot.loader.Require(role, epoch, platform))
+		return keyed("instance")(boot.loader.Require(role, system))
 	case "ListReleases":
 		trusted := []wireContract{}
 		for _, contract := range boot.loader.Releases() {
 			trusted = append(trusted, wired(contract))
 		}
-		return output{"contracts": trusted}, kernel.Failure{}
+		return output{"contracts": trusted}, values.Failure{}
 	case "GetRelease":
 		contract, failure := reference(given.Contract)
 		if failure.Failed {
@@ -84,24 +104,24 @@ func (boot *controller) handleLoader(delivery kernel.Delivery, given arguments, 
 		bundle, failure := boot.loader.Bundle(contract)
 		return output{"bundle": bundle}, failure
 	case "Locate":
-		return named(given.Instance, func(instance string) (any, kernel.Failure) { return keyed("process")(boot.loader.Locate(instance)) })
+		return named(given.Instance, func(instance string) (any, values.Failure) { return keyed("process")(boot.loader.Locate(instance)) })
 	case "Deactivate":
-		return named(given.Instance, func(instance string) (any, kernel.Failure) {
-			return done(boot.loader.Deactivate(instance, epoch, platform))
+		return named(given.Instance, func(instance string) (any, values.Failure) {
+			return done(boot.loader.Deactivate(instance, system))
 		})
 	case "Activate":
-		return named(given.Module, func(module string) (any, kernel.Failure) {
-			return keyed("instance")(boot.loader.Activate(module, epoch, platform))
+		return named(given.Module, func(module string) (any, values.Failure) {
+			return keyed("instance")(boot.loader.Activate(module, system))
 		})
 	case "Unload":
-		return named(given.Module, func(module string) (any, kernel.Failure) { return done(boot.loader.Unload(module)) })
+		return named(given.Module, func(module string) (any, values.Failure) { return done(boot.loader.Unload(module)) })
 	case "Inspect":
 		artifact, failure := blob(given.Artifact)
 		if failure.Failed {
 			return output{}, failure
 		}
 		module, manifest, _, failure := boot.loader.Inspect(artifact)
-		return output{"module": module, "manifest": wire(manifest)}, failure
+		return output{"module": module, "manifest": described(manifest)}, failure
 	case "Load":
 		artifact, failure := blob(given.Artifact)
 		if failure.Failed {
@@ -109,5 +129,5 @@ func (boot *controller) handleLoader(delivery kernel.Delivery, given arguments, 
 		}
 		return keyed("module")(boot.loader.Load(artifact))
 	}
-	return output{}, kernel.Rejected(kernel.Denied)
+	return output{}, values.Rejected(values.Denied)
 }

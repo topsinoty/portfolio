@@ -18,6 +18,7 @@ const planned = z.object({
 });
 const limits = z.object({ memoryBytes: tick, outstandingCalls: tick, threads: tick });
 const system = z.object({
+  kernel: z.string(),
   bounds: z.object({
     interruptTicks: tick,
     limits,
@@ -92,14 +93,16 @@ async function pulse(kernel: Awaited<ReturnType<typeof startKernel>>, budget: bi
 }
 
 async function boot() {
-  const { bounds, plan } = system.parse(JSON.parse(await text("system.json")));
+  const { bounds, kernel: artifact, plan } = system.parse(JSON.parse(await text("system.json")));
   const image: unknown = await import(here("boot.js").href);
+  const chosen: unknown = await import(here(artifact).href);
   const transpile = await transpiler(await import(here("transpile.js").href));
   const profile = await bytes("profile.toml");
   const policy = await bytes("policy.toml");
   const { trusted, ...typed } = await contracts(async (path) => bytes(`contracts/${path}`));
   const host = {
     profile: plan.profile,
+    kernel: chosen,
     settings: { profile, policy, ...trusted },
     bounds,
     ...typed,

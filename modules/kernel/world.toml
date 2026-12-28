@@ -1,0 +1,2 @@
+imports = ['os.platform#Platform@0.4.1']
+exports = ['os.kernel#Kernel@0.4.2', 'os.process#Process@0.4.2']

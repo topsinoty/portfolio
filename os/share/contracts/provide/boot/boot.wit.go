@@ -10,6 +10,11 @@ import (
 	"topsinoty.com/os/share/contracts/types"
 )
 
+// Amount represents the type alias "os:boot/boot@0.4.2#amount".
+//
+// See [types.Amount] for more information.
+type Amount = types.Amount
+
 // Artifacts represents the type alias "os:boot/boot@0.4.2#artifacts".
 //
 // See [types.Artifacts] for more information.

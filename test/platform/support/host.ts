@@ -32,6 +32,9 @@ export async function nodeHost(
     new URL("../../../tools/transpile/build/index.js", import.meta.url).href
   );
   const transpile = await transpiler(glue);
+  const kernel: unknown = await import(
+    new URL("../../../modules/kernel/build/index.js", import.meta.url).href
+  );
   const profile = await read("os/etc/profile.toml");
   const policy = await read("os/etc/policy.toml");
   const { trusted, ...typed } = await contracts(async (path) => read(`os/share/contracts/${path}`));
@@ -42,6 +45,7 @@ export async function nodeHost(
 
   return {
     profile: "browser-component",
+    kernel,
     settings: { profile, policy, ...trusted },
     bounds,
     ...typed,

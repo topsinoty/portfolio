@@ -1,4 +1,4 @@
-package kernel
+package values
 
 import "encoding/json"
 
@@ -27,7 +27,7 @@ type encodedOutcome struct {
 	} `json:"err"`
 }
 
-func parse(payload []byte) (json.RawMessage, Failure, bool) {
+func Parse(payload []byte) (json.RawMessage, Failure, bool) {
 	var found encodedOutcome
 	if json.Unmarshal(payload, &found) != nil {
 		return found.OK, Failure{}, false
@@ -49,7 +49,7 @@ func parse(payload []byte) (json.RawMessage, Failure, bool) {
 }
 
 func Decode(payload []byte) (json.RawMessage, Failure) {
-	output, failure, isOutcome := parse(payload)
+	output, failure, isOutcome := Parse(payload)
 	if !isOutcome {
 		return output, Rejected(Invalid)
 	}

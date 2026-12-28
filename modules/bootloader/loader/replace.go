@@ -4,11 +4,11 @@ import (
 	"maps"
 	"slices"
 
-	"topsinoty.com/modules/bootloader/kernel"
+	"topsinoty.com/modules/contracts/values"
 )
 
 type choice struct {
-	role     kernel.Contract
+	role     values.Contract
 	previous string
 }
 
@@ -23,28 +23,24 @@ type Replacement struct {
 type Settled struct {
 	Waiter      string
 	Replacement string
-	Failure     kernel.Failure
+	Failure     values.Failure
 }
 
-func exportSet(contracts []kernel.Contract) map[kernel.Contract]bool {
-	set := map[kernel.Contract]bool{}
+func exportSet(contracts []values.Contract) map[values.Contract]bool {
+	set := map[values.Contract]bool{}
 	for _, contract := range contracts {
 		set[contract] = true
 	}
 	return set
 }
 
-func (loader *Loader) Replace(instance string, artifact []byte, waiter string, deadline uint64, epoch *kernel.Epoch, platform kernel.Platform) kernel.Failure {
+func (loader *Loader) Replace(instance string, artifact []byte, waiter string, deadline uint64, kernel Kernel) values.Failure {
 	old, known := loader.Instances[instance]
 	if !known {
-		return kernel.Rejected(kernel.Missing)
+		return values.Rejected(values.Missing)
 	}
-	exclusive := false
-	for _, lease := range epoch.Leases {
-		exclusive = exclusive || lease.Process == old.Process && lease.Resource != kernel.Memory
-	}
-	if exclusive || slices.ContainsFunc(loader.Replacing, func(found Replacement) bool { return found.Old == instance }) {
-		return kernel.Rejected(kernel.Busy)
+	if slices.ContainsFunc(loader.Replacing, func(found Replacement) bool { return found.Old == instance }) {
+		return values.Rejected(values.Busy)
 	}
 	module, failure := loader.Load(artifact)
 	if failure.Failed {
@@ -52,20 +48,20 @@ func (loader *Loader) Replace(instance string, artifact []byte, waiter string, d
 	}
 	exports := exportSet(loader.Staged[module].Manifest.Exports)
 	if !maps.Equal(exports, exportSet(old.Exports)) {
-		return kernel.Rejected(kernel.Invalid)
+		return values.Rejected(values.Invalid)
 	}
 	var choices []choice
 	for role := range exports {
 		choices = append(choices, choice{role: role, previous: loader.Choices[role]})
 		loader.Choices[role] = module
 	}
-	candidate, failure := loader.build(module, map[string]bool{}, epoch, platform)
+	candidate, failure := loader.build(module, map[string]bool{}, kernel)
 	if failure.Failed {
 		loader.restore(choices)
 		return failure
 	}
 	loader.Replacing = append(loader.Replacing, Replacement{Old: instance, Candidate: candidate, Waiter: waiter, Deadline: deadline, choices: choices})
-	return kernel.Failure{}
+	return values.Failure{}
 }
 
 func (loader *Loader) restore(choices []choice) {
@@ -78,57 +74,48 @@ func (loader *Loader) restore(choices []choice) {
 	}
 }
 
-func (loader *Loader) Settle(now uint64, epoch *kernel.Epoch, platform kernel.Platform) ([]Settled, kernel.Failure) {
+func (loader *Loader) Settle(now uint64, kernel Kernel) ([]Settled, values.Failure) {
 	var settled []Settled
 	pending := loader.Replacing
 	loader.Replacing = []Replacement{}
 	for _, waiting := range pending {
 		process := waiting.Candidate.Process
-		found, known := epoch.Processes[process]
+		_, over := ended(process, kernel)
 		result := Settled{Waiter: waiting.Waiter}
 		switch {
-		case !known || found.End != nil:
-			result.Failure = kernel.Interrupted(kernel.Failed)
-		case serving(process, epoch):
-			result.Replacement, result.Failure = loader.cutOver(waiting.Old, waiting.Candidate, epoch)
+		case over:
+			result.Failure = values.Interrupted(values.Failed)
+		case serving(waiting.Candidate.Thread, kernel):
+			result.Replacement, result.Failure = loader.cutOver(waiting.Old, waiting.Candidate, kernel)
 		case now > waiting.Deadline:
-			if failure := epoch.Kill(kernel.Loader, process, platform); failure.Failed {
-				return settled, failure
-			}
-			result.Failure = kernel.Rejected(kernel.Timeout)
+			result.Failure = values.Rejected(values.Timeout)
 		default:
 			loader.Replacing = append(loader.Replacing, waiting)
 			continue
 		}
 		if result.Failure.Failed {
+			if !over {
+				if failure := kernel.Kill(process); failure.Failed {
+					return settled, failure
+				}
+			}
 			loader.restore(waiting.choices)
 		}
 		settled = append(settled, result)
 	}
-	draining := slices.DeleteFunc(ordered(loader.Retired), func(old string) bool {
-		return slices.ContainsFunc(slices.Collect(maps.Values(epoch.Calls)), func(call *kernel.Call) bool { return call.Provider == old })
-	})
-	for _, old := range draining {
-		delete(loader.Retired, old)
-		if found, known := epoch.Processes[old]; known && found.End == nil {
-			if failure := epoch.Kill(kernel.Loader, old, platform); failure.Failed {
-				return settled, failure
-			}
-		}
-	}
-	return settled, kernel.Failure{}
+	return settled, values.Failure{}
 }
 
-func (loader *Loader) cutOver(old string, candidate Instance, epoch *kernel.Epoch) (string, kernel.Failure) {
+func (loader *Loader) cutOver(old string, candidate Instance, kernel Kernel) (string, values.Failure) {
 	previous, known := loader.Instances[old]
 	if !known {
-		return "", kernel.Rejected(kernel.Missing)
+		return "", values.Rejected(values.Missing)
 	}
-	delete(loader.Instances, old)
-	if failure := epoch.Retarget(kernel.Loader, previous.Process, candidate.Process); failure.Failed {
+	if failure := kernel.Retarget(previous.Process, candidate.Process); failure.Failed {
 		return "", failure
 	}
-	id := loader.fresh(epoch.ID)
+	delete(loader.Instances, old)
+	id := loader.fresh()
 	for _, instance := range loader.Instances {
 		for _, providers := range [][]string{instance.Providers, instance.Required} {
 			for index, provider := range providers {
@@ -139,6 +126,5 @@ func (loader *Loader) cutOver(old string, candidate Instance, epoch *kernel.Epoc
 		}
 	}
 	loader.Instances[id] = &candidate
-	loader.Retired[previous.Process] = true
-	return id, kernel.Failure{}
+	return id, values.Failure{}
 }

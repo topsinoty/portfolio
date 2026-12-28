@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"topsinoty.com/modules/bootloader/kernel"
+	"topsinoty.com/modules/contracts/values"
 )
 
 func Test_b05_a_provider_calls_the_kernel_and_the_loader_before_it_is_ready(t *testing.T) {
@@ -31,7 +31,7 @@ func Test_b05_a_provider_calls_the_kernel_and_the_loader_before_it_is_ready(t *t
 func Test_b04_two_candidates_without_a_choice_conflict_and_a_choice_starts_only_that_one(t *testing.T) {
 	boot, platform := &controller{}, &fake{}
 	requested := seeded(artifact([]imported{}, 0), artifact([]imported{}, 64))
-	_, failure := boot.start(trapSettings(t, trapPolicy), requested, platform)
+	_, failure := boot.start(trapSettings(t, trapPolicy), requested, platform.system())
 	expect(t, failure, "CONFLICT")
 	if len(boot.loader.Instances) != 0 {
 		t.Fatal(boot.loader.Instances)
@@ -72,8 +72,8 @@ type answer struct {
 				Alias    string `json:"alias"`
 				Optional *bool  `json:"optional"`
 			} `json:"imports"`
-			Exports []kernel.Contract `json:"exports"`
-			Needs   []kernel.Need     `json:"needs"`
+			Exports []values.Contract `json:"exports"`
+			Needs   []values.Need     `json:"needs"`
 			Limits  struct {
 				OutstandingCalls int `json:"outstandingCalls"`
 				MemoryBytes      int `json:"memoryBytes"`

@@ -1,5 +1,7 @@
 package kernel
 
+import "topsinoty.com/modules/contracts/values"
+
 import (
 	"slices"
 	"strconv"
@@ -8,10 +10,10 @@ import (
 
 func Test_p04_each_dispatch_cause_is_honoured_and_only_exit_may_carry_a_code(t *testing.T) {
 	kernel, platform := booted(t), scripted()
-	scripts := [][]Dispatched{
-		{{Cause: Yield}, {Cause: Expired}, {Cause: Exit, Code: coded(7)}},
-		{{Cause: Yield, Code: coded(3)}},
-		{{Cause: Fault}},
+	scripts := [][]values.Dispatched{
+		{{Cause: values.Yield}, {Cause: values.Expired}, {Cause: values.Exit, Code: coded(7)}},
+		{{Cause: values.Yield, Code: coded(3)}},
+		{{Cause: values.Fault}},
 	}
 	var processes, threads []string
 	for _, script := range scripts {
@@ -33,7 +35,7 @@ func Test_p04_each_dispatch_cause_is_honoured_and_only_exit_may_carry_a_code(t *
 	}
 	for _, process := range processes[1:] {
 		ended, _ := kernel.current().Wait(Loader, process)
-		if ended == nil || ended.End != Faulted || ended.Code != nil {
+		if ended == nil || ended.End != values.Faulted || ended.Code != nil {
 			t.Fatal(process, ended)
 		}
 	}
@@ -44,7 +46,7 @@ func Test_q04_an_expired_queued_call_is_cancelled_unrun_a_running_one_is_unknown
 	provider := ready(t, kernel, platform)
 	baseline := kernel.current().LiveThreads()
 	running, runningHandler := invoke(kernel, platform, provider, `{"n":1}`)
-	platform.script[runningHandler] = []Dispatched{{Cause: Yield}, {Cause: Yield}}
+	platform.script[runningHandler] = []values.Dispatched{{Cause: values.Yield}, {Cause: values.Yield}}
 	platform.results[runningHandler] = []byte(`{"ok":{"n":1}}`)
 	if _, failure := kernel.current().Turn(platform); failure.Failed || !slices.Contains(platform.dispatched, runningHandler) {
 		t.Fatal(failure, platform.dispatched)

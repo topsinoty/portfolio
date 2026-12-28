@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 
 	"github.com/BurntSushi/toml"
-	"topsinoty.com/modules/bootloader/kernel"
 	"topsinoty.com/modules/bootloader/loader"
+	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/libauthpol"
 )
 
@@ -18,7 +18,7 @@ type settings struct {
 
 type profile struct {
 	id              string
-	capacity        kernel.Capacity
+	capacity        values.Capacity
 	ticksPerSecond  uint64
 	transitionTicks uint64
 	maxArtifact     int
@@ -59,9 +59,9 @@ type profileEntry struct {
 	Failure  *section `toml:"failure"`
 }
 
-func parseProfile(source []byte) (profile, kernel.Failure) {
+func parseProfile(source []byte) (profile, values.Failure) {
 	var entry profileEntry
-	unsupported := kernel.Rejected(kernel.Unsupported)
+	unsupported := values.Rejected(values.Unsupported)
 	if toml.Unmarshal(source, &entry) != nil || entry.ID == "" || entry.Execution == nil || entry.Artifact == nil || entry.Transport == nil ||
 		entry.Clock == nil || entry.Limits == nil || entry.Capacity == nil || entry.Security == nil || entry.Failure == nil {
 		return profile{}, unsupported
@@ -69,8 +69,8 @@ func parseProfile(source []byte) (profile, kernel.Failure) {
 	limits, capacity, clock, transport := entry.Limits, entry.Capacity, entry.Clock, entry.Transport
 	found := profile{
 		id: entry.ID,
-		capacity: kernel.Capacity{
-			Limits:           kernel.Limits{MemoryBytes: limits.MemoryBytes, Threads: limits.Threads, OutstandingCalls: limits.OutstandingCalls},
+		capacity: values.Capacity{
+			Limits:           values.Limits{MemoryBytes: limits.MemoryBytes, Threads: limits.Threads, OutstandingCalls: limits.OutstandingCalls},
 			MemoryBytes:      capacity.MemoryBytes,
 			Threads:          capacity.Threads,
 			OutstandingCalls: capacity.OutstandingCalls,
@@ -95,7 +95,7 @@ func parseProfile(source []byte) (profile, kernel.Failure) {
 			return found, unsupported
 		}
 	}
-	return found, kernel.Failure{}
+	return found, values.Failure{}
 }
 
 type policy struct {
@@ -113,29 +113,29 @@ type policyEntry struct {
 	} `toml:"facilities"`
 }
 
-func parsePolicy(source []byte) (policy, kernel.Failure) {
+func parsePolicy(source []byte) (policy, values.Failure) {
 	var entry policyEntry
 	found := policy{approved: libauthpol.Policy{}, facilities: map[loader.Facility]bool{}}
 	meta, malformed := toml.Decode(string(source), &entry)
 	if malformed != nil || len(meta.Undecoded()) > 0 || entry.ID == "" || entry.Approve == nil || entry.Facilities == nil {
-		return found, kernel.Rejected(kernel.Invalid)
+		return found, values.Rejected(values.Invalid)
 	}
 	found.id = entry.ID
 	approved, whole := libauthpol.New(*entry.Approve)
 	if !whole {
-		return found, kernel.Rejected(kernel.Invalid)
+		return found, values.Rejected(values.Invalid)
 	}
 	found.approved = approved
 	for _, facility := range *entry.Facilities {
 		if facility.Service == "" || facility.Role == "" {
-			return found, kernel.Rejected(kernel.Invalid)
+			return found, values.Rejected(values.Invalid)
 		}
 		found.facilities[loader.Facility{Service: facility.Service, Role: facility.Role}] = true
 	}
-	return found, kernel.Failure{}
+	return found, values.Failure{}
 }
 
-func parseCatalog(source []byte, bundles [][]byte) ([]loader.Release, kernel.Failure) {
+func parseCatalog(source []byte, bundles [][]byte) ([]loader.Release, values.Failure) {
 	var entries []struct {
 		Service   string `json:"service"`
 		Version   string `json:"version"`
@@ -149,16 +149,16 @@ func parseCatalog(source []byte, bundles [][]byte) ([]loader.Release, kernel.Fai
 		carried[loader.Pin(bundle)] = bundle
 	}
 	if json.Unmarshal(source, &entries) != nil || len(bundles) != len(entries) {
-		return releases, kernel.Rejected(kernel.Invalid)
+		return releases, values.Rejected(values.Invalid)
 	}
 	for _, entry := range entries {
 		bundle, held := carried[entry.Pin]
 		if !held || entry.Service == "" || entry.Version == "" || entry.Interface == "" || named[entry.Interface] {
-			return releases, kernel.Rejected(kernel.Invalid)
+			return releases, values.Rejected(values.Invalid)
 		}
 		named[entry.Interface] = true
-		contract := kernel.Contract{Service: entry.Service, Version: entry.Version, Pin: entry.Pin}
+		contract := values.Contract{Service: entry.Service, Version: entry.Version, Pin: entry.Pin}
 		releases = append(releases, loader.Release{Contract: contract, Interface: entry.Interface, Bundle: bundle})
 	}
-	return releases, kernel.Failure{}
+	return releases, values.Failure{}
 }

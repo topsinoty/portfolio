@@ -4,8 +4,11 @@ import { type Host, createPlatform } from "~/boot/platform/platform";
 const call = z.custom<(...values: ReadonlyArray<unknown>) => Promise<unknown>>(
   (value) => typeof value === "function",
 );
-const boot = z.object({ start: call, shutdown: call, deliver: call });
-const exported = z.object({ boot, kernel: z.object({ run: call }) });
+const boot = z.object({ start: call, shutdown: call, deliver: call, run: call });
+const exported = z.object({ boot });
+const operations = z.record(z.string(), call);
+const kernels = z.object({ kernel: operations, process: operations });
+const refusal = z.object({ payload: z.unknown() });
 const image = z.object({
   start: z.custom<(imports: unknown) => Promise<unknown>>((value) => typeof value === "function"),
 });
@@ -21,8 +24,36 @@ export interface Plan {
   seeds: ReadonlyArray<Uint8Array>;
 }
 
+function linked(service: z.infer<typeof operations>) {
+  const wrapped = Object.entries(service).map(([name, operation]) => {
+    const forward = async (...values: ReadonlyArray<unknown>) => {
+      try {
+        return { tag: "ok", val: await operation(...values) };
+      } catch (error) {
+        const refused = refusal.safeParse(error);
+
+        if (!refused.success) {
+          throw error;
+        }
+
+        return { tag: "err", val: refused.data.payload };
+      }
+    };
+
+    return [name, forward] satisfies [string, unknown];
+  });
+
+  return Object.fromEntries(wrapped);
+}
+
 export async function startKernel(host: Host, module: unknown) {
-  const imports = { "os:platform/platform": createPlatform(host) };
+  const platform = { "os:platform/platform": createPlatform(host) };
+  const kernel = kernels.parse(await image.parse(host.kernel).start(platform));
+  const imports = {
+    ...platform,
+    "os:kernel/kernel": linked(kernel.kernel),
+    "os:process/process": linked(kernel.process),
+  };
   const root = exported.parse(await image.parse(module).start(imports));
   const { bundles, catalog, policy, profile } = host.settings;
   const lane = { last: Promise.resolve() };
@@ -42,7 +73,7 @@ export async function startKernel(host: Host, module: unknown) {
 
   async function run(budget: bigint) {
     return serial(async () => {
-      while (z.boolean().parse(await root.kernel.run(budget))) {
+      while (z.boolean().parse(await root.boot.run(budget))) {
         await Promise.resolve();
       }
     });

@@ -81,7 +81,7 @@ roles to verified module IDs.
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
 | Platform                | `os/boot`. Host adapter only: Workers as domains, dispatch, interrupt, clock and facilities (P07)                                                                                                                               | Kernel Worker |
 | Boot controller         | A new module that `os/boot` only hosts: `Boot.Start` and `Shutdown` from the plan. Verifying, ordering and unwinding are logic, so they stay out of TypeScript (D01)                                                            | Kernel Worker |
-| Kernel and Process      | `modules/bootloader/kernel`: processes, threads, grants, links, queues, reservations                                                                                                                                            | Kernel Worker |
+| Kernel and Process      | `modules/kernel`: processes, threads, grants, links, queues, reservations                                                                                                                                                       | Kernel Worker |
 | Loader                  | The Go package `modules/bootloader/loader` (the spec calls it Loader). It takes the admission and resolution logic out of `modules/pkgm` and the TypeScript in `os/lib/runtime` (`install.ts`, `apps.ts`, `lock.ts`, `plan.ts`) | Kernel Worker |
 | Files, Session, Journal | Separate service modules taken out of the kernel. F02 needs the core to boot without them                                                                                                                                       | Own Workers   |
 | Packages                | `modules/pkgm`, keeping only installation records (S02, S03)                                                                                                                                                                    | Own Worker    |
@@ -126,11 +126,11 @@ do.
   - Kernel adds Run.
   - Process adds Origin, the kernel-stamped caller and tick of a handled call.
 - Core, each with conformance tests:
-  - `modules/bootloader/kernel` (K, I, Q, R).
+  - `modules/kernel` (K, I, Q, R).
   - `modules/bootloader/loader` (M, C03, C04, L).
   - `modules/bootloader` (F02, F06, B01, B02, B05, B06, B07, and the trap path through `serve`).
-  - `modules/bootloader` also builds the trusted image component. It imports `os:platform`, exports `os:boot`, and exports
-    `os:kernel` with only Run open to the host.
+  - `modules/bootloader` also builds the trusted image component. It imports `os:platform`, `os:kernel` and
+    `os:process`, and exports `os:boot`.
 - Profile conventions:
   - An artifact is a component with `os-manifest` and `os-bundle` custom sections.
   - An alias is the import name.
@@ -263,8 +263,18 @@ do.
     reads from a `build` folder.
   - Boot Start receives the contents of the profile, the policy, the catalog and the bundles (Boot 0.4.2). The
     browser host reads them, and the bootloader refuses a malformed one (B02). No module embeds any of them.
+- Kernel as a component (B09):
+  - `modules/kernel` exports Kernel and Process 0.4.2 and imports only Platform. `kernel = 'kernel'` in
+    `os/etc/plan.toml` names it. The host starts it and connects its two exports to the bootloader.
+  - The kernel answers ordinary processes' Kernel and Process calls itself. Calls to the Loader and to the Program
+    role reach the bootloader through Receive, which answers them or forwards them to a fresh process.
+  - The loader sees a process only through Inspect and Wait. It is ready when its initial thread is WAITING.
+  - Replacing a provider that holds an exclusive lease is now refused when the links would move, after the candidate
+    has started. The candidate is stopped and the old provider keeps running.
+  - The evidence boots one plan on the shipped kernel and on `test/platform/support/kernel.ts`, an independent
+    kernel that implements only what that plan uses. It is not a full kernel.
+  - `modules/contracts/values` holds the plain values both sides share, and `modules/contracts/wire` converts them.
 - Next, the target layout. Parts are independent and own their scope, and policy is a library:
-  - The kernel is its own component, which the plan names and the bootloader loads (B09).
   - D01 in full: a hung domain must be stopped without freezing the desktop.
 - Decisions for the owner:
   - Reset cannot write the session directly: DisplayManager keeps the desktop in memory, and its next action would
@@ -272,7 +282,6 @@ do.
   - Watch's `role` cannot be limited by policy. A role granted Watch can name a role that is not running, and the
     Supervisor's Require starts it. Closing this needs a loader lookup that starts nothing.
 - Known gaps:
-  - B09 has no evidence: the kernel is linked into the boot image, and the loader calls it directly.
   - A blocking Wait returns BUSY.
   - A consumer L10 suspends stays suspended: no supervisor restarts its provider.
   - Replace refuses with BUSY while the old provider holds any exclusive lease, since the manifest declares no

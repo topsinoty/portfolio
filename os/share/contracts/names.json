@@ -7,6 +7,12 @@
     "os.boot#DeliverOutput": {
       "output": "output"
     },
+    "os.boot#RunInput": {
+      "budget": "budget"
+    },
+    "os.boot#RunOutput": {
+      "ready": "ready"
+    },
     "os.boot#ShutdownInput": {
       "epoch": "epoch"
     },
@@ -104,6 +110,34 @@
       "category": "category",
       "detail": "detail"
     },
+    "os.kernel#AbandonInput": {
+      "call": "call"
+    },
+    "os.kernel#AnswerInput": {
+      "call": "call",
+      "outcome": "outcome"
+    },
+    "os.kernel#Asked": {
+      "call": "call",
+      "operation": "operation",
+      "payload": "payload",
+      "service": "service"
+    },
+    "os.kernel#Capacity": {
+      "budget": "budget",
+      "controlThreads": "controlThreads",
+      "leases": "leases",
+      "limits": "limits",
+      "maxPayloadBytes": "maxPayloadBytes",
+      "memoryBytes": "memoryBytes",
+      "outstandingCalls": "outstandingCalls",
+      "queue": "queue",
+      "threads": "threads"
+    },
+    "os.kernel#ForwardInput": {
+      "call": "call",
+      "process": "process"
+    },
     "os.kernel#GrantInput": {
       "right": "right"
     },
@@ -114,14 +148,27 @@
       "epoch": "epoch"
     },
     "os.kernel#InitializeInput": {
+      "capacity": "capacity",
       "epoch": "epoch",
       "policy": "policy"
+    },
+    "os.kernel#InvokeInput": {
+      "operation": "operation",
+      "payload": "payload",
+      "provider": "provider",
+      "service": "service"
+    },
+    "os.kernel#InvokeOutput": {
+      "call": "call"
     },
     "os.kernel#LinkInput": {
       "alias": "alias",
       "consumer": "consumer",
       "contract": "contract",
       "provider": "provider"
+    },
+    "os.kernel#ReceiveOutput": {
+      "asked": "asked"
     },
     "os.kernel#ReleaseInput": {
       "lease": "lease"
@@ -134,6 +181,10 @@
     "os.kernel#ReserveOutput": {
       "lease": "lease"
     },
+    "os.kernel#RetargetInput": {
+      "from": "from",
+      "to": "to"
+    },
     "os.kernel#RevokeInput": {
       "grant": "grant"
     },
@@ -142,6 +193,20 @@
     },
     "os.kernel#RunOutput": {
       "ready": "ready"
+    },
+    "os.kernel#StageInput": {
+      "image": "image",
+      "limits": "limits",
+      "module": "module",
+      "needs": "needs",
+      "profile": "profile",
+      "roles": "roles"
+    },
+    "os.kernel#TakeInput": {
+      "call": "call"
+    },
+    "os.kernel#TakeOutput": {
+      "outcome": "outcome"
     },
     "os.kernel#UnlinkInput": {
       "alias": "alias",
@@ -310,7 +375,8 @@
       "module": "module"
     },
     "os.process#SpawnOutput": {
-      "process": "process"
+      "process": "process",
+      "thread": "thread"
     },
     "os.process#SuspendInput": {
       "target": "target"
@@ -482,6 +548,7 @@
   },
   "operations": {
     "os.boot#Deliver": "deliver",
+    "os.boot#Run": "run",
     "os.boot#Shutdown": "shutdown",
     "os.boot#Start": "start",
     "os.catalog#Get": "get",
@@ -503,14 +570,22 @@
     "os.files#Stat": "stat",
     "os.files#Write": "write",
     "os.journal#Record": "record",
+    "os.kernel#Abandon": "abandon",
+    "os.kernel#Answer": "answer",
+    "os.kernel#Forward": "forward",
     "os.kernel#Grant": "grant",
     "os.kernel#Halt": "halt",
     "os.kernel#Initialize": "initialize",
+    "os.kernel#Invoke": "invoke",
     "os.kernel#Link": "link",
+    "os.kernel#Receive": "receive",
     "os.kernel#Release": "release",
     "os.kernel#Reserve": "reserve",
+    "os.kernel#Retarget": "retarget",
     "os.kernel#Revoke": "revoke",
     "os.kernel#Run": "run",
+    "os.kernel#Stage": "stage",
+    "os.kernel#Take": "take",
     "os.kernel#Unlink": "unlink",
     "os.loader#Activate": "activate",
     "os.loader#Deactivate": "deactivate",

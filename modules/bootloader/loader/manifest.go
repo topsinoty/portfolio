@@ -5,12 +5,12 @@ import (
 	"unicode/utf8"
 
 	"github.com/BurntSushi/toml"
-	"topsinoty.com/modules/bootloader/kernel"
+	"topsinoty.com/modules/contracts/values"
 )
 
 type Import struct {
 	Alias    string
-	Contract kernel.Contract
+	Contract values.Contract
 	Optional bool
 }
 
@@ -20,13 +20,13 @@ type Manifest struct {
 	Profile  string
 	ImagePin string
 	Imports  []Import
-	Exports  []kernel.Contract
-	Needs    []kernel.Need
-	Limits   kernel.Limits
+	Exports  []values.Contract
+	Needs    []values.Need
+	Limits   values.Limits
 }
 
-func (manifest Manifest) contracts() []kernel.Contract {
-	var all []kernel.Contract
+func (manifest Manifest) contracts() []values.Contract {
+	var all []values.Contract
 	for _, found := range manifest.Imports {
 		all = append(all, found.Contract)
 	}
@@ -65,21 +65,21 @@ type manifestEntry struct {
 	} `toml:"limits"`
 }
 
-func (entry contractEntry) contract() kernel.Contract {
-	return kernel.Contract{Service: entry.Service, Version: entry.Version, Pin: entry.Pin}
+func (entry contractEntry) contract() values.Contract {
+	return values.Contract{Service: entry.Service, Version: entry.Version, Pin: entry.Pin}
 }
 
 func (entry contractEntry) whole() bool {
 	return entry.Service != "" && entry.Version != "" && entry.Pin != ""
 }
 
-func parse(source []byte) (Manifest, kernel.Failure) {
+func parse(source []byte) (Manifest, values.Failure) {
 	var entry manifestEntry
 	meta, failure := toml.NewDecoder(bytes.NewReader(source)).Decode(&entry)
 	if !utf8.Valid(source) || failure != nil || len(meta.Undecoded()) > 0 || entry.Imports == nil || entry.Exports == nil || entry.Needs == nil {
-		return Manifest{}, kernel.Rejected(kernel.Invalid)
+		return Manifest{}, values.Rejected(values.Invalid)
 	}
-	limits := kernel.Limits{MemoryBytes: entry.Limits.MemoryBytes, Threads: entry.Limits.Threads, OutstandingCalls: entry.Limits.OutstandingCalls}
+	limits := values.Limits{MemoryBytes: entry.Limits.MemoryBytes, Threads: entry.Limits.Threads, OutstandingCalls: entry.Limits.OutstandingCalls}
 	manifest := Manifest{Name: entry.Name, Version: entry.Version, Profile: entry.Profile, ImagePin: entry.ImagePin, Limits: limits}
 	whole := manifest.Name != "" && manifest.Version != "" && manifest.Profile != "" && manifest.ImagePin != "" &&
 		limits.MemoryBytes > 0 && limits.Threads > 0 && limits.OutstandingCalls > 0
@@ -98,15 +98,15 @@ func parse(source []byte) (Manifest, kernel.Failure) {
 		exported[key] = true
 		manifest.Exports = append(manifest.Exports, found.contract())
 	}
-	needed := map[kernel.Need]bool{}
+	needed := map[values.Need]bool{}
 	for _, found := range *entry.Needs {
-		need := kernel.Need{Target: found.Target, Action: found.Action}
+		need := values.Need{Target: found.Target, Action: found.Action}
 		whole = whole && need.Target != "" && need.Action != "" && !needed[need]
 		needed[need] = true
 		manifest.Needs = append(manifest.Needs, need)
 	}
 	if !whole {
-		return manifest, kernel.Rejected(kernel.Invalid)
+		return manifest, values.Rejected(values.Invalid)
 	}
-	return manifest, kernel.Failure{}
+	return manifest, values.Failure{}
 }

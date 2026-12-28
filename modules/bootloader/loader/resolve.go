@@ -4,13 +4,14 @@ import (
 	"maps"
 	"slices"
 
-	"topsinoty.com/modules/bootloader/kernel"
+	"topsinoty.com/modules/contracts/values"
 )
 
 type Instance struct {
 	Module    string
 	Process   string
-	Exports   []kernel.Contract
+	Thread    string
+	Exports   []values.Contract
 	Providers []string
 	Required  []string
 }
@@ -31,7 +32,7 @@ func (loader *Loader) bound(module, role string) bool {
 	return false
 }
 
-func (loader *Loader) facility(service, module string) (string, kernel.Failure) {
+func (loader *Loader) facility(service, module string) (string, values.Failure) {
 	named := false
 	for facility := range loader.Facilities {
 		if facility.Service != service {
@@ -39,13 +40,13 @@ func (loader *Loader) facility(service, module string) (string, kernel.Failure) 
 		}
 		named = true
 		if loader.bound(module, facility.Role) {
-			return kernel.PlatformProvider, kernel.Failure{}
+			return values.PlatformProvider, values.Failure{}
 		}
 	}
 	if named {
-		return "", kernel.Rejected(kernel.Denied)
+		return "", values.Rejected(values.Denied)
 	}
-	return "", kernel.Failure{}
+	return "", values.Failure{}
 }
 
 func (loader *Loader) roles(module string, manifest Manifest) []string {
@@ -58,7 +59,7 @@ func (loader *Loader) roles(module string, manifest Manifest) []string {
 	return held
 }
 
-func (loader *Loader) published(role kernel.Contract) string {
+func (loader *Loader) published(role values.Contract) string {
 	for _, id := range ordered(loader.Instances) {
 		if slices.Contains(loader.Instances[id].Exports, role) {
 			return id
@@ -67,12 +68,12 @@ func (loader *Loader) published(role kernel.Contract) string {
 	return ""
 }
 
-func (loader *Loader) candidate(role kernel.Contract) (string, kernel.Failure) {
+func (loader *Loader) candidate(role values.Contract) (string, values.Failure) {
 	if chosen, found := loader.Choices[role]; found {
 		if stage, staged := loader.Staged[chosen]; staged && slices.Contains(stage.Manifest.Exports, role) {
-			return chosen, kernel.Failure{}
+			return chosen, values.Failure{}
 		}
-		return "", kernel.Rejected(kernel.Missing)
+		return "", values.Rejected(values.Missing)
 	}
 	var matching []string
 	for _, id := range ordered(loader.Staged) {
@@ -82,43 +83,43 @@ func (loader *Loader) candidate(role kernel.Contract) (string, kernel.Failure) {
 	}
 	switch len(matching) {
 	case 0:
-		return "", kernel.Rejected(kernel.Missing)
+		return "", values.Rejected(values.Missing)
 	case 1:
-		return matching[0], kernel.Failure{}
+		return matching[0], values.Failure{}
 	}
-	return "", kernel.Rejected(kernel.Conflict)
+	return "", values.Rejected(values.Conflict)
 }
 
-func (loader *Loader) Require(role kernel.Contract, epoch *kernel.Epoch, platform kernel.Platform) (string, kernel.Failure) {
+func (loader *Loader) Require(role values.Contract, kernel Kernel) (string, values.Failure) {
 	if live := loader.published(role); live != "" {
-		return live, kernel.Failure{}
+		return live, values.Failure{}
 	}
 	module, failure := loader.candidate(role)
 	if failure.Failed {
 		return "", failure
 	}
-	return loader.Activate(module, epoch, platform)
+	return loader.Activate(module, kernel)
 }
 
-func (loader *Loader) Activate(module string, epoch *kernel.Epoch, platform kernel.Platform) (string, kernel.Failure) {
-	return loader.activateWithin(module, map[string]bool{}, epoch, platform)
+func (loader *Loader) Activate(module string, kernel Kernel) (string, values.Failure) {
+	return loader.activateWithin(module, map[string]bool{}, kernel)
 }
 
-func (loader *Loader) activateWithin(module string, path map[string]bool, epoch *kernel.Epoch, platform kernel.Platform) (string, kernel.Failure) {
+func (loader *Loader) activateWithin(module string, path map[string]bool, kernel Kernel) (string, values.Failure) {
 	for _, id := range ordered(loader.Instances) {
 		if loader.Instances[id].Module == module {
-			return id, kernel.Failure{}
+			return id, values.Failure{}
 		}
 	}
 	if path[module] {
-		return "", kernel.Rejected(kernel.Conflict)
+		return "", values.Rejected(values.Conflict)
 	}
 	path[module] = true
-	instance, failure := loader.build(module, path, epoch, platform)
+	instance, failure := loader.build(module, path, kernel)
 	if failure.Failed {
 		return "", failure
 	}
-	id := loader.fresh(epoch.ID)
+	id := loader.fresh()
 	loader.Instances[id] = &instance
-	return id, kernel.Failure{}
+	return id, values.Failure{}
 }

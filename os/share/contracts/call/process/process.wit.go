@@ -54,6 +54,18 @@ type OriginOutput struct {
 	Tick    Amount        `json:"tick"`
 }
 
+// SpawnOutput represents the record "os:process/process@0.4.2#spawn-output".
+//
+//	record spawn-output {
+//		process: id,
+//		thread: id,
+//	}
+type SpawnOutput struct {
+	_       cm.HostLayout `json:"-"`
+	Process ID            `json:"process"`
+	Thread  ID            `json:"thread"`
+}
+
 // WaitOutput represents the record "os:process/process@0.4.2#wait-output".
 //
 //	record wait-output {
@@ -135,12 +147,14 @@ func Resume(target ID) (result cm.Result[Error, struct{}, Error]) {
 
 // Spawn represents the imported function "spawn".
 //
-// Create a stopped process for a validated staged module under loader authority.
+// Create a stopped process for a validated staged module under loader authority,
+// and return it with its initial thread. The process can accept calls once that thread
+// is WAITING.
 //
-//	spawn: func(module: id) -> result<id, error>
+//	spawn: func(module: id) -> result<spawn-output, error>
 //
 //go:nosplit
-func Spawn(module ID) (result cm.Result[string, ID, Error]) {
+func Spawn(module ID) (result cm.Result[SpawnOutputShape, SpawnOutput, Error]) {
 	module0, module1 := cm.LowerString(module)
 	wasmimport_Spawn((*uint8)(module0), (uint32)(module1), &result)
 	return

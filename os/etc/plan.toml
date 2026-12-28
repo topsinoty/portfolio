@@ -1,3 +1,4 @@
+kernel = 'kernel'
 profile = 'browser-component'
 policy = 'desktop'
 roles = [

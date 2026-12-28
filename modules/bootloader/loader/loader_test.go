@@ -4,12 +4,12 @@ import (
 	"strings"
 	"testing"
 
-	"topsinoty.com/modules/bootloader/kernel"
 	"topsinoty.com/modules/bootloader/loader"
 	"topsinoty.com/modules/bootloader/loader/component"
+	"topsinoty.com/modules/contracts/values"
 )
 
-func inspected(loading *loader.Loader, bytes []byte) kernel.Failure {
+func inspected(loading *loader.Loader, bytes []byte) values.Failure {
 	_, _, _, failure := loading.Inspect(bytes)
 	return failure
 }
@@ -61,10 +61,10 @@ func Test_l02_two_candidates_conflict_until_a_choice_selects_one(t *testing.T) {
 	renamed := specA
 	renamed.name = "a2"
 	second, _ := loading.Load(artifact(renamed))
-	_, failure := loading.Require(contract("A"), live(booted), platform)
+	_, failure := loading.Require(contract("A"), system(booted, platform))
 	expect(t, failure, "CONFLICT")
 	loading.Choices[contract("A")] = second
-	instance, failure := loading.Require(contract("A"), live(booted), platform)
+	instance, failure := loading.Require(contract("A"), system(booted, platform))
 	expect(t, failure, "ok")
 	if loading.Instances[instance].Module != second {
 		t.Fatal(loading.Instances[instance])
@@ -75,16 +75,16 @@ func Test_l04_a_cycle_conflicts_and_a_shared_provider_starts_once(t *testing.T) 
 	loading, booted, platform := fresh(), epoch(t), &fake{}
 	loading.Load(artifact(spec{name: "b", imports: []imported{{service: "C"}}, exports: []string{"B"}, threads: 1}))
 	loading.Load(artifact(spec{name: "c", imports: []imported{{service: "B"}}, exports: []string{"C"}, threads: 1}))
-	_, failure := loading.Require(contract("B"), live(booted), platform)
+	_, failure := loading.Require(contract("B"), system(booted, platform))
 	expect(t, failure, "CONFLICT")
 	if platform.domains != 0 {
 		t.Fatal(platform.domains)
 	}
 	loading, booted, platform = fresh(), epoch(t), &fake{}
-	calls := func(services ...string) []kernel.Need {
-		var needs []kernel.Need
+	calls := func(services ...string) []values.Need {
+		var needs []values.Need
 		for _, service := range services {
-			needs = append(needs, kernel.Need{Target: "demo#" + service, Action: "Call"})
+			needs = append(needs, values.Need{Target: "demo#" + service, Action: "Call"})
 		}
 		return needs
 	}
@@ -92,7 +92,7 @@ func Test_l04_a_cycle_conflicts_and_a_shared_provider_starts_once(t *testing.T) 
 	loading.Load(artifact(spec{name: "b", imports: []imported{{service: "A"}}, exports: []string{"B"}, needs: calls("A"), threads: 1}))
 	loading.Load(artifact(spec{name: "c", imports: []imported{{service: "A"}}, exports: []string{"C"}, needs: calls("A"), threads: 1}))
 	loading.Load(artifact(spec{name: "d", imports: []imported{{service: "B"}, {service: "C"}}, exports: []string{"D"}, needs: calls("B", "C"), threads: 1}))
-	_, failure = loading.Require(contract("D"), live(booted), platform)
+	_, failure = loading.Require(contract("D"), system(booted, platform))
 	expect(t, failure, "ok")
 	providers := 0
 	for _, instance := range loading.Instances {
@@ -108,14 +108,14 @@ func Test_l04_a_cycle_conflicts_and_a_shared_provider_starts_once(t *testing.T) 
 func Test_l07_a_required_provider_is_busy_and_i01_an_unapproved_need_starts_without_a_grant(t *testing.T) {
 	loading, booted, platform := fresh(), epoch(t), &fake{}
 	loading.Load(artifact(specA))
-	loading.Load(artifact(spec{name: "b", imports: []imported{{service: "A"}}, exports: []string{"B"}, needs: []kernel.Need{{Target: "demo#A", Action: "Call"}}, threads: 1}))
-	consumer, _ := loading.Require(contract("B"), live(booted), platform)
-	provider, _ := loading.Require(contract("A"), live(booted), platform)
-	expect(t, loading.Deactivate(provider, live(booted), platform), "BUSY")
-	expect(t, loading.Deactivate(consumer, live(booted), platform), "ok")
-	expect(t, loading.Deactivate(provider, live(booted), platform), "ok")
-	loading.Load(artifact(spec{name: "e", exports: []string{"C"}, needs: []kernel.Need{{Target: "os.files#Files", Action: "Write"}}, threads: 1}))
-	started, failure := loading.Require(contract("C"), live(booted), platform)
+	loading.Load(artifact(spec{name: "b", imports: []imported{{service: "A"}}, exports: []string{"B"}, needs: []values.Need{{Target: "demo#A", Action: "Call"}}, threads: 1}))
+	consumer, _ := loading.Require(contract("B"), system(booted, platform))
+	provider, _ := loading.Require(contract("A"), system(booted, platform))
+	expect(t, loading.Deactivate(provider, system(booted, platform)), "BUSY")
+	expect(t, loading.Deactivate(consumer, system(booted, platform)), "ok")
+	expect(t, loading.Deactivate(provider, system(booted, platform)), "ok")
+	loading.Load(artifact(spec{name: "e", exports: []string{"C"}, needs: []values.Need{{Target: "os.files#Files", Action: "Write"}}, threads: 1}))
+	started, failure := loading.Require(contract("C"), system(booted, platform))
 	expect(t, failure, "ok")
 	process, _ := loading.Locate(started)
 	for _, right := range live(booted).Grants {

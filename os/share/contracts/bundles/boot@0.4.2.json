@@ -15,6 +15,9 @@
           "target": "os.boot#Deliver"
         },
         {
+          "target": "os.boot#Run"
+        },
+        {
           "target": "os.boot#Shutdown"
         },
         {
@@ -63,6 +66,46 @@
       "members": {
         "output": {
           "target": "smithy.api#Blob",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#output": {}
+      },
+      "type": "structure"
+    },
+    "os.boot#Run": {
+      "input": {
+        "target": "os.boot#RunInput"
+      },
+      "output": {
+        "target": "os.boot#RunOutput"
+      },
+      "traits": {
+        "smithy.api#documentation": "Advance the live epoch for up to budget ticks. The platform calls it whenever an event may make a thread eligible, and the result says whether work is left."
+      },
+      "type": "operation"
+    },
+    "os.boot#RunInput": {
+      "members": {
+        "budget": {
+          "target": "os.types#Amount",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        }
+      },
+      "traits": {
+        "smithy.api#input": {}
+      },
+      "type": "structure"
+    },
+    "os.boot#RunOutput": {
+      "members": {
+        "ready": {
+          "target": "smithy.api#Boolean",
           "traits": {
             "smithy.api#required": {}
           }
@@ -162,6 +205,14 @@
         "smithy.api#output": {}
       },
       "type": "structure"
+    },
+    "os.types#Amount": {
+      "traits": {
+        "smithy.api#range": {
+          "min": 1
+        }
+      },
+      "type": "long"
     },
     "os.types#Artifacts": {
       "member": {

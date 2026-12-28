@@ -3,14 +3,14 @@ package main
 import (
 	"testing"
 
-	"topsinoty.com/modules/bootloader/kernel"
 	"topsinoty.com/modules/bootloader/loader"
+	"topsinoty.com/modules/contracts/values"
 )
 
 func Test_s01_the_loader_returns_the_exact_bytes_of_each_release_it_lists_and_no_other(t *testing.T) {
 	boot := configured(t)
-	ask := func(operation string, contract *contractFields) (output, kernel.Failure) {
-		value, failure := boot.handleLoader(kernel.Delivery{Operation: operation}, arguments{Contract: contract}, &kernel.Epoch{}, &fake{})
+	ask := func(operation string, contract *contractFields) (output, values.Failure) {
+		value, failure := boot.answer(operation, arguments{Contract: contract}, (&fake{}).system())
 		found, _ := value.(output)
 		return found, failure
 	}

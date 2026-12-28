@@ -1,5 +1,7 @@
 package kernel
 
+import "topsinoty.com/modules/contracts/values"
+
 import (
 	"slices"
 	"testing"
@@ -25,16 +27,16 @@ func Test_l09_a_call_admitted_before_cutover_drains_on_the_old_provider_and_a_la
 	successor := spawn(t, kernel, platform)
 	expect(t, kernel.current().Resume(Loader, successor), "ok")
 	first := kernel.initial(consumer)
-	platform.script[first] = []Dispatched{{Cause: Trap}}
-	platform.traps[first] = []Received{{Alias: "echo", Operation: "Say", Payload: []byte(`{"n":1}`)}}
+	platform.script[first] = []values.Dispatched{{Cause: values.Trap}}
+	platform.traps[first] = []values.Received{{Alias: "echo", Operation: "Say", Payload: []byte(`{"n":1}`)}}
 	held := admitted(kernel, platform, first)
-	platform.script[held] = []Dispatched{{Cause: Yield}, {Cause: Yield}}
+	platform.script[held] = []values.Dispatched{{Cause: values.Yield}, {Cause: values.Yield}}
 	platform.results[held] = []byte(`{"ok":{"n":1}}`)
 	expect(t, kernel.current().Retarget(Caller{Process: consumer}, old, successor), "DENIED")
 	expect(t, kernel.current().Retarget(Loader, old, successor), "ok")
 	second, _ := kernel.current().ForkThread(Loader, consumer, "demo#Run", []byte("{}"), platform)
-	platform.script[second] = []Dispatched{{Cause: Trap}}
-	platform.traps[second] = []Received{{Alias: "echo", Operation: "Say", Payload: []byte(`{"n":2}`)}}
+	platform.script[second] = []values.Dispatched{{Cause: values.Trap}}
+	platform.traps[second] = []values.Received{{Alias: "echo", Operation: "Say", Payload: []byte(`{"n":2}`)}}
 	later := admitted(kernel, platform, second)
 	platform.results[later] = []byte(`{"ok":{"n":2}}`)
 	drain(kernel, platform)

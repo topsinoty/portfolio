@@ -3,8 +3,8 @@ package loader_test
 import (
 	"testing"
 
-	"topsinoty.com/modules/bootloader/kernel"
 	"topsinoty.com/modules/bootloader/loader"
+	"topsinoty.com/modules/kernel/kernel"
 )
 
 var (
@@ -16,7 +16,7 @@ func bound(t *testing.T) (*loader.Loader, *kernel.Kernel, *fake, string, string)
 	loading, booted, platform := fresh(), epoch(t), &fake{}
 	loading.Load(artifact(single))
 	loading.Load(artifact(consumerSpec))
-	loading.Require(contract("B"), live(booted), platform)
+	loading.Require(contract("B"), system(booted, platform))
 	provider, consumer := "", ""
 	for id, found := range loading.Instances {
 		if found.Exports[0].Service == "demo#A" {
@@ -45,28 +45,30 @@ func Test_l08_replace_is_busy_under_an_exclusive_lease_and_a_failed_candidate_ke
 	loading, booted, platform, provider, consumer := bound(t)
 	old, _ := loading.Locate(provider)
 	lease, _ := live(booted).Reserve(kernel.Loader, old, "display", 1)
-	processes := len(live(booted).Processes)
-	expect(t, loading.Replace(provider, artifact(successorSpec), "", 100, live(booted), platform), "BUSY")
-	if len(live(booted).Processes) != processes || route(live(booted), consumer) != old {
-		t.Fatal(live(booted).Processes)
+	alive := inventory(live(booted))[0]
+	expect(t, loading.Replace(provider, artifact(successorSpec), "", 100, system(booted, platform)), "ok")
+	run(booted, platform)
+	refused, _ := loading.Settle(1, system(booted, platform))
+	if len(refused) != 1 || reason(refused[0].Failure) != "BUSY" || route(live(booted), consumer) != old || inventory(live(booted))[0] != alive {
+		t.Fatal(refused, live(booted).Processes)
 	}
 	expect(t, live(booted).ReleaseLease(kernel.Loader, lease), "ok")
 	other := spec{name: "a3", exports: []string{"A", "B"}, threads: 1}
-	expect(t, loading.Replace(provider, artifact(other), "", 100, live(booted), platform), "INVALID")
-	expect(t, loading.Replace(provider, artifact(successorSpec), "", 100, live(booted), platform), "ok")
-	settled, _ := loading.Settle(101, live(booted), platform)
+	expect(t, loading.Replace(provider, artifact(other), "", 100, system(booted, platform)), "INVALID")
+	expect(t, loading.Replace(provider, artifact(successorSpec), "", 100, system(booted, platform)), "ok")
+	settled, _ := loading.Settle(101, system(booted, platform))
 	if len(settled) != 1 || reason(settled[0].Failure) != "TIMEOUT" {
 		t.Fatal(settled)
 	}
 	if located, _ := loading.Locate(provider); route(live(booted), consumer) != old || located != old || len(loading.Choices) > 0 {
 		t.Fatal(located, loading.Choices)
 	}
-	expect(t, loading.Replace(provider, artifact(successorSpec), "", 100, live(booted), platform), "ok")
+	expect(t, loading.Replace(provider, artifact(successorSpec), "", 100, system(booted, platform)), "ok")
 	if route(live(booted), consumer) != old {
 		t.Fatal("moved early")
 	}
 	run(booted, platform)
-	settled, _ = loading.Settle(1, live(booted), platform)
+	settled, _ = loading.Settle(1, system(booted, platform))
 	successor := ""
 	for _, found := range settled {
 		if !found.Failure.Failed {
@@ -79,6 +81,7 @@ func Test_l08_replace_is_busy_under_an_exclusive_lease_and_a_failed_candidate_ke
 	}
 	_, failure := loading.Locate(provider)
 	expect(t, failure, "MISSING")
+	run(booted, platform)
 	providers := 0
 	for _, found := range loading.Instances {
 		if found.Exports[0].Service == "demo#A" {
@@ -99,9 +102,9 @@ func Test_l09_a_delivered_call_drains_on_the_retired_provider_while_new_calls_ro
 	loading, booted, platform, provider, consumer := bound(t)
 	old, _ := loading.Locate(provider)
 	live(booted).Calls["held"] = &kernel.Call{Consumer: consumer, Provider: old, Delivered: true}
-	expect(t, loading.Replace(provider, artifact(successorSpec), "waiter", 100, live(booted), platform), "ok")
+	expect(t, loading.Replace(provider, artifact(successorSpec), "waiter", 100, system(booted, platform)), "ok")
 	run(booted, platform)
-	settled, _ := loading.Settle(1, live(booted), platform)
+	settled, _ := loading.Settle(1, system(booted, platform))
 	if len(settled) != 1 || settled[0].Waiter != "waiter" {
 		t.Fatal(settled)
 	}
@@ -110,7 +113,8 @@ func Test_l09_a_delivered_call_drains_on_the_retired_provider_while_new_calls_ro
 		t.Fatal(moved, old)
 	}
 	delete(live(booted).Calls, "held")
-	if again, failure := loading.Settle(2, live(booted), platform); failure.Failed || len(again) > 0 {
+	run(booted, platform)
+	if again, failure := loading.Settle(2, system(booted, platform)); failure.Failed || len(again) > 0 {
 		t.Fatal(again)
 	}
 	if live(booted).Processes[old].End == nil || route(live(booted), consumer) != moved {

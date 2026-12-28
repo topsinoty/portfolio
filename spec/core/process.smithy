@@ -24,7 +24,7 @@ service Process {
     errors: [Rejected, Interrupted]
 }
 
-/// Create a stopped process for a validated staged module under loader authority.
+/// Create a stopped process for a validated staged module under loader authority, and return it with its initial thread. The process can accept calls once that thread is WAITING.
 operation Spawn {
     input := {
         @required
@@ -33,6 +33,8 @@ operation Spawn {
     output := {
         @required
         process: Id
+        @required
+        thread: Id
     }
 }
 

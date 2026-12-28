@@ -1,6 +1,11 @@
 package kernel
 
-const kernelService = "os.kernel#Kernel"
+import "topsinoty.com/modules/contracts/values"
+
+const (
+	kernelService  = "os.kernel#Kernel"
+	processService = "os.process#Process"
+)
 
 func (epoch *Epoch) Holds(subject, target, action string) bool {
 	for _, right := range epoch.Grants {
@@ -16,39 +21,39 @@ func (epoch *Epoch) live(process string) bool {
 	return known && found.End == nil
 }
 
-func (epoch *Epoch) Grant(caller Caller, right Right) (string, Failure) {
+func (epoch *Epoch) Grant(caller Caller, right values.Right) (string, values.Failure) {
 	allowed := caller.trusted() || caller.Process != right.Subject && right.Target != kernelService && epoch.Holds(caller.Process, kernelService, "Grant")
 	switch {
 	case !allowed:
-		return "", Rejected(Denied)
+		return "", values.Rejected(values.Denied)
 	case right.Subject == "" || right.Target == "" || right.Action == "":
-		return "", Rejected(Invalid)
+		return "", values.Rejected(values.Invalid)
 	case !epoch.live(right.Subject):
-		return "", Rejected(Missing)
-	case !epoch.Processes[right.Subject].Needs[Need{Target: right.Target, Action: right.Action}]:
-		return "", Rejected(Denied)
+		return "", values.Rejected(values.Missing)
+	case !epoch.Processes[right.Subject].Needs[values.Need{Target: right.Target, Action: right.Action}]:
+		return "", values.Rejected(values.Denied)
 	}
 	id := epoch.fresh("grant")
 	epoch.Grants[id] = right
-	return id, Failure{}
+	return id, values.Failure{}
 }
 
-func (epoch *Epoch) Revoke(caller Caller, grant string, platform Platform) Failure {
+func (epoch *Epoch) Revoke(caller Caller, grant string, platform Platform) values.Failure {
 	deciding := !caller.trusted()
 	if deciding && !epoch.Holds(caller.Process, kernelService, "Grant") {
-		return Rejected(Denied)
+		return values.Rejected(values.Denied)
 	}
 	right, known := epoch.Grants[grant]
 	if !known {
-		return Rejected(Missing)
+		return values.Rejected(values.Missing)
 	}
 	if deciding && caller.Process == right.Subject {
-		return Rejected(Denied)
+		return values.Rejected(values.Denied)
 	}
 	delete(epoch.Grants, grant)
 	for _, other := range epoch.Grants {
 		if other.Subject == right.Subject && other.Target == right.Target {
-			return Failure{}
+			return values.Failure{}
 		}
 	}
 	for _, route := range epoch.routes() {
@@ -58,36 +63,36 @@ func (epoch *Epoch) Revoke(caller Caller, grant string, platform Platform) Failu
 			}
 		}
 	}
-	return Failure{}
+	return values.Failure{}
 }
 
-func (epoch *Epoch) Link(caller Caller, consumer, provider, alias string, contract Contract) Failure {
+func (epoch *Epoch) Link(caller Caller, consumer, provider, alias string, contract values.Contract) values.Failure {
 	if !caller.trusted() {
-		return Rejected(Denied)
+		return values.Rejected(values.Denied)
 	}
-	if !epoch.live(consumer) || !epoch.live(provider) && !Served(provider) {
-		return Rejected(Missing)
+	if !epoch.live(consumer) || !epoch.live(provider) && !values.Served(provider) {
+		return values.Rejected(values.Missing)
 	}
 	route := Route{Consumer: consumer, Alias: alias}
 	if _, taken := epoch.Links[route]; taken {
-		return Rejected(Conflict)
+		return values.Rejected(values.Conflict)
 	}
 	epoch.Links[route] = &Link{Provider: provider, Contract: contract}
-	return Failure{}
+	return values.Failure{}
 }
 
-func (epoch *Epoch) Unlink(caller Caller, consumer, alias string, platform Platform) Failure {
+func (epoch *Epoch) Unlink(caller Caller, consumer, alias string, platform Platform) values.Failure {
 	if !caller.trusted() {
-		return Rejected(Denied)
+		return values.Rejected(values.Denied)
 	}
 	route := Route{Consumer: consumer, Alias: alias}
 	if _, known := epoch.Links[route]; !known {
-		return Rejected(Missing)
+		return values.Rejected(values.Missing)
 	}
 	return epoch.closeLink(route, platform)
 }
 
-func (epoch *Epoch) closeProcessLinks(process string, platform Platform) Failure {
+func (epoch *Epoch) closeProcessLinks(process string, platform Platform) values.Failure {
 	for _, route := range epoch.routes() {
 		link, known := epoch.Links[route]
 		if known && (route.Consumer == process || link.Provider == process) {
@@ -99,17 +104,30 @@ func (epoch *Epoch) closeProcessLinks(process string, platform Platform) Failure
 	return epoch.failCallsTo(process, platform)
 }
 
-func (epoch *Epoch) Retarget(caller Caller, from, to string) Failure {
-	if !caller.trusted() {
-		return Rejected(Denied)
+func (epoch *Epoch) exclusive(process string) bool {
+	for _, lease := range epoch.Leases {
+		if lease.Process == process && lease.Resource != values.Memory {
+			return true
+		}
 	}
-	if !epoch.live(to) {
-		return Rejected(Missing)
+	return false
+}
+
+func (epoch *Epoch) Retarget(caller Caller, from, to string) values.Failure {
+	if !caller.trusted() {
+		return values.Rejected(values.Denied)
+	}
+	if !epoch.live(from) || !epoch.live(to) {
+		return values.Rejected(values.Missing)
+	}
+	if epoch.exclusive(from) {
+		return values.Rejected(values.Busy)
 	}
 	for _, link := range epoch.Links {
 		if link.Provider == from {
 			link.Provider = to
 		}
 	}
-	return Failure{}
+	epoch.retiring[from] = true
+	return values.Failure{}
 }

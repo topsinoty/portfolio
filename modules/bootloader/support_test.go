@@ -8,7 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"topsinoty.com/modules/bootloader/kernel"
+	"topsinoty.com/modules/contracts/values"
+	"topsinoty.com/modules/kernel/kernel"
 )
 
 type scriptedTrap struct {
@@ -21,78 +22,95 @@ type fake struct {
 	clock          uint64
 	domains        int
 	interruptTicks uint64
-	weaken         func(*kernel.Bounds)
+	weaken         func(*values.Bounds)
 	traps          []scriptedTrap
-	pending        []kernel.Received
+	pending        []values.Received
 	answers        []string
+	service        *kernel.Service
 }
 
-func (platform *fake) Probe() (kernel.Probed, kernel.Failure) {
-	bounds := kernel.Bounds{
+type machine struct {
+	*kernel.Service
+	platform *fake
+}
+
+func (platform *fake) system() machine {
+	if platform.service == nil {
+		platform.service = &kernel.Service{Kernel: &kernel.Kernel{}, Platform: platform}
+	}
+	return machine{Service: platform.service, platform: platform}
+}
+
+func (found machine) Now() (uint64, values.Failure) {
+	return found.platform.Now()
+}
+
+func (found machine) Probe() (values.Probed, values.Failure) {
+	bounds := values.Bounds{
 		TicksPerSecond:  1000,
-		InterruptTicks:  max(platform.interruptTicks, 1),
+		InterruptTicks:  max(found.platform.interruptTicks, 1),
 		TransitionTicks: 5000,
 		MaxPayloadBytes: 50_331_648,
-		Limits:          kernel.Limits{MemoryBytes: 268_435_456, Threads: 16, OutstandingCalls: 64},
+		Limits:          values.Limits{MemoryBytes: 268_435_456, Threads: 16, OutstandingCalls: 64},
 	}
-	if platform.weaken != nil {
-		platform.weaken(&bounds)
+	if found.platform.weaken != nil {
+		found.platform.weaken(&bounds)
 	}
 	facilities := []string{"os.presentation#Presentation", "os.storage#Storage"}
-	return kernel.Probed{Profiles: []string{"browser-component"}, Facilities: facilities, Bounds: bounds}, kernel.Failure{}
+	return values.Probed{Profiles: []string{"browser-component"}, Facilities: facilities, Bounds: bounds}, values.Failure{}
 }
 
-func (platform *fake) Prepare(string, []byte) (string, kernel.Failure) {
+func (platform *fake) Prepare(string, []byte) (string, values.Failure) {
 	platform.domains++
-	return "domain-" + strconv.Itoa(platform.domains), kernel.Failure{}
+	return "domain-" + strconv.Itoa(platform.domains), values.Failure{}
 }
 
-func (platform *fake) Dispatch(_, thread string, _ uint64) (kernel.Dispatched, kernel.Failure) {
+func (platform *fake) Dispatch(_, thread string, _ uint64) (values.Dispatched, values.Failure) {
 	if len(platform.traps) == 0 {
 		var code int32
-		return kernel.Dispatched{Cause: kernel.Exit, Code: &code}, kernel.Failure{}
+		return values.Dispatched{Cause: values.Exit, Code: &code}, values.Failure{}
 	}
 	next := platform.traps[0]
 	platform.traps = platform.traps[1:]
 	payload := strings.ReplaceAll(next.payload, "$thread", thread)
-	platform.pending = []kernel.Received{{Alias: next.alias, Operation: next.operation, Payload: []byte(payload)}}
-	return kernel.Dispatched{Cause: kernel.Trap}, kernel.Failure{}
+	platform.pending = []values.Received{{Alias: next.alias, Operation: next.operation, Payload: []byte(payload)}}
+	return values.Dispatched{Cause: values.Trap}, values.Failure{}
 }
 
-func (platform *fake) Receive(string, string) (kernel.Received, kernel.Failure) {
+func (platform *fake) Receive(string, string) (values.Received, values.Failure) {
 	if len(platform.pending) == 0 {
-		return kernel.Received{Payload: []byte{}}, kernel.Failure{}
+		return values.Received{Payload: []byte{}}, values.Failure{}
 	}
 	received := platform.pending[0]
 	platform.pending = platform.pending[1:]
-	return received, kernel.Failure{}
+	return received, values.Failure{}
 }
 
-func (platform *fake) Transfer(_, _, entry string, payload []byte) kernel.Failure {
+func (platform *fake) Transfer(_, _, entry string, payload []byte) values.Failure {
 	if entry == "" {
 		platform.answers = append(platform.answers, string(payload))
 	}
-	return kernel.Failure{}
+	return values.Failure{}
 }
 
-func (platform *fake) Interrupt(string) kernel.Failure {
-	return kernel.Failure{}
+func (platform *fake) Interrupt(string) values.Failure {
+	return values.Failure{}
 }
 
-func (platform *fake) Discard(string) kernel.Failure {
-	return kernel.Failure{}
+func (platform *fake) Discard(string) values.Failure {
+	return values.Failure{}
 }
 
-func (platform *fake) Now() (uint64, kernel.Failure) {
+func (platform *fake) Now() (uint64, values.Failure) {
 	platform.clock++
-	return platform.clock, kernel.Failure{}
+	return platform.clock, values.Failure{}
 }
 
-func (platform *fake) Access(string, string, []byte) ([]byte, kernel.Failure) {
-	return []byte(`{"ok":{}}`), kernel.Failure{}
+func (platform *fake) Access(string, string, []byte) ([]byte, values.Failure) {
+	return []byte(`{"ok":{}}`), values.Failure{}
 }
 
-func reason(failure kernel.Failure) string {
+func reason(failure values.Failure) string {
 	switch {
 	case !failure.Failed:
 		return "ok"
@@ -102,7 +120,7 @@ func reason(failure kernel.Failure) string {
 	return failure.Reason.String()
 }
 
-func expect(t *testing.T, failure kernel.Failure, want string) {
+func expect(t *testing.T, failure values.Failure, want string) {
 	t.Helper()
 	if got := reason(failure); got != want {
 		t.Fatalf("got %s, want %s", got, want)
@@ -152,9 +170,9 @@ func emptyPlan() plan {
 	return plan{profile: "browser-component", policy: "desktop"}
 }
 
-func started(t *testing.T, boot *controller, given settings, requested plan, platform kernel.Platform) string {
+func started(t *testing.T, boot *controller, given settings, requested plan, platform *fake) string {
 	t.Helper()
-	epoch, failure := boot.start(given, requested, platform)
+	epoch, failure := boot.start(given, requested, platform.system())
 	expect(t, failure, "ok")
 	return epoch
 }

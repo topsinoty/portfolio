@@ -3,55 +3,46 @@ package loader
 import (
 	"slices"
 
-	"topsinoty.com/modules/bootloader/kernel"
+	"topsinoty.com/modules/contracts/values"
 )
 
-func (loader *Loader) Sweep(epoch *kernel.Epoch) kernel.Failure {
-	var ended []string
+func (loader *Loader) Sweep(kernel Kernel) values.Failure {
+	var gone []string
 	for _, id := range ordered(loader.Instances) {
-		if found, known := epoch.Processes[loader.Instances[id].Process]; !known || found.End != nil {
-			ended = append(ended, id)
+		if _, over := ended(loader.Instances[id].Process, kernel); over {
+			gone = append(gone, id)
 		}
 	}
-	for _, id := range ended {
+	for _, id := range gone {
 		delete(loader.Instances, id)
 	}
 	for _, id := range ordered(loader.Instances) {
 		instance := loader.Instances[id]
-		if !slices.ContainsFunc(instance.Required, func(provider string) bool { return slices.Contains(ended, provider) }) {
+		if !slices.ContainsFunc(instance.Required, func(provider string) bool { return slices.Contains(gone, provider) }) {
 			continue
 		}
-		if failure := epoch.Suspend(kernel.Loader, instance.Process); failure.Failed {
+		if failure := kernel.Suspend(instance.Process); failure.Failed {
 			return failure
 		}
 	}
-	return kernel.Failure{}
+	return values.Failure{}
 }
 
-func (loader *Loader) Ready(instance string, epoch *kernel.Epoch) bool {
+func (loader *Loader) Ready(instance string, kernel Kernel) bool {
 	found, known := loader.Instances[instance]
-	return known && serving(found.Process, epoch)
+	return known && serving(found.Thread, kernel)
 }
 
-func serving(process string, epoch *kernel.Epoch) bool {
-	found, known := epoch.Processes[process]
-	if !known || len(found.Threads) == 0 {
-		return false
-	}
-	thread, live := epoch.Threads[found.Threads[0]]
-	return live && thread.State == kernel.Waiting
-}
-
-func (loader *Loader) Deactivate(instance string, epoch *kernel.Epoch, platform kernel.Platform) kernel.Failure {
+func (loader *Loader) Deactivate(instance string, kernel Kernel) values.Failure {
 	found, known := loader.Instances[instance]
 	if !known {
-		return kernel.Rejected(kernel.Missing)
+		return values.Rejected(values.Missing)
 	}
 	for _, other := range loader.Instances {
 		if slices.Contains(other.Providers, instance) {
-			return kernel.Rejected(kernel.Busy)
+			return values.Rejected(values.Busy)
 		}
 	}
 	delete(loader.Instances, instance)
-	return epoch.Kill(kernel.Loader, found.Process, platform)
+	return kernel.Kill(found.Process)
 }

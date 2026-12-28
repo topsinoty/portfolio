@@ -10,6 +10,7 @@ const role = z.object({ service: z.string(), version: z.string(), pin: z.string(
 const catalog = z.array(role);
 const choice = z.object({ role: z.string(), artifact: z.string() });
 const plan = z.object({
+  kernel: z.string(),
   profile: z.string(),
   policy: z.string(),
   roles: z.array(z.string()),
@@ -73,7 +74,8 @@ async function boot() {
 
     return { service: found.service, version: found.version, pin: found.pin };
   };
-  const chosen = plan.parse(await toml("os/etc/plan.toml"));
+  const { kernel, ...chosen } = plan.parse(await toml("os/etc/plan.toml"));
+  const image = `images/${kernel}.js`;
   const { clock, limits, transport } = profile.parse(await toml("os/etc/profile.toml"));
   const bounds = {
     interruptTicks: clock["interrupt-ticks"],
@@ -98,7 +100,11 @@ async function boot() {
   const json = (value: unknown) => new TextEncoder().encode(JSON.stringify(value));
 
   return [
-    [`${system}system.json`, json({ bounds, plan: { ...chosen, roles, choices, seeds } })],
+    [
+      `${system}system.json`,
+      json({ bounds, kernel: image, plan: { ...chosen, roles, choices, seeds } }),
+    ],
+    [`${system}${image}`, await readFile(`modules/${kernel}/build/index.js`)],
     [`${system}profile.toml`, await readFile("os/etc/profile.toml")],
     [`${system}policy.toml`, await readFile("os/etc/policy.toml")],
     [`${system}desktop.json`, json({ terminal: pick(settings.terminal) })],

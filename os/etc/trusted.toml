@@ -1,7 +1,7 @@
 [[trusted]]
-owner = 'modules/bootloader/kernel'
+owner = 'modules/kernel'
 privilege = 'Spawns and ends processes, links aliases, records grants and leases, dispatches threads and forwards facility access.'
-enforcement = 'Each entry checks its caller: the controller and the loader by identity, a process only through a grant it holds for that operation.'
+enforcement = 'It runs as a component of its own, which only the bootloader is connected to. Each entry an ordinary process reaches checks that process: it needs a grant for the operation.'
 
 [[trusted]]
 owner = 'modules/bootloader/loader'
@@ -10,8 +10,8 @@ enforcement = 'It admits only artifacts pinned to the catalog, and grants a need
 
 [[trusted]]
 owner = 'modules/bootloader'
-privilege = 'Initializes and halts the epoch, and answers the kernel and loader contracts for trapped calls.'
-enforcement = 'It answers each trapped call as the process that made it, so the kernel checks that process and never the controller.'
+privilege = 'Starts and halts the epoch, and answers the calls the kernel hands to the loader.'
+enforcement = 'The kernel hands over a call only after checking that the process that made it holds the grant. The bootloader reaches the kernel only through its contract.'
 
 [[trusted]]
 owner = 'modules/supervisor'
@@ -45,7 +45,7 @@ enforcement = 'It is built from pinned sources into the boot image. The glue it 
 
 [[trusted]]
 owner = 'os/boot/host'
-privilege = 'Reads the profile, the policy and the contract catalog and passes them to Boot.Start, runs the boot image in the kernel Worker, spawns every domain Worker, holds the IndexedDB store and posts each frame to the page.'
+privilege = 'Reads the profile, the policy and the contract catalog and passes them to Boot.Start, starts the kernel the plan names, connects it to the bootloader and runs both in the kernel Worker, spawns every domain Worker, holds the IndexedDB store and posts each frame to the page.'
 enforcement = 'Only the kernel calls its facilities, through the platform, and the policy names the one role allowed each facility. The bootloader checks the settings it passes. It decides nothing about packages or grants (P07).'
 
 [[trusted]]

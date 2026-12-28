@@ -7,7 +7,7 @@ import (
 	"encoding/hex"
 	"slices"
 
-	"topsinoty.com/modules/bootloader/kernel"
+	"topsinoty.com/modules/contracts/values"
 )
 
 const (
@@ -60,21 +60,21 @@ func Pack(image, manifest []byte, bundles [][]byte) []byte {
 	return packed
 }
 
-func split(artifact []byte, most int) (parts, kernel.Failure) {
+func split(artifact []byte, most int) (parts, values.Failure) {
 	found := parts{imports: map[string]bool{}, exports: map[string]bool{}}
 	if len(artifact) > most {
-		return found, kernel.Rejected(kernel.Exhausted)
+		return found, values.Rejected(values.Exhausted)
 	}
 	header := reader{contents: artifact}
 	if !bytes.Equal(header.take(4), magic) {
-		return found, kernel.Rejected(kernel.Invalid)
+		return found, values.Rejected(values.Invalid)
 	}
 	layer := header.take(4)
 	if bytes.Equal(layer, moduleLayer) {
-		return found, kernel.Rejected(kernel.Unsupported)
+		return found, values.Rejected(values.Unsupported)
 	}
 	if !bytes.Equal(layer, componentLayer) {
-		return found, kernel.Rejected(kernel.Invalid)
+		return found, values.Rejected(values.Invalid)
 	}
 	manifests, kept := 0, 0
 	sections := reader{contents: artifact, at: header.at}
@@ -102,12 +102,12 @@ func split(artifact []byte, most int) (parts, kernel.Failure) {
 			}
 		}
 		if sections.broken || contents.broken {
-			return found, kernel.Rejected(kernel.Invalid)
+			return found, values.Rejected(values.Invalid)
 		}
 	}
 	found.image = append(found.image, artifact[kept:]...)
 	if manifests != 1 {
-		return found, kernel.Rejected(kernel.Invalid)
+		return found, values.Rejected(values.Invalid)
 	}
-	return found, kernel.Failure{}
+	return found, values.Failure{}
 }

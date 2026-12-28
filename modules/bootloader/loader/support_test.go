@@ -6,9 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"topsinoty.com/modules/bootloader/kernel"
 	"topsinoty.com/modules/bootloader/loader"
 	"topsinoty.com/modules/bootloader/loader/component"
+	"topsinoty.com/modules/contracts/values"
+	"topsinoty.com/modules/kernel/kernel"
 	"topsinoty.com/modules/libauthpol"
 )
 
@@ -18,60 +19,56 @@ type fake struct {
 	answers []string
 }
 
-func (platform *fake) Probe() (kernel.Probed, kernel.Failure) {
-	return kernel.Probed{}, kernel.Failure{}
-}
-
-func (platform *fake) Prepare(string, []byte) (string, kernel.Failure) {
+func (platform *fake) Prepare(string, []byte) (string, values.Failure) {
 	if platform.refuse != nil && platform.domains >= *platform.refuse {
-		return "", kernel.Rejected(kernel.Exhausted)
+		return "", values.Rejected(values.Exhausted)
 	}
 	platform.domains++
-	return "domain-" + strconv.Itoa(platform.domains), kernel.Failure{}
+	return "domain-" + strconv.Itoa(platform.domains), values.Failure{}
 }
 
-func (platform *fake) Dispatch(string, string, uint64) (kernel.Dispatched, kernel.Failure) {
+func (platform *fake) Dispatch(string, string, uint64) (values.Dispatched, values.Failure) {
 	var code int32
-	return kernel.Dispatched{Cause: kernel.Exit, Code: &code}, kernel.Failure{}
+	return values.Dispatched{Cause: values.Exit, Code: &code}, values.Failure{}
 }
 
-func (platform *fake) Receive(string, string) (kernel.Received, kernel.Failure) {
-	return kernel.Received{Payload: []byte{}}, kernel.Failure{}
+func (platform *fake) Receive(string, string) (values.Received, values.Failure) {
+	return values.Received{Payload: []byte{}}, values.Failure{}
 }
 
-func (platform *fake) Transfer(_, _, entry string, payload []byte) kernel.Failure {
+func (platform *fake) Transfer(_, _, entry string, payload []byte) values.Failure {
 	if entry == "" {
 		platform.answers = append(platform.answers, string(payload))
 	}
-	return kernel.Failure{}
+	return values.Failure{}
 }
 
-func (platform *fake) Interrupt(string) kernel.Failure {
-	return kernel.Failure{}
+func (platform *fake) Interrupt(string) values.Failure {
+	return values.Failure{}
 }
 
-func (platform *fake) Discard(string) kernel.Failure {
-	return kernel.Failure{}
+func (platform *fake) Discard(string) values.Failure {
+	return values.Failure{}
 }
 
-func (platform *fake) Now() (uint64, kernel.Failure) {
-	return 0, kernel.Failure{}
+func (platform *fake) Now() (uint64, values.Failure) {
+	return 0, values.Failure{}
 }
 
-func (platform *fake) Access(string, string, []byte) ([]byte, kernel.Failure) {
-	return []byte(`{"ok":{}}`), kernel.Failure{}
+func (platform *fake) Access(string, string, []byte) ([]byte, values.Failure) {
+	return []byte(`{"ok":{}}`), values.Failure{}
 }
 
 func bundle(service string) []byte {
 	return []byte("bundle " + service)
 }
 
-func contract(service string) kernel.Contract {
+func contract(service string) values.Contract {
 	name := "demo#" + service
 	if service == "Program" {
 		name = loader.Program
 	}
-	return kernel.Contract{Service: name, Version: "1", Pin: loader.Pin(bundle(service))}
+	return values.Contract{Service: name, Version: "1", Pin: loader.Pin(bundle(service))}
 }
 
 func iface(service string) string {
@@ -79,12 +76,15 @@ func iface(service string) string {
 	return "demo:" + lower + "/" + lower + "@1"
 }
 
+var ceiling = values.Limits{MemoryBytes: 1000, Threads: 4, OutstandingCalls: 4}
+
 func fresh() *loader.Loader {
 	var catalog []loader.Release
 	for _, service := range []string{"A", "B", "C", "D", "F", "Program"} {
 		catalog = append(catalog, loader.Release{Contract: contract(service), Interface: iface(service)})
 	}
 	loading := loader.New("browser-component", catalog, 1<<20)
+	loading.Epoch, loading.Ceiling = "e1", ceiling
 	for _, role := range []string{"A", "B", "C", "D", "F"} {
 		for _, target := range []string{"demo#A", "demo#B", "demo#C"} {
 			loading.Approved[libauthpol.Rule{Role: "demo#" + role, Target: target, Action: "Call"}] = true
@@ -95,8 +95,8 @@ func fresh() *loader.Loader {
 
 func epoch(t *testing.T) *kernel.Kernel {
 	t.Helper()
-	capacity := kernel.Capacity{
-		Limits:      kernel.Limits{MemoryBytes: 1000, Threads: 4, OutstandingCalls: 4},
+	capacity := values.Capacity{
+		Limits:      ceiling,
 		MemoryBytes: 4000, Threads: 64, OutstandingCalls: 64, Leases: 64, ControlThreads: 1, Queue: 4, MaxPayloadBytes: 64, Budget: 50,
 	}
 	var booted kernel.Kernel
@@ -111,6 +111,10 @@ func live(booted *kernel.Kernel) *kernel.Epoch {
 	return current
 }
 
+func system(booted *kernel.Kernel, platform *fake) *kernel.Service {
+	return &kernel.Service{Kernel: booted, Platform: platform}
+}
+
 type imported struct {
 	service  string
 	optional bool
@@ -120,7 +124,7 @@ type spec struct {
 	name    string
 	imports []imported
 	exports []string
-	needs   []kernel.Need
+	needs   []values.Need
 	threads int
 }
 
@@ -163,7 +167,7 @@ func artifact(described spec) []byte {
 	return loader.Pack(image, []byte(manifest(described, image)), bundles)
 }
 
-func reason(failure kernel.Failure) string {
+func reason(failure values.Failure) string {
 	switch {
 	case !failure.Failed:
 		return "ok"
@@ -173,7 +177,7 @@ func reason(failure kernel.Failure) string {
 	return failure.Reason.String()
 }
 
-func expect(t *testing.T, failure kernel.Failure, want string) {
+func expect(t *testing.T, failure values.Failure, want string) {
 	t.Helper()
 	if got := reason(failure); got != want {
 		t.Fatalf("got %s, want %s", got, want)

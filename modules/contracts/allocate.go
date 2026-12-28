@@ -59,3 +59,10 @@ func Serve5[A, B, C, D, E, R any](handle func(A, B, C, D, E) R) func(A, B, C, D,
 		return handle(first, second, third, fourth, fifth)
 	}
 }
+
+func Serve6[A, B, C, D, E, F, R any](handle func(A, B, C, D, E, F) R) func(A, B, C, D, E, F) R {
+	return func(first A, second B, third C, fourth D, fifth E, sixth F) R {
+		held = nil
+		return handle(first, second, third, fourth, fifth, sixth)
+	}
+}

@@ -19,6 +19,15 @@ func wasmexport_Deliver(input0 *uint8, input1 uint32, operation0 *uint8, operati
 	return
 }
 
+//go:wasmexport os:boot/boot@0.4.2#run
+//export os:boot/boot@0.4.2#run
+func wasmexport_Run(budget0 uint64) (result *cm.Result[ErrorShape, bool, Error]) {
+	budget := (types.Amount)((uint64)(budget0))
+	result_ := Exports.Run(budget)
+	result = &result_
+	return
+}
+
 //go:wasmexport os:boot/boot@0.4.2#shutdown
 //export os:boot/boot@0.4.2#shutdown
 func wasmexport_Shutdown(epoch0 *uint8, epoch1 uint32) (result *cm.Result[Error, struct{}, Error]) {

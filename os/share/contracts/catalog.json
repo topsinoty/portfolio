@@ -2,7 +2,7 @@
   {
     "service": "os.boot#Boot",
     "version": "0.4.2",
-    "pin": "sha256:6a60c5ecd59d2d0470caf46a927eb04977184d4272ca45e912f0294e8ced5f54",
+    "pin": "sha256:7968728ea8cfa7038cd60252014f59a892cadbfe32fcb285487192dc10604835",
     "interface": "os:boot/boot@0.4.2"
   },
   {
@@ -37,9 +37,9 @@
   },
   {
     "service": "os.kernel#Kernel",
-    "version": "0.4.1",
-    "pin": "sha256:b9c100fb6218fe3d8cb3d1cc0bb3b713d489db481eef08c853ac2aa651bd3588",
-    "interface": "os:kernel/kernel@0.4.1"
+    "version": "0.4.2",
+    "pin": "sha256:ec06b0306856f573e1c8a4b9e6bc546437348289d8ba52cb9878190a74c5e4df",
+    "interface": "os:kernel/kernel@0.4.2"
   },
   {
     "service": "os.loader#Loader",
@@ -68,7 +68,7 @@
   {
     "service": "os.process#Process",
     "version": "0.4.2",
-    "pin": "sha256:0a3622d968453504b52a8356364a24037c8f1f8e4ca87cee0769cec285566c41",
+    "pin": "sha256:2092c041e7cf8becd7e0c6d9efdea56f3403cef7f508aef8f6363e438c657f8c",
     "interface": "os:process/process@0.4.2"
   },
   {

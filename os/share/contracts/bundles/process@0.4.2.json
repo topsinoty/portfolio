@@ -229,7 +229,7 @@
         "target": "os.process#SpawnOutput"
       },
       "traits": {
-        "smithy.api#documentation": "Create a stopped process for a validated staged module under loader authority."
+        "smithy.api#documentation": "Create a stopped process for a validated staged module under loader authority, and return it with its initial thread. The process can accept calls once that thread is WAITING."
       },
       "type": "operation"
     },
@@ -250,6 +250,12 @@
     "os.process#SpawnOutput": {
       "members": {
         "process": {
+          "target": "os.types#Id",
+          "traits": {
+            "smithy.api#required": {}
+          }
+        },
+        "thread": {
           "target": "os.types#Id",
           "traits": {
             "smithy.api#required": {}

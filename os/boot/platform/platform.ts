@@ -16,6 +16,7 @@ export interface Bounds {
 
 export interface Host {
   profile: string;
+  kernel: unknown;
   settings: {
     profile: Uint8Array;
     policy: Uint8Array;

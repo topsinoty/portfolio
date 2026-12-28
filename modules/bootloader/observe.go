@@ -3,7 +3,7 @@ package main
 import (
 	"encoding/json"
 
-	"topsinoty.com/modules/bootloader/kernel"
+	"topsinoty.com/modules/contracts/values"
 )
 
 const (
@@ -15,30 +15,26 @@ const (
 
 var empty = []byte("{}")
 
-func role(requested plan, service string) kernel.Contract {
+func role(requested plan, service string) values.Contract {
 	for _, found := range requested.roles {
 		if found.Service == service {
 			return found
 		}
 	}
-	return kernel.Contract{}
+	return values.Contract{}
 }
 
-func (boot *controller) call(role kernel.Contract, operation string, input []byte, platform kernel.Platform) (json.RawMessage, kernel.Failure) {
+func (boot *controller) call(role values.Contract, operation string, input []byte, system System) (json.RawMessage, values.Failure) {
 	var output json.RawMessage
-	now, failure := platform.Now()
+	now, failure := system.Now()
 	if failure.Failed {
 		return output, failure
 	}
 	if now > lastTick || boot.profile.transitionTicks > lastTick-now {
-		return output, kernel.Rejected(kernel.Invalid)
+		return output, values.Rejected(values.Invalid)
 	}
 	deadline := now + boot.profile.transitionTicks
-	epoch, failure := boot.kernel.Epoch()
-	if failure.Failed {
-		return output, failure
-	}
-	instance, failure := boot.loader.Require(role, epoch, platform)
+	instance, failure := boot.loader.Require(role, system)
 	if failure.Failed {
 		return output, failure
 	}
@@ -46,52 +42,51 @@ func (boot *controller) call(role kernel.Contract, operation string, input []byt
 	if failure.Failed {
 		return output, failure
 	}
-	request := kernel.Request{Service: role.Service, Operation: operation, Payload: input}
-	call, failure := epoch.Invoke(kernel.Controller, process, request, platform)
+	request := values.Request{Service: role.Service, Operation: operation, Payload: input}
+	call, failure := system.Invoke(process, request)
 	for !failure.Failed {
-		epoch, failure = boot.kernel.Epoch()
-		if failure.Failed {
-			break
+		result, taken, refused := system.Take(call)
+		if taken {
+			return values.Decode(result)
 		}
-		if result, taken := epoch.Take(call); taken {
-			return kernel.Decode(result)
-		}
-		now, failure = platform.Now()
-		if !failure.Failed && now >= deadline {
-			failure = epoch.Abandon(call)
-		}
-		if !failure.Failed {
-			_, failure = boot.run(boot.profile.capacity.Budget, platform)
+		now, failure = system.Now()
+		switch {
+		case refused.Failed:
+			failure = refused
+		case !failure.Failed && now >= deadline:
+			failure = system.Abandon(call)
+		case !failure.Failed:
+			_, failure = boot.run(boot.profile.capacity.Budget, system)
 		}
 	}
 	return output, failure
 }
 
-func (boot *controller) observe(category, detail string, platform kernel.Platform) kernel.Failure {
+func (boot *controller) observe(category, detail string, system System) values.Failure {
 	if boot.journal.Service == "" {
-		return kernel.Failure{}
+		return values.Failure{}
 	}
-	_, failure := boot.call(boot.journal, "Record", kernel.Encode(map[string]string{"category": category, "detail": detail}), platform)
+	_, failure := boot.call(boot.journal, "Record", values.Encode(map[string]string{"category": category, "detail": detail}), system)
 	return failure
 }
 
-func (boot *controller) openDesktop(platform kernel.Platform) kernel.Failure {
+func (boot *controller) openDesktop(system System) values.Failure {
 	if boot.desktop.Service == "" {
-		return kernel.Failure{}
+		return values.Failure{}
 	}
-	_, failure := boot.call(boot.desktop, "OpenDesktop", empty, platform)
+	_, failure := boot.call(boot.desktop, "OpenDesktop", empty, system)
 	return failure
 }
 
-func (boot *controller) investigate(platform kernel.Platform) kernel.Failure {
+func (boot *controller) investigate(system System) values.Failure {
 	if boot.supervisor.Service == "" {
-		return kernel.Failure{}
+		return values.Failure{}
 	}
-	_, failure := boot.call(boot.supervisor, "Investigate", empty, platform)
+	_, failure := boot.call(boot.supervisor, "Investigate", empty, system)
 	return failure
 }
 
-func (boot *controller) report(platform kernel.Platform) {
+func (boot *controller) report(system System) {
 	faults := boot.faults
 	boot.faults = []string{}
 	if boot.journal.Service == "" {
@@ -99,30 +94,30 @@ func (boot *controller) report(platform kernel.Platform) {
 	}
 	for _, module := range faults {
 		detail := map[string]string{"category": "program", "detail": module + " faulted and was stopped"}
-		if _, failure := boot.call(boot.journal, "Record", kernel.Encode(detail), platform); failure.Failed {
+		if _, failure := boot.call(boot.journal, "Record", values.Encode(detail), system); failure.Failed {
 			boot.missed++
 		}
 	}
 }
 
-func (boot *controller) deliver(operation string, input []byte, platform kernel.Platform) ([]byte, kernel.Failure) {
+func (boot *controller) deliver(operation string, input []byte, system System) ([]byte, values.Failure) {
 	if boot.epoch == "" {
-		return []byte{}, kernel.Rejected(kernel.Closed)
+		return []byte{}, values.Rejected(values.Closed)
 	}
 	var fields map[string]json.RawMessage
 	if json.Unmarshal(input, &fields) != nil || fields == nil || operation == "OpenDesktop" {
-		return []byte{}, kernel.Rejected(kernel.Invalid)
+		return []byte{}, values.Rejected(values.Invalid)
 	}
 	if boot.desktop.Service == "" {
-		return []byte{}, kernel.Rejected(kernel.Missing)
+		return []byte{}, values.Rejected(values.Missing)
 	}
-	return boot.call(boot.desktop, operation, input, platform)
+	return boot.call(boot.desktop, operation, input, system)
 }
 
-func (boot *controller) advance(budget uint64, platform kernel.Platform) (bool, kernel.Failure) {
-	if boot.investigate(platform).Failed {
+func (boot *controller) advance(budget uint64, system System) (bool, values.Failure) {
+	if boot.investigate(system).Failed {
 		boot.missed++
 	}
-	boot.report(platform)
-	return boot.run(budget, platform)
+	boot.report(system)
+	return boot.run(budget, system)
 }

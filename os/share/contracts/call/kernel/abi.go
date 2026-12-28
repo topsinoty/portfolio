@@ -15,6 +15,26 @@ func lower_Right(v types.Right) (f0 *uint8, f1 uint32, f2 *uint8, f3 uint32, f4 
 	return
 }
 
+func lower_Limits(v types.Limits) (f0 uint64, f1 uint64, f2 uint64) {
+	f0 = (uint64)(v.MemoryBytes)
+	f1 = (uint64)(v.OutstandingCalls)
+	f2 = (uint64)(v.Threads)
+	return
+}
+
+func lower_Capacity(v Capacity) (f0 uint64, f1 uint64, f2 uint64, f3 uint64, f4 uint64, f5 uint64, f6 uint64, f7 uint64, f8 uint64, f9 uint64, f10 uint64) {
+	f0 = (uint64)(v.Budget)
+	f1 = (uint64)(v.ControlThreads)
+	f2 = (uint64)(v.Leases)
+	f3, f4, f5 = lower_Limits(v.Limits)
+	f6 = (uint64)(v.MaxPayloadBytes)
+	f7 = (uint64)(v.MemoryBytes)
+	f8 = (uint64)(v.OutstandingCalls)
+	f9 = (uint64)(v.Queue)
+	f10 = (uint64)(v.Threads)
+	return
+}
+
 func lower_Contract(v types.Contract) (f0 *uint8, f1 uint32, f2 *uint8, f3 uint32, f4 *uint8, f5 uint32) {
 	f0, f1 = cm.LowerString(v.Pin)
 	f2, f3 = cm.LowerString(v.Service)
@@ -22,8 +42,20 @@ func lower_Contract(v types.Contract) (f0 *uint8, f1 uint32, f2 *uint8, f3 uint3
 	return
 }
 
+// OptionAskedShape is used for storage in variant or result types.
+type OptionAskedShape struct {
+	_     cm.HostLayout
+	shape [unsafe.Sizeof(cm.Option[Asked]{})]byte
+}
+
 // ErrorShape is used for storage in variant or result types.
 type ErrorShape struct {
 	_     cm.HostLayout
 	shape [unsafe.Sizeof(Error{})]byte
+}
+
+// OptionListU8Shape is used for storage in variant or result types.
+type OptionListU8Shape struct {
+	_     cm.HostLayout
+	shape [unsafe.Sizeof(cm.Option[cm.List[uint8]]{})]byte
 }

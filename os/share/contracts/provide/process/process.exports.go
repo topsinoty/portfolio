@@ -47,10 +47,12 @@ var Exports struct {
 
 	// Spawn represents the caller-defined, exported function "spawn".
 	//
-	// Create a stopped process for a validated staged module under loader authority.
+	// Create a stopped process for a validated staged module under loader authority,
+	// and return it with its initial thread. The process can accept calls once that thread
+	// is WAITING.
 	//
-	//	spawn: func(module: id) -> result<id, error>
-	Spawn func(module ID) (result cm.Result[string, ID, Error])
+	//	spawn: func(module: id) -> result<spawn-output, error>
+	Spawn func(module ID) (result cm.Result[SpawnOutputShape, SpawnOutput, Error])
 
 	// Suspend represents the caller-defined, exported function "suspend".
 	//

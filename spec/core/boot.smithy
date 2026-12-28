@@ -1,6 +1,7 @@
 $version: "2"
 namespace os.boot
 
+use os.types#Amount
 use os.types#Artifacts
 use os.types#Id
 use os.types#Interrupted
@@ -14,6 +15,7 @@ service Boot {
         Start
         Shutdown
         Deliver
+        Run
     ]
     errors: [Rejected, Interrupted]
 }
@@ -62,5 +64,17 @@ operation Deliver {
     output := {
         @required
         output: Blob
+    }
+}
+
+/// Advance the live epoch for up to budget ticks. The platform calls it whenever an event may make a thread eligible, and the result says whether work is left.
+operation Run {
+    input := {
+        @required
+        budget: Amount
+    }
+    output := {
+        @required
+        ready: Boolean
     }
 }

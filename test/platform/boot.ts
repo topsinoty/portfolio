@@ -1,7 +1,20 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { test } from "node:test";
+import * as z from "zod/mini";
 import { startKernel } from "~/boot/platform/kernel";
 import { nodeHost } from "./support/host.ts";
+import * as other from "./support/kernel.ts";
+
+const catalog = z.array(z.object({ service: z.string(), version: z.string(), pin: z.string() }));
+const bootloader = "modules/bootloader/build/index.js";
+
+async function digest(path: string) {
+  return createHash("sha256")
+    .update(await readFile(path))
+    .digest("hex");
+}
 
 const empty = {
   profile: "browser-component",
@@ -23,4 +36,30 @@ await test("F02 B07: the trusted image boots an empty plan and shuts down", asyn
   await kernel.run(50n);
   await kernel.shutdown(epoch);
   await assert.rejects(kernel.shutdown(epoch));
+});
+
+await test("B09: one plan reaches readiness on two different kernels with the same bootloader", async () => {
+  const trusted = catalog.parse(
+    JSON.parse(await readFile("os/share/contracts/catalog.json", "utf8")),
+  );
+  const roles = trusted.filter(({ service }) => service === "os.journal#Journal");
+  const journal = new Uint8Array(await readFile("modules/journal/build/artifact.wasm"));
+  const plan = { ...empty, roles, seeds: [journal] };
+  const shipped = await nodeHost();
+  const digests = [];
+
+  for (const kernel of [shipped.kernel, other]) {
+    const host = { ...(await nodeHost()), kernel };
+    const image: unknown = await import(new URL(`../../${bootloader}`, import.meta.url).href);
+    const machine = await startKernel(host, image);
+    const epoch = await machine.start(plan);
+
+    assert.equal(host.workers.length, 1);
+    assert.ok(host.replies.some((reply) => JSON.stringify(reply).includes('"Origin"')));
+    digests.push(await digest(bootloader));
+    await machine.shutdown(epoch);
+  }
+
+  assert.equal(roles.length, 1);
+  assert.equal(new Set(digests).size, 1);
 });

@@ -54,6 +54,18 @@ type OriginOutput struct {
 	Tick    Amount        `json:"tick"`
 }
 
+// SpawnOutput represents the record "os:process/process@0.4.2#spawn-output".
+//
+//	record spawn-output {
+//		process: id,
+//		thread: id,
+//	}
+type SpawnOutput struct {
+	_       cm.HostLayout `json:"-"`
+	Process ID            `json:"process"`
+	Thread  ID            `json:"thread"`
+}
+
 // WaitOutput represents the record "os:process/process@0.4.2#wait-output".
 //
 //	record wait-output {

@@ -5,19 +5,19 @@ import (
 	"slices"
 	"strconv"
 
-	"topsinoty.com/modules/bootloader/kernel"
 	"topsinoty.com/modules/bootloader/loader"
+	"topsinoty.com/modules/contracts/values"
 )
 
 type choice struct {
-	role     kernel.Contract
+	role     values.Contract
 	artifact string
 }
 
 type plan struct {
 	profile string
 	policy  string
-	roles   []kernel.Contract
+	roles   []values.Contract
 	choices []choice
 	seeds   [][]byte
 }
@@ -25,12 +25,11 @@ type plan struct {
 type controller struct {
 	profile     profile
 	policy      policy
-	kernel      kernel.Kernel
 	loader      *loader.Loader
 	epoch       string
-	desktop     kernel.Contract
-	supervisor  kernel.Contract
-	journal     kernel.Contract
+	desktop     values.Contract
+	supervisor  values.Contract
+	journal     values.Contract
 	faults      []string
 	started     []string
 	quarantined bool
@@ -38,7 +37,7 @@ type controller struct {
 	missed      uint64
 }
 
-func (boot *controller) configure(given settings) kernel.Failure {
+func (boot *controller) configure(given settings) values.Failure {
 	declared, failure := parseProfile(given.profile)
 	if failure.Failed {
 		return failure
@@ -53,17 +52,17 @@ func (boot *controller) configure(given settings) kernel.Failure {
 	}
 	boot.profile, boot.policy = declared, decided
 	boot.loader = loader.New(declared.id, catalog, declared.maxArtifact)
-	return kernel.Failure{}
+	return values.Failure{}
 }
 
-func (boot *controller) validate(requested plan, platform kernel.Platform) kernel.Failure {
-	probed, failure := platform.Probe()
+func (boot *controller) validate(requested plan, system System) values.Failure {
+	probed, failure := system.Probe()
 	if failure.Failed {
 		return failure
 	}
 	for facility := range boot.policy.facilities {
 		if !slices.Contains(probed.Facilities, facility.Service) {
-			return kernel.Rejected(kernel.Unsupported)
+			return values.Rejected(values.Unsupported)
 		}
 	}
 	bounds, capacity := probed.Bounds, boot.profile.capacity
@@ -72,62 +71,63 @@ func (boot *controller) validate(requested plan, platform kernel.Platform) kerne
 		bounds.TransitionTicks > boot.profile.transitionTicks || bounds.MaxPayloadBytes < capacity.MaxPayloadBytes ||
 		bounds.Limits.MemoryBytes < capacity.Limits.MemoryBytes || bounds.Limits.Threads < capacity.Limits.Threads ||
 		bounds.Limits.OutstandingCalls < capacity.Limits.OutstandingCalls {
-		return kernel.Rejected(kernel.Unsupported)
+		return values.Rejected(values.Unsupported)
 	}
 	if requested.policy != boot.policy.id {
-		return kernel.Rejected(kernel.Invalid)
+		return values.Rejected(values.Invalid)
 	}
-	roles := map[kernel.Contract]bool{}
+	roles := map[values.Contract]bool{}
 	for _, chosen := range requested.choices {
 		roles[chosen.role] = true
 	}
 	if len(roles) != len(requested.choices) {
-		return kernel.Rejected(kernel.Conflict)
+		return values.Rejected(values.Conflict)
 	}
-	return kernel.Failure{}
+	return values.Failure{}
 }
 
-func (boot *controller) start(given settings, requested plan, platform kernel.Platform) (string, kernel.Failure) {
+func (boot *controller) start(given settings, requested plan, system System) (string, values.Failure) {
 	if boot.epoch != "" {
-		return "", kernel.Rejected(kernel.Conflict)
+		return "", values.Rejected(values.Conflict)
 	}
 	if boot.quarantined {
-		return "", kernel.Rejected(kernel.Denied)
+		return "", values.Rejected(values.Denied)
 	}
 	if failure := boot.configure(given); failure.Failed {
 		return "", failure
 	}
-	if failure := boot.validate(requested, platform); failure.Failed {
+	if failure := boot.validate(requested, system); failure.Failed {
 		return "", failure
 	}
 	boot.attempts++
-	now, failure := platform.Now()
+	now, failure := system.Now()
 	if failure.Failed {
 		return "", failure
 	}
 	epoch := "epoch-" + strconv.FormatUint(now, 10) + "-" + strconv.FormatUint(boot.attempts, 10)
-	if failure := boot.kernel.Initialize(kernel.Controller, epoch, requested.policy, boot.profile.capacity); failure.Failed {
+	if failure := system.Initialize(epoch, requested.policy, boot.profile.capacity); failure.Failed {
 		return "", failure
 	}
 	boot.epoch = epoch
 	boot.desktop, boot.supervisor, boot.journal = role(requested, displayManager), role(requested, supervisorRole), role(requested, journalRole)
+	boot.loader.Epoch, boot.loader.Ceiling = epoch, boot.profile.capacity.Limits
 	boot.loader.Approved = maps.Clone(boot.policy.approved)
 	boot.loader.Facilities = maps.Clone(boot.policy.facilities)
-	failure = boot.bringUp(requested, platform)
+	failure = boot.bringUp(requested, system)
 	if !failure.Failed {
-		failure = boot.openDesktop(platform)
+		failure = boot.openDesktop(system)
 	}
 	if failure.Failed {
-		boot.unwind(platform)
+		boot.unwind(system)
 		return "", failure
 	}
-	if boot.observe("boot", "epoch "+epoch+" operational", platform).Failed {
+	if boot.observe("boot", "epoch "+epoch+" operational", system).Failed {
 		boot.missed++
 	}
-	return epoch, kernel.Failure{}
+	return epoch, values.Failure{}
 }
 
-func (boot *controller) bringUp(requested plan, platform kernel.Platform) kernel.Failure {
+func (boot *controller) bringUp(requested plan, system System) values.Failure {
 	for _, seed := range requested.seeds {
 		if _, failure := boot.loader.Load(seed); failure.Failed {
 			return failure
@@ -136,42 +136,37 @@ func (boot *controller) bringUp(requested plan, platform kernel.Platform) kernel
 	for _, chosen := range requested.choices {
 		stage, staged := boot.loader.Staged[chosen.artifact]
 		if !staged || !slices.Contains(stage.Manifest.Exports, chosen.role) {
-			return kernel.Rejected(kernel.Invalid)
+			return values.Rejected(values.Invalid)
 		}
 		boot.loader.Choices[chosen.role] = chosen.artifact
 	}
 	for _, required := range requested.roles {
-		epoch, failure := boot.kernel.Epoch()
-		if failure.Failed {
-			return failure
-		}
-		instance, failure := boot.loader.Require(required, epoch, platform)
+		instance, failure := boot.loader.Require(required, system)
 		if failure.Failed {
 			return failure
 		}
 		boot.started = append(boot.started, instance)
 	}
-	now, failure := platform.Now()
+	now, failure := system.Now()
 	if failure.Failed {
 		return failure
 	}
-	deadline := kernel.Saturating(now, boot.profile.transitionTicks)
-	for !boot.ready() {
-		now, failure := platform.Now()
+	deadline := values.Saturating(now, boot.profile.transitionTicks)
+	for !boot.ready(system) {
+		now, failure := system.Now()
 		if failure.Failed {
 			return failure
 		}
 		if now >= deadline {
-			return kernel.Rejected(kernel.Timeout)
+			return values.Rejected(values.Timeout)
 		}
-		if _, failure := boot.run(boot.profile.capacity.Budget, platform); failure.Failed {
+		if _, failure := boot.run(boot.profile.capacity.Budget, system); failure.Failed {
 			return failure
 		}
 	}
-	return kernel.Failure{}
+	return values.Failure{}
 }
 
-func (boot *controller) ready() bool {
-	epoch, failure := boot.kernel.Epoch()
-	return !failure.Failed && !slices.ContainsFunc(boot.started, func(instance string) bool { return !boot.loader.Ready(instance, epoch) })
+func (boot *controller) ready(system System) bool {
+	return !slices.ContainsFunc(boot.started, func(instance string) bool { return !boot.loader.Ready(instance, system) })
 }

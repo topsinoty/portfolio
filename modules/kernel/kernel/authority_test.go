@@ -1,5 +1,7 @@
 package kernel
 
+import "topsinoty.com/modules/contracts/values"
+
 import "testing"
 
 func Test_f07_an_unauthorized_caller_learns_nothing_about_whether_a_target_exists(t *testing.T) {
@@ -17,15 +19,15 @@ func Test_f07_an_unauthorized_caller_learns_nothing_about_whether_a_target_exist
 	for _, name := range []string{grant, "e1:grant:absent"} {
 		expect(t, kernel.current().Revoke(outsider, name, platform), "DENIED")
 	}
-	_, failure := kernel.current().Grant(outsider, Right{Subject: "e1:process:absent", Target: "demo#Echo", Action: "Say"})
+	_, failure := kernel.current().Grant(outsider, values.Right{Subject: "e1:process:absent", Target: "demo#Echo", Action: "Say"})
 	expect(t, failure, "DENIED")
 }
 
 func Test_i07_a_restarted_module_inherits_no_authority_from_its_old_identity(t *testing.T) {
 	kernel, platform := booted(t), scripted()
 	old := spawn(t, kernel, platform)
-	right := func(subject string) Right {
-		return Right{Subject: subject, Target: "demo#Echo", Action: "Say"}
+	right := func(subject string) values.Right {
+		return values.Right{Subject: subject, Target: "demo#Echo", Action: "Say"}
 	}
 	_, failure := kernel.current().Grant(Loader, right(old))
 	expect(t, failure, "ok")
@@ -42,14 +44,15 @@ func Test_f05_an_ordinary_module_is_denied_every_privileged_entry_to_spawning_li
 	kernel, platform := booted(t), scripted()
 	ordinary := Caller{Process: spawn(t, kernel, platform)}
 	target, provider, grant := linked(t, kernel, platform)
-	lease, _ := kernel.current().Reserve(Loader, target, Memory, 10)
-	staged := Staged{Module: "m", Profile: "browser-component", Image: []byte("i"), Limits: limits()}
-	right := Right{Subject: target, Target: "os.process#Process", Action: "Kill"}
-	request := Request{Service: "demo#Echo", Operation: "Say", Payload: []byte("{}")}
+	lease, _ := kernel.current().Reserve(Loader, target, values.Memory, 10)
+	staged := values.Staged{Module: "m", Profile: "browser-component", Image: []byte("i"), Limits: limits()}
+	right := values.Right{Subject: target, Target: "os.process#Process", Action: "Kill"}
+	request := values.Request{Service: "demo#Echo", Operation: "Say", Payload: []byte("{}")}
 	live := kernel.current()
-	refusal := func(_ string, failure Failure) Failure { return failure }
-	attempts := map[string]Failure{
-		"spawn":    refusal(live.Spawn(ordinary, staged, platform)),
+	refusal := func(_ string, failure values.Failure) values.Failure { return failure }
+	attempts := map[string]values.Failure{
+		"stage":    live.Stage(ordinary, staged),
+		"spawn":    refusal(live.Spawn(ordinary, "m", platform)),
 		"link":     live.Link(ordinary, target, provider, "other", echo()),
 		"unlink":   live.Unlink(ordinary, target, "demo:echo/echo@1", platform),
 		"retarget": live.Retarget(ordinary, provider, target),
@@ -60,7 +63,7 @@ func Test_f05_an_ordinary_module_is_denied_every_privileged_entry_to_spawning_li
 		"suspend":  live.Suspend(ordinary, target),
 		"resume":   live.Resume(ordinary, target),
 		"kill":     live.Kill(ordinary, target, platform),
-		"reserve":  refusal(live.Reserve(ordinary, target, Memory, 1)),
+		"reserve":  refusal(live.Reserve(ordinary, target, values.Memory, 1)),
 		"release":  live.ReleaseLease(ordinary, lease),
 	}
 	_, attempts["wait"] = live.Wait(ordinary, target)

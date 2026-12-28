@@ -4,12 +4,12 @@ import (
 	"maps"
 	"strconv"
 
-	"topsinoty.com/modules/bootloader/kernel"
+	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/libauthpol"
 )
 
 type Release struct {
-	Contract  kernel.Contract
+	Contract  values.Contract
 	Interface string
 	Bundle    []byte
 }
@@ -26,15 +26,16 @@ type Facility struct {
 
 type Loader struct {
 	Profile     string
+	Epoch       string
+	Ceiling     values.Limits
 	Catalog     []Release
 	Approved    libauthpol.Policy
 	Facilities  map[Facility]bool
-	Choices     map[kernel.Contract]string
+	Choices     map[values.Contract]string
 	MaxArtifact int
 	Staged      map[string]*Stage
 	Instances   map[string]*Instance
 	Replacing   []Replacement
-	Retired     map[string]bool
 	Invocations map[string]string
 	next        uint64
 }
@@ -45,41 +46,40 @@ func New(profile string, catalog []Release, maxArtifact int) *Loader {
 		Catalog:     catalog,
 		Approved:    libauthpol.Policy{},
 		Facilities:  map[Facility]bool{},
-		Choices:     map[kernel.Contract]string{},
+		Choices:     map[values.Contract]string{},
 		MaxArtifact: maxArtifact,
 		Staged:      map[string]*Stage{},
 		Instances:   map[string]*Instance{},
-		Retired:     map[string]bool{},
 		Invocations: map[string]string{},
 	}
 }
 
-func (loader *Loader) release(contract kernel.Contract) (Release, kernel.Failure) {
+func (loader *Loader) release(contract values.Contract) (Release, values.Failure) {
 	for _, release := range loader.Catalog {
 		if release.Contract == contract {
-			return release, kernel.Failure{}
+			return release, values.Failure{}
 		}
 	}
-	return Release{}, kernel.Rejected(kernel.Invalid)
+	return Release{}, values.Rejected(values.Invalid)
 }
 
-func (loader *Loader) Releases() []kernel.Contract {
-	var trusted []kernel.Contract
+func (loader *Loader) Releases() []values.Contract {
+	var trusted []values.Contract
 	for _, release := range loader.Catalog {
 		trusted = append(trusted, release.Contract)
 	}
 	return trusted
 }
 
-func (loader *Loader) Bundle(contract kernel.Contract) ([]byte, kernel.Failure) {
+func (loader *Loader) Bundle(contract values.Contract) ([]byte, values.Failure) {
 	release, failure := loader.release(contract)
 	if failure.Failed {
-		return []byte{}, kernel.Rejected(kernel.Missing)
+		return []byte{}, values.Rejected(values.Missing)
 	}
-	return release.Bundle, kernel.Failure{}
+	return release.Bundle, values.Failure{}
 }
 
-func (loader *Loader) interfaces(contracts []kernel.Contract) (map[string]bool, kernel.Failure) {
+func (loader *Loader) interfaces(contracts []values.Contract) (map[string]bool, values.Failure) {
 	names := map[string]bool{}
 	for _, contract := range contracts {
 		release, failure := loader.release(contract)
@@ -88,10 +88,10 @@ func (loader *Loader) interfaces(contracts []kernel.Contract) (map[string]bool, 
 		}
 		names[release.Interface] = true
 	}
-	return names, kernel.Failure{}
+	return names, values.Failure{}
 }
 
-func (loader *Loader) Inspect(artifact []byte) (string, Manifest, []byte, kernel.Failure) {
+func (loader *Loader) Inspect(artifact []byte) (string, Manifest, []byte, values.Failure) {
 	parts, failure := split(artifact, loader.MaxArtifact)
 	if failure.Failed {
 		return "", Manifest{}, parts.image, failure
@@ -101,28 +101,28 @@ func (loader *Loader) Inspect(artifact []byte) (string, Manifest, []byte, kernel
 		return "", manifest, parts.image, failure
 	}
 	if manifest.Profile != loader.Profile {
-		return "", manifest, parts.image, kernel.Rejected(kernel.Unsupported)
+		return "", manifest, parts.image, values.Rejected(values.Unsupported)
 	}
 	if manifest.ImagePin != Pin(parts.image) || !loader.bundled(manifest, parts.bundles) {
-		return "", manifest, parts.image, kernel.Rejected(kernel.Invalid)
+		return "", manifest, parts.image, values.Rejected(values.Invalid)
 	}
 	imports := map[string]bool{}
 	for _, found := range manifest.Imports {
 		release, failure := loader.release(found.Contract)
 		if failure.Failed || release.Interface != found.Alias {
-			return "", manifest, parts.image, kernel.Rejected(kernel.Invalid)
+			return "", manifest, parts.image, values.Rejected(values.Invalid)
 		}
 		imports[release.Interface] = true
 	}
 	exports, failure := loader.interfaces(manifest.Exports)
 	if failure.Failed || !maps.Equal(imports, parts.imports) || !maps.Equal(exports, parts.exports) {
-		return "", manifest, parts.image, kernel.Rejected(kernel.Invalid)
+		return "", manifest, parts.image, values.Rejected(values.Invalid)
 	}
-	return Pin(parts.manifest), manifest, parts.image, kernel.Failure{}
+	return Pin(parts.manifest), manifest, parts.image, values.Failure{}
 }
 
 func (loader *Loader) bundled(manifest Manifest, bundles [][]byte) bool {
-	referenced := map[kernel.Contract]bool{}
+	referenced := map[values.Contract]bool{}
 	pins := map[string]bool{}
 	for _, contract := range manifest.contracts() {
 		referenced[contract] = true
@@ -135,7 +135,7 @@ func (loader *Loader) bundled(manifest Manifest, bundles [][]byte) bool {
 	return len(bundles) == len(referenced) && maps.Equal(carried, pins)
 }
 
-func (loader *Loader) Load(artifact []byte) (string, kernel.Failure) {
+func (loader *Loader) Load(artifact []byte) (string, values.Failure) {
 	module, manifest, image, failure := loader.Inspect(artifact)
 	if failure.Failed {
 		return "", failure
@@ -143,31 +143,31 @@ func (loader *Loader) Load(artifact []byte) (string, kernel.Failure) {
 	if _, staged := loader.Staged[module]; !staged {
 		loader.Staged[module] = &Stage{Manifest: manifest, Image: image}
 	}
-	return module, kernel.Failure{}
+	return module, values.Failure{}
 }
 
-func (loader *Loader) Unload(module string) kernel.Failure {
+func (loader *Loader) Unload(module string) values.Failure {
 	if _, staged := loader.Staged[module]; !staged {
-		return kernel.Rejected(kernel.Missing)
+		return values.Rejected(values.Missing)
 	}
 	for _, instance := range loader.Instances {
 		if instance.Module == module {
-			return kernel.Rejected(kernel.Busy)
+			return values.Rejected(values.Busy)
 		}
 	}
 	delete(loader.Staged, module)
-	return kernel.Failure{}
+	return values.Failure{}
 }
 
-func (loader *Loader) Locate(instance string) (string, kernel.Failure) {
+func (loader *Loader) Locate(instance string) (string, values.Failure) {
 	found, known := loader.Instances[instance]
 	if !known {
-		return "", kernel.Rejected(kernel.Missing)
+		return "", values.Rejected(values.Missing)
 	}
-	return found.Process, kernel.Failure{}
+	return found.Process, values.Failure{}
 }
 
-func (loader *Loader) fresh(epoch string) string {
+func (loader *Loader) fresh() string {
 	loader.next++
-	return epoch + ":instance:" + strconv.FormatUint(loader.next, 10)
+	return loader.Epoch + ":instance:" + strconv.FormatUint(loader.next, 10)
 }

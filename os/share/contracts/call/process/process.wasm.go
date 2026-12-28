@@ -30,7 +30,7 @@ func wasmimport_Resume(target0 *uint8, target1 uint32, result *cm.Result[Error, 
 
 //go:wasmimport os:process/process@0.4.2 spawn
 //go:noescape
-func wasmimport_Spawn(module0 *uint8, module1 uint32, result *cm.Result[string, ID, Error])
+func wasmimport_Spawn(module0 *uint8, module1 uint32, result *cm.Result[SpawnOutputShape, SpawnOutput, Error])
 
 //go:wasmimport os:process/process@0.4.2 suspend
 //go:noescape

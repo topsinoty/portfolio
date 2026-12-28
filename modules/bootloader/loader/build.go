@@ -1,31 +1,31 @@
 package loader
 
-import "topsinoty.com/modules/bootloader/kernel"
+import "topsinoty.com/modules/contracts/values"
 
 type binding struct {
 	alias    string
-	contract kernel.Contract
+	contract values.Contract
 	provider string
 	optional bool
 }
 
-func (loader *Loader) provider(found Import, facility string, path map[string]bool, epoch *kernel.Epoch, platform kernel.Platform) (string, kernel.Failure) {
-	for _, live := range []string{kernel.Local(found.Contract.Service), facility, loader.published(found.Contract)} {
+func (loader *Loader) provider(found Import, facility string, path map[string]bool, kernel Kernel) (string, values.Failure) {
+	for _, live := range []string{local(found.Contract.Service), facility, loader.published(found.Contract)} {
 		if live != "" {
-			return live, kernel.Failure{}
+			return live, values.Failure{}
 		}
 	}
 	candidate, failure := loader.candidate(found.Contract)
 	if failure.Failed {
 		return "", failure
 	}
-	return loader.activateWithin(candidate, path, epoch, platform)
+	return loader.activateWithin(candidate, path, kernel)
 }
 
-func (loader *Loader) build(module string, path map[string]bool, epoch *kernel.Epoch, platform kernel.Platform) (Instance, kernel.Failure) {
+func (loader *Loader) build(module string, path map[string]bool, kernel Kernel) (Instance, values.Failure) {
 	stage, staged := loader.Staged[module]
 	if !staged {
-		return Instance{}, kernel.Rejected(kernel.Missing)
+		return Instance{}, values.Rejected(values.Missing)
 	}
 	manifest := stage.Manifest
 	var bindings []binding
@@ -34,7 +34,7 @@ func (loader *Loader) build(module string, path map[string]bool, epoch *kernel.E
 		if failure.Failed {
 			return Instance{}, failure
 		}
-		provider, failure := loader.provider(found, facility, path, epoch, platform)
+		provider, failure := loader.provider(found, facility, path, kernel)
 		if failure.Failed && !found.Optional {
 			return Instance{}, failure
 		}
@@ -43,26 +43,29 @@ func (loader *Loader) build(module string, path map[string]bool, epoch *kernel.E
 		}
 	}
 	delete(path, module)
-	ceiling := epoch.Capacity.Limits
-	limits := kernel.Limits{
+	ceiling := loader.Ceiling
+	limits := values.Limits{
 		MemoryBytes:      min(manifest.Limits.MemoryBytes, ceiling.MemoryBytes),
 		Threads:          min(manifest.Limits.Threads, ceiling.Threads),
 		OutstandingCalls: min(manifest.Limits.OutstandingCalls, ceiling.OutstandingCalls),
 	}
-	staging := kernel.Staged{Module: module, Profile: loader.Profile, Image: stage.Image, Limits: limits, Needs: manifest.Needs, Roles: loader.roles(module, manifest)}
-	process, failure := epoch.Spawn(kernel.Loader, staging, platform)
+	staging := values.Staged{Module: module, Profile: loader.Profile, Image: stage.Image, Limits: limits, Needs: manifest.Needs, Roles: loader.roles(module, manifest)}
+	if failure := kernel.Stage(staging); failure.Failed {
+		return Instance{}, failure
+	}
+	process, thread, failure := kernel.Spawn(module)
 	if failure.Failed {
 		return Instance{}, failure
 	}
-	if failure := loader.wire(module, process, manifest.Needs, bindings, epoch); failure.Failed {
-		if killed := epoch.Kill(kernel.Loader, process, platform); killed.Failed {
+	if failure := loader.wire(module, process, manifest.Needs, bindings, kernel); failure.Failed {
+		if killed := kernel.Kill(process); killed.Failed {
 			return Instance{}, killed
 		}
 		return Instance{}, failure
 	}
-	instance := Instance{Module: module, Process: process, Exports: manifest.Exports}
+	instance := Instance{Module: module, Process: process, Thread: thread, Exports: manifest.Exports}
 	for _, bound := range bindings {
-		if kernel.Served(bound.provider) {
+		if values.Served(bound.provider) {
 			continue
 		}
 		instance.Providers = append(instance.Providers, bound.provider)
@@ -70,31 +73,31 @@ func (loader *Loader) build(module string, path map[string]bool, epoch *kernel.E
 			instance.Required = append(instance.Required, bound.provider)
 		}
 	}
-	return instance, kernel.Failure{}
+	return instance, values.Failure{}
 }
 
-func (loader *Loader) wire(module, process string, needs []kernel.Need, bindings []binding, epoch *kernel.Epoch) kernel.Failure {
+func (loader *Loader) wire(module, process string, needs []values.Need, bindings []binding, kernel Kernel) values.Failure {
 	held := loader.roles(module, loader.Staged[module].Manifest)
 	for _, need := range needs {
 		if !loader.Approved.Allows(held, need.Target, need.Action) {
 			continue
 		}
-		if _, failure := epoch.Grant(kernel.Loader, kernel.Right{Subject: process, Target: need.Target, Action: need.Action}); failure.Failed {
+		if _, failure := kernel.Grant(values.Right{Subject: process, Target: need.Target, Action: need.Action}); failure.Failed {
 			return failure
 		}
 	}
 	for _, bound := range bindings {
 		target := bound.provider
-		if !kernel.Served(target) {
+		if !values.Served(target) {
 			located, failure := loader.Locate(target)
 			if failure.Failed {
 				return failure
 			}
 			target = located
 		}
-		if failure := epoch.Link(kernel.Loader, process, target, bound.alias, bound.contract); failure.Failed {
+		if failure := kernel.Link(process, target, bound.alias, bound.contract); failure.Failed {
 			return failure
 		}
 	}
-	return epoch.Resume(kernel.Loader, process)
+	return kernel.Resume(process)
 }

@@ -9,6 +9,9 @@
                     "target": "os.boot#Deliver"
                 },
                 {
+                    "target": "os.boot#Run"
+                },
+                {
                     "target": "os.boot#Shutdown"
                 },
                 {
@@ -64,6 +67,46 @@
             "members": {
                 "output": {
                     "target": "smithy.api#Blob",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#output": {}
+            }
+        },
+        "os.boot#Run": {
+            "type": "operation",
+            "input": {
+                "target": "os.boot#RunInput"
+            },
+            "output": {
+                "target": "os.boot#RunOutput"
+            },
+            "traits": {
+                "smithy.api#documentation": "Advance the live epoch for up to budget ticks. The platform calls it whenever an event may make a thread eligible, and the result says whether work is left."
+            }
+        },
+        "os.boot#RunInput": {
+            "type": "structure",
+            "members": {
+                "budget": {
+                    "target": "os.types#Amount",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#input": {}
+            }
+        },
+        "os.boot#RunOutput": {
+            "type": "structure",
+            "members": {
+                "ready": {
+                    "target": "smithy.api#Boolean",
                     "traits": {
                         "smithy.api#required": {}
                     }
@@ -163,6 +206,190 @@
                 "smithy.api#output": {}
             }
         },
+        "os.kernel#Abandon": {
+            "type": "operation",
+            "input": {
+                "target": "os.kernel#AbandonInput"
+            },
+            "output": {
+                "target": "smithy.api#Unit"
+            },
+            "traits": {
+                "smithy.api#documentation": "Give up a call from Invoke. It is CANCELLED if the provider never received it and UNKNOWN if it did."
+            }
+        },
+        "os.kernel#AbandonInput": {
+            "type": "structure",
+            "members": {
+                "call": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#input": {}
+            }
+        },
+        "os.kernel#Answer": {
+            "type": "operation",
+            "input": {
+                "target": "os.kernel#AnswerInput"
+            },
+            "output": {
+                "target": "smithy.api#Unit"
+            },
+            "traits": {
+                "smithy.api#documentation": "Complete a call from Receive with an encoded outcome."
+            }
+        },
+        "os.kernel#AnswerInput": {
+            "type": "structure",
+            "members": {
+                "call": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "outcome": {
+                    "target": "smithy.api#Blob",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#input": {}
+            }
+        },
+        "os.kernel#Asked": {
+            "type": "structure",
+            "members": {
+                "call": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "service": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "operation": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "payload": {
+                    "target": "smithy.api#Blob",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#documentation": "A call that waits for the loader, with its encoded arguments."
+            }
+        },
+        "os.kernel#Capacity": {
+            "type": "structure",
+            "members": {
+                "limits": {
+                    "target": "os.types#Limits",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "memoryBytes": {
+                    "target": "os.types#Amount",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "threads": {
+                    "target": "os.types#Amount",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "outstandingCalls": {
+                    "target": "os.types#Amount",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "leases": {
+                    "target": "os.types#Amount",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "controlThreads": {
+                    "target": "os.types#Amount",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "queue": {
+                    "target": "os.types#Amount",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "maxPayloadBytes": {
+                    "target": "os.types#Amount",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "budget": {
+                    "target": "os.types#Amount",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#documentation": "What the profile allows the whole epoch, and the ceiling of any one process."
+            }
+        },
+        "os.kernel#Forward": {
+            "type": "operation",
+            "input": {
+                "target": "os.kernel#ForwardInput"
+            },
+            "output": {
+                "target": "smithy.api#Unit"
+            },
+            "traits": {
+                "smithy.api#documentation": "Pass a call to the Program role on to a fresh process, which ends with the call."
+            }
+        },
+        "os.kernel#ForwardInput": {
+            "type": "structure",
+            "members": {
+                "call": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "process": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#input": {}
+            }
+        },
         "os.kernel#Grant": {
             "type": "operation",
             "input": {
@@ -238,7 +465,7 @@
                 "target": "smithy.api#Unit"
             },
             "traits": {
-                "smithy.api#documentation": "Establish epoch state and the trusted loader context."
+                "smithy.api#documentation": "Establish epoch state, the trusted loader context and the capacity the profile declares."
             }
         },
         "os.kernel#InitializeInput": {
@@ -255,16 +482,89 @@
                     "traits": {
                         "smithy.api#required": {}
                     }
+                },
+                "capacity": {
+                    "target": "os.kernel#Capacity",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
                 }
             },
             "traits": {
                 "smithy.api#input": {}
             }
         },
+        "os.kernel#Invoke": {
+            "type": "operation",
+            "input": {
+                "target": "os.kernel#InvokeInput"
+            },
+            "output": {
+                "target": "os.kernel#InvokeOutput"
+            },
+            "traits": {
+                "smithy.api#documentation": "Queue one of the bootloader's own calls to a provider process."
+            }
+        },
+        "os.kernel#InvokeInput": {
+            "type": "structure",
+            "members": {
+                "provider": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "service": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "operation": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "payload": {
+                    "target": "smithy.api#Blob",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#input": {}
+            }
+        },
+        "os.kernel#InvokeOutput": {
+            "type": "structure",
+            "members": {
+                "call": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#output": {}
+            }
+        },
         "os.kernel#Kernel": {
             "type": "service",
-            "version": "0.4.1",
+            "version": "0.4.2",
             "operations": [
+                {
+                    "target": "os.kernel#Abandon"
+                },
+                {
+                    "target": "os.kernel#Answer"
+                },
+                {
+                    "target": "os.kernel#Forward"
+                },
                 {
                     "target": "os.kernel#Grant"
                 },
@@ -275,7 +575,13 @@
                     "target": "os.kernel#Initialize"
                 },
                 {
+                    "target": "os.kernel#Invoke"
+                },
+                {
                     "target": "os.kernel#Link"
+                },
+                {
+                    "target": "os.kernel#Receive"
                 },
                 {
                     "target": "os.kernel#Release"
@@ -284,10 +590,19 @@
                     "target": "os.kernel#Reserve"
                 },
                 {
+                    "target": "os.kernel#Retarget"
+                },
+                {
                     "target": "os.kernel#Revoke"
                 },
                 {
                     "target": "os.kernel#Run"
+                },
+                {
+                    "target": "os.kernel#Stage"
+                },
+                {
+                    "target": "os.kernel#Take"
                 },
                 {
                     "target": "os.kernel#Unlink"
@@ -314,7 +629,7 @@
                 "target": "smithy.api#Unit"
             },
             "traits": {
-                "smithy.api#documentation": "Connect an authorized typed import to the matching export."
+                "smithy.api#documentation": "Connect an authorized typed import to the matching export. The provider is a process, or one of kernel, loader, platform and programs: the kernel serves the first itself, hands the second and the last to the loader through Receive, and forwards the third to the facility."
             }
         },
         "os.kernel#LinkInput": {
@@ -347,6 +662,29 @@
             },
             "traits": {
                 "smithy.api#input": {}
+            }
+        },
+        "os.kernel#Receive": {
+            "type": "operation",
+            "input": {
+                "target": "smithy.api#Unit"
+            },
+            "output": {
+                "target": "os.kernel#ReceiveOutput"
+            },
+            "traits": {
+                "smithy.api#documentation": "Return the next call that waits for the loader, or nothing."
+            }
+        },
+        "os.kernel#ReceiveOutput": {
+            "type": "structure",
+            "members": {
+                "asked": {
+                    "target": "os.kernel#Asked"
+                }
+            },
+            "traits": {
+                "smithy.api#output": {}
             }
         },
         "os.kernel#Release": {
@@ -427,6 +765,38 @@
                 "smithy.api#output": {}
             }
         },
+        "os.kernel#Retarget": {
+            "type": "operation",
+            "input": {
+                "target": "os.kernel#RetargetInput"
+            },
+            "output": {
+                "target": "smithy.api#Unit"
+            },
+            "traits": {
+                "smithy.api#documentation": "Move every link from one provider to its successor. BUSY while the old one holds an exclusive lease. The old one ends once its calls have drained."
+            }
+        },
+        "os.kernel#RetargetInput": {
+            "type": "structure",
+            "members": {
+                "from": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "to": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#input": {}
+            }
+        },
         "os.kernel#Revoke": {
             "type": "operation",
             "input": {
@@ -462,7 +832,7 @@
                 "target": "os.kernel#RunOutput"
             },
             "traits": {
-                "smithy.api#documentation": "Dispatch eligible threads for up to budget ticks. The platform calls it whenever an event may make a thread eligible."
+                "smithy.api#documentation": "Dispatch eligible threads for up to budget ticks. It returns early when a call waits for the loader. The bootloader calls it from Boot.Run."
             }
         },
         "os.kernel#RunInput": {
@@ -487,6 +857,99 @@
                     "traits": {
                         "smithy.api#required": {}
                     }
+                }
+            },
+            "traits": {
+                "smithy.api#output": {}
+            }
+        },
+        "os.kernel#Stage": {
+            "type": "operation",
+            "input": {
+                "target": "os.kernel#StageInput"
+            },
+            "output": {
+                "target": "smithy.api#Unit"
+            },
+            "traits": {
+                "smithy.api#documentation": "Hold a verified image, its limits, needs and roles, so that Process.Spawn can start it. A module staged again replaces the earlier entry."
+            }
+        },
+        "os.kernel#StageInput": {
+            "type": "structure",
+            "members": {
+                "module": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "profile": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "image": {
+                    "target": "smithy.api#Blob",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "limits": {
+                    "target": "os.types#Limits",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "needs": {
+                    "target": "os.types#Needs",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "roles": {
+                    "target": "os.types#Ids",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#input": {}
+            }
+        },
+        "os.kernel#Take": {
+            "type": "operation",
+            "input": {
+                "target": "os.kernel#TakeInput"
+            },
+            "output": {
+                "target": "os.kernel#TakeOutput"
+            },
+            "traits": {
+                "smithy.api#documentation": "Return the encoded outcome of a finished call from Invoke once, or nothing while it runs."
+            }
+        },
+        "os.kernel#TakeInput": {
+            "type": "structure",
+            "members": {
+                "call": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                }
+            },
+            "traits": {
+                "smithy.api#input": {}
+            }
+        },
+        "os.kernel#TakeOutput": {
+            "type": "structure",
+            "members": {
+                "outcome": {
+                    "target": "smithy.api#Blob"
                 }
             },
             "traits": {
@@ -1577,7 +2040,7 @@
                 "target": "os.process#SpawnOutput"
             },
             "traits": {
-                "smithy.api#documentation": "Create a stopped process for a validated staged module under loader authority."
+                "smithy.api#documentation": "Create a stopped process for a validated staged module under loader authority, and return it with its initial thread. The process can accept calls once that thread is WAITING."
             }
         },
         "os.process#SpawnInput": {
@@ -1598,6 +2061,12 @@
             "type": "structure",
             "members": {
                 "process": {
+                    "target": "os.types#Id",
+                    "traits": {
+                        "smithy.api#required": {}
+                    }
+                },
+                "thread": {
                     "target": "os.types#Id",
                     "traits": {
                         "smithy.api#required": {}

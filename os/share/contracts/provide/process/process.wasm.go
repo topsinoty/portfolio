@@ -56,7 +56,7 @@ func wasmexport_Resume(target0 *uint8, target1 uint32) (result *cm.Result[Error,
 
 //go:wasmexport os:process/process@0.4.2#spawn
 //export os:process/process@0.4.2#spawn
-func wasmexport_Spawn(module0 *uint8, module1 uint32) (result *cm.Result[string, ID, Error]) {
+func wasmexport_Spawn(module0 *uint8, module1 uint32) (result *cm.Result[SpawnOutputShape, SpawnOutput, Error]) {
 	module := cm.LiftString[types.ID]((*uint8)(module0), (uint32)(module1))
 	result_ := Exports.Spawn(module)
 	result = &result_

@@ -17,6 +17,14 @@ var Exports struct {
 	//	deliver: func(input: list<u8>, operation: id) -> result<list<u8>, error>
 	Deliver func(input cm.List[uint8], operation ID) (result cm.Result[cm.List[uint8], cm.List[uint8], Error])
 
+	// Run represents the caller-defined, exported function "run".
+	//
+	// Advance the live epoch for up to budget ticks. The platform calls it whenever an
+	// event may make a thread eligible, and the result says whether work is left.
+	//
+	//	run: func(budget: amount) -> result<bool, error>
+	Run func(budget Amount) (result cm.Result[ErrorShape, bool, Error])
+
 	// Shutdown represents the caller-defined, exported function "shutdown".
 	//
 	// Stop consumers before providers and release the epoch.

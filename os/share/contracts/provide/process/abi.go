@@ -19,6 +19,12 @@ type OriginOutputShape struct {
 	shape [unsafe.Sizeof(OriginOutput{})]byte
 }
 
+// SpawnOutputShape is used for storage in variant or result types.
+type SpawnOutputShape struct {
+	_     cm.HostLayout
+	shape [unsafe.Sizeof(SpawnOutput{})]byte
+}
+
 // WaitOutputShape is used for storage in variant or result types.
 type WaitOutputShape struct {
 	_     cm.HostLayout

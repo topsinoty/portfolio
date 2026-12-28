@@ -10,6 +10,11 @@ import (
 	"go.bytecodealliance.org/cm"
 )
 
+// Amount represents the type alias "os:boot/boot@0.4.2#amount".
+//
+// See [types.Amount] for more information.
+type Amount = types.Amount
+
 // Artifacts represents the type alias "os:boot/boot@0.4.2#artifacts".
 //
 // See [types.Artifacts] for more information.
@@ -43,6 +48,20 @@ func Deliver(input cm.List[uint8], operation ID) (result cm.Result[cm.List[uint8
 	input0, input1 := cm.LowerList(input)
 	operation0, operation1 := cm.LowerString(operation)
 	wasmimport_Deliver((*uint8)(input0), (uint32)(input1), (*uint8)(operation0), (uint32)(operation1), &result)
+	return
+}
+
+// Run represents the imported function "run".
+//
+// Advance the live epoch for up to budget ticks. The platform calls it whenever an
+// event may make a thread eligible, and the result says whether work is left.
+//
+//	run: func(budget: amount) -> result<bool, error>
+//
+//go:nosplit
+func Run(budget Amount) (result cm.Result[ErrorShape, bool, Error]) {
+	budget0 := (uint64)(budget)
+	wasmimport_Run((uint64)(budget0), &result)
 	return
 }
 

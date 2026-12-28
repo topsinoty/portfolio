@@ -1,5 +1,7 @@
 package kernel
 
+import "topsinoty.com/modules/contracts/values"
+
 import (
 	"cmp"
 	"maps"
@@ -8,35 +10,23 @@ import (
 	"strings"
 )
 
-type Capacity struct {
-	Limits           Limits
-	MemoryBytes      uint64
-	Threads          int
-	OutstandingCalls int
-	Leases           int
-	ControlThreads   int
-	Queue            int
-	MaxPayloadBytes  int
-	Budget           uint64
-}
-
 type Process struct {
 	Module    string
 	Domain    string
 	Profile   string
-	Limits    Limits
-	Needs     map[Need]bool
+	Limits    values.Limits
+	Needs     map[values.Need]bool
 	Roles     []string
 	Suspended bool
 	Threads   []string
-	End       *Ended
+	End       *values.Ended
 	LastCode  *int32
 	Serving   bool
 }
 
 type Thread struct {
 	Process   string
-	State     State
+	State     values.State
 	Suspended bool
 	Waiting   bool
 	Call      string
@@ -49,7 +39,7 @@ type Route struct {
 
 type Link struct {
 	Provider string
-	Contract Contract
+	Contract values.Contract
 }
 
 type Lease struct {
@@ -67,40 +57,44 @@ type Call struct {
 	Tick         uint64
 }
 
-type parked struct {
-	entry   string
-	payload []byte
-}
-
 type Epoch struct {
 	ID        string
 	Policy    string
-	Capacity  Capacity
+	Capacity  values.Capacity
 	next      uint64
 	Processes map[string]*Process
 	Threads   map[string]*Thread
-	Grants    map[string]Right
+	Grants    map[string]values.Right
 	Links     map[Route]*Link
 	Leases    map[string]Lease
 	Calls     map[string]*Call
 	results   map[string][]byte
-	unbound   map[string]parked
+	staged    map[string]values.Staged
+	asked     []values.Asked
+	awaiting  map[string]bool
+	unbound   map[string]values.Request
+	forwarded map[string]string
+	retiring  map[string]bool
 	Ready     []string
 }
 
-func opened(id, policy string, capacity Capacity) Epoch {
+func opened(id, policy string, capacity values.Capacity) Epoch {
 	return Epoch{
 		ID:        id,
 		Policy:    policy,
 		Capacity:  capacity,
 		Processes: map[string]*Process{},
 		Threads:   map[string]*Thread{},
-		Grants:    map[string]Right{},
+		Grants:    map[string]values.Right{},
 		Links:     map[Route]*Link{},
 		Leases:    map[string]Lease{},
 		Calls:     map[string]*Call{},
 		results:   map[string][]byte{},
-		unbound:   map[string]parked{},
+		staged:    map[string]values.Staged{},
+		awaiting:  map[string]bool{},
+		unbound:   map[string]values.Request{},
+		forwarded: map[string]string{},
+		retiring:  map[string]bool{},
 	}
 }
 
@@ -122,7 +116,7 @@ func (epoch *Epoch) fresh(kind string) string {
 func (epoch *Epoch) LiveThreads() int {
 	live := 0
 	for _, thread := range epoch.Threads {
-		if thread.State != Terminated {
+		if thread.State != values.Terminated {
 			live++
 		}
 	}
@@ -139,7 +133,7 @@ func (epoch *Epoch) Reserved(resource string) uint64 {
 	return total
 }
 
-func (epoch *Epoch) reclaim(platform Platform) Failure {
+func (epoch *Epoch) reclaim(platform Platform) values.Failure {
 	for _, id := range ordered(epoch.Processes) {
 		process := epoch.Processes[id]
 		if process.End != nil {
@@ -149,5 +143,5 @@ func (epoch *Epoch) reclaim(platform Platform) Failure {
 			return failure
 		}
 	}
-	return Failure{}
+	return values.Failure{}
 }

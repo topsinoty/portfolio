@@ -6,9 +6,9 @@ import (
 	"os"
 	"strings"
 
-	"topsinoty.com/modules/bootloader/kernel"
 	"topsinoty.com/modules/bootloader/loader"
 	"topsinoty.com/modules/bootloader/loader/component"
+	"topsinoty.com/modules/contracts/values"
 )
 
 type imported struct {
@@ -23,15 +23,15 @@ func bundle(name, version string) []byte {
 	return contents
 }
 
-func contract(service, name string) (string, kernel.Contract) {
+func contract(service, name string) (string, values.Contract) {
 	version, revised := map[string]string{"process": "0.4.2", "loader": "0.4.1"}[name]
 	if !revised {
 		version = "0.4.0"
 	}
-	return "os:" + name + "/" + name + "@" + version, kernel.Contract{Service: service, Version: version, Pin: loader.Pin(bundle(name, version))}
+	return "os:" + name + "/" + name + "@" + version, values.Contract{Service: service, Version: version, Pin: loader.Pin(bundle(name, version))}
 }
 
-func line(found kernel.Contract) string {
+func line(found values.Contract) string {
 	return fmt.Sprintf("{ service = '%s', version = '%s', pin = '%s' }", found.Service, found.Version, found.Pin)
 }
 
@@ -64,14 +64,14 @@ func artifact(imports []imported, padding int) []byte {
 	return packedAs("files", imports, padding)
 }
 
-func filesRole() kernel.Contract {
+func filesRole() values.Contract {
 	_, role := contract("os.files#Files", "files")
 	return role
 }
 
 func seeded(seeds ...[]byte) plan {
 	requested := emptyPlan()
-	requested.roles = []kernel.Contract{filesRole()}
+	requested.roles = []values.Contract{filesRole()}
 	requested.seeds = seeds
 	return requested
 }

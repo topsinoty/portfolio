@@ -1,5 +1,7 @@
 package kernel
 
+import "topsinoty.com/modules/contracts/values"
+
 import (
 	"bytes"
 	"slices"
@@ -16,11 +18,10 @@ func Test_k01_spawn_creates_fresh_identities_that_do_not_run_early(t *testing.T)
 	if len(platform.dispatched) > 0 {
 		t.Fatal(platform.dispatched)
 	}
-	if state, _ := kernel.current().Inspect(first); state != Suspended {
+	if state, _ := kernel.current().Inspect(first); state != values.Suspended {
 		t.Fatal(state)
 	}
-	staged := Staged{Module: "m", Profile: "p", Limits: limits()}
-	_, failure := kernel.current().Spawn(Caller{Process: first}, staged, platform)
+	_, failure := kernel.current().Spawn(Caller{Process: first}, "module", platform)
 	expect(t, failure, "DENIED")
 }
 
@@ -42,11 +43,11 @@ func Test_k04_child_suspension_survives_parent_resume(t *testing.T) {
 	expect(t, kernel.current().Suspend(caller, thread), "ok")
 	expect(t, kernel.current().Suspend(caller, thread), "ok")
 	expect(t, kernel.current().Resume(Loader, process), "ok")
-	if state, _ := kernel.current().Inspect(thread); state != Suspended {
+	if state, _ := kernel.current().Inspect(thread); state != values.Suspended {
 		t.Fatal(state)
 	}
 	expect(t, kernel.current().Resume(caller, thread), "ok")
-	if state, _ := kernel.current().Inspect(thread); state != Ready {
+	if state, _ := kernel.current().Inspect(thread); state != values.Ready {
 		t.Fatal(state)
 	}
 }
@@ -59,7 +60,7 @@ func Test_k05_k06_k07_wait_reports_one_retained_outcome_and_a_killed_target_is_c
 	expect(t, kernel.current().Kill(Loader, process, platform), "ok")
 	for range 2 {
 		ended, failure := kernel.current().Wait(Loader, process)
-		if failure.Failed || ended == nil || ended.End != Killed || ended.Code != nil {
+		if failure.Failed || ended == nil || ended.End != values.Killed || ended.Code != nil {
 			t.Fatal(ended, reason(failure))
 		}
 	}
@@ -72,12 +73,12 @@ func Test_k05_k06_k07_wait_reports_one_retained_outcome_and_a_killed_target_is_c
 func Test_i03_a_module_cannot_grant_itself_and_no_grant_exceeds_declared_needs(t *testing.T) {
 	kernel, platform := booted(t), scripted()
 	process := spawn(t, kernel, platform)
-	right := func(target, action string) Right {
-		return Right{Subject: process, Target: target, Action: action}
+	right := func(target, action string) values.Right {
+		return values.Right{Subject: process, Target: target, Action: action}
 	}
 	attempts := []struct {
 		caller Caller
-		right  Right
+		right  values.Right
 		want   string
 	}{
 		{Caller{Process: process}, right("demo#Echo", "Say"), "DENIED"},
@@ -98,8 +99,8 @@ func Test_i04_q01_a_granted_operation_reaches_the_provider_and_a_sibling_does_no
 	kernel, platform := booted(t), scripted()
 	consumer, _, _ := linked(t, kernel, platform)
 	initial := kernel.initial(consumer)
-	platform.script[initial] = []Dispatched{{Cause: Trap}, {Cause: Trap}}
-	platform.traps[initial] = []Received{
+	platform.script[initial] = []values.Dispatched{{Cause: values.Trap}, {Cause: values.Trap}}
+	platform.traps[initial] = []values.Received{
 		{Alias: "echo", Operation: "Shout", Payload: []byte("{}")},
 		{Alias: "echo", Operation: "Say", Payload: []byte("{}")},
 	}
@@ -132,8 +133,8 @@ func Test_q03_an_oversized_payload_is_rejected_before_any_effect(t *testing.T) {
 	kernel, platform := booted(t), scripted()
 	consumer, _, _ := linked(t, kernel, platform)
 	initial := kernel.initial(consumer)
-	platform.script[initial] = []Dispatched{{Cause: Trap}}
-	platform.traps[initial] = []Received{{Alias: "echo", Operation: "Say", Payload: bytes.Repeat([]byte("x"), 65)}}
+	platform.script[initial] = []values.Dispatched{{Cause: values.Trap}}
+	platform.traps[initial] = []values.Received{{Alias: "echo", Operation: "Say", Payload: bytes.Repeat([]byte("x"), 65)}}
 	drain(kernel, platform)
 	if slices.ContainsFunc(platform.transfers, func(sent transfer) bool { return sent.entry != "" }) {
 		t.Fatal(platform.transfers)
@@ -147,11 +148,11 @@ func Test_q06_calls_to_a_faulted_provider_end_unknown_after_delivery(t *testing.
 	kernel, platform := booted(t), scripted()
 	consumer, provider, _ := linked(t, kernel, platform)
 	initial := kernel.initial(consumer)
-	platform.script[initial] = []Dispatched{{Cause: Trap}}
-	platform.traps[initial] = []Received{{Alias: "echo", Operation: "Say", Payload: []byte("{}")}}
-	platform.script["e1:thread:6"] = []Dispatched{{Cause: Fault}}
+	platform.script[initial] = []values.Dispatched{{Cause: values.Trap}}
+	platform.traps[initial] = []values.Received{{Alias: "echo", Operation: "Say", Payload: []byte("{}")}}
+	platform.script["e1:thread:6"] = []values.Dispatched{{Cause: values.Fault}}
 	drain(kernel, platform)
-	if ended, _ := kernel.current().Wait(Loader, provider); ended == nil || ended.End != Faulted || ended.Code != nil {
+	if ended, _ := kernel.current().Wait(Loader, provider); ended == nil || ended.End != values.Faulted || ended.Code != nil {
 		t.Fatal(ended)
 	}
 	if !answered(platform, `"UNKNOWN"}}}`) {
@@ -162,9 +163,9 @@ func Test_q06_calls_to_a_faulted_provider_end_unknown_after_delivery(t *testing.
 func Test_r01_r02_reservations_never_overcommit_and_a_lease_releases_once(t *testing.T) {
 	kernel, platform := booted(t), scripted()
 	first, second := spawn(t, kernel, platform), spawn(t, kernel, platform)
-	_, failure := kernel.current().Reserve(Loader, first, Memory, 1000)
+	_, failure := kernel.current().Reserve(Loader, first, values.Memory, 1000)
 	expect(t, failure, "ok")
-	_, failure = kernel.current().Reserve(Loader, second, Memory, 600)
+	_, failure = kernel.current().Reserve(Loader, second, values.Memory, 600)
 	expect(t, failure, "EXHAUSTED")
 	lease, _ := kernel.current().Reserve(Loader, first, "display", 1)
 	_, failure = kernel.current().Reserve(Loader, second, "display", 1)
@@ -178,14 +179,14 @@ func Test_r01_r02_reservations_never_overcommit_and_a_lease_releases_once(t *tes
 func Test_s12_a_linked_and_granted_call_reaches_the_facility_and_an_ungranted_one_does_not(t *testing.T) {
 	kernel, platform := booted(t), scripted()
 	driver := spawn(t, kernel, platform)
-	_, failure := kernel.current().Grant(Loader, Right{Subject: driver, Target: "demo#Screen", Action: "Show"})
+	_, failure := kernel.current().Grant(Loader, values.Right{Subject: driver, Target: "demo#Screen", Action: "Show"})
 	expect(t, failure, "ok")
-	screen := Contract{Service: "demo#Screen", Version: "1", Pin: "sha256:0"}
-	expect(t, kernel.current().Link(Loader, driver, PlatformProvider, "screen", screen), "ok")
+	screen := values.Contract{Service: "demo#Screen", Version: "1", Pin: "sha256:0"}
+	expect(t, kernel.current().Link(Loader, driver, values.PlatformProvider, "screen", screen), "ok")
 	expect(t, kernel.current().Resume(Loader, driver), "ok")
 	initial := kernel.initial(driver)
-	platform.script[initial] = []Dispatched{{Cause: Trap}, {Cause: Trap}}
-	platform.traps[initial] = []Received{
+	platform.script[initial] = []values.Dispatched{{Cause: values.Trap}, {Cause: values.Trap}}
+	platform.traps[initial] = []values.Received{
 		{Alias: "screen", Operation: "Show", Payload: []byte(`{"windows":[]}`)},
 		{Alias: "screen", Operation: "Clear", Payload: []byte("{}")},
 	}

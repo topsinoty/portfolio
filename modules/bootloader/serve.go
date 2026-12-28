@@ -3,7 +3,8 @@ package main
 import (
 	"encoding/json"
 
-	"topsinoty.com/modules/bootloader/kernel"
+	"topsinoty.com/modules/bootloader/loader"
+	"topsinoty.com/modules/contracts/values"
 )
 
 type contractFields struct {
@@ -13,78 +14,82 @@ type contractFields struct {
 }
 
 type arguments struct {
-	Target   string  `json:"target"`
-	Process  string  `json:"process"`
-	Entry    string  `json:"entry"`
-	Grant    string  `json:"grant"`
-	Resource string  `json:"resource"`
-	Lease    string  `json:"lease"`
-	Instance string  `json:"instance"`
-	Module   string  `json:"module"`
-	Amount   *uint64 `json:"amount"`
-	Artifact *[]byte `json:"artifact"`
-	Right    *struct {
-		Subject string `json:"subject"`
-		Target  string `json:"target"`
-		Action  string `json:"action"`
-	} `json:"right"`
+	Instance string          `json:"instance"`
+	Module   string          `json:"module"`
+	Artifact *[]byte         `json:"artifact"`
 	Role     *contractFields `json:"role"`
 	Contract *contractFields `json:"contract"`
 }
 
-func reference(given *contractFields) (kernel.Contract, kernel.Failure) {
+func reference(given *contractFields) (values.Contract, values.Failure) {
 	if given == nil || given.Service == "" || given.Version == "" || given.Pin == "" {
-		return kernel.Contract{}, kernel.Rejected(kernel.Invalid)
+		return values.Contract{}, values.Rejected(values.Invalid)
 	}
-	return kernel.Contract{Service: given.Service, Version: given.Version, Pin: given.Pin}, kernel.Failure{}
+	return values.Contract{Service: given.Service, Version: given.Version, Pin: given.Pin}, values.Failure{}
 }
 
-func field(text string) (string, kernel.Failure) {
+func field(text string) (string, values.Failure) {
 	if text == "" {
-		return text, kernel.Rejected(kernel.Invalid)
+		return text, values.Rejected(values.Invalid)
 	}
-	return text, kernel.Failure{}
+	return text, values.Failure{}
 }
 
-func blob(artifact *[]byte) ([]byte, kernel.Failure) {
+func blob(artifact *[]byte) ([]byte, values.Failure) {
 	if artifact == nil {
-		return []byte{}, kernel.Rejected(kernel.Invalid)
+		return []byte{}, values.Rejected(values.Invalid)
 	}
-	return *artifact, kernel.Failure{}
+	return *artifact, values.Failure{}
 }
 
-func (boot *controller) serve(delivery kernel.Delivery, platform kernel.Platform) kernel.Failure {
+func (boot *controller) serveAll(system System) (bool, values.Failure) {
+	served := false
+	for {
+		asked, waiting, failure := system.Receive()
+		if failure.Failed || !waiting {
+			return served, failure
+		}
+		served = true
+		if failure := boot.serve(asked, system); failure.Failed {
+			return served, failure
+		}
+	}
+}
+
+func (boot *controller) serve(asked values.Asked, system System) values.Failure {
 	var given arguments
-	_ = json.Unmarshal(delivery.Payload, &given)
-	if delivery.Service == "os.loader#Loader" && delivery.Operation == "Replace" {
-		failure := boot.replace(delivery, given, platform)
-		if !failure.Failed {
+	_ = json.Unmarshal(asked.Payload, &given)
+	var value any
+	var failure values.Failure
+	switch {
+	case asked.Service == loader.Program:
+		if failure = boot.loader.Run(asked, system); !failure.Failed {
 			return failure
 		}
-		return boot.reply(delivery.Thread, struct{}{}, failure, platform)
+	case asked.Operation == "Replace":
+		if failure = boot.replace(asked.Call, given, system); !failure.Failed {
+			return failure
+		}
+	default:
+		value, failure = boot.answer(asked.Operation, given, system)
 	}
-	value, failure := boot.handle(delivery, given, platform)
-	return boot.reply(delivery.Thread, value, failure, platform)
+	return reply(asked.Call, value, failure, system)
 }
 
-func (boot *controller) reply(thread string, value any, failure kernel.Failure, platform kernel.Platform) kernel.Failure {
-	payload := kernel.Encoded(failure)
+func reply(call string, value any, failure values.Failure, system System) values.Failure {
+	payload := values.Encoded(failure)
 	if !failure.Failed {
-		payload = kernel.Encode(map[string]any{"ok": value})
+		payload = values.Encode(map[string]any{"ok": value})
 	}
-	epoch, failed := boot.kernel.Epoch()
-	if failed.Failed {
-		return failed
-	}
-	return epoch.Answer(thread, payload, platform)
+	return system.Answer(call, payload)
 }
 
-func (boot *controller) replace(delivery kernel.Delivery, given arguments, platform kernel.Platform) kernel.Failure {
-	now, failure := platform.Now()
+func (boot *controller) replace(waiter string, given arguments, system System) values.Failure {
+	now, failure := system.Now()
 	if failure.Failed {
 		return failure
 	}
-	deadline := kernel.Saturating(now, boot.profile.transitionTicks)
+	deadline := values.Saturating(now, boot.profile.transitionTicks)
 	instance, failure := field(given.Instance)
 	if failure.Failed {
 		return failure
@@ -93,9 +98,5 @@ func (boot *controller) replace(delivery kernel.Delivery, given arguments, platf
 	if failure.Failed {
 		return failure
 	}
-	epoch, failure := boot.kernel.Epoch()
-	if failure.Failed {
-		return failure
-	}
-	return boot.loader.Replace(instance, artifact, delivery.Thread, deadline, epoch, platform)
+	return boot.loader.Replace(instance, artifact, waiter, deadline, system)
 }

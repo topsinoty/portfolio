@@ -1,19 +1,21 @@
 package kernel
 
+import "topsinoty.com/modules/contracts/values"
+
 import (
 	"slices"
 	"strconv"
 	"testing"
 )
 
-func say(t *testing.T, handler Dispatched, result string) ([]string, *Ended) {
+func say(t *testing.T, handler values.Dispatched, result string) ([]string, *values.Ended) {
 	t.Helper()
 	kernel, platform := booted(t), scripted()
 	consumer, provider, _ := linked(t, kernel, platform)
 	initial := kernel.initial(consumer)
-	platform.script[initial] = []Dispatched{{Cause: Trap}}
-	platform.traps[initial] = []Received{{Alias: "echo", Operation: "Say", Payload: []byte("{}")}}
-	platform.script["e1:thread:6"] = []Dispatched{handler}
+	platform.script[initial] = []values.Dispatched{{Cause: values.Trap}}
+	platform.traps[initial] = []values.Received{{Alias: "echo", Operation: "Say", Payload: []byte("{}")}}
+	platform.script["e1:thread:6"] = []values.Dispatched{handler}
 	platform.results["e1:thread:6"] = []byte(result)
 	drain(kernel, platform)
 	ended, _ := kernel.current().Wait(Loader, provider)
@@ -22,20 +24,20 @@ func say(t *testing.T, handler Dispatched, result string) ([]string, *Ended) {
 
 func Test_q05_f08_a_modeled_error_malformed_output_and_provider_death_are_three_single_outcomes(t *testing.T) {
 	modeled := `{"err":{"rejected":{"reason":"DENIED"}}}`
-	if received, ended := say(t, Dispatched{Cause: Exit, Code: coded(0)}, modeled); !slices.Equal(received, []string{modeled}) || ended != nil {
+	if received, ended := say(t, values.Dispatched{Cause: values.Exit, Code: coded(0)}, modeled); !slices.Equal(received, []string{modeled}) || ended != nil {
 		t.Fatal(received, ended)
 	}
 	cases := []struct {
-		handler Dispatched
+		handler values.Dispatched
 		result  string
 		want    string
 	}{
-		{Dispatched{Cause: Exit, Code: coded(0)}, `{"result":1}`, `{"err":{"interrupted":{"outcome":"FAILED"}}}`},
-		{Dispatched{Cause: Fault}, "", `{"err":{"interrupted":{"outcome":"UNKNOWN"}}}`},
+		{values.Dispatched{Cause: values.Exit, Code: coded(0)}, `{"result":1}`, `{"err":{"interrupted":{"outcome":"FAILED"}}}`},
+		{values.Dispatched{Cause: values.Fault}, "", `{"err":{"interrupted":{"outcome":"UNKNOWN"}}}`},
 	}
 	for _, found := range cases {
 		received, ended := say(t, found.handler, found.result)
-		if !slices.Equal(received, []string{found.want}) || ended == nil || ended.End != Faulted || ended.Code != nil {
+		if !slices.Equal(received, []string{found.want}) || ended == nil || ended.End != values.Faulted || ended.Code != nil {
 			t.Fatal(received, ended)
 		}
 	}
@@ -45,7 +47,7 @@ func Test_k03_a_suspended_thread_is_never_dispatched_while_a_ready_peer_runs(t *
 	kernel, platform := booted(t), scripted()
 	held, peer := spawn(t, kernel, platform), spawn(t, kernel, platform)
 	heldThread, peerThread := kernel.initial(held), kernel.initial(peer)
-	platform.script[peerThread] = []Dispatched{{Cause: Yield}, {Cause: Yield}, {Cause: Yield}}
+	platform.script[peerThread] = []values.Dispatched{{Cause: values.Yield}, {Cause: values.Yield}, {Cause: values.Yield}}
 	expect(t, kernel.current().Resume(Loader, peer), "ok")
 	drain(kernel, platform)
 	if slices.Contains(platform.dispatched, heldThread) || count(platform.dispatched, peerThread) != 4 {
@@ -73,7 +75,7 @@ func ready(t *testing.T, kernel *Kernel, platform Platform) string {
 }
 
 func invoke(kernel *Kernel, platform Platform, provider string, payload string) (string, string) {
-	request := Request{Service: "demo#Echo", Operation: "Say", Payload: []byte(payload)}
+	request := values.Request{Service: "demo#Echo", Operation: "Say", Payload: []byte(payload)}
 	call, _ := kernel.current().Invoke(Controller, provider, request, platform)
 	if record, found := kernel.current().Calls[call]; found {
 		return call, record.Handler
@@ -87,7 +89,7 @@ func Test_q02_each_call_is_delivered_once_in_order_and_gets_only_its_own_result(
 	first, firstHandler := invoke(kernel, platform, slow, `{"n":1}`)
 	second, secondHandler := invoke(kernel, platform, fast, `{"n":2}`)
 	queued, queuedHandler := invoke(kernel, platform, slow, `{"n":3}`)
-	platform.script[firstHandler] = []Dispatched{{Cause: Yield}, {Cause: Yield}}
+	platform.script[firstHandler] = []values.Dispatched{{Cause: values.Yield}, {Cause: values.Yield}}
 	for index, handler := range []string{firstHandler, secondHandler, queuedHandler} {
 		platform.results[handler] = []byte(`{"ok":{"n":` + strconv.Itoa(index+1) + `}}`)
 	}

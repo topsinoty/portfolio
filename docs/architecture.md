@@ -25,7 +25,7 @@ service selected by role in the boot plan ([Services](spec/SERVICES.md)).
 | Browser host            | `os/boot/host`: Workers, storage, frames                    | Kernel Worker |
 | Presentation adapter    | `os/boot/display`, the only code on the page                | Main thread   |
 | Boot controller, Loader | `modules/bootloader`, which `os/boot` only hosts            | Kernel Worker |
-| Kernel and Process      | `modules/bootloader/kernel`                                 | Kernel Worker |
+| Kernel and Process      | `modules/kernel`, or another kernel the plan names          | Kernel Worker |
 | Files                   | `modules/fs`                                                | Own Worker    |
 | Display, Session        | `modules/display-server`                                    | Own Worker    |
 | DisplayManager          | `modules/display-manager`, or another module the plan seeds | Own Worker    |
@@ -41,9 +41,9 @@ Each process is one Worker, its domain (P06). Processes reach each other only th
 
 The profile and the boot plan are human-written TOML in `os/etc` (F06, B02, [Deployment](spec/DEPLOYMENT.md)). The
 profile declares the image format, typed calls, pins, clock, threads, interruption, discard and every limit. The plan,
-`os/etc/plan.toml`, names the profile, the policy, the required roles and the seeds. The build pins each role from the
+`os/etc/plan.toml`, names the kernel, the profile, the policy, the required roles and the seeds. The build pins each role from the
 catalog and writes the plan as JSON in `dist/assets/system/`, beside the seeds, the profile, the policy and the contract
-catalog. The browser host reads them and passes their contents to Boot Start, so the boot image holds none of them (B02).
+catalog. The browser host reads them and passes their contents to Boot Start, so the boot image holds none of them (B02). It also starts the kernel the plan names and connects it to the bootloader (B09).
 
 ## Where a change goes
 

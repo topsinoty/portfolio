@@ -6,8 +6,30 @@ import (
 	"go.bytecodealliance.org/cm"
 )
 
-// Exports represents the caller-defined exports from "os:kernel/kernel@0.4.1".
+// Exports represents the caller-defined exports from "os:kernel/kernel@0.4.2".
 var Exports struct {
+	// Abandon represents the caller-defined, exported function "abandon".
+	//
+	// Give up a call from Invoke. It is CANCELLED if the provider never received it and
+	// UNKNOWN if it did.
+	//
+	//	abandon: func(call: id) -> result<_, error>
+	Abandon func(call ID) (result cm.Result[Error, struct{}, Error])
+
+	// Answer represents the caller-defined, exported function "answer".
+	//
+	// Complete a call from Receive with an encoded outcome.
+	//
+	//	answer: func(call: id, outcome: list<u8>) -> result<_, error>
+	Answer func(call ID, outcome cm.List[uint8]) (result cm.Result[Error, struct{}, Error])
+
+	// Forward represents the caller-defined, exported function "forward".
+	//
+	// Pass a call to the Program role on to a fresh process, which ends with the call.
+	//
+	//	forward: func(call: id, process: id) -> result<_, error>
+	Forward func(call ID, process ID) (result cm.Result[Error, struct{}, Error])
+
 	// Grant represents the caller-defined, exported function "grant".
 	//
 	// Apply a policy-approved right to the exact subject in this epoch.
@@ -24,18 +46,37 @@ var Exports struct {
 
 	// Initialize represents the caller-defined, exported function "initialize".
 	//
-	// Establish epoch state and the trusted loader context.
+	// Establish epoch state, the trusted loader context and the capacity the profile
+	// declares.
 	//
-	//	initialize: func(epoch: id, policy: id) -> result<_, error>
-	Initialize func(epoch ID, policy ID) (result cm.Result[Error, struct{}, Error])
+	//	initialize: func(capacity: capacity, epoch: id, policy: id) -> result<_, error>
+	Initialize func(capacity Capacity, epoch ID, policy ID) (result cm.Result[Error, struct{}, Error])
+
+	// Invoke represents the caller-defined, exported function "invoke".
+	//
+	// Queue one of the bootloader's own calls to a provider process.
+	//
+	//	invoke: func(operation: id, payload: list<u8>, provider: id, service: id) -> result<id,
+	//	error>
+	Invoke func(operation ID, payload cm.List[uint8], provider ID, service ID) (result cm.Result[string, ID, Error])
 
 	// Link represents the caller-defined, exported function "link".
 	//
-	// Connect an authorized typed import to the matching export.
+	// Connect an authorized typed import to the matching export. The provider is a process,
+	// or one of kernel, loader, platform and programs: the kernel serves the first itself,
+	// hands the second and the last to the loader through Receive, and forwards the third
+	// to the facility.
 	//
 	//	link: func(alias: id, consumer: id, contract: contract, provider: id) -> result<_,
 	//	error>
 	Link func(alias ID, consumer ID, contract Contract, provider ID) (result cm.Result[Error, struct{}, Error])
+
+	// Receive represents the caller-defined, exported function "receive".
+	//
+	// Return the next call that waits for the loader, or nothing.
+	//
+	//	receive: func() -> result<option<asked>, error>
+	Receive func() (result cm.Result[OptionAskedShape, cm.Option[Asked], Error])
 
 	// Release represents the caller-defined, exported function "release".
 	//
@@ -51,6 +92,14 @@ var Exports struct {
 	//	reserve: func(amount: amount, process: id, %resource: id) -> result<id, error>
 	Reserve func(amount Amount, process ID, resource ID) (result cm.Result[string, ID, Error])
 
+	// Retarget represents the caller-defined, exported function "retarget".
+	//
+	// Move every link from one provider to its successor. BUSY while the old one holds
+	// an exclusive lease. The old one ends once its calls have drained.
+	//
+	//	retarget: func(%from: id, to: id) -> result<_, error>
+	Retarget func(from ID, to ID) (result cm.Result[Error, struct{}, Error])
+
 	// Revoke represents the caller-defined, exported function "revoke".
 	//
 	// Invalidate the grant and dependent bindings before returning.
@@ -60,11 +109,28 @@ var Exports struct {
 
 	// Run represents the caller-defined, exported function "run".
 	//
-	// Dispatch eligible threads for up to budget ticks. The platform calls it whenever
-	// an event may make a thread eligible.
+	// Dispatch eligible threads for up to budget ticks. It returns early when a call
+	// waits for the loader. The bootloader calls it from Boot.Run.
 	//
 	//	run: func(budget: amount) -> result<bool, error>
 	Run func(budget Amount) (result cm.Result[ErrorShape, bool, Error])
+
+	// Stage represents the caller-defined, exported function "stage".
+	//
+	// Hold a verified image, its limits, needs and roles, so that Process.Spawn can start
+	// it. A module staged again replaces the earlier entry.
+	//
+	//	stage: func(image: list<u8>, limits: limits, module: id, needs: needs, profile:
+	//	id, roles: ids) -> result<_, error>
+	Stage func(image cm.List[uint8], limits Limits, module ID, needs Needs, profile ID, roles Ids) (result cm.Result[Error, struct{}, Error])
+
+	// Take represents the caller-defined, exported function "take".
+	//
+	// Return the encoded outcome of a finished call from Invoke once, or nothing while
+	// it runs.
+	//
+	//	take: func(call: id) -> result<option<list<u8>>, error>
+	Take func(call ID) (result cm.Result[OptionListU8Shape, cm.Option[cm.List[uint8]], Error])
 
 	// Unlink represents the caller-defined, exported function "unlink".
 	//
