@@ -7,10 +7,10 @@ import (
 	"topsinoty.com/os/share/contracts/types"
 )
 
-// This file contains wasmimport and wasmexport declarations for "os:process@0.4.1".
+// This file contains wasmimport and wasmexport declarations for "os:process@0.4.2".
 
-//go:wasmexport os:process/process@0.4.1#fork-thread
-//export os:process/process@0.4.1#fork-thread
+//go:wasmexport os:process/process@0.4.2#fork-thread
+//export os:process/process@0.4.2#fork-thread
 func wasmexport_ForkThread(entry0 *uint8, entry1 uint32, process0 *uint8, process1 uint32) (result *cm.Result[string, ID, Error]) {
 	entry := cm.LiftString[types.ID]((*uint8)(entry0), (uint32)(entry1))
 	process := cm.LiftString[types.ID]((*uint8)(process0), (uint32)(process1))
@@ -19,8 +19,8 @@ func wasmexport_ForkThread(entry0 *uint8, entry1 uint32, process0 *uint8, proces
 	return
 }
 
-//go:wasmexport os:process/process@0.4.1#inspect
-//export os:process/process@0.4.1#inspect
+//go:wasmexport os:process/process@0.4.2#inspect
+//export os:process/process@0.4.2#inspect
 func wasmexport_Inspect(target0 *uint8, target1 uint32) (result *cm.Result[ErrorShape, State, Error]) {
 	target := cm.LiftString[types.ID]((*uint8)(target0), (uint32)(target1))
 	result_ := Exports.Inspect(target)
@@ -28,8 +28,8 @@ func wasmexport_Inspect(target0 *uint8, target1 uint32) (result *cm.Result[Error
 	return
 }
 
-//go:wasmexport os:process/process@0.4.1#kill
-//export os:process/process@0.4.1#kill
+//go:wasmexport os:process/process@0.4.2#kill
+//export os:process/process@0.4.2#kill
 func wasmexport_Kill(process0 *uint8, process1 uint32) (result *cm.Result[Error, struct{}, Error]) {
 	process := cm.LiftString[types.ID]((*uint8)(process0), (uint32)(process1))
 	result_ := Exports.Kill(process)
@@ -37,16 +37,16 @@ func wasmexport_Kill(process0 *uint8, process1 uint32) (result *cm.Result[Error,
 	return
 }
 
-//go:wasmexport os:process/process@0.4.1#origin
-//export os:process/process@0.4.1#origin
+//go:wasmexport os:process/process@0.4.2#origin
+//export os:process/process@0.4.2#origin
 func wasmexport_Origin() (result *cm.Result[OriginOutputShape, OriginOutput, Error]) {
 	result_ := Exports.Origin()
 	result = &result_
 	return
 }
 
-//go:wasmexport os:process/process@0.4.1#resume
-//export os:process/process@0.4.1#resume
+//go:wasmexport os:process/process@0.4.2#resume
+//export os:process/process@0.4.2#resume
 func wasmexport_Resume(target0 *uint8, target1 uint32) (result *cm.Result[Error, struct{}, Error]) {
 	target := cm.LiftString[types.ID]((*uint8)(target0), (uint32)(target1))
 	result_ := Exports.Resume(target)
@@ -54,8 +54,8 @@ func wasmexport_Resume(target0 *uint8, target1 uint32) (result *cm.Result[Error,
 	return
 }
 
-//go:wasmexport os:process/process@0.4.1#spawn
-//export os:process/process@0.4.1#spawn
+//go:wasmexport os:process/process@0.4.2#spawn
+//export os:process/process@0.4.2#spawn
 func wasmexport_Spawn(module0 *uint8, module1 uint32) (result *cm.Result[string, ID, Error]) {
 	module := cm.LiftString[types.ID]((*uint8)(module0), (uint32)(module1))
 	result_ := Exports.Spawn(module)
@@ -63,8 +63,8 @@ func wasmexport_Spawn(module0 *uint8, module1 uint32) (result *cm.Result[string,
 	return
 }
 
-//go:wasmexport os:process/process@0.4.1#suspend
-//export os:process/process@0.4.1#suspend
+//go:wasmexport os:process/process@0.4.2#suspend
+//export os:process/process@0.4.2#suspend
 func wasmexport_Suspend(target0 *uint8, target1 uint32) (result *cm.Result[Error, struct{}, Error]) {
 	target := cm.LiftString[types.ID]((*uint8)(target0), (uint32)(target1))
 	result_ := Exports.Suspend(target)
@@ -72,8 +72,8 @@ func wasmexport_Suspend(target0 *uint8, target1 uint32) (result *cm.Result[Error
 	return
 }
 
-//go:wasmexport os:process/process@0.4.1#wait
-//export os:process/process@0.4.1#wait
+//go:wasmexport os:process/process@0.4.2#wait
+//export os:process/process@0.4.2#wait
 func wasmexport_Wait(process0 *uint8, process1 uint32) (result *cm.Result[WaitOutputShape, WaitOutput, Error]) {
 	process := cm.LiftString[types.ID]((*uint8)(process0), (uint32)(process1))
 	result_ := Exports.Wait(process)
@@ -81,8 +81,8 @@ func wasmexport_Wait(process0 *uint8, process1 uint32) (result *cm.Result[WaitOu
 	return
 }
 
-//go:wasmexport os:process/process@0.4.1#yield
-//export os:process/process@0.4.1#yield
+//go:wasmexport os:process/process@0.4.2#yield
+//export os:process/process@0.4.2#yield
 func wasmexport_Yield() (result *cm.Result[Error, struct{}, Error]) {
 	result_ := Exports.Yield()
 	result = &result_

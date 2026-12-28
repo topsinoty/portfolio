@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { terminal, window } from "./support/desktop.ts";
-import { contract, ok, refused } from "./support/service.ts";
+import { called, contract, ok, refused } from "./support/service.ts";
 
 await contract(
   "display-server",
   "os.display",
   "S12 V02: only a complete frame is presented, in the order supplied",
   async (open) => {
-    const display = await open({ Show: () => ok() });
+    const display = await open({ ...called("os.displaymanager#DisplayManager"), Show: () => ok() });
     const windows = [window("b"), window("a")];
     const frame = { windows, terminals: [terminal("a")], focused: "b" };
     const incomplete = [

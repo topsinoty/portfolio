@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	"topsinoty.com/modules/bootloader/kernel"
+	"topsinoty.com/modules/libauthpol"
 )
 
 type Release struct {
@@ -17,12 +18,6 @@ type Stage struct {
 	Image    []byte
 }
 
-type Approval struct {
-	Role   string
-	Target string
-	Action string
-}
-
 type Facility struct {
 	Service string
 	Role    string
@@ -31,7 +26,7 @@ type Facility struct {
 type Loader struct {
 	Profile     string
 	Catalog     []Release
-	Approved    map[Approval]bool
+	Approved    libauthpol.Policy
 	Facilities  map[Facility]bool
 	Choices     map[kernel.Contract]string
 	MaxArtifact int
@@ -47,7 +42,7 @@ func New(profile string, catalog []Release, maxArtifact int) *Loader {
 	return &Loader{
 		Profile:     profile,
 		Catalog:     catalog,
-		Approved:    map[Approval]bool{},
+		Approved:    libauthpol.Policy{},
 		Facilities:  map[Facility]bool{},
 		Choices:     map[kernel.Contract]string{},
 		MaxArtifact: maxArtifact,

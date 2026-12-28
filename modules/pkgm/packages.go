@@ -8,7 +8,6 @@ import (
 	"slices"
 
 	"go.bytecodealliance.org/cm"
-	"topsinoty.com/modules/contracts"
 	"topsinoty.com/os/share/contracts/call/loader"
 	"topsinoty.com/os/share/contracts/call/storage"
 	"topsinoty.com/os/share/contracts/provide/packages"
@@ -145,12 +144,4 @@ func remove(module packages.ID) doneOutcome {
 		return cm.Err[doneOutcome](*failure)
 	}
 	return cm.OK[doneOutcome](struct{}{})
-}
-
-func init() {
-	packages.Exports.Install = contracts.Serve1(install)
-	packages.Exports.ListInstalled = contracts.Serve0(listInstalled)
-	packages.Exports.Describe = contracts.Serve1(describe)
-	packages.Exports.Start = contracts.Serve1(start)
-	packages.Exports.Remove = contracts.Serve1(remove)
 }

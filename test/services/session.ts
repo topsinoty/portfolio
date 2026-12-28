@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import * as z from "zod/mini";
 import { terminal, window } from "./support/desktop.ts";
-import { contract, ok, refused } from "./support/service.ts";
+import { called, contract, ok, refused } from "./support/service.ts";
 import { store } from "./support/store.ts";
 
 const record = z.looseObject({ revision: z.string(), filesRevision: z.string() });
@@ -19,7 +19,13 @@ function snapshot(focused = "a") {
 
 function setup() {
   const { stored, Get, Put } = store();
-  const imports = { Get, Put, Checkpoint: () => ok({ revision: "files-1" }), Restore: () => ok() };
+  const imports = {
+    ...called("os.displaymanager#DisplayManager"),
+    Get,
+    Put,
+    Checkpoint: () => ok({ revision: "files-1" }),
+    Restore: () => ok(),
+  };
 
   return { stored, imports };
 }

@@ -6,6 +6,7 @@ import (
 	"github.com/BurntSushi/toml"
 	"topsinoty.com/modules/bootloader/kernel"
 	"topsinoty.com/modules/bootloader/loader"
+	"topsinoty.com/modules/libauthpol"
 	"topsinoty.com/os/etc"
 	"topsinoty.com/os/share/contracts"
 )
@@ -100,17 +101,13 @@ func parseProfile(source []byte) (profile, kernel.Failure) {
 
 type policy struct {
 	id         string
-	approved   map[loader.Approval]bool
+	approved   libauthpol.Policy
 	facilities map[loader.Facility]bool
 }
 
 type policyEntry struct {
-	ID      string `toml:"id"`
-	Approve *[]struct {
-		Role   string `toml:"role"`
-		Target string `toml:"target"`
-		Action string `toml:"action"`
-	} `toml:"approve"`
+	ID         string             `toml:"id"`
+	Approve    *[]libauthpol.Rule `toml:"approve"`
 	Facilities *[]struct {
 		Service string `toml:"service"`
 		Role    string `toml:"role"`
@@ -119,17 +116,16 @@ type policyEntry struct {
 
 func parsePolicy(source []byte) (policy, kernel.Failure) {
 	var entry policyEntry
-	found := policy{approved: map[loader.Approval]bool{}, facilities: map[loader.Facility]bool{}}
+	found := policy{approved: libauthpol.Policy{}, facilities: map[loader.Facility]bool{}}
 	if toml.Unmarshal(source, &entry) != nil || entry.ID == "" || entry.Approve == nil || entry.Facilities == nil {
 		return found, kernel.Rejected(kernel.Invalid)
 	}
 	found.id = entry.ID
-	for _, approval := range *entry.Approve {
-		if approval.Role == "" || approval.Target == "" || approval.Action == "" {
-			return found, kernel.Rejected(kernel.Invalid)
-		}
-		found.approved[loader.Approval{Role: approval.Role, Target: approval.Target, Action: approval.Action}] = true
+	approved, whole := libauthpol.New(*entry.Approve)
+	if !whole {
+		return found, kernel.Rejected(kernel.Invalid)
 	}
+	found.approved = approved
 	for _, facility := range *entry.Facilities {
 		if facility.Service == "" || facility.Role == "" {
 			return found, kernel.Rejected(kernel.Invalid)

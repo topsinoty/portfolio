@@ -7,7 +7,7 @@ const process = z.object({ process: z.string() });
 export const role = { service: "os.files#Files", version: "0.4.0", pin: "sha256:files" };
 
 export function processes(caller: string, state = "ACTIVE") {
-  const origin = { process: caller, tick: 0 };
+  const origin = { process: caller, tick: 0, roles: [] };
   const states = new Map([[caller, state]]);
   const ends = new Map<string, string>();
   const serving = { process: caller };

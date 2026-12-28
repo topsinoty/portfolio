@@ -11,6 +11,7 @@ type Staged struct {
 	Image   []byte
 	Limits  Limits
 	Needs   []Need
+	Roles   []string
 }
 
 func (epoch *Epoch) controls(caller Caller, action string) bool {
@@ -44,6 +45,7 @@ func (epoch *Epoch) Spawn(caller Caller, staged Staged, platform Platform) (stri
 		Profile:   staged.Profile,
 		Limits:    staged.Limits,
 		Needs:     needs,
+		Roles:     staged.Roles,
 		Suspended: true,
 		Threads:   []string{thread},
 	}

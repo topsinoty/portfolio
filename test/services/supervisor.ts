@@ -10,7 +10,7 @@ const self = { process: "p1", interval: 10 };
 type Calls = ReadonlyArray<{ operation: string }>;
 
 function made(calls: Calls) {
-  return calls.map(({ operation }) => operation).filter((operation) => operation !== "Origin");
+  return calls.map(({ operation }) => operation);
 }
 
 function count(calls: Calls, wanted: string) {
@@ -113,7 +113,7 @@ await contract(
 
     const recovery = supervisor.calls
       .slice(before)
-      .filter(({ operation }) => operation !== "Origin" && operation !== "Record");
+      .filter(({ operation }) => operation !== "Record");
 
     assert.deepEqual(recovery, [
       { operation: "Inspect", input: { target: "p1" } },

@@ -48,13 +48,14 @@ func (loader *Loader) facility(service, module string) (string, kernel.Failure) 
 	return "", kernel.Failure{}
 }
 
-func (loader *Loader) approved(module string, need kernel.Need) bool {
-	for approval := range loader.Approved {
-		if approval.Target == need.Target && approval.Action == need.Action && loader.bound(module, approval.Role) {
-			return true
+func (loader *Loader) roles(module string, manifest Manifest) []string {
+	var held []string
+	for _, exported := range manifest.Exports {
+		if loader.bound(module, exported.Service) {
+			held = append(held, exported.Service)
 		}
 	}
-	return false
+	return held
 }
 
 func (loader *Loader) published(role kernel.Contract) string {

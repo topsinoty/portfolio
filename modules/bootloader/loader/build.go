@@ -49,7 +49,7 @@ func (loader *Loader) build(module string, path map[string]bool, epoch *kernel.E
 		Threads:          min(manifest.Limits.Threads, ceiling.Threads),
 		OutstandingCalls: min(manifest.Limits.OutstandingCalls, ceiling.OutstandingCalls),
 	}
-	staging := kernel.Staged{Module: module, Profile: loader.Profile, Image: stage.Image, Limits: limits, Needs: manifest.Needs}
+	staging := kernel.Staged{Module: module, Profile: loader.Profile, Image: stage.Image, Limits: limits, Needs: manifest.Needs, Roles: loader.roles(module, manifest)}
 	process, failure := epoch.Spawn(kernel.Loader, staging, platform)
 	if failure.Failed {
 		return Instance{}, failure
@@ -74,8 +74,9 @@ func (loader *Loader) build(module string, path map[string]bool, epoch *kernel.E
 }
 
 func (loader *Loader) wire(module, process string, needs []kernel.Need, bindings []binding, epoch *kernel.Epoch) kernel.Failure {
+	held := loader.roles(module, loader.Staged[module].Manifest)
 	for _, need := range needs {
-		if !loader.approved(module, need) {
+		if !loader.Approved.Allows(held, need.Target, need.Action) {
 			continue
 		}
 		if _, failure := epoch.Grant(kernel.Loader, kernel.Right{Subject: process, Target: need.Target, Action: need.Action}); failure.Failed {

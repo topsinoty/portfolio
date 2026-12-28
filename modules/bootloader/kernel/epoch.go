@@ -26,6 +26,7 @@ type Process struct {
 	Profile   string
 	Limits    Limits
 	Needs     map[Need]bool
+	Roles     []string
 	Suspended bool
 	Threads   []string
 	End       *Ended

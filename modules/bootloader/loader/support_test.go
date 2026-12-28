@@ -9,6 +9,7 @@ import (
 	"topsinoty.com/modules/bootloader/kernel"
 	"topsinoty.com/modules/bootloader/loader"
 	"topsinoty.com/modules/bootloader/loader/component"
+	"topsinoty.com/modules/libauthpol"
 )
 
 type fake struct {
@@ -86,7 +87,7 @@ func fresh() *loader.Loader {
 	loading := loader.New("browser-component", catalog, 1<<20)
 	for _, role := range []string{"A", "B", "C", "D", "F"} {
 		for _, target := range []string{"demo#A", "demo#B", "demo#C"} {
-			loading.Approved[loader.Approval{Role: "demo#" + role, Target: target, Action: "Call"}] = true
+			loading.Approved[libauthpol.Rule{Role: "demo#" + role, Target: target, Action: "Call"}] = true
 		}
 	}
 	return loading

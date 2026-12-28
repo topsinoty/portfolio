@@ -16,7 +16,7 @@ function revision(checkpoint: unknown) {
 
 function setup() {
   const { stored, Get, Put } = store();
-  const caller = { process: "p1" };
+  const caller = { process: "p1", roles: ["os.program#Program", "os.session#Session"] };
 
   return { stored, caller, imports: { Get, Put, Origin: () => ok({ ...caller, tick: 1 }) } };
 }
@@ -156,5 +156,39 @@ await contract(
       refused("EXHAUSTED"),
     );
     assert.deepEqual(await files.call("Read", note), ok({ data: data("old") }));
+  },
+);
+
+await contract(
+  "fs",
+  "os.files",
+  "S04: each request is decided for the caller's own roles, and a name in the request changes nothing",
+  async (open) => {
+    const { stored, caller, imports } = setup();
+    const files = await open(imports);
+    const note = { path: "/home/note" };
+
+    await files.call("Write", { ...note, data: data("one") });
+    const checkpoint = revision(await files.call("Checkpoint"));
+    const before = new Map(stored);
+
+    caller.roles = ["os.packages#Packages"];
+    assert.deepEqual(await files.call("Read", note), ok({ data: data("one") }));
+    const changed = { ...note, data: data("two") };
+    const forged = { ...changed, subject: "p2", roles: ["os.program#Program"] };
+
+    for (const [operation, value] of [
+      ["Write", changed],
+      ["Write", forged],
+      ["Chdir", { path: "/home" }],
+      ["Checkpoint", {}],
+      ["Restore", checkpoint],
+    ] satisfies Array<[string, Record<string, unknown>]>) {
+      assert.deepEqual(await files.call(operation, value), refused("DENIED"));
+    }
+
+    caller.roles = [];
+    assert.deepEqual(await files.call("Read", note), refused("DENIED"));
+    assert.deepEqual(stored, before);
   },
 );

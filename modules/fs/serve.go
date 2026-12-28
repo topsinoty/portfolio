@@ -4,19 +4,26 @@ package main
 
 import (
 	"crypto/sha256"
+	_ "embed"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 
 	"go.bytecodealliance.org/cm"
-	"topsinoty.com/os/share/contracts/call/process"
+	"topsinoty.com/modules/libauthpol"
+	"topsinoty.com/modules/libauthpol/caller"
 	"topsinoty.com/os/share/contracts/call/storage"
 	"topsinoty.com/os/share/contracts/provide/files"
 	"topsinoty.com/os/share/contracts/types"
 )
 
 const current = "files/tree"
+
+//go:embed rules.toml
+var rules []byte
+
+var policy = libauthpol.Parse(rules)
 
 var (
 	loaded  tree
@@ -85,13 +92,12 @@ func commit(nodes tree) *types.Error {
 	return nil
 }
 
-func located(relative files.ID) (string, string, *types.Error) {
-	origin := process.Origin()
-	if failure := origin.Err(); failure != nil {
+func located(relative files.ID, action string) (string, string, *types.Error) {
+	asking, failure := caller.Current()
+	if failure != nil {
 		return "", "", failure
 	}
-	caller := string(origin.OK().Process)
-	base, present := working[caller]
+	base, present := working[asking.Process]
 	if !present {
 		base = "/"
 	}
@@ -99,5 +105,5 @@ func located(relative files.ID) (string, string, *types.Error) {
 	if err != nil {
 		return "", "", refused(err)
 	}
-	return caller, target, nil
+	return asking.Process, target, asking.Check(policy, target, action)
 }

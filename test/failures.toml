@@ -67,3 +67,6 @@ tests = [
   'D05: a crashed program is stopped, cleaned up and reported to the journal once',
   'D05: with no Program provider a command is refused, and nothing installs it by another path',
 ]
+
+[libauthpol]
+tests = ['s04_v02_a_malformed_policy_allows_nothing']

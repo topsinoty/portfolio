@@ -1,5 +1,5 @@
 import * as z from "zod/mini";
-import { ok, refused } from "./service.ts";
+import { called, ok, refused } from "./service.ts";
 import { store } from "./store.ts";
 
 const bytes = z.object({ artifact: z.string() });
@@ -47,6 +47,7 @@ export function loader() {
       return { artifact };
     },
     imports: {
+      ...called("os.program#Program"),
       Get,
       Put,
       Inspect: (value: unknown) => {

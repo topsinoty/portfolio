@@ -1,4 +1,4 @@
-import { origin } from "os:process/process@0.4.1";
+import { origin } from "os:process/process@0.4.2";
 
 const retention = 1024;
 const log: Array<{ origin: string; tick: bigint; category: string; detail: string }> = [];

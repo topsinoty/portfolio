@@ -6,7 +6,7 @@ import (
 	"go.bytecodealliance.org/cm"
 )
 
-// Exports represents the caller-defined exports from "os:process/process@0.4.1".
+// Exports represents the caller-defined exports from "os:process/process@0.4.2".
 var Exports struct {
 	// ForkThread represents the caller-defined, exported function "fork-thread".
 	//
@@ -31,8 +31,9 @@ var Exports struct {
 
 	// Origin represents the caller-defined, exported function "origin".
 	//
-	// Return the process whose call the current thread handles and the tick the kernel
-	// accepted it. A thread that handles no call is MISSING.
+	// Return the process whose call the current thread handles, the roles the loader
+	// bound that process to, and the tick the kernel accepted it. A thread that handles
+	// no call is MISSING.
 	//
 	//	origin: func() -> result<origin-output, error>
 	Origin func() (result cm.Result[OriginOutputShape, OriginOutput, Error])

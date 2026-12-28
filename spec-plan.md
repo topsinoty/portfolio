@@ -186,7 +186,13 @@ do.
   - A link is a reference: the loader makes it as an authorized caller (Q01), and each call is checked against grants.
   - The Authorization service is withdrawn. The loader is the one decision maker I03 designates, and grants at
     activation what the trust policy approves. No program can ask for a right at runtime.
-  - S04 now asks each service that governs its own resources to decide against a policy it declares.
+  - S04: `modules/libauthpol` holds one kind of rule, a role, a target and an action, and decides against a set of
+    them. A target that is a path covers everything below it. A malformed policy allows nothing.
+  - The bootloader decides grants with it from `os/etc/policy.toml`. Files, Display, Session and Packages each
+    decide every request with it from their own `rules.toml`, for the roles Process Origin reports (0.4.2). The
+    loader binds a process to its roles and the kernel stamps them, so nothing in a request can name another caller.
+  - Journal accepts a record from any process the trust policy lets call it, and Supervisor lets a process watch
+    only itself. Catalog publishes the same public list to everyone. None of the three has a rules file.
 - Catalog (S01):
   - `modules/pkgm` serves Catalog as an ordinary service, as catalog.smithy says. It is not
     served from the trusted image: I04 checks a grant on every call, local ones included, so serving it locally would
@@ -256,7 +262,6 @@ do.
     profile and policy are embedded by `os/etc`, and the catalog and bundles by `os/share/contracts`, so no module
     reads from a `build` folder.
 - Next, the target layout. Parts are independent and own their scope, and policy is a library:
-  - `libauthpol`, the authority policy library: each part declares its rules where they apply, and the library decides.
   - The kernel is its own component, which the plan names and the bootloader loads (B09).
   - D01 in full: a hung domain must be stopped without freezing the desktop.
 - Decisions for the owner:
@@ -265,7 +270,6 @@ do.
   - Watch's `role` cannot be limited by policy. A role granted Watch can name a role that is not running, and the
     Supervisor's Require starts it. Closing this needs a loader lookup that starts nothing.
 - Known gaps:
-  - S04 has no evidence until `fs` decides requests with `libauthpol`.
   - B09 has no evidence: the kernel is linked into the boot image, and the loader calls it directly.
   - A blocking Wait returns BUSY.
   - A consumer L10 suspends stays suspended: no supervisor restarts its provider.

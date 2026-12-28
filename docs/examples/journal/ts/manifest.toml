@@ -1,6 +1,6 @@
 name = 'journal'
 version = '0.1.0'
-imports = ['os.process#Process@0.4.1']
+imports = ['os.process#Process@0.4.2']
 exports = ['os.journal#Journal@0.4.0']
 needs = [{ target = 'os.process#Process', action = 'Origin' }]
 

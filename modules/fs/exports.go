@@ -9,6 +9,7 @@ import (
 
 	"go.bytecodealliance.org/cm"
 	"topsinoty.com/modules/contracts"
+	"topsinoty.com/modules/libauthpol/caller"
 	"topsinoty.com/os/share/contracts/call/storage"
 	"topsinoty.com/os/share/contracts/provide/files"
 	"topsinoty.com/os/share/contracts/types"
@@ -22,12 +23,12 @@ type (
 	pathOutcome  = cm.Result[string, files.ID, files.Error]
 )
 
-func opened(relative files.ID) (tree, string, *types.Error) {
-	nodes, failure := live()
+func opened(relative files.ID, action string) (tree, string, *types.Error) {
+	_, target, failure := located(relative, action)
 	if failure != nil {
 		return tree{}, "", failure
 	}
-	_, target, failure := located(relative)
+	nodes, failure := live()
 	return nodes, target, failure
 }
 
@@ -39,7 +40,7 @@ func absent(nodes tree, path string) *types.Error {
 }
 
 func read(relative files.ID) readOutcome {
-	nodes, target, failure := opened(relative)
+	nodes, target, failure := opened(relative, "Read")
 	if failure != nil {
 		return cm.Err[readOutcome](*failure)
 	}
@@ -50,7 +51,7 @@ func read(relative files.ID) readOutcome {
 }
 
 func write(data cm.List[uint8], relative files.ID) writeOutcome {
-	nodes, target, failure := opened(relative)
+	nodes, target, failure := opened(relative, "Write")
 	if failure != nil {
 		return cm.Err[writeOutcome](*failure)
 	}
@@ -69,7 +70,7 @@ func write(data cm.List[uint8], relative files.ID) writeOutcome {
 }
 
 func stat(relative files.ID) statOutcome {
-	nodes, target, failure := opened(relative)
+	nodes, target, failure := opened(relative, "Stat")
 	if failure != nil {
 		return cm.Err[statOutcome](*failure)
 	}
@@ -81,7 +82,7 @@ func stat(relative files.ID) statOutcome {
 }
 
 func list(relative files.ID) listOutcome {
-	nodes, target, failure := opened(relative)
+	nodes, target, failure := opened(relative, "List")
 	if failure != nil {
 		return cm.Err[listOutcome](*failure)
 	}
@@ -98,7 +99,7 @@ func list(relative files.ID) listOutcome {
 }
 
 func chdir(relative files.ID) pathOutcome {
-	caller, target, failure := located(relative)
+	asking, target, failure := located(relative, "Chdir")
 	if failure != nil {
 		return cm.Err[pathOutcome](*failure)
 	}
@@ -109,11 +110,14 @@ func chdir(relative files.ID) pathOutcome {
 	if !nodes.isDirectory(target) {
 		return cm.Err[pathOutcome](*absent(nodes, target))
 	}
-	working[caller] = target
+	working[asking] = target
 	return cm.OK[pathOutcome](files.ID(target))
 }
 
 func checkpoint() pathOutcome {
+	if failure := caller.Allowed(policy, "/", "Checkpoint"); failure != nil {
+		return cm.Err[pathOutcome](*failure)
+	}
 	nodes, failure := live()
 	if failure != nil {
 		return cm.Err[pathOutcome](*failure)
@@ -128,6 +132,9 @@ func checkpoint() pathOutcome {
 }
 
 func restore(id files.ID) writeOutcome {
+	if failure := caller.Allowed(policy, "/", "Restore"); failure != nil {
+		return cm.Err[writeOutcome](*failure)
+	}
 	stored := storage.Get(types.ID("files/revisions/" + string(id)))
 	if failure := stored.Err(); failure != nil {
 		return cm.Err[writeOutcome](*failure)

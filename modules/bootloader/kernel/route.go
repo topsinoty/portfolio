@@ -105,13 +105,23 @@ func (epoch *Epoch) Answer(thread string, payload []byte, platform Platform) Fai
 	return Failure{}
 }
 
-func (epoch *Epoch) Origin(thread string) (string, uint64, Failure) {
+type Stamp struct {
+	Process string
+	Tick    uint64
+	Roles   []string
+}
+
+func (epoch *Epoch) Origin(thread string) (Stamp, Failure) {
 	for _, id := range ordered(epoch.Calls) {
 		if call := epoch.Calls[id]; call.Handler == thread {
-			return call.Consumer, call.Tick, Failure{}
+			found := Stamp{Process: call.Consumer, Tick: call.Tick, Roles: []string{}}
+			if caller, known := epoch.Processes[call.Consumer]; known {
+				found.Roles = append(found.Roles, caller.Roles...)
+			}
+			return found, Failure{}
 		}
 	}
-	return "", 0, Rejected(Missing)
+	return Stamp{}, Rejected(Missing)
 }
 
 func (epoch *Epoch) failCallsTo(provider string, platform Platform) Failure {

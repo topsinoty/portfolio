@@ -5,12 +5,13 @@ import (
 
 	"topsinoty.com/modules/bootloader/kernel"
 	"topsinoty.com/modules/bootloader/loader"
+	"topsinoty.com/modules/libauthpol"
 )
 
 func Test_s12_only_the_module_bound_to_the_role_may_link_a_facility(t *testing.T) {
 	loading, booted, platform := fresh(), epoch(t), &fake{}
 	loading.Facilities[loader.Facility{Service: "demo#F", Role: "demo#A"}] = true
-	loading.Approved[loader.Approval{Role: "demo#A", Target: "demo#F", Action: "Show"}] = true
+	loading.Approved[libauthpol.Rule{Role: "demo#A", Target: "demo#F", Action: "Show"}] = true
 	driving := func(name string, exports ...string) spec {
 		return spec{name: name, imports: []imported{{service: "F"}}, exports: exports, needs: []kernel.Need{{Target: "demo#F", Action: "Show"}}, threads: 1}
 	}
@@ -41,7 +42,7 @@ func Test_s12_only_the_module_bound_to_the_role_may_link_a_facility(t *testing.T
 
 func Test_i01_a_need_is_granted_at_start_only_to_the_module_bound_to_the_role_it_is_approved_for(t *testing.T) {
 	loading, booted, platform := fresh(), epoch(t), &fake{}
-	loading.Approved = map[loader.Approval]bool{{Role: "demo#A", Target: "demo#Kernel", Action: "Grant"}: true}
+	loading.Approved = libauthpol.Policy{{Role: "demo#A", Target: "demo#Kernel", Action: "Grant"}: true}
 	granting := func(name string, export string) spec {
 		return spec{name: name, exports: []string{export}, needs: []kernel.Need{{Target: "demo#Kernel", Action: "Grant"}}, threads: 1}
 	}

@@ -1,0 +1,7 @@
+allow = [
+  { role = 'os.program#Program', target = 'os.packages#Packages', action = 'Describe' },
+  { role = 'os.program#Program', target = 'os.packages#Packages', action = 'Install' },
+  { role = 'os.program#Program', target = 'os.packages#Packages', action = 'ListInstalled' },
+  { role = 'os.program#Program', target = 'os.packages#Packages', action = 'Remove' },
+  { role = 'os.program#Program', target = 'os.packages#Packages', action = 'Start' },
+]

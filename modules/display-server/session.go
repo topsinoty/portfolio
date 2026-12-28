@@ -21,6 +21,9 @@ type (
 var invalid = types.ErrorRejected(types.Rejected{Reason: types.ReasonInvalid})
 
 func save(snapshot types.Snapshot) saved {
+	if failure := allowed("os.session#Session", "Save"); failure != nil {
+		return cm.Err[saved](*failure)
+	}
 	checkpoint := files.Checkpoint()
 	if failure := checkpoint.Err(); failure != nil {
 		return cm.Err[saved](*failure)
@@ -34,6 +37,9 @@ func save(snapshot types.Snapshot) saved {
 }
 
 func restore() restored {
+	if failure := allowed("os.session#Session", "Restore"); failure != nil {
+		return cm.Err[restored](*failure)
+	}
 	stored := storage.Get(committed)
 	if failure := stored.Err(); failure != nil {
 		return cm.Err[restored](*failure)

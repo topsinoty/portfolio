@@ -7,11 +7,12 @@ import (
 
 	"topsinoty.com/modules/bootloader/kernel"
 	"topsinoty.com/modules/bootloader/loader"
+	"topsinoty.com/modules/libauthpol"
 )
 
 func Test_s05_each_program_invocation_runs_in_a_process_of_its_own_that_ends_with_its_call(t *testing.T) {
 	loading, booted, platform := fresh(), epoch(t), &fake{}
-	loading.Approved[loader.Approval{Role: "demo#B", Target: loader.Program, Action: "Run"}] = true
+	loading.Approved[libauthpol.Rule{Role: "demo#B", Target: loader.Program, Action: "Run"}] = true
 	program, _ := loading.Load(artifact(spec{name: "program", exports: []string{"Program"}, threads: 2}))
 	loading.Load(artifact(spec{name: "shell", imports: []imported{{service: "Program"}}, exports: []string{"B"}, needs: []kernel.Need{{Target: loader.Program, Action: "Run"}}, threads: 4}))
 	instance, _ := loading.Require(contract("B"), live(booted), platform)
@@ -64,7 +65,7 @@ func Test_s05_each_program_invocation_runs_in_a_process_of_its_own_that_ends_wit
 
 func Test_s05_a_name_no_program_or_several_programs_carry_is_refused_without_a_process(t *testing.T) {
 	loading, booted, platform := fresh(), epoch(t), &fake{}
-	loading.Approved[loader.Approval{Role: "demo#B", Target: loader.Program, Action: "Run"}] = true
+	loading.Approved[libauthpol.Rule{Role: "demo#B", Target: loader.Program, Action: "Run"}] = true
 	loading.Load(artifact(spec{name: "twin", exports: []string{"Program"}, threads: 2}))
 	loading.Load(artifact(spec{name: "twin", exports: []string{"Program", "C"}, threads: 2}))
 	loading.Load(artifact(spec{name: "service", exports: []string{"D"}, threads: 2}))

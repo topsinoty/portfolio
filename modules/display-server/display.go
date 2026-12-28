@@ -13,6 +13,9 @@ import (
 type outcome = cm.Result[types.Error, struct{}, types.Error]
 
 func present(focused cm.Option[types.ID], terminals types.Terminals, windows types.Windows) outcome {
+	if failure := allowed("os.display#Display", "Present"); failure != nil {
+		return cm.Err[outcome](*failure)
+	}
 	var keys, owners []string
 	for _, window := range windows.Slice() {
 		keys = append(keys, string(window.Key))

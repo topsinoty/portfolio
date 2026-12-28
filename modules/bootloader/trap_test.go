@@ -13,7 +13,7 @@ func Test_b05_a_provider_calls_the_kernel_and_the_loader_before_it_is_ready(t *t
 	boot := trusted(t, []byte(trapPolicy))
 	seed := artifact([]imported{{"os.process#Process", "process"}, {"os.loader#Loader", "loader"}}, 0)
 	platform := &fake{traps: []scriptedTrap{
-		{"os:process/process@0.4.1", "Inspect", `{"target":"$thread"}`},
+		{"os:process/process@0.4.2", "Inspect", `{"target":"$thread"}`},
 		{"os:loader/loader@0.4.0", "Load", carrying(artifact([]imported{}, 4<<20))},
 	}}
 	started(t, boot, seeded(seed), platform)

@@ -43,8 +43,8 @@ func (boot *controller) handle(delivery kernel.Delivery, given arguments, platfo
 	case "os.process#Process Yield":
 		return done(kernel.Failure{})
 	case "os.process#Process Origin":
-		process, tick, failure := epoch.Origin(delivery.Thread)
-		return output{"process": process, "tick": tick}, failure
+		found, failure := epoch.Origin(delivery.Thread)
+		return output{"process": found.Process, "tick": found.Tick, "roles": found.Roles}, failure
 	case "os.process#Process Wait":
 		return named(given.Process, func(process string) (any, kernel.Failure) {
 			ended, failure := epoch.Wait(caller, process)

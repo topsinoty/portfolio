@@ -3,12 +3,13 @@ namespace os.process
 
 use os.types#Amount
 use os.types#Id
+use os.types#Ids
 use os.types#Interrupted
 use os.types#Rejected
 
 /// The single process interface for the loader, utilities and authorized programs.
 service Process {
-    version: "0.4.1"
+    version: "0.4.2"
     operations: [
         Spawn
         ForkThread
@@ -102,7 +103,7 @@ operation Kill {
     }
 }
 
-/// Return the process whose call the current thread handles and the tick the kernel accepted it. A thread that handles no call is MISSING.
+/// Return the process whose call the current thread handles, the roles the loader bound that process to, and the tick the kernel accepted it. A thread that handles no call is MISSING.
 operation Origin {
     output := {
         @required
@@ -110,5 +111,8 @@ operation Origin {
 
         @required
         tick: Amount
+
+        @required
+        roles: Ids
     }
 }

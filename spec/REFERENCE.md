@@ -155,7 +155,7 @@ The presentation facility. The platform provides it, and policy names the roles 
 
 Declared errors — Interrupted, Rejected.
 
-## os.process#Process · 0.4.1
+## os.process#Process · 0.4.2
 
 The single process interface for the loader, utilities and authorized programs.
 
@@ -164,7 +164,7 @@ The single process interface for the loader, utilities and authorized programs.
 | ForkThread | process Id, entry Id | thread Id | Create a suspended thread at a declared local entry. |
 | Inspect | target Id | state State | Return the current lifecycle state. |
 | Kill | process Id | {} | Stop all threads and reclaim process-owned resources. |
-| Origin | {} | process Id, tick Amount | Return the process whose call the current thread handles and the tick the kernel accepted it. A thread that handles no call is MISSING. |
+| Origin | {} | process Id, tick Amount, roles Ids | Return the process whose call the current thread handles, the roles the loader bound that process to, and the tick the kernel accepted it. A thread that handles no call is MISSING. |
 | Resume | target Id | {} | Remove the applicable suspension without satisfying outstanding waits. |
 | Spawn | module Id | process Id | Create a stopped process for a validated staged module under loader authority. |
 | Suspend | target Id | {} | Preserve continuation and prevent scheduling. |

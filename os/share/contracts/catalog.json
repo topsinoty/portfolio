@@ -67,9 +67,9 @@
   },
   {
     "service": "os.process#Process",
-    "version": "0.4.1",
-    "pin": "sha256:5f841beee631d7e848b50e924a15f05d22f47e68e7a8eabb512238d348bd71ca",
-    "interface": "os:process/process@0.4.1"
+    "version": "0.4.2",
+    "pin": "sha256:0a3622d968453504b52a8356364a24037c8f1f8e4ca87cee0769cec285566c41",
+    "interface": "os:process/process@0.4.2"
   },
   {
     "service": "os.program#Program",
