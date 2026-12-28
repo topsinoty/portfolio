@@ -8,12 +8,4 @@ roles = [
   'os.displaymanager#DisplayManager',
 ]
 choices = [{ role = 'os.program#Program', artifact = 'programs' }]
-seeds = [
-  'system',
-  'display',
-  'files',
-  'session',
-  'display-manager',
-  'packages',
-  'programs'
-]
+seeds = ['system', 'display', 'files', 'session', 'display-manager', 'packages', 'programs']

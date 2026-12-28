@@ -163,7 +163,9 @@ export async function buildWasm(folders: ReadonlyArray<string>) {
     await buildCrate(folder, flags, output);
   }
 
-  for (const manifest of await exampleManifests()) {
+  const manifests = await exampleManifests();
+
+  for (const manifest of manifests) {
     await buildExample(manifest);
   }
 }

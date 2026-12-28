@@ -16,6 +16,7 @@ const entries = catalog.parse(
   JSON.parse(await readFile("os/share/contracts/catalog.json", "utf8")),
 );
 const program = entries.find((entry) => entry.service === "os.program#Program");
+const programs = await readFile("modules/programs/build/artifact.id", "utf8");
 const window = z.object({ key: z.string() });
 const terminal = z.object({ windowKey: z.string(), transcript: z.string() });
 const frame = z.object({ windows: z.array(window), terminals: z.array(terminal) });
@@ -51,10 +52,6 @@ async function crashing() {
     artifact: new Uint8Array(await readFile(path.join(folder, "artifact.wasm"))),
     id: await readFile(path.join(folder, "artifact.id"), "utf8"),
   };
-}
-
-async function identity(name: string) {
-  return readFile(`modules/${name}/build/artifact.id`, "utf8");
 }
 
 async function boot(
@@ -122,7 +119,7 @@ function tree(artifact: Uint8Array) {
 await test("D05 S05: installation is an ordinary program a terminal runs, and Packages retains what it installs", async () => {
   const artifact = new Uint8Array(await readFile("modules/system/build/artifact.wasm"));
   const stored = new Map([["files/tree", tree(artifact)]]);
-  const machine = await boot(stored, ["packages", "programs"], await identity("programs"));
+  const machine = await boot(stored, ["packages", "programs"], programs);
 
   try {
     const installed = await command(machine, "install /home/journal.wasm");
@@ -155,7 +152,7 @@ await test("D05: with no Program provider a command is refused, and nothing inst
 });
 
 await test("D05: reset is an ordinary program, and the desktop shows the empty session it commits", async () => {
-  const machine = await boot(new Map(), ["packages", "programs"], await identity("programs"));
+  const machine = await boot(new Map(), ["packages", "programs"], programs);
 
   try {
     const { shown } = await command(machine, "reset");
