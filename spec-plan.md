@@ -212,6 +212,10 @@ do.
 - Program (S05): the loader keeps a provider of `os.program#Program` as a template that runs no call itself. Each Run
   routed to it waits in the kernel until the loader builds a fresh process from the same staged module, and that
   process is stopped when its call ends. The provider's other exports stay on the shared process.
+- Service tests: `test/services/` checks each service through its contract alone. It loads the packed module on its own
+  and answers the operations it imports, so a build in another language runs the same cases (F03). Four cases stay as
+  unit tests because no contract shows them: Journal's retention limit, malformed Authorization rules, and two forms
+  of damaged file tree.
 - Evidence (step 11): `pnpm evidence` files each test outcome under the rules its name carries and runs the gate.
   It reports 87 of 94 rules with passing evidence. A rule with evidence still needs review against V02's paths.
 - Page switchover (D01, U01, U02):

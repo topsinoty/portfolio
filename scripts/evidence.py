@@ -30,7 +30,7 @@ def outcomes(command, pattern, passed, name_group, result_group):
 def collected():
     rust = outcomes(["cargo", "test", "--workspace", "--locked"], RUST, "ok", 1, 2)
     node = outcomes(
-        ["node", "--import", "./config/modules.ts", "--test", "--test-timeout=60000", "--test-reporter=tap", "test/platform/*.ts"],
+        ["node", "--import", "./config/modules.ts", "--test", "--test-timeout=60000", "--test-reporter=tap", "test/platform/*.ts", "test/services/*.ts"],
         NODE,
         "ok",
         2,

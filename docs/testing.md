@@ -10,22 +10,22 @@ Which checks to run, and when a test earns its place. The scripts are defined in
 
 Run every check through `mise exec node@26.15.1 pnpm@12.28.0 python@3.12 --`.
 
-| Run          | When                                          | Covers                                                                                                                                                                     |
-| ------------ | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm check` | Every change                                  | Rust format and Clippy, types, lint, unused code, CSS, format, the specification's Smithy model and derived files, unit and platform tests, docs vocabulary, offline links |
-| `pnpm docs`  | Docs changed                                  | Topics, glossary and the system diagram render in the local MkDocs site                                                                                                    |
-| `pnpm test`  | `os/`, pages, a Worker or the desktop changed | The browser suites in Chromium against `dist/` on a static file server: the CV without scripting and before entry, entering, using and reloading the desktop, Workers      |
+| Run          | When                                          | Covers                                                                                                                                                                              |
+| ------------ | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm check` | Every change                                  | Rust format and Clippy, types, lint, unused code, CSS, format, the specification's Smithy model and derived files, unit, service and platform tests, docs vocabulary, offline links |
+| `pnpm docs`  | Docs changed                                  | Topics, glossary and the system diagram render in the local MkDocs site                                                                                                             |
+| `pnpm test`  | `os/`, pages, a Worker or the desktop changed | The browser suites in Chromium against `dist/` on a static file server: the CV without scripting and before entry, entering, using and reloading the desktop, Workers               |
 
 ### Setup
 
 - A fresh clone needs the network once. `pnpm install` runs `postinstall`, which builds the components in `modules/`.
   A crate with a `manifest.toml` is packed into `build/artifact.wasm`; the others are transpiled to `build/index.js`.
   A service with a TypeScript twin in `docs/examples/<name>/ts/` is also built with componentize-js and packed
-  with the same `manifest.toml`, so the platform tests run the same cases on both (F03).
+  with the same `manifest.toml`, so the platform and service tests run the same cases on both (F03).
   After that, the checks run offline. `pnpm check` rebuilds the components its platform tests load.
 - `pnpm check` needs Smithy CLI, pinned in `mise.toml`; run `mise install` once. `scripts/spec.py` validates `spec/`,
   regenerates its derived files and fails if any byte changed.
-- `pnpm evidence`, after `pnpm check`, runs the Rust and platform tests, builds `dist/`, runs the browser suites and files each outcome under every rule ID
+- `pnpm evidence`, after `pnpm check`, runs the Rust, service and platform tests, builds `dist/`, runs the browser suites and files each outcome under every rule ID
   its test name carries, in `build/conformance/`. It fills `report.json` from the spec's template and runs
   `spec/tools/gate.py` on it, which lists every rule still without passing evidence. A test name carries only the
   rules the test checks.
@@ -52,6 +52,10 @@ A test is code to maintain, so each one earns its place. Add a test only when al
 
 - Don't test wiring, one-line pass-throughs, a library's own behaviour, markup or layout, or how something used to
   work.
+- Test a service through its contract, in `test/services/`. The test loads the packed module on its own, answers the
+  operations it imports and checks what its own operations return, so it holds for any language. The same cases also
+  run on every build in `docs/examples/<name>/<language>/`.
+- Keep a unit test inside a module only for behaviour its contract cannot show.
 - Name a test after the behaviour it checks.
 - When behaviour changes or is removed, change or delete its tests in the same commit.
 - Before review, revert a fix, confirm its test fails, then restore the fix.

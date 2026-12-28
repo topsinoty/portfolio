@@ -1,0 +1,122 @@
+import assert from "node:assert/strict";
+import { glob, readFile } from "node:fs/promises";
+import { test } from "node:test";
+import * as z from "zod/mini";
+import { createPlatform } from "~/boot/platform/platform";
+import { nodeHost } from "../../platform/support/host.ts";
+
+const input = z.record(z.string(), z.unknown());
+const prepared = z.object({ tag: z.literal("ok"), val: z.string() });
+const event = z.object({ tag: z.literal("ok"), val: z.object({ cause: z.string() }) });
+const answer = z.object({ operation: z.optional(z.string()), payload: z.instanceof(Uint8Array) });
+const received = z.object({ tag: z.literal("ok"), val: answer });
+
+type Input = z.infer<typeof input>;
+type Imports = Record<string, (value: Input) => unknown>;
+
+export function ok(output: unknown = {}): unknown {
+  return { ok: output };
+}
+
+export function refused(reason: string): unknown {
+  return { err: { rejected: { reason } } };
+}
+
+function encode(value: unknown) {
+  return new TextEncoder().encode(JSON.stringify(value));
+}
+
+function decode(payload: Uint8Array): unknown {
+  return JSON.parse(new TextDecoder().decode(payload));
+}
+
+async function start(path: string, namespace: string, imports: Imports) {
+  const platform = createPlatform(await nodeHost());
+  const image = new Uint8Array(await readFile(path));
+  const domain = prepared.parse(await platform.prepare(image, "browser-component")).val;
+  const calls: Array<{ operation: string; input: Input }> = [];
+  const threads = { next: 0 };
+
+  async function dispatch(thread: string) {
+    const { cause } = event.parse(await platform.dispatch(50n, domain, thread)).val;
+
+    assert.notEqual(cause, "fault");
+
+    return cause;
+  }
+
+  async function reply(thread: string) {
+    const trapped = received.parse(await platform.receive(domain, thread)).val;
+    const operation = trapped.operation ?? "";
+    const value = input.parse(decode(trapped.payload));
+    const serve = imports[operation];
+
+    assert.ok(serve, `${namespace} called ${operation}, which this test does not offer`);
+    calls.push({ operation, input: value });
+    await platform.transfer(domain, undefined, encode(serve(value)), thread);
+  }
+
+  async function run(thread: string): Promise<unknown> {
+    let cause = await dispatch(thread);
+
+    while (cause !== "exit") {
+      if (cause === "trap") {
+        await reply(thread);
+      }
+
+      cause = await dispatch(thread);
+    }
+
+    const { payload } = received.parse(await platform.receive(domain, thread)).val;
+
+    return payload.length === 0 ? undefined : decode(payload);
+  }
+
+  await run("initial");
+
+  return {
+    calls,
+    call: async (operation: string, value: Input = {}) => {
+      threads.next += 1;
+      const thread = `call-${String(threads.next)}`;
+
+      await platform.transfer(domain, `${namespace}#${operation}`, encode(value), thread);
+
+      return run(thread);
+    },
+    stop: async () => platform.discard(domain),
+  };
+}
+
+type Service = Awaited<ReturnType<typeof start>>;
+
+export async function contract(
+  module: string,
+  namespace: string,
+  title: string,
+  body: (open: (imports: Imports) => Promise<Service>) => Promise<void>,
+) {
+  const twins = await Array.fromAsync(glob(`docs/examples/${module}/*/build/artifact.wasm`));
+  const builds = [
+    { name: title, path: `modules/${module}/build/artifact.wasm` },
+    ...twins.map((path) => ({ name: `${title} (${path.split("/", 4)[3] ?? ""})`, path })),
+  ];
+
+  for (const { name, path } of builds) {
+    await test(name, async () => {
+      const running: Array<Service> = [];
+
+      try {
+        await body(async (imports) => {
+          const service = await start(path, namespace, imports);
+
+          running.push(service);
+
+          return service;
+        });
+      } finally {
+        await Promise.all(running.map(async (service) => service.stop()));
+      }
+    });
+  }
+}

@@ -426,7 +426,6 @@ name = "os-catalog"
 version = "0.0.0"
 dependencies = [
  "os-contracts",
- "os-loader",
  "serde_json",
  "wit-bindgen",
 ]

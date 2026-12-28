@@ -30,31 +30,49 @@ tests = [
 ]
 
 [files]
-tests = ['s08_a_stored_tree_round_trips_and_a_damaged_one_is_refused']
+tests = [
+  'S08 V02: a missing or damaged revision is refused and the live files stay',
+  'S06 V02: a refused store keeps the old contents',
+]
 
 [session]
 tests = [
-  's11_d04_an_incomplete_or_damaged_record_is_refused',
+  'S11 D04 V02: a record damaged at any byte is refused before any file is restored',
+  'S11 V02: an incomplete snapshot or an interrupted commit keeps the previous one',
   'D04 S11: a damaged session record is refused and left as it was'
 ]
 
 [authorization]
-tests = ['s04_malformed_rules_fail_closed']
+tests = [
+  's04_malformed_rules_fail_closed',
+  'S04 V02: a Grant the kernel refuses leaves no grant to withdraw',
+]
 
 [display]
-tests = ['s12_only_a_complete_frame_is_presented']
+tests = ['S12 V02: only a complete frame is presented, in the order supplied']
 
 [display-manager]
-tests = ['d02_deliver_reaches_only_a_live_display_manager_and_never_opens_the_desktop']
+tests = [
+  'd02_deliver_reaches_only_a_live_display_manager_and_never_opens_the_desktop',
+  'D03 V02: an action whose commit is refused is never shown',
+]
 
 [packages]
 tests = [
-  's02_a_damaged_byte_is_invalid_and_changes_nothing',
-  's02_an_interrupted_retention_leaves_no_record',
+  'S02 V02: a damaged artifact or an interrupted retention changes nothing',
+  'S03 V02: retained bytes that verify as another module are refused and never started',
 ]
 
 [catalog]
-tests = ['s01_get_refuses_a_malformed_triple_with_invalid']
+tests = [
+  'S01 V02: Get refuses an untrusted triple with MISSING and a malformed one with INVALID',
+]
+
+[supervisor]
+tests = [
+  'S09 V02: a hung target is isolated, stopped, confirmed, restarted and reported once',
+  'S09 V02: a target whose cleanup is unconfirmed, or that is gone, is reported once and not restarted',
+]
 
 [programs]
 tests = [

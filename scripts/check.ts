@@ -99,6 +99,7 @@ async function check() {
     "--test",
     "--test-timeout=60000",
     "test/platform/*.ts",
+    "test/services/*.ts",
   ]);
 
   for (const command of linters) {
