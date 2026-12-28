@@ -97,8 +97,8 @@
   },
   {
     "service": "os.supervisor#Supervisor",
-    "version": "0.4.0",
-    "pin": "sha256:f3c5e43ab73f94df6c3ed5eb914b1138ae39bb29a1452c81ec3284c003f0a87e",
-    "interface": "os:supervisor/supervisor@0.4.0"
+    "version": "0.4.1",
+    "pin": "sha256:b258326d196e8788fc131ed7d063e711d7697e965c5c0d490df8d3c20fe7df8e",
+    "interface": "os:supervisor/supervisor@0.4.1"
   }
 ]

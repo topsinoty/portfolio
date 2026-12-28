@@ -215,15 +215,16 @@ The durable storage facility. The platform provides it, and policy names the rol
 
 Declared errors — Interrupted, Rejected.
 
-## os.supervisor#Supervisor · 0.4.0
+## os.supervisor#Supervisor · 0.4.1
 
 Ordinary service that observes progress and requests controlled recovery.
 
 | Operation | Input | Output | Guarantee |
 |---|---|---|---|
+| Investigate | {} | {} | Investigate every watch whose deadline the call's accepted tick has reached: inspect the target, stop a live one, confirm its end, require its role again within the restart bound and report it once to the system journal. |
 | Progress | watch Id | {} | Renew the calling target’s progress deadline. |
 | Unwatch | watch Id | {} | End observation. |
-| Watch | process Id, interval Amount | watch Id | Begin monitoring the authorized target. |
+| Watch | process Id, interval Amount, role? Contract | watch Id | Begin monitoring the authorized target. The deadline is interval ticks after the kernel accepted the call. A role the target serves is required again after the target is stopped and cleaned up. |
 
 Declared errors — Interrupted, Rejected.
 

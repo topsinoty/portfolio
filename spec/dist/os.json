@@ -2908,6 +2908,18 @@
                 "smithy.api#documentation": "The durable storage facility. The platform provides it, and policy names the roles that may use it."
             }
         },
+        "os.supervisor#Investigate": {
+            "type": "operation",
+            "input": {
+                "target": "smithy.api#Unit"
+            },
+            "output": {
+                "target": "smithy.api#Unit"
+            },
+            "traits": {
+                "smithy.api#documentation": "Investigate every watch whose deadline the call's accepted tick has reached: inspect the target, stop a live one, confirm its end, require its role again within the restart bound and report it once to the system journal."
+            }
+        },
         "os.supervisor#Progress": {
             "type": "operation",
             "input": {
@@ -2936,8 +2948,11 @@
         },
         "os.supervisor#Supervisor": {
             "type": "service",
-            "version": "0.4.0",
+            "version": "0.4.1",
             "operations": [
+                {
+                    "target": "os.supervisor#Investigate"
+                },
                 {
                     "target": "os.supervisor#Progress"
                 },
@@ -2995,7 +3010,7 @@
                 "target": "os.supervisor#WatchOutput"
             },
             "traits": {
-                "smithy.api#documentation": "Begin monitoring the authorized target."
+                "smithy.api#documentation": "Begin monitoring the authorized target. The deadline is interval ticks after the kernel accepted the call. A role the target serves is required again after the target is stopped and cleaned up."
             }
         },
         "os.supervisor#WatchInput": {
@@ -3012,6 +3027,9 @@
                     "traits": {
                         "smithy.api#required": {}
                     }
+                },
+                "role": {
+                    "target": "os.types#Contract"
                 }
             },
             "traits": {

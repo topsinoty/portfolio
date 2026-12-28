@@ -17,5 +17,5 @@ world contracts {
     import os:program/program@0.4.0;
     import os:session/session@0.4.0;
     import os:storage/storage@0.4.1;
-    import os:supervisor/supervisor@0.4.0;
+    import os:supervisor/supervisor@0.4.1;
 }
