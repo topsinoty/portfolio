@@ -67,7 +67,7 @@ area in DEPLOYMENT.md. These are the choices I would make:
 - **Pins:** SHA-256 of the exact bytes, with Web Crypto.
 - **Clock:** 1000 ticks per second, from `performance.now`.
 - **Threads:** one per process. `ForkThread` returns EXHAUSTED, which K02 allows as a declared limit.
-- **Interruption (P05):** the loader instruments each image with a yield import at loop headers and function entries.
+- **Interruption (P05):** Prepare instruments each image with a yield import at loop headers and function entries.
   Dispatch runs for a budget of ticks and gets control back at the next yield. That suspends a computation and keeps
   its continuation, which `Worker.terminate` alone cannot do.
 - **Discard (P06):** one fresh Worker per domain, terminated on discard, so no memory is reused across domains.
@@ -220,7 +220,6 @@ do.
   no longer verifies the old contracts or package locks. `pnpm build`, `dev`, `start`, `contracts`, `package` and
   `test` still load the old runtime through `scripts/cli.ts` and fail until the switchover.
 - Known gaps:
-  - P05 interruption needs image instrumentation; Dispatch ignores its budget.
   - A blocking Wait returns BUSY.
   - A consumer L10 suspends stays suspended: no supervisor restarts its provider.
   - Replace refuses with BUSY while the old provider holds any exclusive lease, since the manifest declares no

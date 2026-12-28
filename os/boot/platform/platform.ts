@@ -28,7 +28,7 @@ export interface Host {
 }
 
 const event = z.object({
-  cause: z.enum(["trap", "exit", "fault"]),
+  cause: z.enum(["trap", "expired", "exit", "fault"]),
   exitCode: z.optional(z.number()),
 });
 const received = z.object({
@@ -53,6 +53,7 @@ async function attempt(act: () => Promise<unknown>) {
 
 export function createPlatform(host: Host) {
   const domains = new Map<string, { domain: Domain; send: ReturnType<typeof connect> }>();
+  const running = new Map<string, Promise<unknown>>();
   const counter = { next: 0 };
 
   async function on<T>(id: string, act: (send: ReturnType<typeof connect>) => Promise<T>) {
@@ -64,6 +65,7 @@ export function createPlatform(host: Host) {
   function stop(id: string) {
     domains.get(id)?.domain.terminate();
     domains.delete(id);
+    running.delete(id);
 
     return Promise.resolve({ tag: "ok", val: undefined });
   }
@@ -96,7 +98,7 @@ export function createPlatform(host: Host) {
         return id;
       });
     },
-    dispatch: async (_budget: bigint, domain: string, thread: string) =>
+    dispatch: async (budget: bigint, domain: string, thread: string) =>
       on(domain, async (send) => {
         const limit = AbortSignal.timeout(Number(host.bounds.transitionTicks));
         const expired = Promise.withResolvers<{ cause: "fault" }>();
@@ -105,7 +107,14 @@ export function createPlatform(host: Host) {
           expired.resolve({ cause: "fault" });
         });
 
-        const done = await Promise.race([send("dispatch", { thread }), expired.promise]);
+        const milliseconds = Number((budget * 1000n) / host.bounds.ticksPerSecond);
+        const returned = Promise.race([
+          send("dispatch", { thread, budget: milliseconds }),
+          expired.promise,
+        ]);
+
+        running.set(domain, returned);
+        const done = await returned;
 
         if (limit.aborted) {
           await stop(domain);
@@ -146,7 +155,11 @@ export function createPlatform(host: Host) {
         clearTimeout(timer);
       }
     },
-    interrupt: stop,
+    interrupt: async (domain: string) =>
+      on(domain, async (send) => {
+        void send("interrupt", {});
+        await running.get(domain);
+      }),
     discard: stop,
     now: () => ({ tag: "ok", val: BigInt(Math.floor(performance.timeOrigin + performance.now())) }),
   };

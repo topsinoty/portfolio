@@ -14,14 +14,16 @@ import { type Port, request } from "~/boot/platform/port";
 
 type Callable = (...values: ReadonlyArray<unknown>) => Promise<unknown>;
 interface Event {
-  cause: "trap" | "exit" | "fault";
+  cause: "trap" | "expired" | "exit" | "fault";
   exitCode?: number;
 }
 
 const callable = z.custom<Callable>((value) => typeof value === "function");
 const root = z.record(z.string(), z.record(z.string(), callable));
 const glue = z.object({
-  start: z.custom<(imports: unknown) => Promise<unknown>>((value) => typeof value === "function"),
+  start: z.custom<(imports: unknown, pause: () => Promise<void> | undefined) => Promise<unknown>>(
+    (value) => typeof value === "function",
+  ),
 });
 const variant = z.object({ payload: z.object({ tag: z.string(), val: z.unknown() }) });
 
@@ -32,8 +34,11 @@ interface Thread {
   trap?: { alias: string; id: string; payload: Uint8Array };
   answer?: Uint8Array;
   resume?: (outcome: Outcome) => void;
+  proceed?: (value: undefined) => void;
   result?: Uint8Array;
 }
+
+const hopMilliseconds = 10;
 
 async function settle(event: Promise<Event>, done: (event: Event) => void) {
   done(await event);
@@ -43,13 +48,59 @@ export function serveDomain(port: Port) {
   type Root = Record<string, Record<string, Callable>>;
   const threads = new Map<string, Thread>();
   const models = new Map<string, Model>();
-  const state: { root: Root; settle: (event: Event) => void; current: string; stray: boolean } = {
+  const state: {
+    root: Root;
+    settle: (event: Event) => void;
+    current: string;
+    stray: boolean;
+    deadline: number;
+    hop: number;
+    interrupted: boolean;
+  } = {
     root: {},
     settle: () => undefined,
     current: "",
     stray: false,
+    deadline: 0,
+    hop: 0,
+    interrupted: false,
   };
-  const loaded = Promise.withResolvers<(imports: unknown) => Promise<unknown>>();
+  const loaded = Promise.withResolvers<z.infer<typeof glue>["start"]>();
+
+  async function expire() {
+    const thread = threads.get(state.current);
+    if (!thread) {
+      return;
+    }
+
+    const resumed = Promise.withResolvers<undefined>();
+
+    thread.proceed = resumed.resolve;
+    state.settle({ cause: "expired" });
+    await resumed.promise;
+  }
+
+  async function hop() {
+    const turned = Promise.withResolvers<undefined>();
+
+    setTimeout(turned.resolve, 0);
+    await turned.promise;
+    state.hop = performance.now() + hopMilliseconds;
+
+    if (state.interrupted) {
+      await expire();
+    }
+  }
+
+  function pause() {
+    const now = performance.now();
+
+    if (now >= state.deadline) {
+      return expire();
+    }
+
+    return now < state.hop ? undefined : hop();
+  }
 
   function trap(alias: string, model: Model, id: string) {
     return async (...values: ReadonlyArray<unknown>) => {
@@ -138,7 +189,7 @@ export function serveDomain(port: Port) {
     try {
       const start = await loaded.promise;
 
-      state.root = root.parse(await start(imports()));
+      state.root = root.parse(await start(imports(), pause));
 
       return { cause: "exit", exitCode: 0 };
     } catch {
@@ -146,7 +197,7 @@ export function serveDomain(port: Port) {
     }
   }
 
-  async function dispatch(id: string): Promise<Event> {
+  async function dispatch(id: string, budget: number): Promise<Event> {
     if (state.stray) {
       return { cause: "fault" };
     }
@@ -157,6 +208,9 @@ export function serveDomain(port: Port) {
     threads.set(id, thread);
     state.current = id;
     state.settle = event.resolve;
+    state.deadline = performance.now() + budget;
+    state.hop = performance.now() + hopMilliseconds;
+    state.interrupted = false;
 
     if (!thread.started) {
       thread.started = true;
@@ -172,6 +226,11 @@ export function serveDomain(port: Port) {
 
       delete thread.answer;
       delete thread.trap;
+    } else if (thread.proceed) {
+      const proceed = thread.proceed;
+
+      delete thread.proceed;
+      proceed(undefined);
     }
 
     return event.promise;
@@ -187,7 +246,7 @@ export function serveDomain(port: Port) {
 
       loaded.resolve(glue.parse(await import(source)).start);
     },
-    dispatch: async (message) => dispatch(message.thread),
+    dispatch: async (message) => dispatch(message.thread, message.budget),
     receive: (message) => {
       const thread = threads.get(message.thread);
       const trapped = thread?.trap;
@@ -201,6 +260,9 @@ export function serveDomain(port: Port) {
       }
 
       return { payload: thread?.result ?? new Uint8Array() };
+    },
+    interrupt: () => {
+      state.interrupted = true;
     },
     transfer: (message) => {
       const thread = threads.get(message.thread);

@@ -9,13 +9,14 @@ export interface Port {
 const thread = z.object({ thread: z.string() });
 const messages = {
   load: z.object({ glue: z.string(), bundles: z.record(z.string(), bundle), names }),
-  dispatch: thread,
+  dispatch: z.object({ thread: z.string(), budget: z.number() }),
   receive: thread,
   transfer: z.object({
     thread: z.string(),
     entry: z.optional(z.string()),
     payload: z.instanceof(Uint8Array),
   }),
+  interrupt: z.object({}),
 };
 
 type Kind = keyof typeof messages;
@@ -24,7 +25,7 @@ type Handlers = { [K in Kind]: (message: Message<K>) => unknown };
 
 const envelope = z.object({
   id: z.number(),
-  kind: z.enum(["load", "dispatch", "receive", "transfer"]),
+  kind: z.enum(["load", "dispatch", "receive", "transfer", "interrupt"]),
   body: z.unknown(),
 });
 const reply = z.object({ id: z.number(), ok: z.boolean(), value: z.unknown() });
@@ -42,6 +43,9 @@ function handle(handlers: Handlers, kind: Kind, body: unknown) {
     }
     case "transfer": {
       return handlers.transfer(messages.transfer.parse(body));
+    }
+    case "interrupt": {
+      return handlers.interrupt(messages.interrupt.parse(body));
     }
   }
 }

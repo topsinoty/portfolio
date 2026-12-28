@@ -1,3 +1,4 @@
+pub mod meter;
 pub mod module;
 
 wit_bindgen::generate!({
@@ -10,7 +11,7 @@ struct Transpile;
 
 impl Guest for Transpile {
     fn transpile(component: Vec<u8>) -> Result<String, String> {
-        module::module(&component)
+        module::metered(&component)
     }
 }
 

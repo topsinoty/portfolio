@@ -1,4 +1,4 @@
-use os_transpile::module::module;
+use os_transpile::module::{metered, module};
 use wit_component::{ComponentEncoder, StringEncoding, dummy_module, embed_component_metadata};
 use wit_parser::{ManglingAndAbi, Resolve};
 
@@ -32,4 +32,14 @@ fn imports_and_exports_suspend_through_one_start() {
     assert!(text.contains("export const start = (imports) =>"));
     assert!(text.contains("WebAssembly.Suspending"));
     assert!(text.contains("WebAssembly.promising"));
+}
+
+#[test]
+fn p05_an_image_starts_with_the_yield_function_its_cores_import() {
+    let text = component()
+        .map(|bytes| metered(&bytes))
+        .and_then(Result::ok)
+        .unwrap_or_default();
+    assert!(text.contains("export const start = (imports, pause) =>"));
+    assert!(text.contains("\"[os]\": { yield: new WebAssembly.Suspending(pause) }"));
 }
