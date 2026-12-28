@@ -18,7 +18,7 @@ function count(calls: Calls, wanted: string) {
 }
 
 await contract(
-  "supervisor",
+  "system",
   "os.supervisor",
   "S09: observations bind to the authenticated target, and a forged renewal is denied and moves nothing",
   async (open) => {
@@ -42,7 +42,7 @@ await contract(
 );
 
 await contract(
-  "supervisor",
+  "system",
   "os.supervisor",
   "S09: a role the caller does not serve is denied",
   async (open) => {
@@ -55,7 +55,7 @@ await contract(
 );
 
 await contract(
-  "supervisor",
+  "system",
   "os.supervisor",
   "S09 P02: deadlines count from the kernel tick, expire at equality and never overflow",
   async (open) => {
@@ -80,7 +80,7 @@ await contract(
 );
 
 await contract(
-  "supervisor",
+  "system",
   "os.supervisor",
   "S09: expiry triggers investigation, and a target already ended is never killed",
   async (open) => {
@@ -96,7 +96,7 @@ await contract(
 );
 
 await contract(
-  "supervisor",
+  "system",
   "os.supervisor",
   "S09 V02: a hung target is isolated, stopped, confirmed, restarted and reported once",
   async (open) => {
@@ -127,7 +127,7 @@ await contract(
 );
 
 await contract(
-  "supervisor",
+  "system",
   "os.supervisor",
   "S09 V02: a target whose cleanup is unconfirmed, or that is gone, is reported once and not restarted",
   async (open) => {
@@ -155,7 +155,7 @@ await contract(
 );
 
 await contract(
-  "supervisor",
+  "system",
   "os.supervisor",
   "S09: restarts of one role are bounded at three while every hung target is still stopped",
   async (open) => {
@@ -183,7 +183,7 @@ await contract(
   },
 );
 
-await contract("supervisor", "os.supervisor", "S09: Unwatch ends observation", async (open) => {
+await contract("system", "os.supervisor", "S09: Unwatch ends observation", async (open) => {
   const host = processes("p1");
   const supervisor = await open(host.imports);
   const watch = watched.parse(await supervisor.call("Watch", self)).ok;

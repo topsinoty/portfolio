@@ -1,4 +1,4 @@
-module topsinoty.com/modules/install
+module topsinoty.com/modules/programs
 
 go 1.27.5
 

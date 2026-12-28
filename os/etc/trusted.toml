@@ -19,8 +19,8 @@ privilege = 'Grants and revokes rights at runtime through Kernel Grant and Revok
 enforcement = 'Policy approves those needs for its role only. The kernel refuses any right outside the subject process declared needs, and the service grants only to the process that asks.'
 
 [[trusted]]
-owner = 'modules/supervisor'
-privilege = 'Inspects, suspends, kills and waits on processes, and requires roles again through the loader.'
+owner = 'modules/system'
+privilege = 'Its Supervisor part inspects, suspends, kills and waits on processes, and requires roles again through the loader.'
 enforcement = 'Policy approves those needs for its role only. It investigates only watches a process made for itself, restarts a role only after Wait confirms the end and at most a bounded number of times.'
 
 [[trusted]]

@@ -142,7 +142,7 @@ do.
     serializes calls into the image.
   - `modules/transpile` emits JSPI modules with `start(imports)`.
   - `test/platform/boot.ts` boots the real image with `worker_threads` domains. `test/platform/journal.ts` boots
-    `modules/journal` as a role: the controller calls Record, the handler traps Origin, the kernel answers it and the
+    `modules/system` as the Journal role: the controller calls Record, the handler traps Origin, the kernel answers it and the
     outcome returns across workers. Both run in `pnpm check`.
   - The controller calls roles through `Kernel` `invoke` and records lifecycle observations in the journal role.
   - A process handles one call at a time. A dispatch running past transition-ticks faults its domain.
@@ -203,13 +203,14 @@ do.
   Activate, and Remove leaves BUSY to the loader's Unload. Policy approves those loader operations and storage for the
   Packages role. `modules/pkgm` is the old package manager and is not extended.
 - Supervisor (S09, 0.4.1):
-  - `modules/supervisor` counts every deadline from the Origin tick of the Watch or Progress call, so a target never
+  - Supervisor lives with Journal in `modules/system`, one process. It counts every deadline from the Origin tick of the Watch or Progress call, so a target never
     names its own time. A process watches only itself; Progress and Unwatch from any other process are DENIED.
   - Watch may name a role the caller serves (checked by Loader Require and Locate). After a hung target is stopped,
     that role is required again, at most `RESTARTS` (3) times per role.
   - Investigate is the trigger apart from the target: the controller calls it on the plan's Supervisor role at each
     platform Run. Each due watch is inspected first; a live target is suspended and killed, Wait must confirm the end
-    before any restart, and the finding is one journal record. A target already ended is never killed.
+    before any restart, and the finding is one journal record, which the Supervisor part adds to the Journal part
+    directly, stamped with the Investigate call's Origin. A target already ended is never killed.
 - Program (S05): the loader keeps a provider of `os.program#Program` as a template that runs no call itself. Each Run
   routed to it waits in the kernel until the loader builds a fresh process from the same staged module, and that
   process is stopped when its call ends. The provider's other exports stay on the shared process.
@@ -230,9 +231,10 @@ do.
     published `topsi-site-build` v0.8.0, pinned by SHA-256 in `scripts/site.toml`.
   - `test/browser/` checks U01, U02, D01 and D02 D03 in Chromium, and `pnpm evidence` files those outcomes.
 - Installation and reset (D05, DisplayManager 0.4.2):
-  - `modules/install` reads the file a command names through Files and hands it to Packages Install. `modules/reset`
-    commits an empty desktop through Session Save. Both export Program, hold only the rights policy approves for that
-    role, and run through Submit like any other program.
+  - `modules/programs` serves Program, and the first argument word picks the command. `install <path>` reads the
+    file through Files and hands it to Packages Install; `reset` commits an empty desktop through Session Save. Any
+    other or missing command word, or the wrong number of words, is usage (exit 2). It holds only the rights policy
+    approves for that role, and runs through Submit like any other program.
   - Submit runs a terminal's draft through the Program role, words in order as arguments, then reads the desktop back
     from the session, so what a command commits is what the screen shows.
   - The loader reports each invocation process that faulted, and the next platform Run records it in the journal once.
@@ -252,9 +254,9 @@ do.
 - Next:
   - D01 in full: a hung domain must be stopped without freezing the desktop.
 - Decisions for the owner:
-  - A typed command has no way to pick its program. Require takes only a role and every program exports the same
-    Program role, so `install` and `reset` cannot reach different modules. The boot plan's choice decides which module
-    serves Program until the spec says how a command names its program.
+  - A typed command cannot name its program: Require takes only a role, and every program exports the same Program
+    role. So installation and reset are one module, `programs`, which the plan's choice names, and the first word of a
+    command picks what it does. Another program still needs the spec to say how a command names its program.
   - Reset cannot write the session directly: DisplayManager keeps the desktop in memory, and its next action would
     overwrite the reset. Reset has to go through the desktop's owner.
   - Watch's `role` cannot be limited by policy. A role granted Watch can name a role that is not running, and the

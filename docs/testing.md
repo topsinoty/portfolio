@@ -21,8 +21,9 @@ Run every check through `mise exec node@26.15.1 pnpm@12.28.0 python@3.12 --`.
 - A fresh clone needs the network once. `pnpm install` runs `postinstall`, which builds the components in `modules/`.
   A Go module is built with TinyGo, a Rust crate with Cargo. `modules/loader/pack` packs a module with a
   `manifest.toml` into `build/artifact.wasm`; the boot image, which has none, is transpiled to `build/index.js`.
-  A service with a TypeScript twin in `docs/examples/<name>/ts/` is also built with componentize-js and packed
-  with the same `manifest.toml`, so the platform and service tests run the same cases on both (F03).
+  Each twin in `docs/examples/<name>/<language>/` has its own `manifest.toml` declaring the contract it serves; the
+  build makes it with componentize-js and packs it with that manifest, so the platform and service tests run the
+  same cases on both (F03).
   After that, the checks run offline. `pnpm check` rebuilds the components its platform tests load.
 - `pnpm check` needs Smithy CLI, pinned in `mise.toml`; run `mise install` once. `scripts/spec.py` validates `spec/`,
   regenerates its derived files and fails if any byte changed.
@@ -55,7 +56,7 @@ A test is code to maintain, so each one earns its place. Add a test only when al
   work.
 - Test a service through its contract, in `test/services/`. The test loads the packed module on its own, answers the
   operations it imports and checks what its own operations return, so it holds for any language. The same cases also
-  run on every build in `docs/examples/<name>/<language>/`.
+  run on every build in `docs/examples/<name>/<language>/` whose manifest exports that contract.
 - Keep a unit test inside a module only for behaviour its contract cannot show.
 - Name a test after the behaviour it checks.
 - When behaviour changes or is removed, change or delete its tests in the same commit.

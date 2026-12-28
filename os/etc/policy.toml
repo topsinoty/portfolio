@@ -32,7 +32,6 @@ approve = [
   { role = 'os.supervisor#Supervisor', target = 'os.process#Process', action = 'Wait' },
   { role = 'os.supervisor#Supervisor', target = 'os.loader#Loader', action = 'Require' },
   { role = 'os.supervisor#Supervisor', target = 'os.loader#Loader', action = 'Locate' },
-  { role = 'os.supervisor#Supervisor', target = 'os.journal#Journal', action = 'Record' },
 ]
 facilities = [
   { service = 'os.presentation#Presentation', role = 'os.display#Display' },

@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { glob, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import paths from "node:path";
 import { componentize } from "@bytecodealliance/componentize-js";
@@ -47,8 +47,13 @@ export async function pack(component: string, manifest: string, artifact: string
   await run("go", ["run", "./modules/loader/pack", component, manifest, artifact]);
 }
 
-async function buildExample(kind: string, manifest: string) {
-  const folder = `${examples}/${kind}/ts`;
+export async function exampleManifests() {
+  return Array.fromAsync(glob(`${examples}/*/*/manifest.toml`));
+}
+
+async function buildExample(manifest: string) {
+  const folder = paths.dirname(manifest);
+  const kind = paths.basename(paths.dirname(folder));
   const scratch = await mkdtemp(paths.join(tmpdir(), "service-"));
 
   try {
@@ -59,7 +64,7 @@ async function buildExample(kind: string, manifest: string) {
 
     const { component } = await componentize({
       sourcePath: `${scratch}/${kind}.js`,
-      witPath: `modules/${kind}/build/wit`,
+      witPath: `${folder}/build/wit`,
       worldName: `module:${kind}/${kind}`,
       disableFeatures: ["stdio", "random", "clocks", "http", "fetch-event"],
     });
@@ -135,12 +140,6 @@ async function finish(folder: string, component: Uint8Array) {
     `${folder}/manifest.toml`,
     `${folder}/build/artifact.wasm`,
   );
-
-  const kind = paths.basename(folder);
-
-  if (existsSync(`${examples}/${kind}/ts/${kind}.ts`)) {
-    await buildExample(kind, `${folder}/manifest.toml`);
-  }
 }
 
 export async function buildWasm(folders: ReadonlyArray<string>) {
@@ -162,6 +161,12 @@ export async function buildWasm(folders: ReadonlyArray<string>) {
     }
 
     await buildCrate(folder, flags, output);
+  }
+
+  const manifests = await exampleManifests();
+
+  for (const manifest of manifests) {
+    await buildExample(manifest);
   }
 }
 

@@ -1,7 +1,8 @@
 """Give each module what it binds against inside its own build folder, so no module names a path outside itself.
 
 Every module gets build/wit: the contract packages under deps, and its world. The world is a module's own world.wit,
-or else is written from its manifest.toml, or world.toml for the image the loader never admits. Boot also gets the
+or else is written from its manifest.toml, or world.toml for the image the loader never admits. Each example under
+docs/examples/<kind>/<language> with a manifest.toml gets the same, its world named after its kind. Boot also gets the
 deployment's trusted inputs under build/config, and Catalog the bundles it serves under build/contracts.
 """
 
@@ -35,7 +36,7 @@ def replace(folder):
     return folder
 
 
-def bind(module, names):
+def bind(module, name, names):
     wit = replace(module / "build/wit")
     shutil.copytree(WIT / "deps", wit / "deps")
     if (module / "world.wit").exists():
@@ -46,14 +47,16 @@ def bind(module, names):
         shutil.copy(WIT / "contracts.wit", wit / "contracts.wit")
         return
     declared = tomllib.loads(declaration.read_text())
-    (wit / "world.wit").write_text(world(module.name, declared, names))
+    (wit / "world.wit").write_text(world(name, declared, names))
 
 
 def main():
     names = interfaces()
     declared = [*ROOT.glob("modules/*/Cargo.toml"), *ROOT.glob("modules/*/go.mod")]
     for module in sorted({path.parent for path in declared}):
-        bind(module, names)
+        bind(module, module.name, names)
+    for example in sorted(ROOT.glob("docs/examples/*/*/manifest.toml")):
+        bind(example.parent, example.parent.parent.name, names)
     config = replace(ROOT / "modules/boot/build/config")
     for source in TRUSTED:
         shutil.copy(source, config / source.name)

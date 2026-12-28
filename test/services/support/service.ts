@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
-import { glob, readFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
+import paths from "node:path";
 import { test } from "node:test";
+import { parse } from "smol-toml";
 import * as z from "zod/mini";
 import { createPlatform } from "~/boot/platform/platform";
+import { exampleManifests } from "@scripts/wasm";
 import { nodeHost } from "../../platform/support/host.ts";
 
 const input = z.record(z.string(), z.unknown());
@@ -10,6 +13,7 @@ const prepared = z.object({ tag: z.literal("ok"), val: z.string() });
 const event = z.object({ tag: z.literal("ok"), val: z.object({ cause: z.string() }) });
 const answer = z.object({ operation: z.optional(z.string()), payload: z.instanceof(Uint8Array) });
 const received = z.object({ tag: z.literal("ok"), val: answer });
+const declared = z.object({ exports: z.array(z.string()) });
 
 type Input = z.infer<typeof input>;
 type Imports = Record<string, (value: Input) => unknown>;
@@ -96,10 +100,23 @@ export async function contract(
   title: string,
   body: (open: (imports: Imports) => Promise<Service>) => Promise<void>,
 ) {
-  const twins = await Array.fromAsync(glob(`docs/examples/${module}/*/build/artifact.wasm`));
+  const manifests = await exampleManifests();
+  const twins = [];
+
+  for (const manifest of manifests) {
+    const { exports } = declared.parse(parse(await readFile(manifest, "utf8")));
+
+    if (exports.some((reference) => reference.startsWith(`${namespace}#`))) {
+      twins.push(paths.dirname(manifest));
+    }
+  }
+
   const builds = [
     { name: title, path: `modules/${module}/build/artifact.wasm` },
-    ...twins.map((path) => ({ name: `${title} (${path.split("/", 4)[3] ?? ""})`, path })),
+    ...twins.map((folder) => ({
+      name: `${title} (${paths.basename(folder)})`,
+      path: `${folder}/build/artifact.wasm`,
+    })),
   ];
 
   for (const { name, path } of builds) {
