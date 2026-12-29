@@ -2,7 +2,7 @@ import * as z from "zod/mini";
 import { contracts } from "~/boot/platform/contracts";
 import { startKernel } from "~/boot/platform/kernel";
 import type { Domain } from "~/boot/platform/platform";
-import { storage } from "~/boot/platform/storage";
+import { storage } from "~/boot/host/storage";
 import { transpiler } from "~/boot/platform/transpile";
 import { browserStore } from "~/boot/host/store";
 

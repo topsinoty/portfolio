@@ -127,15 +127,17 @@ await contract(
     assert.deepEqual(await files.call("Restore", { revision: "none" }), refused("MISSING"));
     assert.deepEqual(await files.call("Read", note), ok({ data: data("two") }));
 
-    for (const key of before) {
-      stored.set(key, "");
+    for (const tree of ["", '{"/home/x":"AA=="}', '{"/":null,"//b":null}']) {
+      for (const key of before) {
+        stored.set(key, data(tree));
+      }
+
+      const damaged = new Map(stored);
+      const restarted = await open(imports);
+
+      assert.deepEqual(await restarted.call("Read", note), refused("INVALID"));
+      assert.deepEqual(stored, damaged);
     }
-
-    const damaged = new Map(stored);
-    const restarted = await open(imports);
-
-    assert.deepEqual(await restarted.call("Read", note), refused("INVALID"));
-    assert.deepEqual(stored, damaged);
   },
 );
 

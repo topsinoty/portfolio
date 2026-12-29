@@ -9,6 +9,8 @@ import (
 
 	"go.bytecodealliance.org/cm"
 	"topsinoty.com/modules/contracts"
+	"topsinoty.com/modules/contracts/wire"
+	"topsinoty.com/modules/fs/fs"
 	"topsinoty.com/modules/libauthpol/caller"
 	"topsinoty.com/os/share/contracts/call/storage"
 	"topsinoty.com/os/share/contracts/provide/files"
@@ -23,20 +25,20 @@ type (
 	pathOutcome  = cm.Result[string, files.ID, files.Error]
 )
 
-func opened(relative files.ID, action string) (tree, string, *types.Error) {
+func opened(relative files.ID, action string) (fs.Tree, string, *types.Error) {
 	_, target, failure := located(relative, action)
 	if failure != nil {
-		return tree{}, "", failure
+		return fs.Tree{}, "", failure
 	}
 	nodes, failure := live()
 	return nodes, target, failure
 }
 
-func absent(nodes tree, path string) *types.Error {
+func absent(nodes fs.Tree, path string) *types.Error {
 	if _, present := nodes[path]; present {
-		return rejected(types.ReasonInvalid)
+		return wire.Rejected(types.ReasonInvalid)
 	}
-	return rejected(types.ReasonMissing)
+	return wire.Rejected(types.ReasonMissing)
 }
 
 func read(relative files.ID) readOutcome {
@@ -44,8 +46,8 @@ func read(relative files.ID) readOutcome {
 	if failure != nil {
 		return cm.Err[readOutcome](*failure)
 	}
-	if found, present := nodes[target]; present && !found.directory {
-		return cm.OK[readOutcome](cm.ToList(found.data))
+	if found, present := nodes[target]; present && !found.Directory {
+		return cm.OK[readOutcome](cm.ToList(found.Data))
 	}
 	return cm.Err[readOutcome](*absent(nodes, target))
 }
@@ -55,14 +57,14 @@ func write(data cm.List[uint8], relative files.ID) writeOutcome {
 	if failure != nil {
 		return cm.Err[writeOutcome](*failure)
 	}
-	if target == "/" || nodes.isDirectory(target) {
-		return cm.Err[writeOutcome](*rejected(types.ReasonConflict))
+	if target == "/" || nodes.IsDirectory(target) {
+		return cm.Err[writeOutcome](*wire.Rejected(types.ReasonConflict))
 	}
-	if !nodes.isDirectory(parent(target)) {
-		return cm.Err[writeOutcome](*absent(nodes, parent(target)))
+	if !nodes.IsDirectory(fs.Parent(target)) {
+		return cm.Err[writeOutcome](*absent(nodes, fs.Parent(target)))
 	}
 	next := maps.Clone(nodes)
-	next[target] = node{data: data.Slice()}
+	next[target] = fs.Node{Data: data.Slice()}
 	if failure := commit(next); failure != nil {
 		return cm.Err[writeOutcome](*failure)
 	}
@@ -76,9 +78,9 @@ func stat(relative files.ID) statOutcome {
 	}
 	found, present := nodes[target]
 	if !present {
-		return cm.Err[statOutcome](*rejected(types.ReasonMissing))
+		return cm.Err[statOutcome](*wire.Rejected(types.ReasonMissing))
 	}
-	return cm.OK[statOutcome](files.StatOutput{Directory: found.directory, Size: files.ByteCount(len(found.data))})
+	return cm.OK[statOutcome](files.StatOutput{Directory: found.Directory, Size: files.ByteCount(len(found.Data))})
 }
 
 func list(relative files.ID) listOutcome {
@@ -86,13 +88,13 @@ func list(relative files.ID) listOutcome {
 	if failure != nil {
 		return cm.Err[listOutcome](*failure)
 	}
-	if !nodes.isDirectory(target) {
+	if !nodes.IsDirectory(target) {
 		return cm.Err[listOutcome](*absent(nodes, target))
 	}
 	var children []types.FileEntry
 	for _, path := range slices.Sorted(maps.Keys(nodes)) {
-		if path != target && parent(path) == target {
-			children = append(children, types.FileEntry{Name: types.ID(path[strings.LastIndex(path, "/")+1:]), Directory: nodes[path].directory})
+		if path != target && fs.Parent(path) == target {
+			children = append(children, types.FileEntry{Name: types.ID(path[strings.LastIndex(path, "/")+1:]), Directory: nodes[path].Directory})
 		}
 	}
 	return cm.OK[listOutcome](files.Entries(cm.ToList(children)))
@@ -107,7 +109,7 @@ func chdir(relative files.ID) pathOutcome {
 	if failure != nil {
 		return cm.Err[pathOutcome](*failure)
 	}
-	if !nodes.isDirectory(target) {
+	if !nodes.IsDirectory(target) {
 		return cm.Err[pathOutcome](*absent(nodes, target))
 	}
 	working[asking] = target
@@ -122,8 +124,8 @@ func checkpoint() pathOutcome {
 	if failure != nil {
 		return cm.Err[pathOutcome](*failure)
 	}
-	bytes := encode(nodes)
-	id := revision(bytes)
+	bytes := fs.Encode(nodes)
+	id := fs.Revision(bytes)
 	put := storage.Put(cm.ToList(bytes), types.ID("files/revisions/"+id))
 	if failure := put.Err(); failure != nil {
 		return cm.Err[pathOutcome](*failure)
@@ -141,12 +143,12 @@ func restore(id files.ID) writeOutcome {
 	}
 	bytes := stored.OK().Some()
 	if bytes == nil {
-		return cm.Err[writeOutcome](*rejected(types.ReasonMissing))
+		return cm.Err[writeOutcome](*wire.Rejected(types.ReasonMissing))
 	}
-	if revision(bytes.Slice()) != string(id) {
-		return cm.Err[writeOutcome](*rejected(types.ReasonInvalid))
+	if fs.Revision(bytes.Slice()) != string(id) {
+		return cm.Err[writeOutcome](*wire.Rejected(types.ReasonInvalid))
 	}
-	nodes, err := decode(bytes.Slice())
+	nodes, err := fs.Decode(bytes.Slice())
 	if err != nil {
 		return cm.Err[writeOutcome](*refused(err))
 	}

@@ -8,6 +8,7 @@ import (
 	"slices"
 
 	"go.bytecodealliance.org/cm"
+	"topsinoty.com/modules/contracts/wire"
 	"topsinoty.com/os/share/contracts/call/loader"
 	"topsinoty.com/os/share/contracts/call/storage"
 	"topsinoty.com/os/share/contracts/provide/packages"
@@ -24,11 +25,6 @@ type (
 	records         = map[string][]byte
 )
 
-func rejected(reason types.Reason) *types.Error {
-	found := types.ErrorRejected(types.Rejected{Reason: reason})
-	return &found
-}
-
 func stored() (records, *types.Error) {
 	found := storage.Get(installed)
 	if failure := found.Err(); failure != nil {
@@ -40,7 +36,7 @@ func stored() (records, *types.Error) {
 		return kept, nil
 	}
 	if json.Unmarshal(bytes.Slice(), &kept) != nil || kept == nil {
-		return records{}, rejected(types.ReasonInvalid)
+		return records{}, wire.Rejected(types.ReasonInvalid)
 	}
 	return kept, nil
 }
@@ -58,7 +54,7 @@ func retained(module packages.ID) ([]byte, *types.Error) {
 	}
 	bytes, present := kept[string(module)]
 	if !present {
-		return []byte{}, rejected(types.ReasonMissing)
+		return []byte{}, wire.Rejected(types.ReasonMissing)
 	}
 	return bytes, nil
 }
@@ -104,7 +100,7 @@ func describe(module packages.ID) manifestOutcome {
 		return cm.Err[manifestOutcome](*failure)
 	}
 	if inspected.OK().Module != module {
-		return cm.Err[manifestOutcome](*rejected(types.ReasonInvalid))
+		return cm.Err[manifestOutcome](*wire.Rejected(types.ReasonInvalid))
 	}
 	return cm.OK[manifestOutcome](inspected.OK().Manifest)
 }
@@ -119,7 +115,7 @@ func start(module packages.ID) idOutcome {
 		return cm.Err[idOutcome](*failure)
 	}
 	if *staged.OK() != module {
-		return cm.Err[idOutcome](*rejected(types.ReasonInvalid))
+		return cm.Err[idOutcome](*wire.Rejected(types.ReasonInvalid))
 	}
 	return loader.Activate(module)
 }
@@ -130,7 +126,7 @@ func remove(module packages.ID) doneOutcome {
 		return cm.Err[doneOutcome](*failure)
 	}
 	if _, present := kept[string(module)]; !present {
-		return cm.Err[doneOutcome](*rejected(types.ReasonMissing))
+		return cm.Err[doneOutcome](*wire.Rejected(types.ReasonMissing))
 	}
 	delete(kept, string(module))
 	unloaded := loader.Unload(module)

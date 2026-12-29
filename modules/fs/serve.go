@@ -3,14 +3,12 @@
 package main
 
 import (
-	"crypto/sha256"
 	_ "embed"
-	"encoding/base64"
-	"encoding/hex"
-	"encoding/json"
 	"errors"
 
 	"go.bytecodealliance.org/cm"
+	"topsinoty.com/modules/contracts/wire"
+	"topsinoty.com/modules/fs/fs"
 	"topsinoty.com/modules/libauthpol"
 	"topsinoty.com/modules/libauthpol/caller"
 	"topsinoty.com/os/share/contracts/call/storage"
@@ -26,56 +24,30 @@ var rules []byte
 var policy = libauthpol.Parse(rules)
 
 var (
-	loaded  tree
+	loaded  fs.Tree
 	working = map[string]string{}
-	reasons = map[refusal]types.Reason{invalid: types.ReasonInvalid, denied: types.ReasonDenied}
+	reasons = map[fs.Refusal]types.Reason{fs.Invalid: types.ReasonInvalid, fs.Denied: types.ReasonDenied}
 )
 
-func rejected(reason types.Reason) *types.Error {
-	found := types.ErrorRejected(types.Rejected{Reason: reason})
-	return &found
-}
-
 func refused(err error) *types.Error {
-	var found refusal
+	var found fs.Refusal
 	errors.As(err, &found)
-	return rejected(reasons[found])
+	return wire.Rejected(reasons[found])
 }
 
-func layout() tree {
-	return tree{"/": {directory: true}, "/home": {directory: true}}
-}
-
-func encode(nodes tree) []byte {
-	stored := map[string]json.RawMessage{}
-	for path, found := range nodes {
-		stored[path] = json.RawMessage("null")
-		if !found.directory {
-			stored[path], _ = json.Marshal(base64.StdEncoding.EncodeToString(found.data))
-		}
-	}
-	bytes, _ := json.Marshal(stored)
-	return bytes
-}
-
-func revision(bytes []byte) string {
-	digest := sha256.Sum256(bytes)
-	return "sha256:" + hex.EncodeToString(digest[:])
-}
-
-func live() (tree, *types.Error) {
+func live() (fs.Tree, *types.Error) {
 	if loaded != nil {
 		return loaded, nil
 	}
 	stored := storage.Get(current)
 	if failure := stored.Err(); failure != nil {
-		return tree{}, failure
+		return fs.Tree{}, failure
 	}
-	nodes := layout()
+	nodes := fs.Layout()
 	if bytes := stored.OK().Some(); bytes != nil {
-		decoded, err := decode(bytes.Slice())
+		decoded, err := fs.Decode(bytes.Slice())
 		if err != nil {
-			return tree{}, refused(err)
+			return fs.Tree{}, refused(err)
 		}
 		nodes = decoded
 	}
@@ -83,8 +55,8 @@ func live() (tree, *types.Error) {
 	return nodes, nil
 }
 
-func commit(nodes tree) *types.Error {
-	put := storage.Put(cm.ToList(encode(nodes)), current)
+func commit(nodes fs.Tree) *types.Error {
+	put := storage.Put(cm.ToList(fs.Encode(nodes)), current)
 	if failure := put.Err(); failure != nil {
 		return failure
 	}
@@ -101,7 +73,7 @@ func located(relative files.ID, action string) (string, string, *types.Error) {
 	if !present {
 		base = "/"
 	}
-	target, err := resolve(base, string(relative))
+	target, err := fs.Resolve(base, string(relative))
 	if err != nil {
 		return "", "", refused(err)
 	}

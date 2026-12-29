@@ -1,6 +1,6 @@
 import { openDB } from "idb";
 import * as z from "zod/mini";
-import type { Store } from "~/boot/platform/storage";
+import type { Store } from "~/boot/host/storage";
 
 const kept = z.optional(z.string());
 

@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { Worker } from "node:worker_threads";
 import { contracts } from "~/boot/platform/contracts";
 import type { Host } from "~/boot/platform/platform";
-import { storage } from "~/boot/platform/storage";
+import { storage } from "~/boot/host/storage";
 import { transpiler } from "~/boot/platform/transpile";
 
 export const bounds = {

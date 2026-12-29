@@ -8,16 +8,25 @@ import (
 
 	"go.bytecodealliance.org/cm"
 	"topsinoty.com/modules/contracts"
+	"topsinoty.com/modules/contracts/wire"
+	"topsinoty.com/modules/supervisor/supervisor"
 	"topsinoty.com/os/share/contracts/call/journal"
 	"topsinoty.com/os/share/contracts/call/loader"
 	"topsinoty.com/os/share/contracts/call/process"
-	"topsinoty.com/os/share/contracts/provide/supervisor"
+	service "topsinoty.com/os/share/contracts/provide/supervisor"
 	"topsinoty.com/os/share/contracts/types"
 )
 
 type (
 	watchOutcome = cm.Result[string, types.ID, types.Error]
 	doneOutcome  = cm.Result[types.Error, struct{}, types.Error]
+)
+
+const restarts uint64 = 3
+
+var (
+	watches   supervisor.Watches
+	restarted = map[types.Contract]uint64{}
 )
 
 func described(failure types.Error) string {
@@ -43,8 +52,8 @@ func restart(role cm.Option[types.Contract]) string {
 	return fmt.Sprintf("%s restarted as %s", contract.Service, *required.OK())
 }
 
-func examine(found watch) string {
-	target := types.ID(found.target)
+func examine(found supervisor.Watch) string {
+	target := types.ID(found.Target)
 	inspected := process.Inspect(target)
 	if failure := inspected.Err(); failure != nil {
 		return fmt.Sprintf("%s missed its deadline and cannot be inspected: %s", target, described(*failure))
@@ -63,7 +72,7 @@ func examine(found watch) string {
 	if failure := waited.Err(); failure != nil {
 		return fmt.Sprintf("%s missed its deadline while %s; stop requested: %t; cleanup unconfirmed (%s), so it is not restarted", target, state, stopped, described(*failure))
 	}
-	return fmt.Sprintf("%s missed its deadline while %s; ended %s; %s", target, state, waited.OK().End, restart(found.role))
+	return fmt.Sprintf("%s missed its deadline while %s; ended %s; %s", target, state, waited.OK().End, restart(found.Role))
 }
 
 func observe(interval types.Amount, target types.ID, role cm.Option[types.Contract]) watchOutcome {
@@ -73,9 +82,9 @@ func observe(interval types.Amount, target types.ID, role cm.Option[types.Contra
 	}
 	caller := origin.OK().Process
 	if caller != target {
-		return cm.Err[watchOutcome](*rejected(types.ReasonDenied))
+		return cm.Err[watchOutcome](*wire.Rejected(types.ReasonDenied))
 	}
-	ends, failure := deadline(uint64(origin.OK().Tick), uint64(interval))
+	ends, failure := supervisor.Deadline(uint64(origin.OK().Tick), uint64(interval))
 	if failure != nil {
 		return cm.Err[watchOutcome](*failure)
 	}
@@ -89,10 +98,10 @@ func observe(interval types.Amount, target types.ID, role cm.Option[types.Contra
 			return cm.Err[watchOutcome](*failure)
 		}
 		if *located.OK() != caller {
-			return cm.Err[watchOutcome](*rejected(types.ReasonDenied))
+			return cm.Err[watchOutcome](*wire.Rejected(types.ReasonDenied))
 		}
 	}
-	id := add(watch{target: string(caller), interval: uint64(interval), deadline: ends, role: role})
+	id := watches.Add(supervisor.Watch{Target: string(caller), Interval: uint64(interval), Deadline: ends, Role: role})
 	return cm.OK[watchOutcome](types.ID(id))
 }
 
@@ -101,14 +110,14 @@ func progress(id types.ID) doneOutcome {
 	if failure := origin.Err(); failure != nil {
 		return cm.Err[doneOutcome](*failure)
 	}
-	found, failure := owned(string(origin.OK().Process), string(id))
+	found, failure := watches.Owned(string(origin.OK().Process), string(id))
 	if failure == nil {
-		found.deadline, failure = deadline(uint64(origin.OK().Tick), found.interval)
+		found.Deadline, failure = supervisor.Deadline(uint64(origin.OK().Tick), found.Interval)
 	}
 	if failure != nil {
 		return cm.Err[doneOutcome](*failure)
 	}
-	live[string(id)] = found
+	watches.Keep(string(id), found)
 	return cm.OK[doneOutcome](struct{}{})
 }
 
@@ -117,10 +126,10 @@ func unwatch(id types.ID) doneOutcome {
 	if failure := origin.Err(); failure != nil {
 		return cm.Err[doneOutcome](*failure)
 	}
-	if _, failure := owned(string(origin.OK().Process), string(id)); failure != nil {
+	if _, failure := watches.Owned(string(origin.OK().Process), string(id)); failure != nil {
 		return cm.Err[doneOutcome](*failure)
 	}
-	delete(live, string(id))
+	watches.Drop(string(id))
 	return cm.OK[doneOutcome](struct{}{})
 }
 
@@ -130,7 +139,7 @@ func investigate() doneOutcome {
 		return cm.Err[doneOutcome](*failure)
 	}
 	reported := cm.OK[doneOutcome](struct{}{})
-	for _, found := range due(uint64(origin.OK().Tick)) {
+	for _, found := range watches.Due(uint64(origin.OK().Tick)) {
 		recorded := journal.Record("supervisor", examine(found))
 		if !reported.IsErr() {
 			reported = recorded
@@ -140,8 +149,8 @@ func investigate() doneOutcome {
 }
 
 func init() {
-	supervisor.Exports.Watch = contracts.Serve3(observe)
-	supervisor.Exports.Progress = contracts.Serve1(progress)
-	supervisor.Exports.Unwatch = contracts.Serve1(unwatch)
-	supervisor.Exports.Investigate = contracts.Serve0(investigate)
+	service.Exports.Watch = contracts.Serve3(observe)
+	service.Exports.Progress = contracts.Serve1(progress)
+	service.Exports.Unwatch = contracts.Serve1(unwatch)
+	service.Exports.Investigate = contracts.Serve0(investigate)
 }

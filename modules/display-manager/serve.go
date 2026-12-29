@@ -8,10 +8,12 @@ import (
 
 	"go.bytecodealliance.org/cm"
 	"topsinoty.com/modules/contracts"
+	"topsinoty.com/modules/contracts/wire"
+	"topsinoty.com/modules/display-manager/display-manager"
 	"topsinoty.com/os/share/contracts/call/display"
 	"topsinoty.com/os/share/contracts/call/loader"
 	"topsinoty.com/os/share/contracts/call/session"
-	"topsinoty.com/os/share/contracts/provide/display-manager"
+	service "topsinoty.com/os/share/contracts/provide/display-manager"
 	"topsinoty.com/os/share/contracts/types"
 )
 
@@ -21,13 +23,13 @@ type (
 )
 
 var (
-	current desk
+	current displaymanager.Desk
 	opened  bool
 	running = map[types.ID]types.ID{}
 )
 
-func present(shown desk) *types.Error {
-	presented := display.Present(shown.focused, types.Terminals(cm.ToList(shown.terminals)), types.Windows(cm.ToList(shown.windows)))
+func present(shown displaymanager.Desk) *types.Error {
+	presented := display.Present(shown.Focused, types.Terminals(cm.ToList(shown.Terminals)), types.Windows(cm.ToList(shown.Windows)))
 	return presented.Err()
 }
 
@@ -38,21 +40,21 @@ func done(failure *types.Error) doneOutcome {
 	return cm.OK[doneOutcome](struct{}{})
 }
 
-func commit(next desk) *types.Error {
-	saved := session.Save(next.snapshot())
+func commit(next displaymanager.Desk) *types.Error {
+	saved := session.Save(next.Snapshot())
 	if failure := saved.Err(); failure != nil {
 		return failure
 	}
-	next.revision = *saved.OK()
+	next.Revision = *saved.OK()
 	current, opened = next, true
 	return present(next)
 }
 
-func change(action func(*desk) *types.Error) *types.Error {
+func change(action func(*displaymanager.Desk) *types.Error) *types.Error {
 	if !opened {
-		return rejected(types.ReasonClosed)
+		return wire.Rejected(types.ReasonClosed)
 	}
-	next := current.clone()
+	next := current.Clone()
 	if failure := action(&next); failure != nil {
 		return failure
 	}
@@ -65,7 +67,7 @@ func change(action func(*desk) *types.Error) *types.Error {
 		return failure
 	}
 	current = shown
-	next = shown.clone()
+	next = shown.Clone()
 	if failure := action(&next); failure != nil {
 		if unseen := present(shown); unseen != nil {
 			return unseen
@@ -83,15 +85,15 @@ func refusedAs(failure *types.Error, reason types.Reason) bool {
 	return refusal != nil && refusal.Reason == reason
 }
 
-func latest() (desk, bool, *types.Error) {
+func latest() (displaymanager.Desk, bool, *types.Error) {
 	found := session.Restore()
 	if failure := found.Err(); failure != nil {
-		return desk{}, false, failure
+		return displaymanager.Desk{}, false, failure
 	}
 	if snapshot := found.OK().Some(); snapshot != nil {
-		return restored(*snapshot), true, nil
+		return displaymanager.Restored(*snapshot), true, nil
 	}
-	return desk{}, false, nil
+	return displaymanager.Desk{}, false, nil
 }
 
 func openDesktop() doneOutcome {
@@ -100,10 +102,10 @@ func openDesktop() doneOutcome {
 		failure = present(shown)
 	}
 	if failure == nil && !kept {
-		saved := session.Save(shown.snapshot())
+		saved := session.Save(shown.Snapshot())
 		failure = saved.Err()
 		if failure == nil {
-			shown.revision = *saved.OK()
+			shown.Revision = *saved.OK()
 		}
 	}
 	if failure == nil {
@@ -128,8 +130,8 @@ func described(failure *types.Error) string {
 }
 
 func write(key types.ID, text string, submitted bool) *types.Error {
-	return change(func(next *desk) *types.Error {
-		found, failure := next.terminal(key)
+	return change(func(next *displaymanager.Desk) *types.Error {
+		found, failure := next.Terminal(key)
 		if failure != nil {
 			return failure
 		}
@@ -157,15 +159,15 @@ func stop(key types.ID) *types.Error {
 
 func submit(key types.ID) doneOutcome {
 	if !opened {
-		return done(rejected(types.ReasonClosed))
+		return done(wire.Rejected(types.ReasonClosed))
 	}
-	drafted, failure := current.terminal(key)
+	drafted, failure := current.Terminal(key)
 	if failure != nil {
 		return done(failure)
 	}
 	for _, owner := range running {
 		if owner == key {
-			return done(rejected(types.ReasonBusy))
+			return done(wire.Rejected(types.ReasonBusy))
 		}
 	}
 	line := drafted.Input
@@ -206,11 +208,11 @@ func finish(code cm.Option[int32], outcome cm.Option[types.Outcome], process typ
 }
 
 func init() {
-	displaymanager.Exports.OpenDesktop = contracts.Serve0(openDesktop)
-	displaymanager.Exports.Open = contracts.Serve2(func(role types.Contract, terminal bool) keyOutcome {
+	service.Exports.OpenDesktop = contracts.Serve0(openDesktop)
+	service.Exports.Open = contracts.Serve2(func(role types.Contract, terminal bool) keyOutcome {
 		var key types.ID
-		failure := change(func(next *desk) *types.Error {
-			key = next.open(role, terminal)
+		failure := change(func(next *displaymanager.Desk) *types.Error {
+			key = next.Open(role, terminal)
 			return nil
 		})
 		if failure != nil {
@@ -218,30 +220,30 @@ func init() {
 		}
 		return cm.OK[keyOutcome](key)
 	})
-	displaymanager.Exports.Place = contracts.Serve5(func(height types.Amount, key types.ID, width types.Amount, x, y int32) doneOutcome {
-		return done(change(func(next *desk) *types.Error { return next.place(key, x, y, width, height) }))
+	service.Exports.Place = contracts.Serve5(func(height types.Amount, key types.ID, width types.Amount, x, y int32) doneOutcome {
+		return done(change(func(next *displaymanager.Desk) *types.Error { return next.Place(key, x, y, width, height) }))
 	})
-	displaymanager.Exports.Minimize = contracts.Serve2(func(key types.ID, minimized bool) doneOutcome {
-		return done(change(func(next *desk) *types.Error { return next.minimize(key, minimized) }))
+	service.Exports.Minimize = contracts.Serve2(func(key types.ID, minimized bool) doneOutcome {
+		return done(change(func(next *displaymanager.Desk) *types.Error { return next.Minimize(key, minimized) }))
 	})
-	displaymanager.Exports.Focus = contracts.Serve1(func(key types.ID) doneOutcome {
-		return done(change(func(next *desk) *types.Error { return next.focus(key) }))
+	service.Exports.Focus = contracts.Serve1(func(key types.ID) doneOutcome {
+		return done(change(func(next *displaymanager.Desk) *types.Error { return next.Focus(key) }))
 	})
-	displaymanager.Exports.Close = contracts.Serve1(func(key types.ID) doneOutcome {
+	service.Exports.Close = contracts.Serve1(func(key types.ID) doneOutcome {
 		if failure := stop(key); failure != nil {
 			return done(failure)
 		}
-		return done(change(func(next *desk) *types.Error { return next.close(key) }))
+		return done(change(func(next *displaymanager.Desk) *types.Error { return next.Close(key) }))
 	})
-	displaymanager.Exports.Draft = contracts.Serve2(func(input string, key types.ID) doneOutcome {
-		return done(change(func(next *desk) *types.Error {
-			found, failure := next.terminal(key)
+	service.Exports.Draft = contracts.Serve2(func(input string, key types.ID) doneOutcome {
+		return done(change(func(next *displaymanager.Desk) *types.Error {
+			found, failure := next.Terminal(key)
 			if failure == nil {
 				found.Input = input
 			}
 			return failure
 		}))
 	})
-	displaymanager.Exports.Submit = contracts.Serve1(submit)
-	displaymanager.Exports.Finish = contracts.Serve4(finish)
+	service.Exports.Submit = contracts.Serve1(submit)
+	service.Exports.Finish = contracts.Serve4(finish)
 }

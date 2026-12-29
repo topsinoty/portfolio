@@ -1,6 +1,4 @@
-//go:build tinygo.wasm
-
-package main
+package displayserver
 
 import (
 	"bytes"
@@ -11,7 +9,7 @@ import (
 	"topsinoty.com/os/share/contracts/types"
 )
 
-type record struct {
+type Record struct {
 	FilesRevision string          `json:"files-revision"`
 	Focused       *string         `json:"focused"`
 	Revision      string          `json:"revision"`
@@ -19,38 +17,27 @@ type record struct {
 	Windows       types.Windows   `json:"windows"`
 }
 
-func whole(kept record) bool {
-	var keys, owners []string
-	for _, window := range kept.Windows.Slice() {
-		keys = append(keys, string(window.Key))
-	}
-	for _, terminal := range kept.Terminals.Slice() {
-		owners = append(owners, string(terminal.WindowKey))
-	}
-	return complete(keys, owners, kept.Focused)
-}
-
-func pin(kept record) (string, error) {
+func pin(kept Record) (string, error) {
 	kept.Revision = ""
 	body, failure := json.Marshal(kept)
 	digest := sha256.Sum256(body)
 	return "sha256:" + hex.EncodeToString(digest[:]), failure
 }
 
-func commit(kept record, filesRevision string) (string, []byte, bool) {
+func Commit(kept Record, filesRevision string) (string, []byte, bool) {
 	kept.FilesRevision = filesRevision
 	revision, failure := pin(kept)
 	kept.Revision = revision
 	body, broken := json.Marshal(kept)
-	return revision, body, whole(kept) && failure == nil && broken == nil
+	return revision, body, Complete(kept.Windows, kept.Terminals, kept.Focused) && failure == nil && broken == nil
 }
 
-func read(data []byte) (record, bool) {
-	var kept record
+func Read(data []byte) (Record, bool) {
+	var kept Record
 	if json.Unmarshal(data, &kept) != nil {
 		return kept, false
 	}
 	canonical, failure := json.Marshal(kept)
 	revision, unpinned := pin(kept)
-	return kept, failure == nil && unpinned == nil && bytes.Equal(canonical, data) && revision == kept.Revision && whole(kept)
+	return kept, failure == nil && unpinned == nil && bytes.Equal(canonical, data) && revision == kept.Revision && Complete(kept.Windows, kept.Terminals, kept.Focused)
 }

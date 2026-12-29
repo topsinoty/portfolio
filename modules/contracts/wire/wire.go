@@ -1,5 +1,3 @@
-//go:build tinygo.wasm
-
 package wire
 
 import (
@@ -30,6 +28,11 @@ func Refusal(failure values.Failure) types.Error {
 		return types.ErrorInterrupted(types.Interrupted{Outcome: types.Outcome(failure.Ending)})
 	}
 	return types.ErrorRejected(types.Rejected{Reason: types.Reason(failure.Reason)})
+}
+
+func Rejected(reason types.Reason) *types.Error {
+	found := types.ErrorRejected(types.Rejected{Reason: reason})
+	return &found
 }
 
 func Finished(failure values.Failure) Unit {
