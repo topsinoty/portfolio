@@ -3,8 +3,8 @@ import { readFile, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import paths from "node:path";
 import { type Browser, type Page, chromium } from "playwright";
+import * as z from "zod/mini";
 
-export const origin = "http://127.0.0.1:4391";
 export const system = "/assets/system/";
 
 const types: Record<string, string> = {
@@ -26,42 +26,37 @@ async function file(pathname: string) {
   return found.isDirectory() ? paths.join(path, "index.html") : path;
 }
 
-export async function staticHost() {
-  await stat(`dist${system}system.json`);
-  const server = createServer((request, response) => {
-    void (async () => {
-      try {
-        const path = await file(new URL(request.url ?? "/", origin).pathname);
-        const body = await readFile(path);
+const server = createServer((request, response) => {
+  void (async () => {
+    try {
+      const path = await file(new URL(request.url ?? "/", "http://127.0.0.1").pathname);
+      const body = await readFile(path);
 
-        response.writeHead(200, { "content-type": types[paths.extname(path)] ?? "" });
-        response.end(body);
-      } catch {
-        response.writeHead(404);
-        response.end();
-      }
-    })();
-  });
+      response.writeHead(200, { "content-type": types[paths.extname(path)] ?? "" });
+      response.end(body);
+    } catch {
+      response.writeHead(404);
+      response.end();
+    }
+  })();
+});
 
-  server.listen(4391, "127.0.0.1");
-  await once(server, "listening");
+await stat(`dist${system}system.json`);
+server.listen(0, "127.0.0.1");
+await once(server, "listening");
+server.unref();
 
-  return {
-    stop: () => {
-      server.close();
-    },
-  };
-}
+const { port } = z.object({ port: z.number() }).parse(server.address());
+
+export const origin = `http://127.0.0.1:${String(port)}`;
 
 export async function withBrowser(run: (browser: Browser) => Promise<void>) {
-  const host = await staticHost();
   const browser = await chromium.launch();
 
   try {
     await run(browser);
   } finally {
     await browser.close();
-    host.stop();
   }
 }
 

@@ -1,7 +1,7 @@
 """Give each module what it binds against inside its own build folder, so no module names a path outside itself.
 
-Every module gets build/wit: the contract packages under deps, and its world. The world is a module's own world.wit,
-or else is written from its manifest.toml, or world.toml for the image the loader never admits. Each example under
+Every module gets build/wit: the contract packages under deps, and its world. The world is written
+from its manifest.toml, or world.toml for the image the loader never admits. Each example under
 docs/examples/<kind>/<language> with a manifest.toml gets the same, its world named after its kind.
 """
 
@@ -37,9 +37,6 @@ def replace(folder):
 def bind(module, name, names):
     wit = replace(module / "build/wit")
     shutil.copytree(WIT / "deps", wit / "deps")
-    if (module / "world.wit").exists():
-        shutil.copy(module / "world.wit", wit / "world.wit")
-        return
     declaration = next((module / name for name in ("manifest.toml", "world.toml") if (module / name).exists()), None)
     if declaration is None:
         shutil.copy(WIT / "contracts.wit", wit / "contracts.wit")
@@ -50,9 +47,8 @@ def bind(module, name, names):
 
 def main():
     names = interfaces()
-    declared = [*ROOT.glob("tools/*/world.wit"), *ROOT.glob("modules/*/go.mod")]
-    for module in sorted({path.parent for path in declared}):
-        bind(module, module.name, names)
+    for path in sorted(ROOT.glob("modules/*/go.mod")):
+        bind(path.parent, path.parent.name, names)
     for example in sorted(ROOT.glob("docs/examples/*/*/manifest.toml")):
         bind(example.parent, example.parent.parent.name, names)
 

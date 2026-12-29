@@ -14,9 +14,8 @@ OUT = Path("os/share/contracts")
 
 
 def model():
-    sources = sorted(str(path) for folder in ("modules", "os/boot") for path in Path(folder).rglob("*.smithy"))
     for command in ("validate", "ast"):
-        done = subprocess.run(["smithy", command, *sources], capture_output=True, text=True, check=False)
+        done = subprocess.run(["smithy", command], capture_output=True, text=True, check=False)
         if done.returncode:
             sys.exit(f"smithy {command} failed:\n{done.stdout}{done.stderr}")
     return json.loads(done.stdout)["shapes"]

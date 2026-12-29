@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "prettier": "./config/prettier.json",
   "scripts": {
     "postinstall": "python3 scripts/contracts.py && python3 scripts/worlds.py && node --import ./config/modules.ts scripts/wasm.ts && node --import ./config/modules.ts scripts/plan.ts",
     "dev": "pnpm build && pnpm start",

@@ -32,7 +32,7 @@ Run every check through `mise exec node@26.15.1 pnpm@12.28.0 python@3.12 --`.
   its test name carries, in `build/conformance/`. It writes `report.json` and runs
   `scripts/gate.py` on it, which lists every rule still without passing evidence. A test name carries only the
   rules the test checks.
-- `pnpm test` reads `dist/`, so run `pnpm build` first. It serves `dist/` as plain files on port 4391, apart from
+- `pnpm test` reads `dist/`, so run `pnpm build` first. It serves `dist/` as plain files on any free port, apart from
   `pnpm start` on 4390. It needs Chromium (`pnpm exec playwright install chromium`). WebKit is not
   run: the system needs JSPI, which WebKit lacks, so its CV shows no Enter system button.
 - `pnpm build` needs the CV page builder pinned in `scripts/site.toml`. The first build downloads it into

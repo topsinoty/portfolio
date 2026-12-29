@@ -2,7 +2,7 @@ pub mod meter;
 pub mod module;
 
 wit_bindgen::generate!({
-    path: "build/wit",
+    path: "world.wit",
     world: "module:transpile/transpile",
 });
 
