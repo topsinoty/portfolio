@@ -1,7 +1,7 @@
 package adapters
 
 import (
-	"topsinoty.com/modules/contracts/wire"
+	"topsinoty.com/lib/go/wire"
 	"topsinoty.com/modules/supervisor/core"
 	"topsinoty.com/os/share/contracts/call/process"
 	"topsinoty.com/os/share/contracts/types"

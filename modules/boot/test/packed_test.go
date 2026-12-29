@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
+	"topsinoty.com/lib/go/values"
 	"topsinoty.com/modules/boot/core"
 	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/boot/loader/test/component"
-	"topsinoty.com/modules/contracts/values"
 )
 
 const (

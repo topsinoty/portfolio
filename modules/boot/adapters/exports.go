@@ -3,9 +3,8 @@ package adapters
 import (
 	"go.bytecodealliance.org/cm"
 
+	"topsinoty.com/lib/go/wire"
 	"topsinoty.com/modules/boot/core"
-	"topsinoty.com/modules/contracts"
-	"topsinoty.com/modules/contracts/wire"
 	provided "topsinoty.com/os/share/contracts/provide/boot"
 	"topsinoty.com/os/share/contracts/types"
 )
@@ -16,7 +15,7 @@ type (
 )
 
 func Export(boot *core.Controller) {
-	provided.Exports.Start = contracts.Serve4(func(
+	provided.Exports.Start = wire.Serve4(func(
 		plan provided.Plan,
 		policy provided.Policy,
 		profile cm.List[uint8],
@@ -31,23 +30,23 @@ func Export(boot *core.Controller) {
 		return wire.Identified[types.ID](boot.Start(settings, fromPlan(plan)))
 	})
 
-	provided.Exports.Shutdown = contracts.Serve1(func(epoch types.ID) wire.Unit {
+	provided.Exports.Shutdown = wire.Serve1(func(epoch types.ID) wire.Unit {
 		return wire.Done(boot.Shutdown(string(epoch)))
 	})
 
-	provided.Exports.Deliver = contracts.Serve2(func(input cm.List[uint8], operation types.ID) wire.Blob {
+	provided.Exports.Deliver = wire.Serve2(func(input cm.List[uint8], operation types.ID) wire.Blob {
 		output, err := boot.Deliver(string(operation), input.Slice())
 
 		return wire.Answer[wire.Blob](cm.ToList(output), err)
 	})
 
-	provided.Exports.Run = contracts.Serve1(func(budget types.Amount) runResult {
+	provided.Exports.Run = wire.Serve1(func(budget types.Amount) runResult {
 		ready, err := boot.Advance(uint64(budget))
 
 		return wire.Answer[runResult](ready, err)
 	})
 
-	provided.Exports.Derive = contracts.Serve4(func(
+	provided.Exports.Derive = wire.Serve4(func(
 		profile cm.List[uint8],
 		releases provided.Releases,
 		seeds provided.Artifacts,

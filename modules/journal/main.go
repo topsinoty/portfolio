@@ -1,8 +1,7 @@
 package main
 
 import (
-	"topsinoty.com/modules/contracts"
-	"topsinoty.com/modules/contracts/wire"
+	"topsinoty.com/lib/go/wire"
 	"topsinoty.com/os/share/contracts/call/process"
 	service "topsinoty.com/os/share/contracts/provide/journal"
 )
@@ -19,7 +18,7 @@ type entry struct {
 var entries []entry
 
 func init() {
-	service.Exports.Record = contracts.Serve2(record)
+	service.Exports.Record = wire.Serve2(record)
 }
 
 func record(category service.ID, detail string) wire.Unit {

@@ -3,7 +3,7 @@ package adapters
 import (
 	"encoding/json"
 
-	"topsinoty.com/modules/contracts/values"
+	"topsinoty.com/lib/go/values"
 	"topsinoty.com/modules/kernel/core"
 )
 

@@ -3,8 +3,7 @@ package adapters
 import (
 	"go.bytecodealliance.org/cm"
 
-	"topsinoty.com/modules/contracts"
-	"topsinoty.com/modules/contracts/wire"
+	"topsinoty.com/lib/go/wire"
 	"topsinoty.com/modules/kernel/core"
 	control "topsinoty.com/os/share/contracts/provide/kernel"
 	"topsinoty.com/os/share/contracts/types"
@@ -13,7 +12,7 @@ import (
 type progress = cm.Result[control.ErrorShape, bool, types.Error]
 
 func ExportKernel(kernel *core.Kernel) {
-	control.Exports.Initialize = contracts.Serve3(func(
+	control.Exports.Initialize = wire.Serve3(func(
 		capacity control.Capacity,
 		epoch types.ID,
 		_ types.ID,
@@ -21,11 +20,11 @@ func ExportKernel(kernel *core.Kernel) {
 		return wire.Done(kernel.Initialize(string(epoch), fromCapacity(capacity)))
 	})
 
-	control.Exports.Halt = contracts.Serve1(func(epoch types.ID) wire.Unit {
+	control.Exports.Halt = wire.Serve1(func(epoch types.ID) wire.Unit {
 		return wire.Done(kernel.Halt(string(epoch)))
 	})
 
-	control.Exports.Run = contracts.Serve1(func(budget types.Amount) progress {
+	control.Exports.Run = wire.Serve1(func(budget types.Amount) progress {
 		epoch, err := kernel.LiveEpoch()
 
 		if err != nil {
@@ -37,7 +36,7 @@ func ExportKernel(kernel *core.Kernel) {
 		return wire.Answer[progress](working, err)
 	})
 
-	control.Exports.Stage = contracts.Serve6(func(
+	control.Exports.Stage = wire.Serve6(func(
 		image cm.List[uint8],
 		limits types.Limits,
 		module types.ModuleID,
@@ -55,8 +54,8 @@ func ExportKernel(kernel *core.Kernel) {
 			Module:  string(module),
 			Profile: string(profile),
 			Image:   image.Slice(),
-			Limits:  wire.FromLimits(limits),
-			Needs:   wire.FromNeeds(needs),
+			Limits:  fromLimits(limits),
+			Needs:   wire.Each(needs.Slice(), fromNeed),
 			Roles:   wire.Names(roles),
 		})
 
@@ -69,7 +68,7 @@ func ExportKernel(kernel *core.Kernel) {
 
 func fromCapacity(given control.Capacity) core.Capacity {
 	return core.Capacity{
-		Limits:           wire.FromLimits(given.Limits),
+		Limits:           fromLimits(given.Limits),
 		MemoryBytes:      uint64(given.MemoryBytes),
 		Threads:          wire.Counted(given.Threads),
 		OutstandingCalls: wire.Counted(given.OutstandingCalls),
@@ -79,4 +78,16 @@ func fromCapacity(given control.Capacity) core.Capacity {
 		MaxPayloadBytes:  wire.Counted(given.MaxPayloadBytes),
 		Budget:           uint64(given.Budget),
 	}
+}
+
+func fromLimits(given types.Limits) core.Limits {
+	return core.Limits{
+		MemoryBytes:      uint64(given.MemoryBytes),
+		Threads:          wire.Counted(given.Threads),
+		OutstandingCalls: wire.Counted(given.OutstandingCalls),
+	}
+}
+
+func fromNeed(given types.Need) core.Need {
+	return core.Need{Target: string(given.Target), Action: string(given.Action)}
 }

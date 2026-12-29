@@ -6,9 +6,10 @@ import (
 	"strings"
 	"testing"
 
+	"topsinoty.com/lib/go/test"
+	"topsinoty.com/lib/go/values"
 	"topsinoty.com/modules/boot/core"
-	"topsinoty.com/modules/contracts/test"
-	"topsinoty.com/modules/contracts/values"
+	"topsinoty.com/modules/boot/loader"
 )
 
 func Test_b05_a_provider_calls_the_kernel_and_the_loader_before_it_is_ready(t *testing.T) {
@@ -90,7 +91,7 @@ type answer struct {
 			} `json:"imports"`
 
 			Exports []values.Contract `json:"exports"`
-			Needs   []values.Need     `json:"needs"`
+			Needs   []loader.Need     `json:"needs"`
 
 			Limits struct {
 				OutstandingCalls int `json:"outstandingCalls"`

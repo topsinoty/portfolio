@@ -4,16 +4,15 @@ import (
 	"slices"
 	"testing"
 
+	"topsinoty.com/lib/go/test"
 	"topsinoty.com/modules/boot/loader"
-	"topsinoty.com/modules/contracts/test"
-	"topsinoty.com/modules/contracts/values"
 )
 
 var shell = spec{
 	name:    "shell",
 	imports: []imported{{service: "Program"}},
 	exports: []string{"B"},
-	needs:   []values.Need{{Target: programService, Action: "Run"}},
+	needs:   []loader.Need{{Target: programService, Action: "Run"}},
 	threads: 4,
 }
 
@@ -130,7 +129,7 @@ func Test_s05_other_exports_of_a_program_keep_their_shared_process(t *testing.T)
 		name:    "consumer",
 		imports: []imported{{service: "B"}},
 		exports: []string{"C"},
-		needs:   []values.Need{{Target: "demo#B", Action: "Call"}},
+		needs:   []loader.Need{{Target: "demo#B", Action: "Call"}},
 		threads: 4,
 	})
 

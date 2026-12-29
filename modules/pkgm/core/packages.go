@@ -3,7 +3,7 @@ package core
 import (
 	"errors"
 
-	"topsinoty.com/modules/contracts/values"
+	"topsinoty.com/lib/go/values"
 )
 
 type Packages[Manifest any] struct {

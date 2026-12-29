@@ -3,15 +3,26 @@ package core
 import (
 	"slices"
 
-	"topsinoty.com/modules/contracts/values"
+	"topsinoty.com/lib/go/values"
 )
+
+type Limits struct {
+	MemoryBytes      uint64
+	Threads          int
+	OutstandingCalls int
+}
+
+type Need struct {
+	Target string
+	Action string
+}
 
 type Staged struct {
 	Module  string
 	Profile string
 	Image   []byte
-	Limits  values.Limits
-	Needs   []values.Need
+	Limits  Limits
+	Needs   []Need
 	Roles   []string
 }
 
@@ -35,8 +46,8 @@ func (end End) String() string { return ends[end] }
 type process struct {
 	id        string
 	domain    string
-	limits    values.Limits
-	needs     []values.Need
+	limits    Limits
+	needs     []Need
 	roles     []string
 	threadIDs []string
 	suspended bool

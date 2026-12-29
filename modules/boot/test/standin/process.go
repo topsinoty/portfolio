@@ -5,8 +5,8 @@ import (
 	"slices"
 	"strings"
 
+	"topsinoty.com/lib/go/values"
 	"topsinoty.com/modules/boot/loader"
-	"topsinoty.com/modules/contracts/values"
 )
 
 type link struct {

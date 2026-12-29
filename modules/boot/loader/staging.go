@@ -3,7 +3,7 @@ package loader
 import (
 	"maps"
 
-	"topsinoty.com/modules/contracts/values"
+	"topsinoty.com/lib/go/values"
 )
 
 type Release struct {

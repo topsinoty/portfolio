@@ -3,7 +3,7 @@ package wire
 import (
 	"go.bytecodealliance.org/cm"
 
-	"topsinoty.com/modules/contracts/values"
+	"topsinoty.com/lib/go/values"
 	"topsinoty.com/os/share/contracts/types"
 )
 

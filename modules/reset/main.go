@@ -3,14 +3,13 @@ package main
 import (
 	"go.bytecodealliance.org/cm"
 
-	"topsinoty.com/modules/contracts"
-	"topsinoty.com/modules/contracts/wire"
+	"topsinoty.com/lib/go/wire"
 	"topsinoty.com/os/share/contracts/call/session"
 	"topsinoty.com/os/share/contracts/provide/program"
 )
 
 func init() {
-	program.Exports.Run = contracts.Serve2(run)
+	program.Exports.Run = wire.Serve2(run)
 }
 
 func run(arguments program.Arguments, _ program.ID) wire.Code {

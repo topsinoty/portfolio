@@ -3,7 +3,7 @@ package main
 import (
 	"go.bytecodealliance.org/cm"
 
-	"topsinoty.com/modules/contracts/wire"
+	"topsinoty.com/lib/go/wire"
 	"topsinoty.com/modules/pkgm/core"
 	"topsinoty.com/os/share/contracts/call/files"
 	"topsinoty.com/os/share/contracts/provide/program"

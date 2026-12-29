@@ -4,8 +4,8 @@ import (
 	"slices"
 	"testing"
 
+	"topsinoty.com/lib/go/test"
 	"topsinoty.com/modules/boot/loader"
-	"topsinoty.com/modules/contracts/test"
 )
 
 func windowed(t *testing.T, loading *assembly) (desk, app string) {

@@ -3,7 +3,7 @@ package core
 import (
 	"slices"
 
-	"topsinoty.com/modules/contracts/values"
+	"topsinoty.com/lib/go/values"
 )
 
 func (epoch *Epoch) Grant(right Right) (string, error) {
@@ -13,7 +13,7 @@ func (epoch *Epoch) Grant(right Right) (string, error) {
 		return "", values.Missing
 	}
 
-	if !slices.Contains(subject.needs, values.Need{Target: right.Target, Action: right.Action}) {
+	if !slices.Contains(subject.needs, Need{Target: right.Target, Action: right.Action}) {
 		return "", values.Denied
 	}
 

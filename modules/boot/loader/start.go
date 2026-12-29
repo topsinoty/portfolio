@@ -2,8 +2,6 @@ package loader
 
 import (
 	"errors"
-
-	"topsinoty.com/modules/contracts/values"
 )
 
 func (loader *Loader) start(path activating, module string) (*process, error) {
@@ -62,8 +60,8 @@ func (loader *Loader) startNamed(name, service string) (*process, error) {
 	return loader.start(activating{}, module)
 }
 
-func (policy Policy) capped(asked values.Limits) values.Limits {
-	return values.Limits{
+func (policy Policy) capped(asked Limits) Limits {
+	return Limits{
 		MemoryBytes:      min(asked.MemoryBytes, policy.Ceiling.MemoryBytes),
 		Threads:          min(asked.Threads, policy.Ceiling.Threads),
 		OutstandingCalls: min(asked.OutstandingCalls, policy.Ceiling.OutstandingCalls),

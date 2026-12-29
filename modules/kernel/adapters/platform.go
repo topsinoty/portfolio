@@ -3,9 +3,9 @@ package adapters
 import (
 	"go.bytecodealliance.org/cm"
 
-	"topsinoty.com/modules/contracts/input"
-	"topsinoty.com/modules/contracts/values"
-	"topsinoty.com/modules/contracts/wire"
+	"topsinoty.com/lib/go/input"
+	"topsinoty.com/lib/go/values"
+	"topsinoty.com/lib/go/wire"
 	"topsinoty.com/modules/kernel/core"
 	"topsinoty.com/os/share/contracts/call/platform"
 	"topsinoty.com/os/share/contracts/types"

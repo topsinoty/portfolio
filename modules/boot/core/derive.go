@@ -3,9 +3,9 @@ package core
 import (
 	"slices"
 
+	"topsinoty.com/lib/go/input"
+	"topsinoty.com/lib/go/values"
 	"topsinoty.com/modules/boot/loader"
-	"topsinoty.com/modules/contracts/input"
-	"topsinoty.com/modules/contracts/values"
 )
 
 type writtenPlan struct {

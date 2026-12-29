@@ -6,13 +6,13 @@ import (
 	"strings"
 	"testing"
 
+	"topsinoty.com/lib/go/test"
+	"topsinoty.com/lib/go/values"
 	"topsinoty.com/modules/boot/adapters"
 	"topsinoty.com/modules/boot/core"
 	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/boot/loader/test/component"
 	"topsinoty.com/modules/boot/test/standin"
-	"topsinoty.com/modules/contracts/test"
-	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/libauthpol"
 )
 
@@ -54,7 +54,7 @@ func iface(service string) string {
 	return "demo:" + lower + "/" + lower + "@1"
 }
 
-var ceiling = values.Limits{MemoryBytes: 1000, Threads: 4, OutstandingCalls: 4}
+var ceiling = loader.Limits{MemoryBytes: 1000, Threads: 4, OutstandingCalls: 4}
 
 func catalog() []loader.Release {
 	var releases []loader.Release
@@ -227,7 +227,7 @@ type spec struct {
 	name    string
 	imports []imported
 	exports []string
-	needs   []values.Need
+	needs   []loader.Need
 	threads int
 }
 

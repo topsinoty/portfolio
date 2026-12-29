@@ -5,8 +5,8 @@ import (
 
 	"go.bytecodealliance.org/cm"
 
-	"topsinoty.com/modules/contracts/values"
-	"topsinoty.com/modules/contracts/wire"
+	"topsinoty.com/lib/go/values"
+	"topsinoty.com/lib/go/wire"
 	"topsinoty.com/os/share/contracts/call/storage"
 	"topsinoty.com/os/share/contracts/types"
 )

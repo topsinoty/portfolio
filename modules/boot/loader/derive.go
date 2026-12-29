@@ -3,7 +3,7 @@ package loader
 import (
 	"slices"
 
-	"topsinoty.com/modules/contracts/values"
+	"topsinoty.com/lib/go/values"
 	"topsinoty.com/modules/libauthpol"
 )
 

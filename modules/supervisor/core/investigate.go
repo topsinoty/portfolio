@@ -4,7 +4,7 @@ import (
 	"cmp"
 	"errors"
 
-	"topsinoty.com/modules/contracts/values"
+	"topsinoty.com/lib/go/values"
 )
 
 const (

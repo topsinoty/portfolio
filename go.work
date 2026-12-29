@@ -1,8 +1,8 @@
 go 1.27.5
 
 use (
+	./lib/go
 	./modules/boot
-	./modules/contracts
 	./modules/display-manager
 	./modules/display-server
 	./modules/fs

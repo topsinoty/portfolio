@@ -4,7 +4,7 @@ import (
 	"io/fs"
 	"path"
 
-	"topsinoty.com/modules/contracts/values"
+	"topsinoty.com/lib/go/values"
 )
 
 const root = "/"

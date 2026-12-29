@@ -4,9 +4,9 @@ import (
 	"slices"
 	"strconv"
 
+	"topsinoty.com/lib/go/values"
 	"topsinoty.com/modules/boot/core"
 	"topsinoty.com/modules/boot/loader"
-	"topsinoty.com/modules/contracts/values"
 )
 
 type Kernel struct {

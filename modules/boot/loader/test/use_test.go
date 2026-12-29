@@ -3,8 +3,8 @@ package loader_test
 import (
 	"testing"
 
+	"topsinoty.com/lib/go/test"
 	"topsinoty.com/modules/boot/loader"
-	"topsinoty.com/modules/contracts/test"
 )
 
 func borrowing(name, role string) spec {

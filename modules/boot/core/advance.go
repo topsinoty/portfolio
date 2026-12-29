@@ -1,6 +1,6 @@
 package core
 
-import "topsinoty.com/modules/contracts/values"
+import "topsinoty.com/lib/go/values"
 
 func (live *epoch) advance(budget uint64) (ready bool, err error) {
 	_, _ = live.call(live.supervisor, "Investigate", noInput)

@@ -3,8 +3,8 @@ package standin
 import (
 	"slices"
 
+	"topsinoty.com/lib/go/values"
 	"topsinoty.com/modules/boot/loader"
-	"topsinoty.com/modules/contracts/values"
 )
 
 type call struct {

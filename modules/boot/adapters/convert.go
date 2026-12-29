@@ -3,9 +3,9 @@ package adapters
 import (
 	"go.bytecodealliance.org/cm"
 
+	"topsinoty.com/lib/go/wire"
 	"topsinoty.com/modules/boot/core"
 	"topsinoty.com/modules/boot/loader"
-	"topsinoty.com/modules/contracts/wire"
 	"topsinoty.com/modules/libauthpol"
 	service "topsinoty.com/os/share/contracts/provide/boot"
 	"topsinoty.com/os/share/contracts/types"
@@ -83,4 +83,26 @@ func toPolicy(given core.Policy) service.Policy {
 		Approve:    service.Rules(cm.ToList(approve)),
 		Facilities: service.Facilities(cm.ToList(facilities)),
 	}
+}
+
+func fromLimits(given types.Limits) loader.Limits {
+	return loader.Limits{
+		MemoryBytes:      uint64(given.MemoryBytes),
+		Threads:          wire.Counted(given.Threads),
+		OutstandingCalls: wire.Counted(given.OutstandingCalls),
+	}
+}
+
+func toLimits(given loader.Limits) types.Limits {
+	return types.Limits{
+		MemoryBytes:      types.Amount(given.MemoryBytes),
+		Threads:          types.Amount(given.Threads),
+		OutstandingCalls: types.Amount(given.OutstandingCalls),
+	}
+}
+
+func toNeeds(given []loader.Need) types.Needs {
+	return types.Needs(cm.ToList(wire.Each(given, func(need loader.Need) types.Need {
+		return types.Need{Target: types.ID(need.Target), Action: types.ID(need.Action)}
+	})))
 }

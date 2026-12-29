@@ -1,6 +1,6 @@
 package loader
 
-import "topsinoty.com/modules/contracts/values"
+import "topsinoty.com/lib/go/values"
 
 type Report struct {
 	Module  string

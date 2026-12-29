@@ -1,8 +1,8 @@
 package core
 
 import (
+	"topsinoty.com/lib/go/values"
 	"topsinoty.com/modules/boot/loader"
-	"topsinoty.com/modules/contracts/values"
 )
 
 var noInput = []byte("{}")

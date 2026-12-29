@@ -3,12 +3,10 @@ package core
 import (
 	"errors"
 	"strconv"
-
-	"topsinoty.com/modules/contracts/values"
 )
 
 type Capacity struct {
-	Limits           values.Limits
+	Limits           Limits
 	MemoryBytes      uint64
 	Threads          int
 	OutstandingCalls int

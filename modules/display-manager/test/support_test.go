@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"topsinoty.com/modules/contracts/test"
-	"topsinoty.com/modules/contracts/values"
+	"topsinoty.com/lib/go/test"
+	"topsinoty.com/lib/go/values"
 	"topsinoty.com/modules/display-manager/core"
 )
 

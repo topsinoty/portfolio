@@ -7,11 +7,11 @@ import (
 
 	"github.com/BurntSushi/toml"
 
+	"topsinoty.com/lib/go/test"
+	"topsinoty.com/lib/go/values"
 	"topsinoty.com/modules/boot/adapters"
 	"topsinoty.com/modules/boot/core"
 	"topsinoty.com/modules/boot/loader"
-	"topsinoty.com/modules/contracts/test"
-	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/libauthpol"
 )
 
@@ -161,7 +161,7 @@ func Test_b03_initialize_receives_the_policy_and_the_capacity_the_profile_declar
 			Payload int `toml:"max-payload-bytes"`
 		} `toml:"transport"`
 
-		Limits values.Limits `toml:"limits"`
+		Limits loader.Limits `toml:"limits"`
 
 		Capacity struct {
 			Memory   uint64 `toml:"memory-bytes"`

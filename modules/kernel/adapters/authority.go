@@ -3,15 +3,14 @@ package adapters
 import (
 	"go.bytecodealliance.org/cm"
 
-	"topsinoty.com/modules/contracts"
-	"topsinoty.com/modules/contracts/wire"
+	"topsinoty.com/lib/go/wire"
 	"topsinoty.com/modules/kernel/core"
 	control "topsinoty.com/os/share/contracts/provide/kernel"
 	"topsinoty.com/os/share/contracts/types"
 )
 
 func exportAuthority(kernel *core.Kernel) {
-	control.Exports.Grant = contracts.Serve1(func(right control.Right) wire.Named[types.ID] {
+	control.Exports.Grant = wire.Serve1(func(right control.Right) wire.Named[types.ID] {
 		return wire.Identified[types.ID](inEpoch(kernel, func(epoch *core.Epoch) (string, error) {
 			return epoch.Grant(core.Right{
 				Action:  string(right.Action),
@@ -21,13 +20,13 @@ func exportAuthority(kernel *core.Kernel) {
 		}))
 	})
 
-	control.Exports.Revoke = contracts.Serve1(func(grant types.ID) wire.Unit {
+	control.Exports.Revoke = wire.Serve1(func(grant types.ID) wire.Unit {
 		return wire.Done(duringEpoch(kernel, func(epoch *core.Epoch) error {
 			return epoch.Revoke(string(grant))
 		}))
 	})
 
-	control.Exports.Reserve = contracts.Serve3(func(
+	control.Exports.Reserve = wire.Serve3(func(
 		amount types.Amount,
 		process types.ProcessID,
 		resource types.ID,
@@ -37,13 +36,13 @@ func exportAuthority(kernel *core.Kernel) {
 		}))
 	})
 
-	control.Exports.Release = contracts.Serve1(func(lease types.ID) wire.Unit {
+	control.Exports.Release = wire.Serve1(func(lease types.ID) wire.Unit {
 		return wire.Done(duringEpoch(kernel, func(epoch *core.Epoch) error {
 			return epoch.Release(string(lease))
 		}))
 	})
 
-	control.Exports.Link = contracts.Serve4(func(
+	control.Exports.Link = wire.Serve4(func(
 		alias types.ID,
 		consumer types.ProcessID,
 		contract types.Contract,
@@ -59,13 +58,13 @@ func exportAuthority(kernel *core.Kernel) {
 		}))
 	})
 
-	control.Exports.Unlink = contracts.Serve2(func(alias types.ID, consumer types.ProcessID) wire.Unit {
+	control.Exports.Unlink = wire.Serve2(func(alias types.ID, consumer types.ProcessID) wire.Unit {
 		return wire.Done(duringEpoch(kernel, func(epoch *core.Epoch) error {
 			return epoch.Unlink(string(consumer), string(alias))
 		}))
 	})
 
-	control.Exports.Retarget = contracts.Serve2(func(from types.ProcessID, to cm.Option[types.ProcessID]) wire.Unit {
+	control.Exports.Retarget = wire.Serve2(func(from types.ProcessID, to cm.Option[types.ProcessID]) wire.Unit {
 		return wire.Done(duringEpoch(kernel, func(epoch *core.Epoch) error {
 			return epoch.Retarget(string(from), fromSuccessor(to))
 		}))

@@ -3,9 +3,9 @@ package core
 import (
 	"slices"
 
+	"topsinoty.com/lib/go/input"
+	"topsinoty.com/lib/go/values"
 	"topsinoty.com/modules/boot/loader"
-	"topsinoty.com/modules/contracts/input"
-	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/libauthpol"
 )
 
@@ -40,7 +40,7 @@ type profile struct {
 	} `toml:"transport"`
 
 	Clock  clock         `toml:"clock"`
-	Limits values.Limits `toml:"limits"`
+	Limits loader.Limits `toml:"limits"`
 
 	Capacity struct {
 		MemoryBytes           uint64 `toml:"memory-bytes"            validate:"gt=0"`

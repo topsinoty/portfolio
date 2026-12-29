@@ -3,9 +3,8 @@ package loader_test
 import (
 	"testing"
 
+	"topsinoty.com/lib/go/test"
 	"topsinoty.com/modules/boot/loader"
-	"topsinoty.com/modules/contracts/test"
-	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/libauthpol"
 )
 
@@ -44,7 +43,7 @@ func Test_i01_a_need_is_granted_at_start_only_to_the_module_bound_to_the_role_it
 		return spec{
 			name:    name,
 			exports: []string{export},
-			needs:   []values.Need{{Target: "demo#Kernel", Action: "Grant"}},
+			needs:   []loader.Need{{Target: "demo#Kernel", Action: "Grant"}},
 			threads: 1,
 		}
 	}

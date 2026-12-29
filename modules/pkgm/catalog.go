@@ -6,7 +6,7 @@ import (
 
 	"go.bytecodealliance.org/cm"
 
-	"topsinoty.com/modules/contracts/wire"
+	"topsinoty.com/lib/go/wire"
 	"topsinoty.com/os/share/contracts/call/loader"
 	"topsinoty.com/os/share/contracts/types"
 )

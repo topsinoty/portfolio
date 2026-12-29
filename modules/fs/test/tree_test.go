@@ -4,8 +4,8 @@ import (
 	"maps"
 	"testing"
 
-	"topsinoty.com/modules/contracts/test"
-	"topsinoty.com/modules/contracts/values"
+	"topsinoty.com/lib/go/test"
+	"topsinoty.com/lib/go/values"
 	"topsinoty.com/modules/fs/core"
 )
 

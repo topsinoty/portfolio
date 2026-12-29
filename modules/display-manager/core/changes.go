@@ -1,6 +1,6 @@
 package core
 
-import "topsinoty.com/modules/contracts/values"
+import "topsinoty.com/lib/go/values"
 
 type Change interface {
 	edit(desk *Desk) error

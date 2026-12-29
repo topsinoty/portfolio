@@ -3,8 +3,7 @@ package adapters
 import (
 	"go.bytecodealliance.org/cm"
 
-	"topsinoty.com/modules/contracts"
-	"topsinoty.com/modules/contracts/wire"
+	"topsinoty.com/lib/go/wire"
 	"topsinoty.com/modules/kernel/core"
 	control "topsinoty.com/os/share/contracts/provide/kernel"
 	"topsinoty.com/os/share/contracts/types"
@@ -16,7 +15,7 @@ type (
 )
 
 func exportCalls(kernel *core.Kernel) {
-	control.Exports.Invoke = contracts.Serve4(func(
+	control.Exports.Invoke = wire.Serve4(func(
 		operation types.ID,
 		payload cm.List[uint8],
 		provider types.ProcessID,
@@ -31,7 +30,7 @@ func exportCalls(kernel *core.Kernel) {
 		}))
 	})
 
-	control.Exports.Take = contracts.Serve1(func(call types.ID) taken {
+	control.Exports.Take = wire.Serve1(func(call types.ID) taken {
 		none := cm.None[cm.List[uint8]]()
 		epoch, err := kernel.LiveEpoch()
 
@@ -46,13 +45,13 @@ func exportCalls(kernel *core.Kernel) {
 		return wire.Answer[taken](none, nil)
 	})
 
-	control.Exports.Abandon = contracts.Serve1(func(call types.ID) wire.Unit {
+	control.Exports.Abandon = wire.Serve1(func(call types.ID) wire.Unit {
 		return wire.Done(duringEpoch(kernel, func(epoch *core.Epoch) error {
 			return epoch.Abandon(string(call))
 		}))
 	})
 
-	control.Exports.Receive = contracts.Serve0(func() received {
+	control.Exports.Receive = wire.Serve0(func() received {
 		none := cm.None[control.Asked]()
 		epoch, err := kernel.LiveEpoch()
 
@@ -75,13 +74,13 @@ func exportCalls(kernel *core.Kernel) {
 		}), nil)
 	})
 
-	control.Exports.Answer = contracts.Serve2(func(call types.ID, outcome cm.List[uint8]) wire.Unit {
+	control.Exports.Answer = wire.Serve2(func(call types.ID, outcome cm.List[uint8]) wire.Unit {
 		return wire.Done(duringEpoch(kernel, func(epoch *core.Epoch) error {
 			return epoch.Answer(string(call), outcome.Slice())
 		}))
 	})
 
-	control.Exports.Forward = contracts.Serve2(func(call types.ID, process types.ProcessID) wire.Unit {
+	control.Exports.Forward = wire.Serve2(func(call types.ID, process types.ProcessID) wire.Unit {
 		return wire.Done(duringEpoch(kernel, func(epoch *core.Epoch) error {
 			return epoch.Forward(string(call), string(process))
 		}))

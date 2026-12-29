@@ -2,11 +2,10 @@ package core
 
 import (
 	"topsinoty.com/modules/boot/loader"
-	"topsinoty.com/modules/contracts/values"
 )
 
 type Capacity struct {
-	Limits           values.Limits
+	Limits           loader.Limits
 	MemoryBytes      uint64
 	Threads          int
 	OutstandingCalls int
@@ -19,7 +18,7 @@ type Capacity struct {
 
 type Bounds struct {
 	InterruptTicks  uint64
-	Limits          values.Limits
+	Limits          loader.Limits
 	MaxPayloadBytes int
 	TicksPerSecond  uint64
 	TransitionTicks uint64

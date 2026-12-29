@@ -3,7 +3,7 @@ package core
 import (
 	"maps"
 
-	"topsinoty.com/modules/contracts/values"
+	"topsinoty.com/lib/go/values"
 )
 
 const Memory = "memory"

@@ -3,9 +3,8 @@ package adapters
 import (
 	"go.bytecodealliance.org/cm"
 
-	"topsinoty.com/modules/contracts"
-	"topsinoty.com/modules/contracts/values"
-	"topsinoty.com/modules/contracts/wire"
+	"topsinoty.com/lib/go/values"
+	"topsinoty.com/lib/go/wire"
 	"topsinoty.com/modules/kernel/core"
 	provided "topsinoty.com/os/share/contracts/provide/process"
 	"topsinoty.com/os/share/contracts/types"
@@ -19,7 +18,7 @@ type (
 )
 
 func ExportProcess(kernel *core.Kernel) {
-	provided.Exports.Spawn = contracts.Serve1(func(module types.ModuleID) spawned {
+	provided.Exports.Spawn = wire.Serve1(func(module types.ModuleID) spawned {
 		epoch, err := kernel.LiveEpoch()
 
 		if err != nil {
@@ -32,7 +31,7 @@ func ExportProcess(kernel *core.Kernel) {
 		return wire.Answer[spawned](output, err)
 	})
 
-	provided.Exports.ForkThread = contracts.Serve2(func(
+	provided.Exports.ForkThread = wire.Serve2(func(
 		entry types.ID,
 		process types.ProcessID,
 	) wire.Named[types.ThreadID] {
@@ -41,23 +40,23 @@ func ExportProcess(kernel *core.Kernel) {
 		}))
 	})
 
-	provided.Exports.Resume = contracts.Serve1(func(target types.ID) wire.Unit {
+	provided.Exports.Resume = wire.Serve1(func(target types.ID) wire.Unit {
 		return wire.Done(duringEpoch(kernel, func(epoch *core.Epoch) error {
 			return epoch.Resume(string(target))
 		}))
 	})
 
-	provided.Exports.Suspend = contracts.Serve1(func(target types.ID) wire.Unit {
+	provided.Exports.Suspend = wire.Serve1(func(target types.ID) wire.Unit {
 		return wire.Done(duringEpoch(kernel, func(epoch *core.Epoch) error {
 			return epoch.Suspend(string(target))
 		}))
 	})
 
-	provided.Exports.Yield = contracts.Serve0(func() wire.Unit {
+	provided.Exports.Yield = wire.Serve0(func() wire.Unit {
 		return wire.Done(nil)
 	})
 
-	provided.Exports.Wait = contracts.Serve1(func(process types.ProcessID) waited {
+	provided.Exports.Wait = wire.Serve1(func(process types.ProcessID) waited {
 		epoch, err := kernel.LiveEpoch()
 
 		if err != nil {
@@ -70,7 +69,7 @@ func ExportProcess(kernel *core.Kernel) {
 		return wire.Answer[waited](output, err)
 	})
 
-	provided.Exports.Inspect = contracts.Serve1(func(target types.ID) inspected {
+	provided.Exports.Inspect = wire.Serve1(func(target types.ID) inspected {
 		epoch, err := kernel.LiveEpoch()
 
 		if err != nil {
@@ -82,13 +81,13 @@ func ExportProcess(kernel *core.Kernel) {
 		return wire.Answer[inspected](provided.State(state), err)
 	})
 
-	provided.Exports.Kill = contracts.Serve1(func(process types.ProcessID) wire.Unit {
+	provided.Exports.Kill = wire.Serve1(func(process types.ProcessID) wire.Unit {
 		return wire.Done(duringEpoch(kernel, func(epoch *core.Epoch) error {
 			return epoch.Kill(string(process))
 		}))
 	})
 
-	provided.Exports.Origin = contracts.Serve0(func() stamped {
+	provided.Exports.Origin = wire.Serve0(func() stamped {
 		return wire.Answer[stamped](provided.OriginOutput{}, values.Missing)
 	})
 }

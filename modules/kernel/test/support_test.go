@@ -5,8 +5,8 @@ import (
 	"strconv"
 	"testing"
 
-	"topsinoty.com/modules/contracts/test"
-	"topsinoty.com/modules/contracts/values"
+	"topsinoty.com/lib/go/test"
+	"topsinoty.com/lib/go/values"
 	"topsinoty.com/modules/kernel/adapters"
 	"topsinoty.com/modules/kernel/core"
 )
@@ -50,8 +50,8 @@ type started struct {
 	domain string
 }
 
-func limits() values.Limits {
-	return values.Limits{MemoryBytes: 1000, Threads: 3, OutstandingCalls: 2}
+func limits() core.Limits {
+	return core.Limits{MemoryBytes: 1000, Threads: 3, OutstandingCalls: 2}
 }
 
 func capacity() core.Capacity {
@@ -83,7 +83,7 @@ func bootedWith(t *testing.T, capacity core.Capacity) *machine {
 	epoch, err := kernel.LiveEpoch()
 	test.Expect(t, err, "ok")
 
-	needs := []values.Need{
+	needs := []core.Need{
 		{Target: "demo#Echo", Action: "Say"},
 		{Target: "demo#Echo", Action: "Shout"},
 		{Target: "demo#Screen", Action: "Show"},
@@ -91,7 +91,7 @@ func bootedWith(t *testing.T, capacity core.Capacity) *machine {
 
 	for service, operations := range privileged {
 		for _, operation := range operations {
-			needs = append(needs, values.Need{Target: service, Action: operation})
+			needs = append(needs, core.Need{Target: service, Action: operation})
 		}
 	}
 

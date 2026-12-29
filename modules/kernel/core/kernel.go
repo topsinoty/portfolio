@@ -1,6 +1,6 @@
 package core
 
-import "topsinoty.com/modules/contracts/values"
+import "topsinoty.com/lib/go/values"
 
 type Kernel struct {
 	platform Platform

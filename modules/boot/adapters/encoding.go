@@ -3,8 +3,8 @@ package adapters
 import (
 	"encoding/json"
 
+	"topsinoty.com/lib/go/values"
 	"topsinoty.com/modules/boot/loader"
-	"topsinoty.com/modules/contracts/values"
 )
 
 const programService = "os.program#Program"

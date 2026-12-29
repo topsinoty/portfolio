@@ -1,8 +1,8 @@
 package caller
 
 import (
-	"topsinoty.com/modules/contracts/values"
-	"topsinoty.com/modules/contracts/wire"
+	"topsinoty.com/lib/go/values"
+	"topsinoty.com/lib/go/wire"
 	"topsinoty.com/modules/libauthpol"
 	"topsinoty.com/os/share/contracts/call/process"
 )

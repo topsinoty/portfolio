@@ -3,7 +3,7 @@ package adapters
 import (
 	"fmt"
 
-	"topsinoty.com/modules/contracts/wire"
+	"topsinoty.com/lib/go/wire"
 	"topsinoty.com/modules/display-manager/core"
 	"topsinoty.com/os/share/contracts/call/journal"
 )

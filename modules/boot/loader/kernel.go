@@ -1,6 +1,6 @@
 package loader
 
-import "topsinoty.com/modules/contracts/values"
+import "topsinoty.com/lib/go/values"
 
 const (
 	AbsentProvider   = "absent"
@@ -14,8 +14,8 @@ type Staged struct {
 	Module  string
 	Profile string
 	Image   []byte
-	Limits  values.Limits
-	Needs   []values.Need
+	Limits  Limits
+	Needs   []Need
 	Roles   []string
 }
 

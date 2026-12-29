@@ -4,8 +4,8 @@ import (
 	"slices"
 	"strings"
 
-	"topsinoty.com/modules/contracts/input"
-	"topsinoty.com/modules/contracts/values"
+	"topsinoty.com/lib/go/input"
+	"topsinoty.com/lib/go/values"
 )
 
 type Rule struct {

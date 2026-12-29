@@ -3,9 +3,9 @@ package boot_test
 import (
 	"testing"
 
+	"topsinoty.com/lib/go/test"
 	"topsinoty.com/modules/boot/adapters"
 	"topsinoty.com/modules/boot/core"
-	"topsinoty.com/modules/contracts/test"
 )
 
 type reentering struct {

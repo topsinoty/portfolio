@@ -3,7 +3,7 @@ package loader
 import (
 	"errors"
 
-	"topsinoty.com/modules/contracts/values"
+	"topsinoty.com/lib/go/values"
 )
 
 func (loader *Loader) Close() {

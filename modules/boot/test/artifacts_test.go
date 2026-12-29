@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"topsinoty.com/lib/go/test"
 	"topsinoty.com/modules/boot/loader"
-	"topsinoty.com/modules/contracts/test"
 )
 
 const root = "../../.."

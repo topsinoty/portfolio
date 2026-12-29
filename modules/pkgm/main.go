@@ -3,7 +3,7 @@ package main
 import (
 	_ "embed"
 
-	"topsinoty.com/modules/contracts"
+	"topsinoty.com/lib/go/wire"
 	"topsinoty.com/modules/libauthpol"
 	"topsinoty.com/modules/pkgm/adapters"
 	"topsinoty.com/modules/pkgm/core"
@@ -21,10 +21,10 @@ func init() {
 
 	adapters.ExportPackages(packages)
 
-	catalog.Exports.List = contracts.Serve0(listReleases)
-	catalog.Exports.Get = contracts.Serve1(loader.GetRelease)
+	catalog.Exports.List = wire.Serve0(listReleases)
+	catalog.Exports.Get = wire.Serve1(loader.GetRelease)
 
-	program.Exports.Run = contracts.Serve2(command{packages: packages}.run)
+	program.Exports.Run = wire.Serve2(command{packages: packages}.run)
 }
 
 func main() {}

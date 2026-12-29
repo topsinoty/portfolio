@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
+	"topsinoty.com/lib/go/test"
+	"topsinoty.com/lib/go/values"
 	"topsinoty.com/modules/boot/core"
-	"topsinoty.com/modules/contracts/test"
-	"topsinoty.com/modules/contracts/values"
 )
 
 func deliver(t *testing.T, controller *core.Controller, operation string, given any) string {

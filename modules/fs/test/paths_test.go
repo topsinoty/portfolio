@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"topsinoty.com/modules/contracts/test"
+	"topsinoty.com/lib/go/test"
 	"topsinoty.com/modules/fs/core"
 	"topsinoty.com/modules/libauthpol"
 )

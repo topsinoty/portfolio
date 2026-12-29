@@ -3,7 +3,7 @@ package core_test
 import (
 	"testing"
 
-	"topsinoty.com/modules/contracts/test"
+	"topsinoty.com/lib/go/test"
 	"topsinoty.com/modules/display-manager/core"
 )
 

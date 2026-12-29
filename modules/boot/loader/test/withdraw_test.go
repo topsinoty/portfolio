@@ -3,8 +3,8 @@ package loader_test
 import (
 	"testing"
 
+	"topsinoty.com/lib/go/test"
 	"topsinoty.com/modules/boot/loader"
-	"topsinoty.com/modules/contracts/test"
 )
 
 func Test_l07_deactivate_refuses_a_required_provider_but_not_an_optional_one(t *testing.T) {

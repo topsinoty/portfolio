@@ -120,7 +120,6 @@ fixed.
 
 - `Bounds` in `os/boot/platform/platform.ts` restates a shape the contracts already declare.
 - `scripts/build/wasm.ts` picks a build by the language it finds. It goes when each module is built in its own repository.
-- `modules/contracts` is a library for Go modules, in spite of its name. No other language needs it.
 - TypeScript is the only language besides Go that an example proves, with `docs/examples/journal/ts`.
 
 ## See also

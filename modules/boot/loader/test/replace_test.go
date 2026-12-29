@@ -3,9 +3,8 @@ package loader_test
 import (
 	"testing"
 
+	"topsinoty.com/lib/go/test"
 	"topsinoty.com/modules/boot/loader"
-	"topsinoty.com/modules/contracts/test"
-	"topsinoty.com/modules/contracts/values"
 )
 
 var (
@@ -14,7 +13,7 @@ var (
 		name:    "b",
 		imports: []imported{{service: "A"}},
 		exports: []string{"B"},
-		needs:   []values.Need{{Target: "demo#A", Action: "Call"}},
+		needs:   []loader.Need{{Target: "demo#A", Action: "Call"}},
 		threads: 1,
 	}
 )

@@ -1,8 +1,8 @@
 package adapters
 
 import (
-	"topsinoty.com/modules/contracts/values"
-	"topsinoty.com/modules/contracts/wire"
+	"topsinoty.com/lib/go/values"
+	"topsinoty.com/lib/go/wire"
 	"topsinoty.com/os/share/contracts/call/loader"
 )
 

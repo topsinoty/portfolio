@@ -1,6 +1,6 @@
 package core
 
-import "topsinoty.com/modules/contracts/values"
+import "topsinoty.com/lib/go/values"
 
 func (epoch *Epoch) Run(budget uint64) (bool, error) {
 	now, err := epoch.platform.Now()

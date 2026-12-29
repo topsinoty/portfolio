@@ -4,7 +4,7 @@ import (
 	"errors"
 	"slices"
 
-	"topsinoty.com/modules/contracts/values"
+	"topsinoty.com/lib/go/values"
 	"topsinoty.com/modules/libauthpol"
 )
 
@@ -14,7 +14,7 @@ type Facility struct {
 }
 
 type Policy struct {
-	Ceiling         values.Limits
+	Ceiling         Limits
 	Approved        libauthpol.Policy
 	Facilities      []Facility
 	TransitionTicks uint64

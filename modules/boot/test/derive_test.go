@@ -9,9 +9,9 @@ import (
 
 	"github.com/BurntSushi/toml"
 
+	"topsinoty.com/lib/go/test"
+	"topsinoty.com/lib/go/values"
 	"topsinoty.com/modules/boot/core"
-	"topsinoty.com/modules/contracts/test"
-	"topsinoty.com/modules/contracts/values"
 )
 
 func shippedSeeds(t *testing.T) ([]byte, [][]byte) {

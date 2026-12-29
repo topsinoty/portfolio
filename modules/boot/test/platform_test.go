@@ -4,9 +4,9 @@ import (
 	"errors"
 	"testing"
 
+	"topsinoty.com/lib/go/test"
+	"topsinoty.com/lib/go/values"
 	"topsinoty.com/modules/boot/core"
-	"topsinoty.com/modules/contracts/test"
-	"topsinoty.com/modules/contracts/values"
 )
 
 func Test_p01_every_weaker_advertised_guarantee_prevents_startup(t *testing.T) {

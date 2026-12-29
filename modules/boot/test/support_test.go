@@ -8,12 +8,12 @@ import (
 	"strings"
 	"testing"
 
+	"topsinoty.com/lib/go/test"
+	"topsinoty.com/lib/go/values"
 	"topsinoty.com/modules/boot/adapters"
 	"topsinoty.com/modules/boot/core"
 	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/boot/test/standin"
-	"topsinoty.com/modules/contracts/test"
-	"topsinoty.com/modules/contracts/values"
 )
 
 type machine struct {
@@ -38,7 +38,7 @@ func (system *machine) Probe() (core.Probed, error) {
 		InterruptTicks:  1,
 		TransitionTicks: transition,
 		MaxPayloadBytes: 50_331_648,
-		Limits:          values.Limits{MemoryBytes: 268_435_456, Threads: 16, OutstandingCalls: 64},
+		Limits:          loader.Limits{MemoryBytes: 268_435_456, Threads: 16, OutstandingCalls: 64},
 	}
 
 	if system.weaken != nil {

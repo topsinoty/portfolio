@@ -3,10 +3,10 @@ package adapters
 import (
 	"go.bytecodealliance.org/cm"
 
+	"topsinoty.com/lib/go/values"
+	"topsinoty.com/lib/go/wire"
 	"topsinoty.com/modules/boot/core"
 	"topsinoty.com/modules/boot/loader"
-	"topsinoty.com/modules/contracts/values"
-	"topsinoty.com/modules/contracts/wire"
 	"topsinoty.com/os/share/contracts/call/kernel"
 	"topsinoty.com/os/share/contracts/call/platform"
 	"topsinoty.com/os/share/contracts/call/process"
@@ -23,7 +23,7 @@ func (System) Probe() (core.Probed, error) {
 		Facilities: wire.Names(found.Facilities),
 		Bounds: core.Bounds{
 			InterruptTicks:  uint64(found.Bounds.InterruptTicks),
-			Limits:          wire.FromLimits(found.Bounds.Limits),
+			Limits:          fromLimits(found.Bounds.Limits),
 			MaxPayloadBytes: wire.Counted(found.Bounds.MaxPayloadBytes),
 			TicksPerSecond:  uint64(found.Bounds.TicksPerSecond),
 			TransitionTicks: uint64(found.Bounds.TransitionTicks),
@@ -39,7 +39,7 @@ func (System) Now() (uint64, error) {
 
 func (System) Initialize(epoch, policy string, capacity core.Capacity) error {
 	return wire.Ended(kernel.Initialize(kernel.Capacity{
-		Limits:           wire.ToLimits(capacity.Limits),
+		Limits:           toLimits(capacity.Limits),
 		MemoryBytes:      types.Amount(capacity.MemoryBytes),
 		Threads:          types.Amount(capacity.Threads),
 		OutstandingCalls: types.Amount(capacity.OutstandingCalls),
@@ -62,9 +62,9 @@ func (System) Run(budget uint64) (bool, error) {
 func (System) Stage(staged loader.Staged) error {
 	return wire.Ended(kernel.Stage(
 		cm.ToList(staged.Image),
-		wire.ToLimits(staged.Limits),
+		toLimits(staged.Limits),
 		types.ModuleID(staged.Module),
-		wire.ToNeeds(staged.Needs),
+		toNeeds(staged.Needs),
 		types.ID(staged.Profile),
 		wire.Ids(staged.Roles),
 	))

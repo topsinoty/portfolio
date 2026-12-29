@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strconv"
 
-	"topsinoty.com/modules/contracts/values"
+	"topsinoty.com/lib/go/values"
 )
 
 type services struct {

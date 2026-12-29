@@ -7,10 +7,10 @@ import (
 
 	"go.bytecodealliance.org/cm"
 
-	"topsinoty.com/modules/contracts/input"
-	"topsinoty.com/modules/contracts/test"
-	"topsinoty.com/modules/contracts/values"
-	"topsinoty.com/modules/contracts/wire"
+	"topsinoty.com/lib/go/input"
+	"topsinoty.com/lib/go/test"
+	"topsinoty.com/lib/go/values"
+	"topsinoty.com/lib/go/wire"
 	"topsinoty.com/os/share/contracts/types"
 )
 

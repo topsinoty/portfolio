@@ -5,11 +5,10 @@ import (
 	"strings"
 	"testing"
 
+	"topsinoty.com/lib/go/test"
 	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/boot/loader/test/component"
 	"topsinoty.com/modules/boot/test/standin"
-	"topsinoty.com/modules/contracts/test"
-	"topsinoty.com/modules/contracts/values"
 )
 
 const missing = `{"err":{"rejected":{"reason":"MISSING"}}}`
@@ -21,7 +20,7 @@ func Test_l03_an_absent_optional_provider_is_observable_and_does_not_block_activ
 		name:    "b",
 		imports: []imported{{service: "A"}, {service: "C", optional: true}},
 		exports: []string{"B"},
-		needs:   []values.Need{{Target: "demo#C", Action: "Call"}},
+		needs:   []loader.Need{{Target: "demo#C", Action: "Call"}},
 		threads: 1,
 	})
 
@@ -59,7 +58,7 @@ func Test_l06_a_failed_activation_leaves_no_trace_and_earlier_services_stand(t *
 		name:    "b",
 		imports: []imported{{service: "A"}},
 		exports: []string{"B"},
-		needs:   []values.Need{{Target: "demo#A", Action: "Call"}},
+		needs:   []loader.Need{{Target: "demo#A", Action: "Call"}},
 		threads: 1,
 	})
 
@@ -83,7 +82,7 @@ func Test_m05_staging_implies_no_process_or_authority_and_a_missing_provider_is_
 		name:    "b",
 		imports: []imported{{service: "A"}},
 		exports: []string{"B"},
-		needs:   []values.Need{{Target: "demo#A", Action: "Call"}},
+		needs:   []loader.Need{{Target: "demo#A", Action: "Call"}},
 		threads: 1,
 	})
 
@@ -150,7 +149,7 @@ func Test_l10_a_dead_provider_is_withdrawn_its_mandatory_consumers_wait_and_opti
 		name:    "c",
 		imports: []imported{{service: "A", optional: true}},
 		exports: []string{"C"},
-		needs:   []values.Need{{Target: "demo#A", Action: "Call"}},
+		needs:   []loader.Need{{Target: "demo#A", Action: "Call"}},
 		threads: 1,
 	})
 

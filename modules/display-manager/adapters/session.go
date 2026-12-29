@@ -3,7 +3,7 @@ package adapters
 import (
 	"go.bytecodealliance.org/cm"
 
-	"topsinoty.com/modules/contracts/wire"
+	"topsinoty.com/lib/go/wire"
 	"topsinoty.com/modules/display-manager/core"
 	"topsinoty.com/os/share/contracts/call/session"
 	"topsinoty.com/os/share/contracts/types"

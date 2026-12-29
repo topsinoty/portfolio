@@ -5,11 +5,11 @@ import (
 	"strings"
 	"testing"
 
+	"topsinoty.com/lib/go/test"
+	"topsinoty.com/lib/go/values"
 	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/boot/loader/test/component"
 	"topsinoty.com/modules/boot/test/standin"
-	"topsinoty.com/modules/contracts/test"
-	"topsinoty.com/modules/contracts/values"
 )
 
 func admitted(staging *loader.Staging, bytes []byte) error {
@@ -52,7 +52,7 @@ func Test_m01_a_manifest_missing_or_blanking_any_stated_field_is_invalid(t *test
 		name:    "whole",
 		imports: []imported{{service: "B"}},
 		exports: []string{"A"},
-		needs:   []values.Need{{Target: "/home", Action: "Read"}},
+		needs:   []loader.Need{{Target: "/home", Action: "Read"}},
 		threads: 1,
 	}
 
@@ -171,7 +171,7 @@ func Test_l07_a_required_provider_is_busy_and_i01_an_unapproved_need_starts_with
 		name:    "b",
 		imports: []imported{{service: "A"}},
 		exports: []string{"B"},
-		needs:   []values.Need{{Target: "demo#A", Action: "Call"}},
+		needs:   []loader.Need{{Target: "demo#A", Action: "Call"}},
 		threads: 1,
 	})
 
@@ -185,7 +185,7 @@ func Test_l07_a_required_provider_is_busy_and_i01_an_unapproved_need_starts_with
 	loading.stage(t, spec{
 		name:    "e",
 		exports: []string{"C"},
-		needs:   []values.Need{{Target: "os.files#Files", Action: "Write"}},
+		needs:   []loader.Need{{Target: "os.files#Files", Action: "Write"}},
 		threads: 1,
 	})
 
