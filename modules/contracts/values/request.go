@@ -5,6 +5,7 @@ import "math"
 const Memory = "memory"
 
 const (
+	AbsentProvider   = "absent"
 	KernelProvider   = "kernel"
 	LoaderProvider   = "loader"
 	PlatformProvider = "platform"
@@ -13,7 +14,7 @@ const (
 
 func Served(provider string) bool {
 	switch provider {
-	case KernelProvider, LoaderProvider, PlatformProvider, Programs:
+	case AbsentProvider, KernelProvider, LoaderProvider, PlatformProvider, Programs:
 		return true
 	}
 	return false

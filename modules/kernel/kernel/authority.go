@@ -95,10 +95,14 @@ func (epoch *Epoch) Unlink(caller Caller, consumer, alias string, platform Platf
 func (epoch *Epoch) closeProcessLinks(process string, platform Platform) values.Failure {
 	for _, route := range epoch.routes() {
 		link, known := epoch.Links[route]
-		if known && (route.Consumer == process || link.Provider == process) {
-			if failure := epoch.closeLink(route, platform); failure.Failed {
-				return failure
-			}
+		if !known || route.Consumer != process && link.Provider != process {
+			continue
+		}
+		if failure := epoch.closeLink(route, platform); failure.Failed {
+			return failure
+		}
+		if epoch.live(route.Consumer) {
+			epoch.Links[route] = &Link{Provider: values.AbsentProvider, Contract: link.Contract}
 		}
 	}
 	return epoch.failCallsTo(process, platform)

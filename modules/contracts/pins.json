@@ -6,6 +6,7 @@
   "os.files#Files@0.4.0": "sha256:e7e54df036beead63779be921cb063b670ae4834a6049d79746c71a1ee3739a0",
   "os.journal#Journal@0.4.0": "sha256:c7d598bbb7b73fb24108497b0443c989ffb217ccaaecf08c63f1b5f8b346dcd3",
   "os.kernel#Kernel@0.4.2": "sha256:ec06b0306856f573e1c8a4b9e6bc546437348289d8ba52cb9878190a74c5e4df",
+  "os.kernel#Kernel@0.4.3": "sha256:a6374e2e045b4eeeb6bf992dfac44dbaf7dfe280e106770afe34e77103416ca2",
   "os.loader#Loader@0.4.1": "sha256:eec39c97a394b5ff73c6641c2f71e87005e3151aa4bba20d5c0bd4ea6a220ab7",
   "os.packages#Packages@0.4.0": "sha256:88ac4c5906f7a31e4a77de05d307be3a7b35a0bda2e486ba28e5c8846d02aeb0",
   "os.platform#Platform@0.4.1": "sha256:871f302f073714840fbf0ceda6138bc5cb2caef1fbd377b3bc717795c875b81b",

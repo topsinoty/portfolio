@@ -21,6 +21,8 @@ func (epoch *Epoch) Route(consumer, thread, alias, operation string, payload []b
 	provider := link.Provider
 	request := values.Request{Service: link.Contract.Service, Operation: operation, Payload: payload}
 	switch provider {
+	case values.AbsentProvider:
+		return epoch.Answer(thread, values.Encoded(values.Rejected(values.Missing)), platform)
 	case values.PlatformProvider:
 		result, failure := platform.Access(request.Service, operation, payload)
 		if failure.Failed {

@@ -38,9 +38,10 @@ func (loader *Loader) build(module string, path map[string]bool, kernel Kernel) 
 		if failure.Failed && !found.Optional {
 			return Instance{}, failure
 		}
-		if !failure.Failed {
-			bindings = append(bindings, binding{alias: found.Alias, contract: found.Contract, provider: provider, optional: found.Optional})
+		if failure.Failed {
+			provider = values.AbsentProvider
 		}
+		bindings = append(bindings, binding{alias: found.Alias, contract: found.Contract, provider: provider, optional: found.Optional})
 	}
 	delete(path, module)
 	ceiling := loader.Ceiling

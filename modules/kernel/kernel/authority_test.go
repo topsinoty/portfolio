@@ -2,7 +2,10 @@ package kernel
 
 import "topsinoty.com/modules/contracts/values"
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 func Test_f07_an_unauthorized_caller_learns_nothing_about_whether_a_target_exists(t *testing.T) {
 	kernel, platform := booted(t), scripted()
@@ -77,4 +80,51 @@ func Test_f05_an_ordinary_module_is_denied_every_privileged_entry_to_spawning_li
 	if kernel.current().Processes[target].End != nil {
 		t.Fatal("target ended")
 	}
+}
+
+func Test_l03_f07_an_absent_provider_is_missing_only_to_an_authorized_caller_and_other_links_still_work(t *testing.T) {
+	kernel, platform := booted(t), scripted()
+	consumer, _, _ := linked(t, kernel, platform)
+	_, failure := kernel.current().Grant(Loader, values.Right{Subject: consumer, Target: "demo#Screen", Action: "Show"})
+	expect(t, failure, "ok")
+	screen := values.Contract{Service: "demo#Screen", Version: "1", Pin: "sha256:0"}
+	expect(t, kernel.current().Link(Loader, consumer, values.AbsentProvider, "screen", screen), "ok")
+	got := calls(kernel, platform, consumer, []values.Received{
+		{Alias: "screen", Operation: "Show", Payload: []byte("{}")},
+		{Alias: "echo", Operation: "Say", Payload: []byte("{}")},
+		{Alias: "screen", Operation: "Clear", Payload: []byte("{}")},
+		{Alias: "undeclared", Operation: "Show", Payload: []byte("{}")},
+	})
+	if !slices.Equal(got, []string{missing, `{"ok":null}`, denied, denied}) {
+		t.Fatal(got)
+	}
+}
+
+func Test_l10_a_call_to_a_provider_that_died_is_missing_and_its_link_ends_with_the_consumer(t *testing.T) {
+	kernel, platform := booted(t), scripted()
+	consumer, provider, _ := linked(t, kernel, platform)
+	expect(t, kernel.current().End(provider, values.Faulted, platform), "ok")
+	got := calls(kernel, platform, consumer, []values.Received{{Alias: "echo", Operation: "Say", Payload: []byte("{}")}})
+	if !slices.Equal(got, []string{missing}) {
+		t.Fatal(got)
+	}
+	expect(t, kernel.current().Kill(Loader, consumer, platform), "ok")
+	if len(kernel.current().Links) > 0 {
+		t.Fatal(kernel.current().Links)
+	}
+}
+
+const (
+	missing = `{"err":{"rejected":{"reason":"MISSING"}}}`
+	denied  = `{"err":{"rejected":{"reason":"DENIED"}}}`
+)
+
+func calls(kernel *Kernel, platform *fake, consumer string, made []values.Received) []string {
+	initial := kernel.initial(consumer)
+	for range made {
+		platform.script[initial] = append(platform.script[initial], values.Dispatched{Cause: values.Trap})
+	}
+	platform.traps[initial] = made
+	drain(kernel, platform)
+	return platform.answers(initial)
 }

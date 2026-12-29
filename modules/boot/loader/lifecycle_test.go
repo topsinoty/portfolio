@@ -13,6 +13,8 @@ import (
 
 var single = spec{name: "a", exports: []string{"A"}, threads: 1}
 
+const missing = `{"err":{"rejected":{"reason":"MISSING"}}}`
+
 func inventory(epoch *kernel.Epoch) [4]int {
 	alive := 0
 	for _, process := range epoch.Processes {
@@ -26,18 +28,12 @@ func inventory(epoch *kernel.Epoch) [4]int {
 func Test_l03_an_absent_optional_provider_is_observable_and_does_not_block_activation(t *testing.T) {
 	loading, booted, platform := fresh(), epoch(t), &fake{}
 	loading.Load(artifact(single))
-	loading.Load(artifact(spec{name: "b", imports: []imported{{service: "A"}, {service: "D", optional: true}}, exports: []string{"B"}, threads: 1}))
+	loading.Load(artifact(spec{name: "b", imports: []imported{{service: "A"}, {service: "C", optional: true}}, exports: []string{"B"}, needs: []values.Need{{Target: "demo#C", Action: "Call"}}, threads: 1}))
 	instance, failure := loading.Require(contract("B"), system(booted, platform))
 	expect(t, failure, "ok")
-	process, _ := loading.Locate(instance)
-	var aliases []string
-	for route := range live(booted).Links {
-		if route.Consumer == process {
-			aliases = append(aliases, route.Alias)
-		}
-	}
-	if !slices.Equal(aliases, []string{iface("A")}) {
-		t.Fatal(aliases)
+	expect(t, live(booted).Route(loading.Instances[instance].Process, loading.Instances[instance].Thread, iface("C"), "Call", []byte("{}"), platform), "ok")
+	if !slices.Equal(platform.answers, []string{missing}) {
+		t.Fatal(platform.answers)
 	}
 }
 
@@ -131,7 +127,7 @@ func Test_l10_a_dead_provider_is_withdrawn_its_mandatory_consumers_wait_and_opti
 	loading, booted, platform := fresh(), epoch(t), &fake{}
 	loading.Load(artifact(single))
 	loading.Load(artifact(spec{name: "b", imports: []imported{{service: "A"}}, exports: []string{"B"}, threads: 1}))
-	loading.Load(artifact(spec{name: "c", imports: []imported{{service: "A", optional: true}}, exports: []string{"C"}, threads: 1}))
+	loading.Load(artifact(spec{name: "c", imports: []imported{{service: "A", optional: true}}, exports: []string{"C"}, needs: []values.Need{{Target: "demo#A", Action: "Call"}}, threads: 1}))
 	b, _ := loading.Require(contract("B"), system(booted, platform))
 	c, _ := loading.Require(contract("C"), system(booted, platform))
 	a, _ := loading.Require(contract("A"), system(booted, platform))
@@ -147,6 +143,10 @@ func Test_l10_a_dead_provider_is_withdrawn_its_mandatory_consumers_wait_and_opti
 		if link.Provider == provider {
 			t.Fatal(link)
 		}
+	}
+	expect(t, live(booted).Route(independent, loading.Instances[c].Thread, iface("A"), "Call", []byte("{}"), platform), "ok")
+	if !slices.Equal(platform.answers, []string{missing}) {
+		t.Fatal(platform.answers)
 	}
 	_, failure := loading.Locate(a)
 	expect(t, failure, "MISSING")

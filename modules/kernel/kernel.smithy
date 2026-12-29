@@ -13,7 +13,7 @@ use os.types#Right
 
 /// Privileged mechanisms for isolation, authority, communication and accounting.
 service Kernel {
-    version: "0.4.2"
+    version: "0.4.3"
     operations: [
         Initialize
         Reserve
@@ -92,7 +92,7 @@ operation Revoke {
     }
 }
 
-/// Connect an authorized typed import to the matching export. The provider is a process, or one of kernel, loader, platform and programs: the kernel serves the first itself, hands the second and the last to the loader through Receive, and forwards the third to the facility.
+/// Connect an authorized typed import to the matching export. The provider is a process, or one of kernel, loader, platform, programs and absent. The kernel serves kernel itself, hands loader and programs to the loader through Receive, forwards platform to the facility, and answers an authorized call to absent with MISSING. When a provider process ends, the links of its surviving consumers become absent.
 operation Link {
     input := {
         @required

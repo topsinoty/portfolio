@@ -100,7 +100,6 @@ fixed.
 
 ### Authority
 
-- A call through an optional import with no provider is DENIED, where L03 asks for MISSING.
 - Any holder of Loader Cancel can stop any launched program. The policy approves it for DisplayManager alone.
 - The policy cannot limit the role a Watch names, so a holder of Watch can have a role started that was not running.
 - A need is approved for every role its module fills, because a manifest does not say which export needs it.
