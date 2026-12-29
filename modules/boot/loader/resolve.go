@@ -50,7 +50,7 @@ func (loader *Loader) bound(module, role string) bool {
 func (loader *Loader) facility(service, module string) (string, values.Failure) {
 	named := false
 
-	for facility := range loader.Facilities {
+	for _, facility := range loader.Facilities {
 		if facility.Service != service {
 			continue
 		}

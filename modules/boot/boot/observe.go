@@ -40,11 +40,11 @@ func (boot *Controller) call(
 		return output, failure
 	}
 
-	if now > lastTick || boot.profile.transitionTicks > lastTick-now {
+	if now > lastTick || boot.profile.Clock.TransitionTicks > lastTick-now {
 		return output, values.Rejected(values.Invalid)
 	}
 
-	deadline := now + boot.profile.transitionTicks
+	deadline := now + boot.profile.Clock.TransitionTicks
 
 	instance, failure := boot.loader.Require(role, system)
 
@@ -81,7 +81,7 @@ func (boot *Controller) call(
 		case !failure.Failed && now >= deadline:
 			failure = system.Abandon(call)
 		case !failure.Failed:
-			_, failure = boot.run(boot.profile.capacity.Budget, system)
+			_, failure = boot.run(boot.profile.Clock.InterruptTicks, system)
 		}
 	}
 

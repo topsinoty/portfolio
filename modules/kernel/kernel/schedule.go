@@ -3,6 +3,7 @@ package kernel
 import (
 	"slices"
 
+	"topsinoty.com/modules/contracts/input"
 	"topsinoty.com/modules/contracts/values"
 )
 
@@ -133,7 +134,7 @@ func (epoch *Epoch) Turn(platform Platform) (Turn, values.Failure) {
 	case returned.Cause == values.Trap:
 		received, failure := platform.Receive(domain, thread)
 
-		if failure.Failed || validate.Struct(received) != nil {
+		if failure.Failed || input.Validate.Struct(received) != nil {
 			return Turn{}, epoch.End(process, values.Faulted, platform)
 		}
 

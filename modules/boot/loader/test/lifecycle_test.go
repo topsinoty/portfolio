@@ -125,7 +125,7 @@ func Test_m05_staging_implies_no_process_or_authority_and_a_missing_provider_is_
 
 func Test_m03_m04_a_service_a_command_and_a_driver_are_admitted_from_bytes_alone_by_one_path(t *testing.T) {
 	loading, booted, platform := fresh(), epoch(t), &fake{}
-	loading.Facilities[loader.Facility{Service: "demo#F", Role: "demo#C"}] = true
+	loading.Facilities = append(loading.Facilities, loader.Facility{Service: "demo#F", Role: "demo#C"})
 
 	specs := []spec{
 		{name: "service", exports: []string{"A", "B"}, threads: 1},

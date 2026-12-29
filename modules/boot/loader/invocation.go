@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"slices"
 
+	"topsinoty.com/modules/contracts/input"
 	"topsinoty.com/modules/contracts/values"
 )
 
@@ -74,7 +75,7 @@ func (loader *Loader) invocation(payload []byte, kernel Kernel) (Instance, value
 		Program string `json:"program" validate:"required"`
 	}
 
-	if json.Unmarshal(payload, &given) != nil || validate.Struct(given) != nil {
+	if json.Unmarshal(payload, &given) != nil || input.Validate.Struct(given) != nil {
 		return Instance{}, values.Rejected(values.Invalid)
 	}
 

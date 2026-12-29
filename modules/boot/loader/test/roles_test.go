@@ -10,7 +10,7 @@ import (
 
 func Test_s12_only_the_module_bound_to_the_role_may_link_a_facility(t *testing.T) {
 	loading, booted, platform := fresh(), epoch(t), &fake{}
-	loading.Facilities[loader.Facility{Service: "demo#F", Role: "demo#A"}] = true
+	loading.Facilities = append(loading.Facilities, loader.Facility{Service: "demo#F", Role: "demo#A"})
 	loading.Approved[libauthpol.Rule{Role: "demo#A", Target: "demo#F", Action: "Show"}] = true
 	driving := func(name string, exports ...string) spec {
 		return spec{

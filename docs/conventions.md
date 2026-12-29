@@ -108,6 +108,8 @@ where it removes hand-written code. A new library MUST be widely used, maintaine
 install scripts. There MUST NOT be a second library for something an existing one does.
 
 Go code MUST check outside data with `validator` tags on the struct it is read into, not with a condition per field.
+`modules/contracts/input` holds the one validator and `input.TOML`, which reads, refuses unknown keys and checks in one
+call. The struct that is read SHOULD be the one the code uses, not one copied into it.
 `StructPartial` checks a nested struct only when the call names each of its fields.
 
 ## Scripts

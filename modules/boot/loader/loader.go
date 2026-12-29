@@ -30,7 +30,7 @@ type Loader struct {
 	Ceiling     values.Limits
 	Catalog     []Release
 	Approved    libauthpol.Policy
-	Facilities  map[Facility]bool
+	Facilities  []Facility
 	Choices     map[values.Contract]string
 	MaxArtifact int
 	Staged      map[string]*Stage
@@ -46,7 +46,6 @@ func New(profile string, catalog []Release, maxArtifact int) *Loader {
 		Profile:     profile,
 		Catalog:     catalog,
 		Approved:    libauthpol.Policy{},
-		Facilities:  map[Facility]bool{},
 		Choices:     map[values.Contract]string{},
 		MaxArtifact: maxArtifact,
 		Staged:      map[string]*Stage{},

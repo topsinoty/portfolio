@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 
 	"topsinoty.com/modules/boot/loader"
+	"topsinoty.com/modules/contracts/input"
 	"topsinoty.com/modules/contracts/values"
 )
 
@@ -79,9 +80,9 @@ func (boot *Controller) replace(waiter string, given arguments, system System) v
 		return failure
 	}
 
-	deadline := values.Saturating(now, boot.profile.transitionTicks)
+	deadline := values.Saturating(now, boot.profile.Clock.TransitionTicks)
 
-	if validate.StructPartial(given, "Instance", "Artifact") != nil {
+	if input.Validate.StructPartial(given, "Instance", "Artifact") != nil {
 		return values.Rejected(values.Invalid)
 	}
 

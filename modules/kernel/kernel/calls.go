@@ -3,12 +3,9 @@ package kernel
 import (
 	"encoding/json"
 
-	"github.com/go-playground/validator/v10"
-
+	"topsinoty.com/modules/contracts/input"
 	"topsinoty.com/modules/contracts/values"
 )
-
-var validate = validator.New()
 
 type output = map[string]any
 
@@ -58,7 +55,7 @@ func (epoch *Epoch) processed(
 		"ForkThread": {"Process", "Entry"},
 	}
 
-	if validate.StructPartial(given, required[operation]...) != nil {
+	if input.Validate.StructPartial(given, required[operation]...) != nil {
 		return output{}, values.Rejected(values.Invalid)
 	}
 
@@ -113,7 +110,7 @@ func (epoch *Epoch) controlled(
 		"Release": {"Lease"},
 	}
 
-	if validate.StructPartial(given, required[operation]...) != nil {
+	if input.Validate.StructPartial(given, required[operation]...) != nil {
 		return output{}, values.Rejected(values.Invalid)
 	}
 

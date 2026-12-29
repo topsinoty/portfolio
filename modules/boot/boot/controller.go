@@ -1,12 +1,13 @@
 package boot
 
 import (
-	"maps"
 	"slices"
 	"strconv"
 
 	"topsinoty.com/modules/boot/loader"
+	"topsinoty.com/modules/contracts/input"
 	"topsinoty.com/modules/contracts/values"
+	"topsinoty.com/modules/libauthpol"
 )
 
 type Choice struct {
@@ -38,7 +39,7 @@ type Controller struct {
 }
 
 func (boot *Controller) configure(given Settings) values.Failure {
-	declared, failure := parseProfile(given.Profile)
+	declared, failure := input.TOML[profile](given.Profile, values.Unsupported)
 
 	if failure.Failed {
 		return failure
@@ -58,7 +59,7 @@ func (boot *Controller) configure(given Settings) values.Failure {
 
 	boot.profile = declared
 	boot.policy = decided
-	boot.loader = loader.New(declared.id, catalog, declared.maxArtifact)
+	boot.loader = loader.New(declared.ID, catalog, declared.Artifact.MaxArtifactBytes)
 
 	return values.Failure{}
 }
@@ -70,7 +71,7 @@ func (boot *Controller) validate(requested Plan, system System) values.Failure {
 		return failure
 	}
 
-	for facility := range boot.policy.facilities {
+	for _, facility := range boot.policy.Facilities {
 		if !slices.Contains(probed.Facilities, facility.Service) {
 			return values.Rejected(values.Unsupported)
 		}
@@ -78,11 +79,11 @@ func (boot *Controller) validate(requested Plan, system System) values.Failure {
 
 	offered := slices.Contains(probed.Profiles, requested.Profile)
 
-	if requested.Profile != boot.profile.id || !offered || !boot.profile.met(probed.Bounds) {
+	if requested.Profile != boot.profile.ID || !offered || !boot.profile.met(probed.Bounds) {
 		return values.Rejected(values.Unsupported)
 	}
 
-	if requested.Policy != boot.policy.id {
+	if requested.Policy != boot.policy.ID {
 		return values.Rejected(values.Invalid)
 	}
 
@@ -126,7 +127,7 @@ func (boot *Controller) Start(given Settings, requested Plan, system System) (st
 
 	epoch := "epoch-" + strconv.FormatUint(now, 10) + "-" + strconv.FormatUint(boot.attempts, 10)
 
-	if failure := system.Initialize(epoch, requested.Policy, boot.profile.capacity); failure.Failed {
+	if failure := system.Initialize(epoch, requested.Policy, boot.profile.capacity()); failure.Failed {
 		return "", failure
 	}
 
@@ -135,9 +136,9 @@ func (boot *Controller) Start(given Settings, requested Plan, system System) (st
 	boot.supervisor = role(requested, supervisorRole)
 	boot.journal = role(requested, journalRole)
 	boot.loader.Epoch = epoch
-	boot.loader.Ceiling = boot.profile.capacity.Limits
-	boot.loader.Approved = maps.Clone(boot.policy.approved)
-	boot.loader.Facilities = maps.Clone(boot.policy.facilities)
+	boot.loader.Ceiling = boot.profile.Limits
+	boot.loader.Approved = libauthpol.New(boot.policy.Approve)
+	boot.loader.Facilities = boot.policy.Facilities
 
 	failure = boot.bringUp(requested, system)
 
@@ -189,7 +190,7 @@ func (boot *Controller) bringUp(requested Plan, system System) values.Failure {
 		return failure
 	}
 
-	deadline := values.Saturating(now, boot.profile.transitionTicks)
+	deadline := values.Saturating(now, boot.profile.Clock.TransitionTicks)
 
 	for !boot.ready(system) {
 		now, failure := system.Now()
@@ -202,7 +203,7 @@ func (boot *Controller) bringUp(requested Plan, system System) values.Failure {
 			return values.Rejected(values.Timeout)
 		}
 
-		if _, failure := boot.run(boot.profile.capacity.Budget, system); failure.Failed {
+		if _, failure := boot.run(boot.profile.Clock.InterruptTicks, system); failure.Failed {
 			return failure
 		}
 	}

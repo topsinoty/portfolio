@@ -1,6 +1,9 @@
 package boot
 
-import "topsinoty.com/modules/contracts/values"
+import (
+	"topsinoty.com/modules/contracts/input"
+	"topsinoty.com/modules/contracts/values"
+)
 
 type output = map[string]any
 
@@ -23,7 +26,7 @@ func (boot *Controller) answer(operation string, given arguments, system System)
 		"Load":       {"Artifact"},
 	}
 
-	if validate.StructPartial(given, required[operation]...) != nil {
+	if input.Validate.StructPartial(given, required[operation]...) != nil {
 		return output{}, values.Rejected(values.Invalid)
 	}
 

@@ -3,13 +3,9 @@ package loader
 import (
 	"unicode/utf8"
 
-	"github.com/BurntSushi/toml"
-	"github.com/go-playground/validator/v10"
-
+	"topsinoty.com/modules/contracts/input"
 	"topsinoty.com/modules/contracts/values"
 )
-
-var validate = validator.New()
 
 type Import struct {
 	Alias    string          `json:"alias" toml:"alias" validate:"required"`
@@ -50,18 +46,10 @@ func (manifest Manifest) exportsTwice() bool {
 }
 
 func parse(source []byte) (Manifest, values.Failure) {
-	var manifest Manifest
+	manifest, failure := input.TOML[Manifest](source, values.Invalid)
 
-	invalid := values.Rejected(values.Invalid)
-
-	meta, err := toml.Decode(string(source), &manifest)
-
-	if !utf8.Valid(source) || err != nil || len(meta.Undecoded()) > 0 {
-		return Manifest{}, invalid
-	}
-
-	if validate.Struct(manifest) != nil || manifest.exportsTwice() {
-		return Manifest{}, invalid
+	if failure.Failed || !utf8.Valid(source) || manifest.exportsTwice() {
+		return Manifest{}, values.Rejected(values.Invalid)
 	}
 
 	return manifest, values.Failure{}

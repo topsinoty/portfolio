@@ -4,11 +4,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/BurntSushi/toml"
-	"github.com/go-playground/validator/v10"
+	"topsinoty.com/modules/contracts/input"
+	"topsinoty.com/modules/contracts/values"
 )
-
-var validate = validator.New()
 
 type Rule struct {
 	Role   string `json:"role" toml:"role" validate:"required"`
@@ -18,34 +16,24 @@ type Rule struct {
 
 type Policy map[Rule]bool
 
-func New(rules []Rule) (Policy, bool) {
+func New(rules []Rule) Policy {
 	policy := Policy{}
 
 	for _, rule := range rules {
-		if validate.Struct(rule) != nil {
-			return Policy{}, false
-		}
-
 		policy[rule] = true
 	}
 
-	return policy, true
+	return policy
 }
 
 func Parse(source []byte) Policy {
-	var declared struct {
-		Allow []Rule `toml:"allow"`
+	type written struct {
+		Allow []Rule `toml:"allow" validate:"dive"`
 	}
 
-	meta, failure := toml.Decode(string(source), &declared)
+	declared, _ := input.TOML[written](source, values.Invalid)
 
-	if failure != nil || len(meta.Undecoded()) > 0 {
-		return Policy{}
-	}
-
-	policy, _ := New(declared.Allow)
-
-	return policy
+	return New(declared.Allow)
 }
 
 func covers(scope, target string) bool {

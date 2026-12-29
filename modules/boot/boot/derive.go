@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"slices"
 
-	"github.com/BurntSushi/toml"
 	"topsinoty.com/modules/boot/loader"
+	"topsinoty.com/modules/contracts/input"
 	"topsinoty.com/modules/contracts/values"
 )
 
@@ -28,28 +28,16 @@ type Derived struct {
 	Policy  []byte
 }
 
-func parsePlan(source []byte) (writtenPlan, values.Failure) {
-	var written writtenPlan
-
-	meta, err := toml.Decode(string(source), &written)
-
-	if err != nil || len(meta.Undecoded()) > 0 || validate.Struct(written) != nil {
-		return written, values.Rejected(values.Invalid)
-	}
-
-	return written, values.Failure{}
-}
-
 func Derive(source []byte, seeds [][]byte, given Settings) (Derived, values.Failure) {
 	var found Derived
 
-	written, failure := parsePlan(source)
+	written, failure := input.TOML[writtenPlan](source, values.Invalid)
 
 	if failure.Failed {
 		return found, failure
 	}
 
-	declared, failure := parseProfile(given.Profile)
+	declared, failure := input.TOML[profile](given.Profile, values.Unsupported)
 
 	if failure.Failed {
 		return found, failure
@@ -61,7 +49,7 @@ func Derive(source []byte, seeds [][]byte, given Settings) (Derived, values.Fail
 		return found, failure
 	}
 
-	if written.Profile != declared.id {
+	if written.Profile != declared.ID {
 		return found, values.Rejected(values.Unsupported)
 	}
 
@@ -69,7 +57,7 @@ func Derive(source []byte, seeds [][]byte, given Settings) (Derived, values.Fail
 		return found, values.Rejected(values.Invalid)
 	}
 
-	loading := loader.New(declared.id, catalog, declared.maxArtifact)
+	loading := loader.New(declared.ID, catalog, declared.Artifact.MaxArtifactBytes)
 	named := map[string]string{}
 
 	var modules []string
@@ -123,10 +111,10 @@ func Derive(source []byte, seeds [][]byte, given Settings) (Derived, values.Fail
 	approved, facilities := loading.Derive(modules)
 
 	text, malformed := json.MarshalIndent(
-		policyEntry{
+		policy{
 			ID:         written.Policy,
-			Approve:    &approved,
-			Facilities: &facilities,
+			Approve:    approved,
+			Facilities: facilities,
 		},
 		"",
 		"  ",
