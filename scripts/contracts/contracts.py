@@ -17,8 +17,8 @@ OUT = Path("os/share")
 SCHEMAS = Path("build/contracts")
 
 
-def model():
-    done = subprocess.run(["smithy", "ast"], capture_output=True, text=True, check=False)
+def model(*sources):
+    done = subprocess.run(["smithy", "ast", *sources], capture_output=True, text=True, check=False)
     if done.returncode:
         sys.exit(f"smithy ast failed:\n{done.stdout}{done.stderr}")
     return json.loads(done.stdout)["shapes"]

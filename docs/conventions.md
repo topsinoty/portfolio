@@ -147,7 +147,7 @@ Contract results are turned into Go values and back only by `wire` in `topsi-lib
 TypeScript is a host adapter only and MUST NOT own package logic. Tooling is written in Python where the whole job is
 Python, and otherwise as a TypeScript script run on its own. No Python script only starts TypeScript. `scripts/` has one folder per job:
 
-- `contracts/` generates everything built from the Smithy files.
+- `contracts/` generates everything built from the Smithy files, here and in the repository of each module.
 - `build/` fetches the pinned modules, builds the bootloader and `tools/`, the policy and `dist/`.
 - `check/` holds the gate and the evidence report, which run the same test commands.
 - `docs/` holds the MkDocs hook and what it draws.

@@ -39,6 +39,9 @@ An owner named `topsi-<id>` is a repository of its own, `topsinoty/topsi-<id>`. 
 what it declares, its contracts and the outcome of its tests, and `os/etc/modules.toml` pins it by its SHA-256. The
 build takes nothing else from a module, so it cannot tell which language one is written in (F03).
 
+A module's repository holds only the Smithy files it owns. Its `mise.toml` pins a revision of each repository that owns a
+contract it uses, this one included, and `scripts/contracts/module.py` from here writes its `wit/` from all of them.
+
 Each process is one Worker, its domain (P06). Processes reach each other only through granted links to contracts
 (I01–I07), so holding a link is the permission.
 
@@ -124,7 +127,8 @@ fixed.
 ### Code
 
 - `Bounds` in `os/boot/platform/platform.ts` restates a shape the contracts already declare.
-- No check compares the shared types in `topsi-lib` with the ones here. A change to them needs a release of `topsi-lib` and of the modules that use them.
+- `topsi-lib` checks its shared types against the revision of this repository it pins, and nothing checks that the revision is
+  the latest. A change to the types needs a release of `topsi-lib` and of the modules that use them.
 - TypeScript is the only language besides Go that an example proves, with `docs/examples/journal/ts`.
 
 ## See also
