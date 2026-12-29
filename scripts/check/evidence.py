@@ -18,7 +18,7 @@ CONTRACTS = "C01 C04 C05 C07 V03: the contracts are valid, and none changed unde
 MODULES = [
     ["cargo", "test", "--workspace", "--locked"],
     ["go", "test", "-json", "topsinoty.com/..."],
-    [*NODE, "tests/platform/*.ts", "tests/services/*.ts"],
+    [*NODE, "--test-concurrency=2", "tests/platform/*.ts", "tests/services/*.ts"],
 ]
 BROWSER = [*NODE, "--test-concurrency=1", "tests/browser/*.ts"]
 

@@ -34,6 +34,8 @@ Run every check through `mise exec node@26.15.1 pnpm@12.28.0 python@3.12 --`.
   cases on both (F03).
 - `pnpm check` validates the contracts, generates everything again, and builds `dist/`
   to check its links.
+- The platform and service tests run two files at a time, because they check time limits and each file starts several
+  Workers.
 - `pnpm evidence`, after `pnpm check`, builds `dist/`, runs the Rust, Go, service, platform and browser tests and files each outcome under every rule ID
   its test name carries, in `build/conformance/report.json`. It fails on a failed or skipped test and on any rule
   without passing evidence. A test name carries only the rules the test checks.
