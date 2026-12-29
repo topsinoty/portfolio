@@ -90,7 +90,7 @@ func Test_f01_every_built_service_crosses_components_only_through_catalog_contra
 	}
 }
 
-func Test_f03_the_journal_built_by_cargo_and_by_componentize_js_is_admitted_alike(t *testing.T) {
+func Test_f03_the_released_journal_and_one_built_by_other_tools_are_admitted_alike(t *testing.T) {
 	admission := admitting(t)
 
 	var manifests []loader.Manifest

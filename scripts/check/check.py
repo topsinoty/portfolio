@@ -10,6 +10,7 @@ import evidence
 
 LIMITS = {"scripts/**/*.py": 100, "tools/*/src/**/*.rs": 300, "modules/**/*.go": 300, "tools/**/*.go": 300}
 GO = "config/golangci.yaml"
+OUTSIDE = ("/adapters", "topsinoty.com/os/share/contracts", "topsi-lib/go/types")
 DOCS = ["uv", "run", "--no-project", "--with-requirements", "scripts/docs/requirements.txt", "--"]
 
 
@@ -29,7 +30,7 @@ def layout():
         reached = {line.split('"')[1].split("/")[2] for line in source.splitlines() if '"topsinoty.com/modules/' in line}
         if "test" not in path.parts and reached - {part}:
             yield f"{path} imports another module instead of its contract"
-        if "core" in path.parts[2:-1] and ("/adapters" in source or "topsinoty.com/os/share/contracts" in source):
+        if "core" in path.parts[2:-1] and any(outside in source for outside in OUTSIDE):
             yield f"{path} reaches out of the core"
     for inner in Path("modules").glob("*/*/"):
         if inner.name == inner.parent.name and not (inner.parent / "test").is_dir():

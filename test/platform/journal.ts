@@ -9,12 +9,12 @@ const catalog = z.array(z.object({ service: z.string(), version: z.string(), pin
 const trapped = z.object({ value: z.object({ alias: z.string(), operation: z.string() }) });
 
 const builds = [
-  { language: "go", path: "build/modules/journal/artifact.wasm" },
-  { language: "typescript", path: "docs/examples/journal/ts/build/artifact.wasm" },
+  { origin: "released", path: "build/modules/journal/artifact.wasm" },
+  { origin: "example", path: "docs/examples/journal/ts/build/artifact.wasm" },
 ];
 
-for (const { language, path } of builds) {
-  await test(`F03 S10 C02: boot records its epoch in the journal through a typed Origin import that suspends and resumes (${language})`, async () => {
+for (const { origin, path } of builds) {
+  await test(`F03 S10 C02: boot records its epoch in the journal through a typed Origin import that suspends and resumes (${origin})`, async () => {
     const entries = catalog.parse(
       JSON.parse(await readFile("os/share/contracts/catalog.json", "utf8")),
     );
