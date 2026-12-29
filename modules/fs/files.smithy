@@ -1,4 +1,5 @@
 $version: "2"
+
 namespace os.files
 
 use os.types#ByteCount
@@ -19,7 +20,10 @@ service Files {
         Checkpoint
         Restore
     ]
-    errors: [Rejected, Interrupted]
+    errors: [
+        Rejected
+        Interrupted
+    ]
 }
 
 /// Return a snapshot of the file contents.
@@ -28,6 +32,7 @@ operation Read {
         @required
         path: Id
     }
+
     output := {
         @required
         data: Blob
@@ -39,6 +44,7 @@ operation Write {
     input := {
         @required
         path: Id
+
         @required
         data: Blob
     }
@@ -50,9 +56,11 @@ operation Stat {
         @required
         path: Id
     }
+
     output := {
         @required
         directory: Boolean
+
         @required
         size: ByteCount
     }
@@ -64,6 +72,7 @@ operation List {
         @required
         path: Id
     }
+
     output := {
         @required
         entries: Entries
@@ -76,6 +85,7 @@ operation Chdir {
         @required
         path: Id
     }
+
     output := {
         @required
         cwd: Id

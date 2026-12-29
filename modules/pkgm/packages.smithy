@@ -1,4 +1,5 @@
 $version: "2"
+
 namespace os.packages
 
 use os.types#Id
@@ -17,7 +18,10 @@ service Packages {
         Start
         Remove
     ]
-    errors: [Rejected, Interrupted]
+    errors: [
+        Rejected
+        Interrupted
+    ]
 }
 
 /// Retain a verified complete artifact without execution.
@@ -26,6 +30,7 @@ operation Install {
         @required
         artifact: Blob
     }
+
     output := {
         @required
         module: Id
@@ -46,6 +51,7 @@ operation Describe {
         @required
         module: Id
     }
+
     output := {
         @required
         manifest: Manifest
@@ -58,6 +64,7 @@ operation Start {
         @required
         module: Id
     }
+
     output := {
         @required
         instance: Id

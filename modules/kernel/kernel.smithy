@@ -1,4 +1,5 @@
 $version: "2"
+
 namespace os.kernel
 
 use os.types#Amount
@@ -33,7 +34,10 @@ service Kernel {
         Run
         Halt
     ]
-    errors: [Rejected, Interrupted]
+    errors: [
+        Rejected
+        Interrupted
+    ]
 }
 
 /// Establish epoch state, the trusted loader context and the capacity the profile declares.
@@ -41,8 +45,10 @@ operation Initialize {
     input := {
         @required
         epoch: Id
+
         @required
         policy: Id
+
         @required
         capacity: Capacity
     }
@@ -53,11 +59,14 @@ operation Reserve {
     input := {
         @required
         process: Id
+
         @required
         resource: Id
+
         @required
         amount: Amount
     }
+
     output := {
         @required
         lease: Id
@@ -78,6 +87,7 @@ operation Grant {
         @required
         right: Right
     }
+
     output := {
         @required
         grant: Id
@@ -97,10 +107,13 @@ operation Link {
     input := {
         @required
         consumer: Id
+
         @required
         provider: Id
+
         @required
         alias: Id
+
         @required
         contract: Contract
     }
@@ -111,6 +124,7 @@ operation Unlink {
     input := {
         @required
         consumer: Id
+
         @required
         alias: Id
     }
@@ -130,6 +144,7 @@ operation Run {
         @required
         budget: Amount
     }
+
     output := {
         @required
         ready: Boolean
@@ -140,20 +155,28 @@ operation Run {
 structure Capacity {
     @required
     limits: Limits
+
     @required
     memoryBytes: Amount
+
     @required
     threads: Amount
+
     @required
     outstandingCalls: Amount
+
     @required
     leases: Amount
+
     @required
     controlThreads: Amount
+
     @required
     queue: Amount
+
     @required
     maxPayloadBytes: Amount
+
     @required
     budget: Amount
 }
@@ -162,10 +185,13 @@ structure Capacity {
 structure Asked {
     @required
     call: Id
+
     @required
     service: Id
+
     @required
     operation: Id
+
     @required
     payload: Blob
 }
@@ -208,6 +234,7 @@ operation Invoke {
         @required
         payload: Blob
     }
+
     output := {
         @required
         call: Id
@@ -220,6 +247,7 @@ operation Take {
         @required
         call: Id
     }
+
     output := {
         outcome: Blob
     }

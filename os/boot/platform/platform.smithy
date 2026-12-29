@@ -1,4 +1,5 @@
 $version: "2"
+
 namespace os.platform
 
 use os.types#Amount
@@ -22,7 +23,10 @@ service Platform {
         Discard
         Access
     ]
-    errors: [Rejected, Interrupted]
+    errors: [
+        Rejected
+        Interrupted
+    ]
 }
 
 /// Report supported execution profiles and named facilities.
@@ -30,8 +34,10 @@ operation Probe {
     output := {
         @required
         profiles: Ids
+
         @required
         facilities: Ids
+
         @required
         bounds: os.types#Bounds
     }
@@ -50,9 +56,11 @@ operation Prepare {
     input := {
         @required
         profile: Id
+
         @required
         image: Blob
     }
+
     output := {
         @required
         domain: Id
@@ -64,14 +72,18 @@ operation Dispatch {
     input := {
         @required
         domain: Id
+
         @required
         thread: Id
+
         @required
         budget: Amount
     }
+
     output := {
         @required
         cause: os.types#Cause
+
         exitCode: Integer
     }
 }
@@ -81,12 +93,16 @@ operation Receive {
     input := {
         @required
         domain: Id
+
         @required
         thread: Id
     }
+
     output := {
         alias: Id
+
         operation: Id
+
         @required
         payload: Blob
     }
@@ -97,9 +113,12 @@ operation Transfer {
     input := {
         @required
         domain: Id
+
         @required
         thread: Id
+
         entry: Id
+
         @required
         payload: Blob
     }
@@ -133,6 +152,7 @@ operation Access {
         @required
         payload: Blob
     }
+
     output := {
         @required
         payload: Blob

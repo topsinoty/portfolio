@@ -1,4 +1,5 @@
 $version: "2"
+
 namespace os.boot
 
 use os.types#Amount
@@ -20,7 +21,10 @@ service Boot {
         Run
         Derive
     ]
-    errors: [Rejected, Interrupted]
+    errors: [
+        Rejected
+        Interrupted
+    ]
 }
 
 /// Return only after every required role has exactly one ready provider. The deployment supplies the exact bytes of the profile and policy the plan names, of the catalog of trusted contract releases, and of the bundle of every release in it.
@@ -41,6 +45,7 @@ operation Start {
         @required
         bundles: Artifacts
     }
+
     output := {
         @required
         epoch: Id
@@ -64,6 +69,7 @@ operation Deliver {
         @required
         input: Blob
     }
+
     output := {
         @required
         output: Blob
@@ -76,6 +82,7 @@ operation Run {
         @required
         budget: Amount
     }
+
     output := {
         @required
         ready: Boolean
@@ -100,6 +107,7 @@ operation Derive {
         @required
         seeds: Artifacts
     }
+
     output := {
         @required
         roles: Contracts

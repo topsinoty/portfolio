@@ -1,4 +1,5 @@
 $version: "2"
+
 namespace os.process
 
 use os.types#Amount
@@ -21,7 +22,10 @@ service Process {
         Kill
         Origin
     ]
-    errors: [Rejected, Interrupted]
+    errors: [
+        Rejected
+        Interrupted
+    ]
 }
 
 /// Create a stopped process for a validated staged module under loader authority, and return it with its initial thread. The process can accept calls once that thread is WAITING.
@@ -30,9 +34,11 @@ operation Spawn {
         @required
         module: Id
     }
+
     output := {
         @required
         process: Id
+
         @required
         thread: Id
     }
@@ -43,9 +49,11 @@ operation ForkThread {
     input := {
         @required
         process: Id
+
         @required
         entry: Id
     }
+
     output := {
         @required
         thread: Id
@@ -69,8 +77,7 @@ operation Suspend {
 }
 
 /// Relinquish the current thread's turn.
-operation Yield {
-}
+operation Yield {}
 
 /// Wait for termination and read the retained exit status.
 operation Wait {
@@ -78,9 +85,11 @@ operation Wait {
         @required
         process: Id
     }
+
     output := {
         @required
         end: os.types#End
+
         code: Integer
     }
 }
@@ -91,6 +100,7 @@ operation Inspect {
         @required
         target: Id
     }
+
     output := {
         @required
         state: os.types#State

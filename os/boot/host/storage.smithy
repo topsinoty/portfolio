@@ -1,4 +1,5 @@
 $version: "2"
+
 namespace os.storage
 
 use os.types#Id
@@ -12,7 +13,10 @@ service Storage {
         Get
         Put
     ]
-    errors: [Rejected, Interrupted]
+    errors: [
+        Rejected
+        Interrupted
+    ]
 }
 
 /// Return the bytes last put under a key, or nothing if none were.
@@ -21,6 +25,7 @@ operation Get {
         @required
         key: Id
     }
+
     output := {
         data: Blob
     }

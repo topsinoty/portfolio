@@ -1,4 +1,5 @@
 $version: "2"
+
 namespace os.journal
 
 use os.types#Id
@@ -11,7 +12,10 @@ service Journal {
     operations: [
         Record
     ]
-    errors: [Rejected, Interrupted]
+    errors: [
+        Rejected
+        Interrupted
+    ]
 }
 
 /// Append an observation stamped with authenticated origin and time.
@@ -19,6 +23,7 @@ operation Record {
     input := {
         @required
         category: Id
+
         @required
         detail: String
     }

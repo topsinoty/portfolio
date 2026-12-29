@@ -1,4 +1,5 @@
 $version: "2"
+
 namespace os.catalog
 
 use os.types#Contract
@@ -13,7 +14,10 @@ service Catalog {
         List
         Get
     ]
-    errors: [Rejected, Interrupted]
+    errors: [
+        Rejected
+        Interrupted
+    ]
 }
 
 /// List visible releases independently of running providers.
@@ -30,6 +34,7 @@ operation Get {
         @required
         contract: Contract
     }
+
     output := {
         @required
         bundle: Blob

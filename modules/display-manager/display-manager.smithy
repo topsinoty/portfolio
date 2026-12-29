@@ -1,4 +1,5 @@
 $version: "2"
+
 namespace os.displaymanager
 
 use os.types#Amount
@@ -23,12 +24,14 @@ service DisplayManager {
         Submit
         Finish
     ]
-    errors: [Rejected, Interrupted]
+    errors: [
+        Rejected
+        Interrupted
+    ]
 }
 
 /// Restore the session before publishing the first frame.
-operation OpenDesktop {
-}
+operation OpenDesktop {}
 
 /// Open a focused window on top for a role, with a terminal when asked, and return its fresh stable key.
 operation Open {
@@ -39,6 +42,7 @@ operation Open {
         @required
         terminal: Boolean
     }
+
     output := {
         @required
         key: Id
@@ -116,8 +120,11 @@ operation Finish {
     input := {
         @required
         process: Id
+
         code: Integer
+
         reason: Reason
+
         outcome: Outcome
     }
 }

@@ -1,4 +1,5 @@
 $version: "2"
+
 namespace os.program
 
 use os.types#Arguments
@@ -12,7 +13,10 @@ service Program {
     operations: [
         Run
     ]
-    errors: [Rejected, Interrupted]
+    errors: [
+        Rejected
+        Interrupted
+    ]
 }
 
 /// Run one command of the program with this manifest name and return its exit status.
@@ -24,6 +28,7 @@ operation Run {
         @required
         arguments: Arguments
     }
+
     output := {
         @required
         code: Integer

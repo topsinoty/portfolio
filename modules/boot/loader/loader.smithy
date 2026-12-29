@@ -1,4 +1,5 @@
 $version: "2"
+
 namespace os.loader
 
 use os.types#Arguments
@@ -26,7 +27,10 @@ service Loader {
         Launch
         Cancel
     ]
-    errors: [Rejected, Interrupted]
+    errors: [
+        Rejected
+        Interrupted
+    ]
 }
 
 /// Validate the supplied bytes without retaining or running them.
@@ -35,9 +39,11 @@ operation Inspect {
         @required
         artifact: Blob
     }
+
     output := {
         @required
         module: Id
+
         @required
         manifest: Manifest
     }
@@ -49,6 +55,7 @@ operation Load {
         @required
         artifact: Blob
     }
+
     output := {
         @required
         module: Id
@@ -61,6 +68,7 @@ operation Activate {
         @required
         module: Id
     }
+
     output := {
         @required
         instance: Id
@@ -73,6 +81,7 @@ operation Require {
         @required
         role: Contract
     }
+
     output := {
         @required
         instance: Id
@@ -100,9 +109,11 @@ operation Replace {
     input := {
         @required
         instance: Id
+
         @required
         artifact: Blob
     }
+
     output := {
         @required
         replacement: Id
@@ -115,6 +126,7 @@ operation Locate {
         @required
         instance: Id
     }
+
     output := {
         @required
         process: Id
@@ -135,6 +147,7 @@ operation GetRelease {
         @required
         contract: Contract
     }
+
     output := {
         @required
         bundle: Blob
@@ -150,6 +163,7 @@ operation Launch {
         @required
         arguments: Arguments
     }
+
     output := {
         @required
         process: Id

@@ -1,4 +1,5 @@
 $version: "2"
+
 namespace os.display
 
 use os.types#Id
@@ -13,7 +14,10 @@ service Display {
     operations: [
         Present
     ]
-    errors: [Rejected, Interrupted]
+    errors: [
+        Rejected
+        Interrupted
+    ]
 }
 
 /// Present one consistent frame in supplied back-to-front order.
@@ -21,8 +25,10 @@ operation Present {
     input := {
         @required
         windows: Windows
+
         @required
         terminals: Terminals
+
         focused: Id
     }
 }

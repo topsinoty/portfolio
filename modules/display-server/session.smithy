@@ -1,4 +1,5 @@
 $version: "2"
+
 namespace os.session
 
 use os.types#Id
@@ -13,7 +14,10 @@ service Session {
         Save
         Restore
     ]
-    errors: [Rejected, Interrupted]
+    errors: [
+        Rejected
+        Interrupted
+    ]
 }
 
 /// Commit a complete revision and the matching file checkpoint, and return the committed revision. A snapshot names the revision it was made from. One that is no longer the last committed is CONFLICT, and an empty one replaces whatever is committed.
@@ -22,6 +26,7 @@ operation Save {
         @required
         snapshot: Snapshot
     }
+
     output := {
         @required
         revision: Id

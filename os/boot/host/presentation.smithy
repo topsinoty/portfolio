@@ -1,4 +1,5 @@
 $version: "2"
+
 namespace os.presentation
 
 use os.types#Id
@@ -13,7 +14,10 @@ service Presentation {
     operations: [
         Show
     ]
-    errors: [Rejected, Interrupted]
+    errors: [
+        Rejected
+        Interrupted
+    ]
 }
 
 /// Replace what the user sees with one complete frame, in supplied back-to-front order.
