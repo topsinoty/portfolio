@@ -117,7 +117,7 @@ func (loader *Loader) Inspect(artifact []byte) (string, Manifest, []byte, values
 		return "", manifest, parts.image, values.Rejected(values.Unsupported)
 	}
 
-	if manifest.ImagePin != Pin(parts.image) || !loader.bundled(manifest, parts.bundles) {
+	if manifest.ImagePin != values.Pin(parts.image) || !loader.bundled(manifest, parts.bundles) {
 		return "", manifest, parts.image, values.Rejected(values.Invalid)
 	}
 
@@ -139,7 +139,7 @@ func (loader *Loader) Inspect(artifact []byte) (string, Manifest, []byte, values
 		return "", manifest, parts.image, values.Rejected(values.Invalid)
 	}
 
-	return Pin(parts.manifest), manifest, parts.image, values.Failure{}
+	return values.Pin(parts.manifest), manifest, parts.image, values.Failure{}
 }
 
 func (loader *Loader) bundled(manifest Manifest, bundles [][]byte) bool {
@@ -154,7 +154,7 @@ func (loader *Loader) bundled(manifest Manifest, bundles [][]byte) bool {
 	carried := map[string]bool{}
 
 	for _, bundle := range bundles {
-		carried[Pin(bundle)] = true
+		carried[values.Pin(bundle)] = true
 	}
 
 	return len(bundles) == len(referenced) && maps.Equal(carried, pins)

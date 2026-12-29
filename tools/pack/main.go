@@ -9,7 +9,9 @@ import (
 	"strings"
 
 	"github.com/BurntSushi/toml"
+
 	"topsinoty.com/modules/boot/loader"
+	"topsinoty.com/modules/contracts/values"
 )
 
 const (
@@ -100,7 +102,7 @@ func pinned(reference string, catalog []release) pinnedContract {
 		Contract: contract{
 			Service: entry.Service,
 			Version: entry.Version,
-			Pin:     loader.Pin(bundle),
+			Pin:     values.Pin(bundle),
 		},
 		Alias:  entry.Interface,
 		Bundle: bundle,
@@ -163,7 +165,7 @@ func main() {
 	}
 
 	manifest["profile"] = profile.ID
-	manifest["image-pin"] = loader.Pin(image)
+	manifest["image-pin"] = values.Pin(image)
 	manifest["imports"] = imports
 	manifest["exports"] = exports
 
@@ -174,5 +176,5 @@ func main() {
 	identity := strings.TrimSuffix(output, filepath.Ext(output)) + ".id"
 
 	check(os.WriteFile(output, artifact, 0o644))
-	check(os.WriteFile(identity, []byte(loader.Pin(text)), 0o644))
+	check(os.WriteFile(identity, []byte(values.Pin(text)), 0o644))
 }

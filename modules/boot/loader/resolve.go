@@ -16,10 +16,6 @@ type Instance struct {
 	Required  []string
 }
 
-func ordered[V any](found map[string]V) []string {
-	return slices.Sorted(maps.Keys(found))
-}
-
 func only[T any](matching []T) (T, values.Failure) {
 	var none T
 
@@ -82,7 +78,7 @@ func (loader *Loader) roles(module string, manifest Manifest) []string {
 }
 
 func (loader *Loader) published(role values.Contract) string {
-	for _, id := range ordered(loader.Instances) {
+	for _, id := range slices.Sorted(maps.Keys(loader.Instances)) {
 		if slices.Contains(loader.Instances[id].Exports, role) {
 			return id
 		}
@@ -104,7 +100,7 @@ func (loader *Loader) candidate(role values.Contract) (string, values.Failure) {
 
 	var matching []string
 
-	for _, id := range ordered(loader.Staged) {
+	for _, id := range slices.Sorted(maps.Keys(loader.Staged)) {
 		if slices.Contains(loader.Staged[id].Manifest.Exports, role) {
 			matching = append(matching, id)
 		}
@@ -136,7 +132,7 @@ func (loader *Loader) activateWithin(
 	path map[string]bool,
 	kernel Kernel,
 ) (string, values.Failure) {
-	for _, id := range ordered(loader.Instances) {
+	for _, id := range slices.Sorted(maps.Keys(loader.Instances)) {
 		if loader.Instances[id].Module == module {
 			return id, values.Failure{}
 		}

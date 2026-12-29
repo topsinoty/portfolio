@@ -2,10 +2,9 @@ package displayserver
 
 import (
 	"bytes"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 
+	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/os/share/contracts/types"
 )
 
@@ -20,9 +19,8 @@ type Record struct {
 func pin(kept Record) (string, error) {
 	kept.Revision = ""
 	body, failure := json.Marshal(kept)
-	digest := sha256.Sum256(body)
 
-	return "sha256:" + hex.EncodeToString(digest[:]), failure
+	return values.Pin(body), failure
 }
 
 func Commit(kept Record, filesRevision string) (string, []byte, bool) {

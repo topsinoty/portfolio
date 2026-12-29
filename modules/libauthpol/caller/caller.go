@@ -3,7 +3,7 @@
 package caller
 
 import (
-	"go.bytecodealliance.org/cm"
+	"topsinoty.com/modules/contracts/wire"
 	"topsinoty.com/modules/libauthpol"
 	"topsinoty.com/os/share/contracts/call/process"
 	"topsinoty.com/os/share/contracts/types"
@@ -15,19 +15,9 @@ type Caller struct {
 }
 
 func Current() (Caller, *types.Error) {
-	origin := process.Origin()
+	origin, failure := wire.Take(process.Origin())
 
-	if failure := origin.Err(); failure != nil {
-		return Caller{}, failure
-	}
-
-	found := Caller{Process: string(origin.OK().Process)}
-
-	for _, role := range cm.List[types.ID](origin.OK().Roles).Slice() {
-		found.roles = append(found.roles, string(role))
-	}
-
-	return found, nil
+	return Caller{Process: string(origin.Process), roles: wire.Names(origin.Roles)}, failure
 }
 
 func (caller Caller) Check(policy libauthpol.Policy, target, action string) *types.Error {
@@ -35,9 +25,7 @@ func (caller Caller) Check(policy libauthpol.Policy, target, action string) *typ
 		return nil
 	}
 
-	denied := types.ErrorRejected(types.Rejected{Reason: types.ReasonDenied})
-
-	return &denied
+	return wire.Rejected(types.ReasonDenied)
 }
 
 func Allowed(policy libauthpol.Policy, target, action string) *types.Error {

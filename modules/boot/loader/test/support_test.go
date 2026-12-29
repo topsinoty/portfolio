@@ -74,7 +74,7 @@ func contract(service string) values.Contract {
 		name = loader.Program
 	}
 
-	return values.Contract{Service: name, Version: "1", Pin: loader.Pin(bundle(service))}
+	return values.Contract{Service: name, Version: "1", Pin: values.Pin(bundle(service))}
 }
 
 func iface(service string) string {
@@ -122,7 +122,7 @@ func epoch(t *testing.T) *kernel.Kernel {
 	var booted kernel.Kernel
 
 	if failure := booted.Initialize(kernel.Controller, "e1", "policy", capacity); failure.Failed {
-		t.Fatal(reason(failure))
+		t.Fatal(failure.String())
 	}
 
 	return &booted
@@ -190,7 +190,7 @@ func manifest(described spec, image []byte) string {
 	return fmt.Sprintf(
 		"name = '%s'\nversion = '1.0.0'\nprofile = 'browser-component'\nimage-pin = '%s'\nimports = [%s]\nexports = [%s]\nneeds = [%s]\n\n[limits]\nmemory-bytes = 100\nthreads = %d\noutstanding-calls = 2\n",
 		described.name,
-		loader.Pin(image),
+		values.Pin(image),
 		strings.Join(imports, ", "),
 		strings.Join(exports, ", "),
 		strings.Join(needs, ", "),
@@ -217,25 +217,6 @@ func artifact(described spec) []byte {
 	image := component.Image(imports, exports, 0)
 
 	return loader.Pack(image, []byte(manifest(described, image)), bundles)
-}
-
-func reason(failure values.Failure) string {
-	switch {
-	case !failure.Failed:
-		return "ok"
-	case failure.Interrupted:
-		return failure.Ending.String()
-	}
-
-	return failure.Reason.String()
-}
-
-func expect(t *testing.T, failure values.Failure, want string) {
-	t.Helper()
-
-	if got := reason(failure); got != want {
-		t.Fatalf("got %s, want %s", got, want)
-	}
 }
 
 func run(booted *kernel.Kernel, platform kernel.Platform) {

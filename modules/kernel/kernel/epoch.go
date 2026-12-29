@@ -99,10 +99,6 @@ func opened(id, policy string, capacity values.Capacity) Epoch {
 	}
 }
 
-func ordered[V any](found map[string]V) []string {
-	return slices.Sorted(maps.Keys(found))
-}
-
 func (epoch *Epoch) routes() []Route {
 	return slices.SortedFunc(maps.Keys(epoch.Links), func(first, second Route) int {
 		return cmp.Or(
@@ -143,7 +139,7 @@ func (epoch *Epoch) Reserved(resource string) uint64 {
 }
 
 func (epoch *Epoch) reclaim(platform Platform) values.Failure {
-	for _, id := range ordered(epoch.Processes) {
+	for _, id := range slices.Sorted(maps.Keys(epoch.Processes)) {
 		process := epoch.Processes[id]
 
 		if process.End != nil {

@@ -2,14 +2,10 @@ package kernel
 
 import "topsinoty.com/modules/contracts/values"
 
-func (service *Service) ForkThread(process, entry string) (thread string, failure values.Failure) {
-	failure = do(service, func(epoch *Epoch) (refused values.Failure) {
-		thread, refused = epoch.ForkThread(Loader, process, entry, []byte("{}"), service.Platform)
-
-		return refused
+func (service *Service) ForkThread(process, entry string) (string, values.Failure) {
+	return within(service, func(epoch *Epoch) (string, values.Failure) {
+		return epoch.ForkThread(Loader, process, entry, []byte("{}"), service.Platform)
 	})
-
-	return thread, failure
 }
 
 func (service *Service) Resume(target string) values.Failure {
@@ -26,47 +22,35 @@ func (service *Service) Kill(process string) values.Failure {
 	})
 }
 
-func (service *Service) Inspect(target string) (state values.State, failure values.Failure) {
-	failure = do(service, func(epoch *Epoch) (refused values.Failure) {
-		state, refused = epoch.Inspect(target)
-
-		return refused
+func (service *Service) Inspect(target string) (values.State, values.Failure) {
+	return within(service, func(epoch *Epoch) (values.State, values.Failure) {
+		return epoch.Inspect(target)
 	})
-
-	return state, failure
 }
 
-func (service *Service) Wait(process string) (ended values.Ended, failure values.Failure) {
-	failure = do(service, func(epoch *Epoch) values.Failure {
-		found, refused := epoch.Wait(Loader, process)
+func (service *Service) Wait(process string) (values.Ended, values.Failure) {
+	return within(service, func(epoch *Epoch) (values.Ended, values.Failure) {
+		found, failure := epoch.Wait(Loader, process)
 
-		if refused.Failed {
-			return refused
+		if failure.Failed {
+			return values.Ended{}, failure
 		}
 
 		if found == nil {
-			return values.Rejected(values.Busy)
+			return values.Ended{}, values.Rejected(values.Busy)
 		}
 
-		ended = *found
-
-		return refused
+		return *found, failure
 	})
-
-	return ended, failure
 }
 
 func (service *Service) Invoke(
 	provider string,
 	request values.Request,
-) (call string, failure values.Failure) {
-	failure = do(service, func(epoch *Epoch) (refused values.Failure) {
-		call, refused = epoch.Invoke(Controller, provider, request, service.Platform)
-
-		return refused
+) (string, values.Failure) {
+	return within(service, func(epoch *Epoch) (string, values.Failure) {
+		return epoch.Invoke(Controller, provider, request, service.Platform)
 	})
-
-	return call, failure
 }
 
 func (service *Service) Take(call string) (outcome []byte, taken bool, failure values.Failure) {
@@ -105,12 +89,8 @@ func (service *Service) Forward(call, process string) values.Failure {
 	})
 }
 
-func (service *Service) Run(budget uint64) (ready bool, failure values.Failure) {
-	failure = do(service, func(epoch *Epoch) (refused values.Failure) {
-		ready, refused = epoch.run(budget, service.Platform)
-
-		return refused
+func (service *Service) Run(budget uint64) (bool, values.Failure) {
+	return within(service, func(epoch *Epoch) (bool, values.Failure) {
+		return epoch.run(budget, service.Platform)
 	})
-
-	return ready, failure
 }

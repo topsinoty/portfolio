@@ -6,6 +6,7 @@ import (
 
 	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/boot/loader/test/component"
+	"topsinoty.com/modules/contracts/test"
 	"topsinoty.com/modules/contracts/values"
 )
 
@@ -18,7 +19,7 @@ func inspected(loading *loader.Loader, bytes []byte) values.Failure {
 func Test_l01_inspect_keeps_nothing_and_load_stages_once(t *testing.T) {
 	loading := fresh()
 	bytes := artifact(specA)
-	expect(t, inspected(loading, bytes), "ok")
+	test.Expect(t, inspected(loading, bytes), "ok")
 
 	if len(loading.Staged) != 0 {
 		t.Fatal(loading.Staged)
@@ -36,11 +37,11 @@ func Test_l01_inspect_keeps_nothing_and_load_stages_once(t *testing.T) {
 func Test_m01_duplicate_aliases_and_zero_limits_are_invalid(t *testing.T) {
 	loading := fresh()
 	duplicate := spec{name: "x", imports: []imported{{service: "A"}, {service: "A"}}, threads: 1}
-	expect(t, inspected(loading, artifact(duplicate)), "INVALID")
+	test.Expect(t, inspected(loading, artifact(duplicate)), "INVALID")
 
 	zero := specA
 	zero.threads = 0
-	expect(t, inspected(loading, artifact(zero)), "INVALID")
+	test.Expect(t, inspected(loading, artifact(zero)), "INVALID")
 }
 
 func Test_m01_a_manifest_missing_or_blanking_any_stated_field_is_invalid(t *testing.T) {
@@ -56,12 +57,12 @@ func Test_m01_a_manifest_missing_or_blanking_any_stated_field_is_invalid(t *test
 
 	text := manifest(stated, image)
 	bundles := [][]byte{bundle("B"), bundle("A")}
-	expect(t, inspected(loading, loader.Pack(image, []byte(text), bundles)), "ok")
+	test.Expect(t, inspected(loading, loader.Pack(image, []byte(text), bundles)), "ok")
 
 	refused := func(changed string) {
 		t.Helper()
 
-		if reason(inspected(loading, loader.Pack(image, []byte(changed), bundles))) != "INVALID" {
+		if inspected(loading, loader.Pack(image, []byte(changed), bundles)).String() != "INVALID" {
 			t.Error(changed)
 		}
 	}
@@ -98,23 +99,23 @@ func Test_m02_c04_a_missing_or_self_pinned_bundle_is_invalid(t *testing.T) {
 	loading := fresh()
 	image := component.Image([]string{}, []string{iface("A")}, 0)
 	text := manifest(specA, image)
-	expect(t, inspected(loading, loader.Pack(image, []byte(text), [][]byte{})), "INVALID")
-	forged := strings.ReplaceAll(text, contract("A").Pin, loader.Pin([]byte("forged")))
-	expect(t, inspected(loading, loader.Pack(image, []byte(forged), [][]byte{[]byte("forged")})), "INVALID")
-	expect(t, inspected(loading, loader.Pack(image, []byte(text), [][]byte{bundle("A")})), "ok")
+	test.Expect(t, inspected(loading, loader.Pack(image, []byte(text), [][]byte{})), "INVALID")
+	forged := strings.ReplaceAll(text, contract("A").Pin, values.Pin([]byte("forged")))
+	test.Expect(t, inspected(loading, loader.Pack(image, []byte(forged), [][]byte{[]byte("forged")})), "INVALID")
+	test.Expect(t, inspected(loading, loader.Pack(image, []byte(text), [][]byte{bundle("A")})), "ok")
 }
 
 func Test_c03_an_extra_export_or_another_profile_is_refused(t *testing.T) {
 	loading := fresh()
 	image := component.Image([]string{}, []string{iface("A"), iface("B")}, 0)
-	expect(
+	test.Expect(
 		t,
 		inspected(loading, loader.Pack(image, []byte(manifest(specA, image)), [][]byte{bundle("A")})),
 		"INVALID",
 	)
 
 	other := strings.ReplaceAll(manifest(specA, image), "browser-component", "native")
-	expect(t, inspected(loading, loader.Pack(image, []byte(other), [][]byte{bundle("A")})), "UNSUPPORTED")
+	test.Expect(t, inspected(loading, loader.Pack(image, []byte(other), [][]byte{bundle("A")})), "UNSUPPORTED")
 }
 
 func Test_l02_two_candidates_conflict_until_a_choice_selects_one(t *testing.T) {
@@ -124,11 +125,11 @@ func Test_l02_two_candidates_conflict_until_a_choice_selects_one(t *testing.T) {
 	renamed.name = "a2"
 	second, _ := loading.Load(artifact(renamed))
 	_, failure := loading.Require(contract("A"), system(booted, platform))
-	expect(t, failure, "CONFLICT")
+	test.Expect(t, failure, "CONFLICT")
 
 	loading.Choices[contract("A")] = second
 	instance, failure := loading.Require(contract("A"), system(booted, platform))
-	expect(t, failure, "ok")
+	test.Expect(t, failure, "ok")
 
 	if loading.Instances[instance].Module != second {
 		t.Fatal(loading.Instances[instance])
@@ -146,7 +147,7 @@ func Test_l04_a_cycle_conflicts_and_a_shared_provider_starts_once(t *testing.T) 
 	)
 
 	_, failure := loading.Require(contract("B"), system(booted, platform))
-	expect(t, failure, "CONFLICT")
+	test.Expect(t, failure, "CONFLICT")
 
 	if platform.domains != 0 {
 		t.Fatal(platform.domains)
@@ -189,7 +190,7 @@ func Test_l04_a_cycle_conflicts_and_a_shared_provider_starts_once(t *testing.T) 
 	}))
 
 	_, failure = loading.Require(contract("D"), system(booted, platform))
-	expect(t, failure, "ok")
+	test.Expect(t, failure, "ok")
 
 	providers := 0
 
@@ -217,9 +218,9 @@ func Test_l07_a_required_provider_is_busy_and_i01_an_unapproved_need_starts_with
 
 	consumer, _ := loading.Require(contract("B"), system(booted, platform))
 	provider, _ := loading.Require(contract("A"), system(booted, platform))
-	expect(t, loading.Deactivate(provider, system(booted, platform)), "BUSY")
-	expect(t, loading.Deactivate(consumer, system(booted, platform)), "ok")
-	expect(t, loading.Deactivate(provider, system(booted, platform)), "ok")
+	test.Expect(t, loading.Deactivate(provider, system(booted, platform)), "BUSY")
+	test.Expect(t, loading.Deactivate(consumer, system(booted, platform)), "ok")
+	test.Expect(t, loading.Deactivate(provider, system(booted, platform)), "ok")
 	loading.Load(artifact(spec{
 		name:    "e",
 		exports: []string{"C"},
@@ -228,7 +229,7 @@ func Test_l07_a_required_provider_is_busy_and_i01_an_unapproved_need_starts_with
 	}))
 
 	started, failure := loading.Require(contract("C"), system(booted, platform))
-	expect(t, failure, "ok")
+	test.Expect(t, failure, "ok")
 
 	process, _ := loading.Locate(started)
 

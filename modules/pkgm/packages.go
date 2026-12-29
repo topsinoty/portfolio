@@ -3,181 +3,151 @@
 package main
 
 import (
-	"encoding/json"
 	"maps"
 	"slices"
 
 	"go.bytecodealliance.org/cm"
+
+	"topsinoty.com/modules/contracts/input"
+	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/contracts/wire"
 	"topsinoty.com/os/share/contracts/call/loader"
 	"topsinoty.com/os/share/contracts/call/storage"
-	"topsinoty.com/os/share/contracts/provide/packages"
 	"topsinoty.com/os/share/contracts/types"
 )
 
 const installed = "packages/installed"
 
-type (
-	idOutcome       = cm.Result[string, packages.ID, packages.Error]
-	idsOutcome      = cm.Result[types.Ids, types.Ids, packages.Error]
-	manifestOutcome = cm.Result[packages.ManifestShape, packages.Manifest, packages.Error]
-	doneOutcome     = cm.Result[packages.Error, struct{}, packages.Error]
-	records         = map[string][]byte
-)
+type records = map[string][]byte
 
 func stored() (records, *types.Error) {
-	found := storage.Get(installed)
+	found, failure := wire.Take(storage.Get(installed))
 
-	if failure := found.Err(); failure != nil {
+	if failure != nil {
 		return records{}, failure
 	}
 
-	kept := records{}
-
-	bytes := found.OK().Some()
+	bytes := found.Some()
 
 	if bytes == nil {
-		return kept, nil
+		return records{}, nil
 	}
 
-	if json.Unmarshal(bytes.Slice(), &kept) != nil || kept == nil {
-		return records{}, wire.Rejected(types.ReasonInvalid)
-	}
+	kept, broken := input.JSON[records](bytes.Slice(), "required")
 
-	return kept, nil
+	return kept, wire.Refusal(broken)
 }
 
 func commit(kept records) *types.Error {
-	bytes, _ := json.Marshal(kept)
-	put := storage.Put(cm.ToList(bytes), installed)
+	_, failure := wire.Take(storage.Put(cm.ToList(values.Encode(kept)), installed))
 
-	return put.Err()
+	return failure
 }
 
-func retained(module packages.ID) ([]byte, *types.Error) {
+func retained(module types.ID) (cm.List[uint8], *types.Error) {
 	kept, failure := stored()
 
 	if failure != nil {
-		return []byte{}, failure
+		return cm.List[uint8]{}, failure
 	}
 
 	bytes, present := kept[string(module)]
 
 	if !present {
-		return []byte{}, wire.Rejected(types.ReasonMissing)
+		return cm.List[uint8]{}, wire.Rejected(types.ReasonMissing)
 	}
 
-	return bytes, nil
+	return cm.ToList(bytes), nil
 }
 
-func install(artifact cm.List[uint8]) idOutcome {
-	inspected := loader.Inspect(artifact)
+func install(artifact cm.List[uint8]) (types.ID, *types.Error) {
+	inspected, failure := wire.Take(loader.Inspect(artifact))
 
-	if failure := inspected.Err(); failure != nil {
-		return cm.Err[idOutcome](*failure)
+	if failure != nil {
+		return "", failure
 	}
-
-	module := inspected.OK().Module
 
 	kept, failure := stored()
 
 	if failure != nil {
-		return cm.Err[idOutcome](*failure)
+		return "", failure
+	}
+
+	module := inspected.Module
+
+	if _, present := kept[string(module)]; present {
+		return module, nil
+	}
+
+	kept[string(module)] = artifact.Slice()
+
+	return module, commit(kept)
+}
+
+func listInstalled() (types.Ids, *types.Error) {
+	kept, failure := stored()
+
+	return wire.Ids(slices.Sorted(maps.Keys(kept))), failure
+}
+
+func describe(module types.ID) (types.Manifest, *types.Error) {
+	artifact, failure := retained(module)
+
+	if failure != nil {
+		return types.Manifest{}, failure
+	}
+
+	inspected, failure := wire.Take(loader.Inspect(artifact))
+
+	if failure != nil {
+		return types.Manifest{}, failure
+	}
+
+	if inspected.Module != module {
+		return types.Manifest{}, wire.Rejected(types.ReasonInvalid)
+	}
+
+	return inspected.Manifest, nil
+}
+
+func start(module types.ID) (types.ID, *types.Error) {
+	artifact, failure := retained(module)
+
+	if failure != nil {
+		return "", failure
+	}
+
+	staged, failure := wire.Take(loader.Load(artifact))
+
+	if failure != nil {
+		return "", failure
+	}
+
+	if staged != module {
+		return "", wire.Rejected(types.ReasonInvalid)
+	}
+
+	return wire.Take(loader.Activate(module))
+}
+
+func remove(module types.ID) *types.Error {
+	kept, failure := stored()
+
+	if failure != nil {
+		return failure
 	}
 
 	if _, present := kept[string(module)]; !present {
-		kept[string(module)] = artifact.Slice()
-
-		if failure := commit(kept); failure != nil {
-			return cm.Err[idOutcome](*failure)
-		}
-	}
-
-	return cm.OK[idOutcome](module)
-}
-
-func listInstalled() idsOutcome {
-	kept, failure := stored()
-
-	if failure != nil {
-		return cm.Err[idsOutcome](*failure)
-	}
-
-	var modules []types.ID
-
-	for _, module := range slices.Sorted(maps.Keys(kept)) {
-		modules = append(modules, types.ID(module))
-	}
-
-	return cm.OK[idsOutcome](types.Ids(cm.ToList(modules)))
-}
-
-func describe(module packages.ID) manifestOutcome {
-	bytes, failure := retained(module)
-
-	if failure != nil {
-		return cm.Err[manifestOutcome](*failure)
-	}
-
-	inspected := loader.Inspect(cm.ToList(bytes))
-
-	if failure := inspected.Err(); failure != nil {
-		return cm.Err[manifestOutcome](*failure)
-	}
-
-	if inspected.OK().Module != module {
-		return cm.Err[manifestOutcome](*wire.Rejected(types.ReasonInvalid))
-	}
-
-	return cm.OK[manifestOutcome](inspected.OK().Manifest)
-}
-
-func start(module packages.ID) idOutcome {
-	bytes, failure := retained(module)
-
-	if failure != nil {
-		return cm.Err[idOutcome](*failure)
-	}
-
-	staged := loader.Load(cm.ToList(bytes))
-
-	if failure := staged.Err(); failure != nil {
-		return cm.Err[idOutcome](*failure)
-	}
-
-	if *staged.OK() != module {
-		return cm.Err[idOutcome](*wire.Rejected(types.ReasonInvalid))
-	}
-
-	return loader.Activate(module)
-}
-
-func remove(module packages.ID) doneOutcome {
-	kept, failure := stored()
-
-	if failure != nil {
-		return cm.Err[doneOutcome](*failure)
-	}
-
-	if _, present := kept[string(module)]; !present {
-		return cm.Err[doneOutcome](*wire.Rejected(types.ReasonMissing))
+		return wire.Rejected(types.ReasonMissing)
 	}
 
 	delete(kept, string(module))
 
-	unloaded := loader.Unload(module)
+	_, failure = wire.Take(loader.Unload(module))
 
-	if failure := unloaded.Err(); failure != nil {
-		refusal := failure.Rejected()
-
-		if refusal == nil || refusal.Reason != types.ReasonMissing {
-			return cm.Err[doneOutcome](*failure)
-		}
+	if failure != nil && !wire.RefusedAs(failure, types.ReasonMissing) {
+		return failure
 	}
 
-	if failure := commit(kept); failure != nil {
-		return cm.Err[doneOutcome](*failure)
-	}
-
-	return cm.OK[doneOutcome](struct{}{})
+	return commit(kept)
 }

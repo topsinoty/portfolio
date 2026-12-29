@@ -88,6 +88,17 @@ type Failure struct {
 	Ending      Ending
 }
 
+func (failure Failure) String() string {
+	switch {
+	case !failure.Failed:
+		return "ok"
+	case failure.Interrupted:
+		return failure.Ending.String()
+	}
+
+	return failure.Reason.String()
+}
+
 func Rejected(reason Reason) Failure {
 	return Failure{Failed: true, Reason: reason}
 }

@@ -1,10 +1,6 @@
 package boot
 
 import (
-	"bytes"
-	"encoding/json"
-	"io"
-
 	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/contracts/input"
 	"topsinoty.com/modules/contracts/values"
@@ -86,54 +82,27 @@ func (declared profile) met(bounds values.Bounds) bool {
 		bounds.Limits.OutstandingCalls >= limits.OutstandingCalls
 }
 
-func parsePolicy(source []byte) (policy, values.Failure) {
-	var found policy
-
-	invalid := values.Rejected(values.Invalid)
-
-	decoder := json.NewDecoder(bytes.NewReader(source))
-	decoder.DisallowUnknownFields()
-
-	if decoder.Decode(&found) != nil || decoder.Decode(new(json.RawMessage)) != io.EOF {
-		return policy{}, invalid
-	}
-
-	if input.Validate.Struct(found) != nil {
-		return policy{}, invalid
-	}
-
-	return found, values.Failure{}
-}
-
 func parseCatalog(source []byte, bundles [][]byte) ([]loader.Release, values.Failure) {
-	var entries []catalogEntry
 	var releases []loader.Release
 
-	invalid := values.Rejected(values.Invalid)
+	entries, failure := input.JSON[[]catalogEntry](source, "unique=Interface,dive")
 
-	if json.Unmarshal(source, &entries) != nil || len(bundles) != len(entries) {
-		return releases, invalid
+	if failure.Failed || len(bundles) != len(entries) {
+		return releases, values.Rejected(values.Invalid)
 	}
 
-	named := map[string]bool{}
 	carried := make(map[string][]byte, len(bundles))
 
 	for _, bundle := range bundles {
-		carried[loader.Pin(bundle)] = bundle
+		carried[values.Pin(bundle)] = bundle
 	}
 
 	for _, entry := range entries {
-		if input.Validate.Struct(entry) != nil {
-			return releases, invalid
-		}
-
 		bundle, held := carried[entry.Pin]
 
-		if !held || named[entry.Interface] {
-			return releases, invalid
+		if !held {
+			return releases, values.Rejected(values.Invalid)
 		}
-
-		named[entry.Interface] = true
 
 		releases = append(releases, loader.Release{
 			Contract:  entry.Contract,

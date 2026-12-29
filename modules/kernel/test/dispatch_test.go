@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"testing"
 
+	"topsinoty.com/modules/contracts/test"
 	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/kernel/kernel"
 )
@@ -24,7 +25,7 @@ func Test_p04_each_dispatch_cause_is_honoured_and_only_exit_may_carry_a_code(t *
 		thread := initial(machine, process)
 		platform.script[thread] = script
 
-		expect(t, current(machine).Resume(kernel.Loader, process), "ok")
+		test.Expect(t, current(machine).Resume(kernel.Loader, process), "ok")
 		processes, threads = append(processes, process), append(threads, thread)
 	}
 
@@ -67,7 +68,7 @@ func Test_q04_an_expired_queued_call_is_cancelled_unrun_a_running_one_is_unknown
 		t.Fatal(failure, platform.dispatched)
 	}
 
-	expect(t, current(machine).Abandon(running), "UNKNOWN")
+	test.Expect(t, current(machine).Abandon(running), "UNKNOWN")
 
 	var queued, queuedHandlers []string
 
@@ -78,7 +79,7 @@ func Test_q04_an_expired_queued_call_is_cancelled_unrun_a_running_one_is_unknown
 			t.Fatal(round)
 		}
 
-		expect(t, current(machine).Abandon(call), "CANCELLED")
+		test.Expect(t, current(machine).Abandon(call), "CANCELLED")
 		queued, queuedHandlers = append(queued, call), append(queuedHandlers, handler)
 	}
 

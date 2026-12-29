@@ -1,6 +1,11 @@
 package kernel
 
-import "topsinoty.com/modules/contracts/values"
+import (
+	"maps"
+	"slices"
+
+	"topsinoty.com/modules/contracts/values"
+)
 
 func (epoch *Epoch) Receive() (values.Asked, bool) {
 	for len(epoch.asked) > 0 {
@@ -73,7 +78,7 @@ func (epoch *Epoch) Forward(caller Caller, call, process string, platform Platfo
 }
 
 func (epoch *Epoch) reap(platform Platform) values.Failure {
-	for _, call := range ordered(epoch.forwarded) {
+	for _, call := range slices.Sorted(maps.Keys(epoch.forwarded)) {
 		if _, live := epoch.Calls[call]; live {
 			continue
 		}
@@ -86,7 +91,7 @@ func (epoch *Epoch) reap(platform Platform) values.Failure {
 		}
 	}
 
-	for _, process := range ordered(epoch.retiring) {
+	for _, process := range slices.Sorted(maps.Keys(epoch.retiring)) {
 		if epoch.called(process) {
 			continue
 		}

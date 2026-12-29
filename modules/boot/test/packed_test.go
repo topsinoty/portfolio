@@ -65,7 +65,7 @@ func packed(t *testing.T, name, service string, imports []imported, padding int)
 	manifest := fmt.Sprintf(
 		"name = '%s'\nversion = '1.0.0'\nprofile = 'browser-component'\nimage-pin = '%s'\nimports = [%s]\nexports = [%s]\nneeds = [%s]\n\n[limits]\nmemory-bytes = 100\nthreads = 2\noutstanding-calls = 2\n",
 		name,
-		loader.Pin(image),
+		values.Pin(image),
 		strings.Join(entries, ", "),
 		line(exported.Contract),
 		strings.Join(needs, ", "),

@@ -15,14 +15,24 @@ func (service *Service) Halt(epoch string) values.Failure {
 	return service.Kernel.Halt(Controller, epoch, service.Platform)
 }
 
-func do(service *Service, act func(*Epoch) values.Failure) values.Failure {
+func within[T any](service *Service, act func(*Epoch) (T, values.Failure)) (T, values.Failure) {
 	epoch, failure := service.Kernel.Epoch()
 
 	if failure.Failed {
-		return failure
+		var none T
+
+		return none, failure
 	}
 
 	return act(epoch)
+}
+
+func do(service *Service, act func(*Epoch) values.Failure) values.Failure {
+	_, failure := within(service, func(epoch *Epoch) (struct{}, values.Failure) {
+		return struct{}{}, act(epoch)
+	})
+
+	return failure
 }
 
 func (service *Service) Stage(staged values.Staged) values.Failure {
@@ -44,14 +54,10 @@ func (service *Service) Spawn(module string) (process, thread string, failure va
 	return process, thread, failure
 }
 
-func (service *Service) Grant(right values.Right) (grant string, failure values.Failure) {
-	failure = do(service, func(epoch *Epoch) (refused values.Failure) {
-		grant, refused = epoch.Grant(Loader, right)
-
-		return refused
+func (service *Service) Grant(right values.Right) (string, values.Failure) {
+	return within(service, func(epoch *Epoch) (string, values.Failure) {
+		return epoch.Grant(Loader, right)
 	})
-
-	return grant, failure
 }
 
 func (service *Service) Revoke(grant string) values.Failure {
@@ -63,14 +69,10 @@ func (service *Service) Revoke(grant string) values.Failure {
 func (service *Service) Reserve(
 	process, resource string,
 	amount uint64,
-) (lease string, failure values.Failure) {
-	failure = do(service, func(epoch *Epoch) (refused values.Failure) {
-		lease, refused = epoch.Reserve(Loader, process, resource, amount)
-
-		return refused
+) (string, values.Failure) {
+	return within(service, func(epoch *Epoch) (string, values.Failure) {
+		return epoch.Reserve(Loader, process, resource, amount)
 	})
-
-	return lease, failure
 }
 
 func (service *Service) Release(lease string) values.Failure {

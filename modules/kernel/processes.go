@@ -4,8 +4,8 @@ package main
 
 import (
 	"go.bytecodealliance.org/cm"
+
 	"topsinoty.com/modules/contracts"
-	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/contracts/wire"
 	"topsinoty.com/os/share/contracts/provide/process"
 	"topsinoty.com/os/share/contracts/types"
@@ -21,37 +21,25 @@ type (
 func spawn(module types.ID) spawned {
 	started, thread, failure := service.Spawn(string(module))
 
-	if failure.Failed {
-		return cm.Err[spawned](wire.Refusal(failure))
-	}
-
-	return cm.OK[spawned](process.SpawnOutput{Process: types.ID(started), Thread: types.ID(thread)})
+	return wire.Answer[spawned](
+		process.SpawnOutput{Process: types.ID(started), Thread: types.ID(thread)},
+		wire.Refusal(failure),
+	)
 }
 
 func inspect(target types.ID) inspected {
 	state, failure := service.Inspect(string(target))
 
-	if failure.Failed {
-		return cm.Err[inspected](wire.Refusal(failure))
-	}
-
-	return cm.OK[inspected](types.State(state))
+	return wire.Answer[inspected](types.State(state), wire.Refusal(failure))
 }
 
 func wait(target types.ID) waited {
 	ended, failure := service.Wait(string(target))
 
-	if failure.Failed {
-		return cm.Err[waited](wire.Refusal(failure))
-	}
-
-	code := cm.None[int32]()
-
-	if ended.Code != nil {
-		code = cm.Some(*ended.Code)
-	}
-
-	return cm.OK[waited](process.WaitOutput{End: types.End(ended.End), Code: code})
+	return wire.Answer[waited](
+		process.WaitOutput{End: types.End(ended.End), Code: wire.Optional(ended.Code)},
+		wire.Refusal(failure),
+	)
 }
 
 func init() {
@@ -74,8 +62,8 @@ func init() {
 		return wire.Finished(service.Kill(string(target)))
 	})
 
-	process.Exports.Yield = contracts.Serve0(func() wire.Unit { return wire.Finished(values.Failure{}) })
+	process.Exports.Yield = contracts.Serve0(func() wire.Unit { return wire.Done(nil) })
 	process.Exports.Origin = contracts.Serve0(func() origin {
-		return cm.Err[origin](wire.Refusal(values.Rejected(values.Missing)))
+		return cm.Err[origin](*wire.Rejected(types.ReasonMissing))
 	})
 }

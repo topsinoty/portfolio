@@ -1,6 +1,11 @@
 package kernel
 
-import "topsinoty.com/modules/contracts/values"
+import (
+	"maps"
+	"slices"
+
+	"topsinoty.com/modules/contracts/values"
+)
 
 func (epoch *Epoch) admit(consumer, alias, operation string, payload []byte) (*Link, values.Failure) {
 	link, known := epoch.Links[Route{Consumer: consumer, Alias: alias}]
@@ -128,7 +133,7 @@ type Stamp struct {
 }
 
 func (epoch *Epoch) Origin(thread string) (Stamp, values.Failure) {
-	for _, id := range ordered(epoch.Calls) {
+	for _, id := range slices.Sorted(maps.Keys(epoch.Calls)) {
 		if call := epoch.Calls[id]; call.Handler == thread {
 			found := Stamp{
 				Process: call.Consumer,
@@ -148,7 +153,7 @@ func (epoch *Epoch) Origin(thread string) (Stamp, values.Failure) {
 }
 
 func (epoch *Epoch) failCallsTo(provider string, platform Platform) values.Failure {
-	for _, id := range ordered(epoch.Calls) {
+	for _, id := range slices.Sorted(maps.Keys(epoch.Calls)) {
 		call, known := epoch.Calls[id]
 
 		if !known || call.Provider != provider {
@@ -180,7 +185,7 @@ func (epoch *Epoch) closeLink(route Route, platform Platform) values.Failure {
 
 	delete(epoch.Links, route)
 
-	for _, id := range ordered(epoch.Calls) {
+	for _, id := range slices.Sorted(maps.Keys(epoch.Calls)) {
 		call, live := epoch.Calls[id]
 
 		if !live || call.Consumer != route.Consumer || call.Provider != link.Provider || call.Delivered {

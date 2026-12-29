@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"topsinoty.com/modules/boot/boot"
-	"topsinoty.com/modules/boot/loader"
+	"topsinoty.com/modules/contracts/test"
 	"topsinoty.com/modules/contracts/values"
 )
 
@@ -43,19 +43,19 @@ func Test_b04_two_candidates_without_a_choice_conflict_and_a_choice_starts_only_
 	controller, platform := &boot.Controller{}, &fake{}
 	requested := seeded(t, artifact(t, []imported{}, 0), artifact(t, []imported{}, 64))
 	_, failure := controller.Start(trapSettings(t, trapPolicy), requested, platform.system())
-	expect(t, failure, "CONFLICT")
+	test.Expect(t, failure, "CONFLICT")
 
 	if platform.domains != 0 {
 		t.Fatal(platform.domains)
 	}
 
 	chosen, manifest, _, failure := admitting(t).Inspect(requested.Seeds[1])
-	expect(t, failure, "ok")
+	test.Expect(t, failure, "ok")
 
 	requested.Choices = []boot.Choice{{Role: requested.Roles[0], Artifact: chosen}}
 	started(t, controller, trapSettings(t, trapPolicy), requested, platform)
 
-	if len(platform.images) != 1 || loader.Pin(platform.images[0]) != manifest.ImagePin {
+	if len(platform.images) != 1 || values.Pin(platform.images[0]) != manifest.ImagePin {
 		t.Fatal(len(platform.images))
 	}
 }
@@ -64,7 +64,7 @@ func Test_f04_d02_a_role_is_filled_by_contract_whatever_its_package_is_called(t 
 	controller, platform := &boot.Controller{}, &fake{}
 	seed := packed(t, "a-differently-named-file-server", filesRole, []imported{}, 0)
 	_, manifest, _, failure := admitting(t).Inspect(seed)
-	expect(t, failure, "ok")
+	test.Expect(t, failure, "ok")
 
 	if manifest.Name != "a-differently-named-file-server" {
 		t.Fatal(manifest.Name)

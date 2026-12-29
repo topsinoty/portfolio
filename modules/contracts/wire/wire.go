@@ -4,87 +4,13 @@ import (
 	"math"
 
 	"go.bytecodealliance.org/cm"
+
 	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/os/share/contracts/types"
 )
 
-type (
-	Unit  = cm.Result[types.Error, struct{}, types.Error]
-	Named = cm.Result[string, types.ID, types.Error]
-)
-
-func Failed(found *types.Error) values.Failure {
-	if found == nil {
-		return values.Failure{}
-	}
-
-	if rejected := found.Rejected(); rejected != nil {
-		return values.Rejected(values.Reason(rejected.Reason))
-	}
-
-	return values.Interrupted(values.Ending(found.Interrupted().Outcome))
-}
-
-func Refusal(failure values.Failure) types.Error {
-	if failure.Interrupted {
-		return types.ErrorInterrupted(types.Interrupted{Outcome: types.Outcome(failure.Ending)})
-	}
-
-	return types.ErrorRejected(types.Rejected{Reason: types.Reason(failure.Reason)})
-}
-
-func Rejected(reason types.Reason) *types.Error {
-	found := types.ErrorRejected(types.Rejected{Reason: reason})
-
-	return &found
-}
-
-func Finished(failure values.Failure) Unit {
-	if failure.Failed {
-		return cm.Err[Unit](Refusal(failure))
-	}
-
-	return cm.OK[Unit](struct{}{})
-}
-
-func Identified(id string, failure values.Failure) Named {
-	if failure.Failed {
-		return cm.Err[Named](Refusal(failure))
-	}
-
-	return cm.OK[Named](types.ID(id))
-}
-
 func Counted(amount types.Amount) int {
 	return int(min(amount, math.MaxInt))
-}
-
-func Names(ids types.Ids) []string {
-	var found []string
-
-	for _, id := range cm.List[types.ID](ids).Slice() {
-		found = append(found, string(id))
-	}
-
-	return found
-}
-
-func Ids(names []string) types.Ids {
-	var found []types.ID
-
-	for _, name := range names {
-		found = append(found, types.ID(name))
-	}
-
-	return types.Ids(cm.ToList(found))
-}
-
-func ID(result Named) (string, values.Failure) {
-	if failure := result.Err(); failure != nil {
-		return "", Failed(failure)
-	}
-
-	return string(*result.OK()), values.Failure{}
 }
 
 func FromContract(given types.Contract) values.Contract {
@@ -119,22 +45,40 @@ func ToLimits(given values.Limits) types.Limits {
 	}
 }
 
-func FromNeeds(given types.Needs) []values.Need {
-	var needs []values.Need
+func Each[A, B any](items []A, convert func(A) B) []B {
+	var found []B
 
-	for _, need := range cm.List[types.Need](given).Slice() {
-		needs = append(needs, values.Need{Target: string(need.Target), Action: string(need.Action)})
+	for _, item := range items {
+		found = append(found, convert(item))
 	}
 
-	return needs
+	return found
+}
+
+func Names(ids types.Ids) []string {
+	return Each(ids.Slice(), func(id types.ID) string { return string(id) })
+}
+
+func Ids(names []string) types.Ids {
+	return types.Ids(cm.ToList(Each(names, func(name string) types.ID { return types.ID(name) })))
+}
+
+func FromNeeds(given types.Needs) []values.Need {
+	return Each(given.Slice(), func(need types.Need) values.Need {
+		return values.Need{Target: string(need.Target), Action: string(need.Action)}
+	})
 }
 
 func ToNeeds(given []values.Need) types.Needs {
-	var needs []types.Need
+	return types.Needs(cm.ToList(Each(given, func(need values.Need) types.Need {
+		return types.Need{Target: types.ID(need.Target), Action: types.ID(need.Action)}
+	})))
+}
 
-	for _, need := range given {
-		needs = append(needs, types.Need{Target: types.ID(need.Target), Action: types.ID(need.Action)})
+func Optional[T any](found *T) cm.Option[T] {
+	if found == nil {
+		return cm.None[T]()
 	}
 
-	return types.Needs(cm.ToList(needs))
+	return cm.Some(*found)
 }

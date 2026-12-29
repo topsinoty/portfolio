@@ -4,6 +4,7 @@ package main
 
 import (
 	"go.bytecodealliance.org/cm"
+
 	"topsinoty.com/modules/contracts/wire"
 	"topsinoty.com/modules/display-manager/display-manager"
 	"topsinoty.com/os/share/contracts/call/display"
@@ -11,39 +12,29 @@ import (
 	"topsinoty.com/os/share/contracts/types"
 )
 
-type doneOutcome = cm.Result[types.Error, struct{}, types.Error]
-
 var (
 	current displaymanager.Desk
 	opened  bool
 )
 
 func present(shown displaymanager.Desk) *types.Error {
-	presented := display.Present(
+	_, failure := wire.Take(display.Present(
 		shown.Focused,
 		types.Terminals(cm.ToList(shown.Terminals)),
 		types.Windows(cm.ToList(shown.Windows)),
-	)
+	))
 
-	return presented.Err()
-}
-
-func done(failure *types.Error) doneOutcome {
-	if failure != nil {
-		return cm.Err[doneOutcome](*failure)
-	}
-
-	return cm.OK[doneOutcome](struct{}{})
+	return failure
 }
 
 func commit(next displaymanager.Desk) *types.Error {
-	saved := session.Save(next.Snapshot())
+	revision, failure := wire.Take(session.Save(next.Snapshot()))
 
-	if failure := saved.Err(); failure != nil {
+	if failure != nil {
 		return failure
 	}
 
-	next.Revision = *saved.OK()
+	next.Revision = revision
 	current = next
 	opened = true
 
@@ -63,7 +54,7 @@ func change(action func(*displaymanager.Desk) *types.Error) *types.Error {
 
 	failure := commit(next)
 
-	if !refusedAs(failure, types.ReasonConflict) {
+	if !wire.RefusedAs(failure, types.ReasonConflict) {
 		return failure
 	}
 
@@ -88,31 +79,21 @@ func change(action func(*displaymanager.Desk) *types.Error) *types.Error {
 	return commit(next)
 }
 
-func refusedAs(failure *types.Error, reason types.Reason) bool {
-	if failure == nil {
-		return false
-	}
-
-	refusal := failure.Rejected()
-
-	return refusal != nil && refusal.Reason == reason
-}
-
 func latest() (displaymanager.Desk, bool, *types.Error) {
-	found := session.Restore()
+	found, failure := wire.Take(session.Restore())
 
-	if failure := found.Err(); failure != nil {
+	if failure != nil {
 		return displaymanager.Desk{}, false, failure
 	}
 
-	if snapshot := found.OK().Some(); snapshot != nil {
+	if snapshot := found.Some(); snapshot != nil {
 		return displaymanager.Restored(*snapshot), true, nil
 	}
 
 	return displaymanager.Desk{}, false, nil
 }
 
-func openDesktop() doneOutcome {
+func openDesktop() wire.Unit {
 	shown, kept, failure := latest()
 
 	if failure == nil {
@@ -120,13 +101,7 @@ func openDesktop() doneOutcome {
 	}
 
 	if failure == nil && !kept {
-		saved := session.Save(shown.Snapshot())
-
-		failure = saved.Err()
-
-		if failure == nil {
-			shown.Revision = *saved.OK()
-		}
+		shown.Revision, failure = wire.Take(session.Save(shown.Snapshot()))
 	}
 
 	if failure == nil {
@@ -134,5 +109,5 @@ func openDesktop() doneOutcome {
 		opened = true
 	}
 
-	return done(failure)
+	return wire.Done(failure)
 }

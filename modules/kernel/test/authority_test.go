@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	"topsinoty.com/modules/contracts/test"
 	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/kernel/kernel"
 )
@@ -16,21 +17,21 @@ func Test_f07_an_unauthorized_caller_learns_nothing_about_whether_a_target_exist
 
 	for _, name := range []string{target, "e1:process:absent"} {
 		live := current(machine)
-		expect(t, live.Kill(outsider, name, platform), "DENIED")
-		expect(t, live.Suspend(outsider, name), "DENIED")
-		expect(t, live.Resume(outsider, name), "DENIED")
+		test.Expect(t, live.Kill(outsider, name, platform), "DENIED")
+		test.Expect(t, live.Suspend(outsider, name), "DENIED")
+		test.Expect(t, live.Resume(outsider, name), "DENIED")
 		_, failure := live.Wait(outsider, name)
-		expect(t, failure, "DENIED")
+		test.Expect(t, failure, "DENIED")
 	}
 
 	for _, name := range []string{grant, "e1:grant:absent"} {
-		expect(t, current(machine).Revoke(outsider, name, platform), "DENIED")
+		test.Expect(t, current(machine).Revoke(outsider, name, platform), "DENIED")
 	}
 
 	_, failure := current(
 		machine,
 	).Grant(outsider, values.Right{Subject: "e1:process:absent", Target: "demo#Echo", Action: "Say"})
-	expect(t, failure, "DENIED")
+	test.Expect(t, failure, "DENIED")
 }
 
 func Test_i07_a_restarted_module_inherits_no_authority_from_its_old_identity(t *testing.T) {
@@ -41,8 +42,8 @@ func Test_i07_a_restarted_module_inherits_no_authority_from_its_old_identity(t *
 	}
 
 	_, failure := current(machine).Grant(kernel.Loader, right(old))
-	expect(t, failure, "ok")
-	expect(t, current(machine).Kill(kernel.Loader, old, platform), "ok")
+	test.Expect(t, failure, "ok")
+	test.Expect(t, current(machine).Kill(kernel.Loader, old, platform), "ok")
 
 	fresh := spawn(t, machine, platform)
 
@@ -52,7 +53,7 @@ func Test_i07_a_restarted_module_inherits_no_authority_from_its_old_identity(t *
 	}
 
 	_, failure = current(machine).Grant(kernel.Loader, right(old))
-	expect(t, failure, "MISSING")
+	test.Expect(t, failure, "MISSING")
 }
 
 func Test_f05_an_ordinary_module_is_denied_every_privileged_entry_to_spawning_linking_grants_dispatch_and_the_epoch(
@@ -87,13 +88,13 @@ func Test_f05_an_ordinary_module_is_denied_every_privileged_entry_to_spawning_li
 	_, attempts["wait"] = live.Wait(ordinary, target)
 
 	for entry, failure := range attempts {
-		if reason(failure) != "DENIED" {
-			t.Fatal(entry, reason(failure))
+		if failure.String() != "DENIED" {
+			t.Fatal(entry, failure.String())
 		}
 	}
 
-	expect(t, machine.Halt(ordinary, live.ID, platform), "DENIED")
-	expect(t, machine.Initialize(ordinary, "e2", "policy", live.Capacity), "DENIED")
+	test.Expect(t, machine.Halt(ordinary, live.ID, platform), "DENIED")
+	test.Expect(t, machine.Initialize(ordinary, "e2", "policy", live.Capacity), "DENIED")
 
 	if current(machine).Processes[target].End != nil {
 		t.Fatal("target ended")
@@ -108,10 +109,10 @@ func Test_l03_f07_an_absent_provider_is_missing_only_to_an_authorized_caller_and
 	_, failure := current(
 		machine,
 	).Grant(kernel.Loader, values.Right{Subject: consumer, Target: "demo#Screen", Action: "Show"})
-	expect(t, failure, "ok")
+	test.Expect(t, failure, "ok")
 
 	screen := values.Contract{Service: "demo#Screen", Version: "1", Pin: "sha256:0"}
-	expect(t, current(machine).Link(kernel.Loader, consumer, values.AbsentProvider, "screen", screen), "ok")
+	test.Expect(t, current(machine).Link(kernel.Loader, consumer, values.AbsentProvider, "screen", screen), "ok")
 
 	got := calls(machine, platform, consumer, []values.Received{
 		{Alias: "screen", Operation: "Show", Payload: []byte("{}")},
@@ -128,7 +129,7 @@ func Test_l03_f07_an_absent_provider_is_missing_only_to_an_authorized_caller_and
 func Test_l10_a_call_to_a_provider_that_died_is_missing_and_its_link_ends_with_the_consumer(t *testing.T) {
 	machine, platform := booted(t), scripted()
 	consumer, provider, _ := linked(t, machine, platform)
-	expect(t, current(machine).End(provider, values.Faulted, platform), "ok")
+	test.Expect(t, current(machine).End(provider, values.Faulted, platform), "ok")
 
 	got := calls(
 		machine,
@@ -141,7 +142,7 @@ func Test_l10_a_call_to_a_provider_that_died_is_missing_and_its_link_ends_with_t
 		t.Fatal(got)
 	}
 
-	expect(t, current(machine).Kill(kernel.Loader, consumer, platform), "ok")
+	test.Expect(t, current(machine).Kill(kernel.Loader, consumer, platform), "ok")
 
 	if len(current(machine).Links) > 0 {
 		t.Fatal(current(machine).Links)

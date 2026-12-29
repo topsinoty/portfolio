@@ -1,6 +1,7 @@
 package loader
 
 import (
+	"maps"
 	"slices"
 
 	"topsinoty.com/modules/contracts/values"
@@ -9,7 +10,7 @@ import (
 func (loader *Loader) Sweep(kernel Kernel) values.Failure {
 	var gone []string
 
-	for _, id := range ordered(loader.Instances) {
+	for _, id := range slices.Sorted(maps.Keys(loader.Instances)) {
 		if _, over := ended(loader.Instances[id].Process, kernel); over {
 			gone = append(gone, id)
 		}
@@ -19,7 +20,7 @@ func (loader *Loader) Sweep(kernel Kernel) values.Failure {
 		delete(loader.Instances, id)
 	}
 
-	for _, id := range ordered(loader.Instances) {
+	for _, id := range slices.Sorted(maps.Keys(loader.Instances)) {
 		instance := loader.Instances[id]
 		stranded := slices.ContainsFunc(instance.Required, func(provider string) bool {
 			return slices.Contains(gone, provider)

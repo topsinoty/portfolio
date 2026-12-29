@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"topsinoty.com/modules/boot/loader"
+	"topsinoty.com/modules/contracts/test"
 	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/kernel/kernel"
 	"topsinoty.com/modules/libauthpol"
@@ -34,7 +35,7 @@ func Test_s05_each_program_invocation_runs_in_a_process_of_its_own_that_ends_wit
 		).Route(consumer, caller, iface("Program"), "Run", []byte(`{"arguments":["", "x", ""],"program":"program"}`), platform)
 
 		if failure.Failed {
-			t.Fatal(reason(failure))
+			t.Fatal(failure.String())
 		}
 	}
 
@@ -47,7 +48,7 @@ func Test_s05_each_program_invocation_runs_in_a_process_of_its_own_that_ends_wit
 			t.Fatal(asked)
 		}
 
-		expect(t, loading.Run(asked, service), "ok")
+		test.Expect(t, loading.Run(asked, service), "ok")
 	}
 
 	if _, waiting, _ := service.Receive(); waiting || len(loading.Faulted(service)) > 0 {
@@ -124,8 +125,8 @@ func Test_s05_a_name_no_program_or_several_programs_carry_is_refused_without_a_p
 		platform.answers = nil
 		service := system(booted, platform)
 		asked, _, _ := service.Receive()
-		expect(t, loading.Run(asked, service), want)
-		expect(t, service.Answer(asked.Call, []byte(want)), "ok")
+		test.Expect(t, loading.Run(asked, service), want)
+		test.Expect(t, service.Answer(asked.Call, []byte(want)), "ok")
 
 		if platform.domains != before || len(live(booted).Calls) > 0 ||
 			!slices.Equal(platform.answers, []string{want}) {
@@ -154,7 +155,7 @@ func Test_s05_other_exports_of_a_program_keep_their_shared_process(t *testing.T)
 	failure := live(booted).Route(caller, thread, iface("B"), "Call", []byte("{}"), platform)
 
 	if failure.Failed {
-		t.Fatal(reason(failure))
+		t.Fatal(failure.String())
 	}
 
 	if _, waiting, _ := system(booted, platform).Receive(); waiting {
@@ -175,7 +176,7 @@ func Test_s05_d01_a_launched_program_runs_after_launch_returns_and_its_result_is
 	service := system(booted, platform)
 	asked := []byte(`{"arguments":[],"program":"program"}`)
 	process, failure := loading.Launch(asked, service)
-	expect(t, failure, "ok")
+	test.Expect(t, failure, "ok")
 
 	if finished, _ := loading.Finished(service); len(finished) > 0 {
 		t.Fatal(finished)
@@ -194,7 +195,7 @@ func Test_s05_d01_a_launched_program_runs_after_launch_returns_and_its_result_is
 	}
 
 	_, failure = loading.Launch([]byte(`{"arguments":[],"program":"absent"}`), service)
-	expect(t, failure, "MISSING")
+	test.Expect(t, failure, "MISSING")
 }
 
 func Test_d01_cancel_stops_only_a_launched_program_that_still_runs(t *testing.T) {
@@ -206,18 +207,18 @@ func Test_d01_cancel_stops_only_a_launched_program_that_still_runs(t *testing.T)
 	instance, _ := loading.Require(contract("B"), service)
 	other, _ := loading.Locate(instance)
 	_, failure := loading.Cancel(other, service)
-	expect(t, failure, "MISSING")
+	test.Expect(t, failure, "MISSING")
 
 	process, _ := loading.Launch([]byte(`{"arguments":[],"program":"program"}`), service)
 	_, failure = loading.Cancel(process, service)
-	expect(t, failure, "ok")
+	test.Expect(t, failure, "ok")
 
 	if ended, _ := service.Wait(process); ended.End != values.Killed || len(loading.Faulted(service)) > 0 {
 		t.Fatal(ended)
 	}
 
 	_, failure = loading.Cancel(process, service)
-	expect(t, failure, "MISSING")
+	test.Expect(t, failure, "MISSING")
 
 	if finished, _ := loading.Finished(service); len(finished) != 1 {
 		t.Fatal(finished)

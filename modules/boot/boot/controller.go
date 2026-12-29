@@ -45,7 +45,7 @@ func (boot *Controller) configure(given Settings) values.Failure {
 		return failure
 	}
 
-	decided, failure := parsePolicy(given.Policy)
+	decided, failure := input.JSON[policy](given.Policy, "required")
 
 	if failure.Failed {
 		return failure

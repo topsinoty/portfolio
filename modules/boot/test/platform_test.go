@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"topsinoty.com/modules/boot/boot"
+	"topsinoty.com/modules/contracts/test"
 	"topsinoty.com/modules/contracts/values"
 )
 
@@ -23,27 +24,27 @@ func Test_p01_every_weaker_advertised_guarantee_prevents_startup(t *testing.T) {
 
 		_, failure := (&boot.Controller{}).Start(desktopSettings(t), emptyPlan(), platform.system())
 
-		if reason(failure) != "UNSUPPORTED" || platform.domains != 0 {
-			t.Fatal(index, reason(failure), platform.domains)
+		if failure.String() != "UNSUPPORTED" || platform.domains != 0 {
+			t.Fatal(index, failure.String(), platform.domains)
 		}
 	}
 
 	other := emptyPlan()
 	other.Profile = "another-profile"
 	_, failure := (&boot.Controller{}).Start(desktopSettings(t), other, (&fake{}).system())
-	expect(t, failure, "UNSUPPORTED")
+	test.Expect(t, failure, "UNSUPPORTED")
 }
 
 func Test_p02_a_deadline_past_the_last_tick_is_refused_before_any_call_is_scheduled(t *testing.T) {
 	controller, platform := &boot.Controller{}, &fake{}
 	started(t, controller, desktopSettings(t), desktopPlan(t), platform)
 	_, failure := controller.Deliver("Focus", []byte("{}"), platform.system())
-	expect(t, failure, "ok")
+	test.Expect(t, failure, "ok")
 
 	platform.clock = 1<<53 - 10
 	dispatched := platform.dispatched
 	_, failure = controller.Deliver("Focus", []byte("{}"), platform.system())
-	expect(t, failure, "INVALID")
+	test.Expect(t, failure, "INVALID")
 
 	if platform.dispatched != dispatched {
 		t.Fatal(platform.dispatched, dispatched)

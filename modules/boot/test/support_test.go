@@ -11,6 +11,7 @@ import (
 
 	"topsinoty.com/modules/boot/boot"
 	"topsinoty.com/modules/boot/loader"
+	"topsinoty.com/modules/contracts/test"
 	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/kernel/kernel"
 )
@@ -136,25 +137,6 @@ func (platform *fake) Access(string, string, []byte) ([]byte, values.Failure) {
 	return []byte(`{"ok":{}}`), values.Failure{}
 }
 
-func reason(failure values.Failure) string {
-	switch {
-	case !failure.Failed:
-		return "ok"
-	case failure.Interrupted:
-		return failure.Ending.String()
-	}
-
-	return failure.Reason.String()
-}
-
-func expect(t *testing.T, failure values.Failure, want string) {
-	t.Helper()
-
-	if got := reason(failure); got != want {
-		t.Fatalf("got %s, want %s", got, want)
-	}
-}
-
 func shipped(t *testing.T, path string) []byte {
 	t.Helper()
 
@@ -252,7 +234,7 @@ func started(
 	t.Helper()
 
 	epoch, failure := controller.Start(given, requested, platform.system())
-	expect(t, failure, "ok")
+	test.Expect(t, failure, "ok")
 
 	return epoch
 }

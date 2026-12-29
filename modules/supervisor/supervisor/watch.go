@@ -6,11 +6,10 @@ import (
 	"strconv"
 
 	"go.bytecodealliance.org/cm"
+
 	"topsinoty.com/modules/contracts/wire"
 	"topsinoty.com/os/share/contracts/types"
 )
-
-const lastTick uint64 = 1 << 53
 
 type Watch struct {
 	Target   string
@@ -22,14 +21,6 @@ type Watch struct {
 type Watches struct {
 	issued uint64
 	live   map[string]Watch
-}
-
-func Deadline(tick, interval uint64) (uint64, *types.Error) {
-	if interval == 0 || interval > lastTick || tick > lastTick-interval {
-		return 0, wire.Rejected(types.ReasonInvalid)
-	}
-
-	return tick + interval, nil
 }
 
 func (watches *Watches) Add(found Watch) string {

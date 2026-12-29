@@ -4,15 +4,14 @@ package main
 
 import (
 	_ "embed"
-	"errors"
 
 	"go.bytecodealliance.org/cm"
+
 	"topsinoty.com/modules/contracts/wire"
 	"topsinoty.com/modules/fs/fs"
 	"topsinoty.com/modules/libauthpol"
 	"topsinoty.com/modules/libauthpol/caller"
 	"topsinoty.com/os/share/contracts/call/storage"
-	"topsinoty.com/os/share/contracts/provide/files"
 	"topsinoty.com/os/share/contracts/types"
 )
 
@@ -26,34 +25,26 @@ var policy = libauthpol.Parse(rules)
 var (
 	loaded  fs.Tree
 	working = map[string]string{}
-	reasons = map[fs.Refusal]types.Reason{fs.Invalid: types.ReasonInvalid, fs.Denied: types.ReasonDenied}
 )
-
-func refused(err error) *types.Error {
-	var found fs.Refusal
-	errors.As(err, &found)
-
-	return wire.Rejected(reasons[found])
-}
 
 func live() (fs.Tree, *types.Error) {
 	if loaded != nil {
 		return loaded, nil
 	}
 
-	stored := storage.Get(current)
+	stored, failure := wire.Take(storage.Get(current))
 
-	if failure := stored.Err(); failure != nil {
+	if failure != nil {
 		return fs.Tree{}, failure
 	}
 
 	nodes := fs.Layout()
 
-	if bytes := stored.OK().Some(); bytes != nil {
-		decoded, err := fs.Decode(bytes.Slice())
+	if bytes := stored.Some(); bytes != nil {
+		decoded, broken := fs.Decode(bytes.Slice())
 
-		if err != nil {
-			return fs.Tree{}, refused(err)
+		if broken.Failed {
+			return fs.Tree{}, wire.Refusal(broken)
 		}
 
 		nodes = decoded
@@ -65,18 +56,16 @@ func live() (fs.Tree, *types.Error) {
 }
 
 func commit(nodes fs.Tree) *types.Error {
-	put := storage.Put(cm.ToList(fs.Encode(nodes)), current)
+	_, failure := wire.Take(storage.Put(cm.ToList(fs.Encode(nodes)), current))
 
-	if failure := put.Err(); failure != nil {
-		return failure
+	if failure == nil {
+		loaded = nodes
 	}
 
-	loaded = nodes
-
-	return nil
+	return failure
 }
 
-func located(relative files.ID, action string) (string, string, *types.Error) {
+func located(relative types.ID, action string) (string, string, *types.Error) {
 	asking, failure := caller.Current()
 
 	if failure != nil {
@@ -89,11 +78,23 @@ func located(relative files.ID, action string) (string, string, *types.Error) {
 		base = "/"
 	}
 
-	target, err := fs.Resolve(base, string(relative))
+	target, refused := fs.Resolve(base, string(relative))
 
-	if err != nil {
-		return "", "", refused(err)
+	if refused.Failed {
+		return "", "", wire.Refusal(refused)
 	}
 
 	return asking.Process, target, asking.Check(policy, target, action)
+}
+
+func opened(relative types.ID, action string) (fs.Tree, string, *types.Error) {
+	_, target, failure := located(relative, action)
+
+	if failure != nil {
+		return fs.Tree{}, "", failure
+	}
+
+	nodes, failure := live()
+
+	return nodes, target, failure
 }

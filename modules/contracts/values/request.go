@@ -4,6 +4,8 @@ import "math"
 
 const Memory = "memory"
 
+const lastTick uint64 = 1 << 53
+
 const (
 	AbsentProvider   = "absent"
 	KernelProvider   = "kernel"
@@ -59,4 +61,12 @@ func Saturating(first, second uint64) uint64 {
 	}
 
 	return first + second
+}
+
+func Deadline(tick, interval uint64) (uint64, Failure) {
+	if interval == 0 || interval > lastTick || tick > lastTick-interval {
+		return 0, Rejected(Invalid)
+	}
+
+	return tick + interval, Failure{}
 }

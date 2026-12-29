@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"go.bytecodealliance.org/cm"
+
 	"topsinoty.com/modules/contracts/wire"
 	"topsinoty.com/modules/display-manager/display-manager"
 	"topsinoty.com/os/share/contracts/call/loader"
@@ -14,22 +15,6 @@ import (
 )
 
 var running = map[types.ID]types.ID{}
-
-func refusal(reason types.Reason) string {
-	return "refused " + strings.ToUpper(reason.String()) + "\n"
-}
-
-func interruption(outcome types.Outcome) string {
-	return "interrupted " + strings.ToUpper(outcome.String()) + "\n"
-}
-
-func described(failure *types.Error) string {
-	if found := failure.Rejected(); found != nil {
-		return refusal(found.Reason)
-	}
-
-	return interruption(failure.Interrupted().Outcome)
-}
 
 func write(key types.ID, text string, submitted bool) *types.Error {
 	return change(func(next *displaymanager.Desk) *types.Error {
@@ -55,9 +40,9 @@ func stop(key types.ID) *types.Error {
 			continue
 		}
 
-		cancelled := loader.Cancel(process)
+		_, failure := wire.Take(loader.Cancel(process))
 
-		if failure := cancelled.Err(); failure != nil && !refusedAs(failure, types.ReasonMissing) {
+		if failure != nil && !wire.RefusedAs(failure, types.ReasonMissing) {
 			return failure
 		}
 
@@ -67,20 +52,20 @@ func stop(key types.ID) *types.Error {
 	return nil
 }
 
-func submit(key types.ID) doneOutcome {
+func submit(key types.ID) wire.Unit {
 	if !opened {
-		return done(wire.Rejected(types.ReasonClosed))
+		return wire.Done(wire.Rejected(types.ReasonClosed))
 	}
 
 	drafted, failure := current.Terminal(key)
 
 	if failure != nil {
-		return done(failure)
+		return wire.Done(failure)
 	}
 
 	for _, owner := range running {
 		if owner == key {
-			return done(wire.Rejected(types.ReasonBusy))
+			return wire.Done(wire.Rejected(types.ReasonBusy))
 		}
 	}
 
@@ -95,18 +80,18 @@ func submit(key types.ID) doneOutcome {
 	}
 
 	if failure := write(key, "$ "+line+"\n", true); failure != nil {
-		return done(failure)
+		return wire.Done(failure)
 	}
 
-	launched := loader.Launch(types.Arguments(cm.ToList(words)), types.ID(name))
+	process, failure := wire.Take(loader.Launch(types.Arguments(cm.ToList(words)), types.ID(name)))
 
-	if failure := launched.Err(); failure != nil {
-		return done(write(key, described(failure), false))
+	if failure != nil {
+		return wire.Done(write(key, wire.Described(failure)+"\n", false))
 	}
 
-	running[*launched.OK()] = key
+	running[process] = key
 
-	return done(nil)
+	return wire.Done(nil)
 }
 
 func finish(
@@ -114,30 +99,30 @@ func finish(
 	outcome cm.Option[types.Outcome],
 	process types.ID,
 	reason cm.Option[types.Reason],
-) doneOutcome {
+) wire.Unit {
 	key, known := running[process]
 
 	if !known {
-		return done(nil)
+		return wire.Done(nil)
 	}
 
 	delete(running, process)
 
-	text := interruption(types.OutcomeUnknown)
+	text := wire.Described(wire.Interrupted(types.OutcomeUnknown))
 
 	if exited := code.Some(); exited != nil {
-		text = "exit " + strconv.Itoa(int(*exited)) + "\n"
+		text = "exit " + strconv.Itoa(int(*exited))
 	} else if refused := reason.Some(); refused != nil {
-		text = refusal(*refused)
+		text = wire.Described(wire.Rejected(*refused))
 	} else if ended := outcome.Some(); ended != nil {
-		text = interruption(*ended)
+		text = wire.Described(wire.Interrupted(*ended))
 	}
 
-	failure := write(key, text, false)
+	failure := write(key, text+"\n", false)
 
-	if refusedAs(failure, types.ReasonMissing) {
-		return done(nil)
+	if wire.RefusedAs(failure, types.ReasonMissing) {
+		return wire.Done(nil)
 	}
 
-	return done(failure)
+	return wire.Done(failure)
 }

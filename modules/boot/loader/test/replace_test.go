@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"topsinoty.com/modules/boot/loader"
+	"topsinoty.com/modules/contracts/test"
 	"topsinoty.com/modules/kernel/kernel"
 )
 
@@ -54,25 +55,25 @@ func Test_l08_replace_is_busy_under_an_exclusive_lease_and_a_failed_candidate_ke
 	old, _ := loading.Locate(provider)
 	lease, _ := live(booted).Reserve(kernel.Loader, old, "display", 1)
 	alive := inventory(live(booted))[0]
-	expect(t, loading.Replace(provider, artifact(successorSpec), "", 100, system(booted, platform)), "ok")
+	test.Expect(t, loading.Replace(provider, artifact(successorSpec), "", 100, system(booted, platform)), "ok")
 	run(booted, platform)
 
 	refused, _ := loading.Settle(1, system(booted, platform))
 
-	if len(refused) != 1 || reason(refused[0].Failure) != "BUSY" || route(live(booted), consumer) != old ||
+	if len(refused) != 1 || refused[0].Failure.String() != "BUSY" || route(live(booted), consumer) != old ||
 		inventory(live(booted))[0] != alive {
 		t.Fatal(refused, live(booted).Processes)
 	}
 
-	expect(t, live(booted).ReleaseLease(kernel.Loader, lease), "ok")
+	test.Expect(t, live(booted).ReleaseLease(kernel.Loader, lease), "ok")
 
 	other := spec{name: "a3", exports: []string{"A", "B"}, threads: 1}
-	expect(t, loading.Replace(provider, artifact(other), "", 100, system(booted, platform)), "INVALID")
-	expect(t, loading.Replace(provider, artifact(successorSpec), "", 100, system(booted, platform)), "ok")
+	test.Expect(t, loading.Replace(provider, artifact(other), "", 100, system(booted, platform)), "INVALID")
+	test.Expect(t, loading.Replace(provider, artifact(successorSpec), "", 100, system(booted, platform)), "ok")
 
 	settled, _ := loading.Settle(101, system(booted, platform))
 
-	if len(settled) != 1 || reason(settled[0].Failure) != "TIMEOUT" {
+	if len(settled) != 1 || settled[0].Failure.String() != "TIMEOUT" {
 		t.Fatal(settled)
 	}
 
@@ -82,7 +83,7 @@ func Test_l08_replace_is_busy_under_an_exclusive_lease_and_a_failed_candidate_ke
 		t.Fatal(located, loading.Choices)
 	}
 
-	expect(t, loading.Replace(provider, artifact(successorSpec), "", 100, system(booted, platform)), "ok")
+	test.Expect(t, loading.Replace(provider, artifact(successorSpec), "", 100, system(booted, platform)), "ok")
 
 	if route(live(booted), consumer) != old {
 		t.Fatal("moved early")
@@ -105,7 +106,7 @@ func Test_l08_replace_is_busy_under_an_exclusive_lease_and_a_failed_candidate_ke
 	}
 
 	_, failure := loading.Locate(provider)
-	expect(t, failure, "MISSING")
+	test.Expect(t, failure, "MISSING")
 	run(booted, platform)
 
 	providers := 0
@@ -133,7 +134,7 @@ func Test_l09_a_delivered_call_drains_on_the_retired_provider_while_new_calls_ro
 	loading, booted, platform, provider, consumer := bound(t)
 	old, _ := loading.Locate(provider)
 	live(booted).Calls["held"] = &kernel.Call{Consumer: consumer, Provider: old, Delivered: true}
-	expect(
+	test.Expect(
 		t,
 		loading.Replace(provider, artifact(successorSpec), "waiter", 100, system(booted, platform)),
 		"ok",

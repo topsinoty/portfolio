@@ -3,16 +3,14 @@
 package main
 
 import (
-	"go.bytecodealliance.org/cm"
 	"topsinoty.com/modules/contracts"
+	"topsinoty.com/modules/contracts/wire"
 	"topsinoty.com/modules/display-manager/display-manager"
 	service "topsinoty.com/os/share/contracts/provide/display-manager"
 	"topsinoty.com/os/share/contracts/types"
 )
 
-type keyOutcome = cm.Result[string, types.ID, types.Error]
-
-func open(role types.Contract, terminal bool) keyOutcome {
+func open(role types.Contract, terminal bool) wire.Named {
 	var key types.ID
 
 	failure := change(func(next *displaymanager.Desk) *types.Error {
@@ -21,43 +19,39 @@ func open(role types.Contract, terminal bool) keyOutcome {
 		return nil
 	})
 
-	if failure != nil {
-		return cm.Err[keyOutcome](*failure)
-	}
-
-	return cm.OK[keyOutcome](key)
+	return wire.Answer[wire.Named](key, failure)
 }
 
-func place(height types.Amount, key types.ID, width types.Amount, x, y int32) doneOutcome {
-	return done(change(func(next *displaymanager.Desk) *types.Error {
+func place(height types.Amount, key types.ID, width types.Amount, x, y int32) wire.Unit {
+	return wire.Done(change(func(next *displaymanager.Desk) *types.Error {
 		return next.Place(key, x, y, width, height)
 	}))
 }
 
-func minimize(key types.ID, minimized bool) doneOutcome {
-	return done(change(func(next *displaymanager.Desk) *types.Error {
+func minimize(key types.ID, minimized bool) wire.Unit {
+	return wire.Done(change(func(next *displaymanager.Desk) *types.Error {
 		return next.Minimize(key, minimized)
 	}))
 }
 
-func focus(key types.ID) doneOutcome {
-	return done(change(func(next *displaymanager.Desk) *types.Error {
+func focus(key types.ID) wire.Unit {
+	return wire.Done(change(func(next *displaymanager.Desk) *types.Error {
 		return next.Focus(key)
 	}))
 }
 
-func shut(key types.ID) doneOutcome {
+func shut(key types.ID) wire.Unit {
 	if failure := stop(key); failure != nil {
-		return done(failure)
+		return wire.Done(failure)
 	}
 
-	return done(change(func(next *displaymanager.Desk) *types.Error {
+	return wire.Done(change(func(next *displaymanager.Desk) *types.Error {
 		return next.Close(key)
 	}))
 }
 
-func draft(input string, key types.ID) doneOutcome {
-	return done(change(func(next *displaymanager.Desk) *types.Error {
+func draft(input string, key types.ID) wire.Unit {
+	return wire.Done(change(func(next *displaymanager.Desk) *types.Error {
 		found, failure := next.Terminal(key)
 
 		if failure == nil {

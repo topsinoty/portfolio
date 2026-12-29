@@ -2,9 +2,7 @@ package loader
 
 import (
 	"bytes"
-	"crypto/sha256"
 	"encoding/binary"
-	"encoding/hex"
 	"slices"
 
 	"topsinoty.com/modules/contracts/values"
@@ -35,12 +33,6 @@ type parts struct {
 	image    []byte
 	imports  map[string]bool
 	exports  map[string]bool
-}
-
-func Pin(contents []byte) string {
-	digest := sha256.Sum256(contents)
-
-	return "sha256:" + hex.EncodeToString(digest[:])
 }
 
 func Size(count int) []byte {

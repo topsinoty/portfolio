@@ -5,6 +5,7 @@ import (
 	"slices"
 	"testing"
 
+	"topsinoty.com/modules/contracts/test"
 	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/kernel/kernel"
 )
@@ -31,7 +32,7 @@ func Test_l09_a_call_admitted_before_cutover_drains_on_the_old_provider_and_a_la
 	machine, platform := booted(t), scripted()
 	consumer, old, _ := linked(t, machine, platform)
 	successor := spawn(t, machine, platform)
-	expect(t, current(machine).Resume(kernel.Loader, successor), "ok")
+	test.Expect(t, current(machine).Resume(kernel.Loader, successor), "ok")
 	first := initial(machine, consumer)
 	platform.script[first] = []values.Dispatched{{Cause: values.Trap}}
 	platform.traps[first] = []values.Received{{Alias: "echo", Operation: "Say", Payload: []byte(`{"n":1}`)}}
@@ -39,8 +40,8 @@ func Test_l09_a_call_admitted_before_cutover_drains_on_the_old_provider_and_a_la
 	platform.script[held] = []values.Dispatched{{Cause: values.Yield}, {Cause: values.Yield}}
 	platform.results[held] = []byte(`{"ok":{"n":1}}`)
 
-	expect(t, current(machine).Retarget(kernel.Caller{Process: consumer}, old, successor), "DENIED")
-	expect(t, current(machine).Retarget(kernel.Loader, old, successor), "ok")
+	test.Expect(t, current(machine).Retarget(kernel.Caller{Process: consumer}, old, successor), "DENIED")
+	test.Expect(t, current(machine).Retarget(kernel.Loader, old, successor), "ok")
 	second, _ := current(machine).ForkThread(kernel.Loader, consumer, "demo#Run", []byte("{}"), platform)
 	platform.script[second] = []values.Dispatched{{Cause: values.Trap}}
 	platform.traps[second] = []values.Received{{Alias: "echo", Operation: "Say", Payload: []byte(`{"n":2}`)}}

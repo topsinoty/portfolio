@@ -1,6 +1,7 @@
 package kernel
 
 import (
+	"maps"
 	"slices"
 
 	"topsinoty.com/modules/contracts/input"
@@ -28,7 +29,7 @@ func (epoch *Epoch) settle() {
 		}
 	}
 
-	for _, id := range ordered(epoch.Threads) {
+	for _, id := range slices.Sorted(maps.Keys(epoch.Threads)) {
 		thread := epoch.Threads[id]
 
 		if thread.State == values.Terminated || thread.State == values.Running {

@@ -7,7 +7,9 @@ import (
 	"testing"
 
 	"github.com/BurntSushi/toml"
+
 	"topsinoty.com/modules/boot/boot"
+	"topsinoty.com/modules/contracts/test"
 	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/kernel/kernel"
 )
@@ -21,7 +23,7 @@ func Test_f02_the_core_boots_and_shuts_down_with_no_seeds_and_no_roles(t *testin
 		t.Fatal(epoch)
 	}
 
-	expect(t, controller.Shutdown(epoch, platform.system()), "ok")
+	test.Expect(t, controller.Shutdown(epoch, platform.system()), "ok")
 
 	if platform.domains != 0 {
 		t.Fatal(platform.domains)
@@ -32,14 +34,14 @@ func Test_f06_a_profile_missing_a_mandatory_bound_fails_closed(t *testing.T) {
 	broken := desktopSettings(t)
 	broken.Profile = bytes.Replace(broken.Profile, []byte("interrupt-ticks = 50"), []byte{}, 1)
 	_, failure := (&boot.Controller{}).Start(broken, emptyPlan(), (&fake{}).system())
-	expect(t, failure, "UNSUPPORTED")
+	test.Expect(t, failure, "UNSUPPORTED")
 	_, failure = (&boot.Controller{}).Start(
 		desktopSettings(t),
 		emptyPlan(),
 		(&fake{interruptTicks: 500}).system(),
 	)
 
-	expect(t, failure, "UNSUPPORTED")
+	test.Expect(t, failure, "UNSUPPORTED")
 }
 
 func Test_b02_v02_a_malformed_setting_prevents_startup_and_never_touches_a_live_epoch(t *testing.T) {
@@ -127,7 +129,7 @@ func Test_b02_v02_a_malformed_setting_prevents_startup_and_never_touches_a_live_
 		given := sound
 		given.Bundles = bundles
 		_, failure := (&boot.Controller{}).Start(given, emptyPlan(), (&fake{}).system())
-		expect(t, failure, "INVALID")
+		test.Expect(t, failure, "INVALID")
 	}
 
 	live, platform := &boot.Controller{}, &fake{}
@@ -136,27 +138,27 @@ func Test_b02_v02_a_malformed_setting_prevents_startup_and_never_touches_a_live_
 	for _, broken := range cases {
 		refusedStart := &boot.Controller{}
 		_, failure := refusedStart.Start(broken.given, emptyPlan(), platform.system())
-		expect(t, failure, broken.want)
+		test.Expect(t, failure, broken.want)
 		_, failure = live.Start(broken.given, emptyPlan(), platform.system())
-		expect(t, failure, "CONFLICT")
+		test.Expect(t, failure, "CONFLICT")
 		_, failure = refusedStart.Deliver("Focus", []byte("{}"), platform.system())
-		expect(t, failure, "CLOSED")
+		test.Expect(t, failure, "CLOSED")
 
 		if platform.domains != 0 {
 			t.Fatal(platform.domains)
 		}
 	}
 
-	expect(t, live.Shutdown(epoch, platform.system()), "ok")
+	test.Expect(t, live.Shutdown(epoch, platform.system()), "ok")
 }
 
 func Test_b01_b07_a_second_start_conflicts_and_a_stale_epoch_is_closed(t *testing.T) {
 	controller, platform := &boot.Controller{}, &fake{}
 	epoch := started(t, controller, desktopSettings(t), emptyPlan(), platform)
 	_, failure := controller.Start(desktopSettings(t), emptyPlan(), platform.system())
-	expect(t, failure, "CONFLICT")
-	expect(t, controller.Shutdown(epoch, platform.system()), "ok")
-	expect(t, controller.Shutdown(epoch, platform.system()), "CLOSED")
+	test.Expect(t, failure, "CONFLICT")
+	test.Expect(t, controller.Shutdown(epoch, platform.system()), "ok")
+	test.Expect(t, controller.Shutdown(epoch, platform.system()), "CLOSED")
 
 	if next := started(t, controller, desktopSettings(t), emptyPlan(), platform); next == epoch {
 		t.Fatal(next)
@@ -170,27 +172,27 @@ func Test_b02_b06_an_unrelated_choice_prevents_startup_and_leaves_nothing_runnin
 	requested.Roles = []values.Contract{files}
 	requested.Choices = []boot.Choice{{Role: files, Artifact: "sha256:unrelated"}}
 	_, failure := controller.Start(desktopSettings(t), requested, platform.system())
-	expect(t, failure, "INVALID")
+	test.Expect(t, failure, "INVALID")
 
 	if platform.domains != 0 {
 		t.Fatal(platform.domains)
 	}
 
 	_, failure = controller.Deliver("Focus", []byte("{}"), platform.system())
-	expect(t, failure, "CLOSED")
+	test.Expect(t, failure, "CLOSED")
 	started(t, controller, desktopSettings(t), emptyPlan(), platform)
 }
 
 func Test_b02_a_policy_naming_a_facility_the_platform_lacks_prevents_startup(t *testing.T) {
 	policy := `{"id": "desktop", "approve": [], "facilities": [{"service": "os.missing#Screen", "role": "os.display#Display"}]}`
 	_, failure := (&boot.Controller{}).Start(trapSettings(t, policy), emptyPlan(), (&fake{}).system())
-	expect(t, failure, "UNSUPPORTED")
+	test.Expect(t, failure, "UNSUPPORTED")
 }
 
 func Test_d02_deliver_reaches_only_a_live_display_manager_and_never_opens_the_desktop(t *testing.T) {
 	controller, platform := &boot.Controller{}, &fake{}
 	_, failure := controller.Deliver("Focus", []byte("{}"), platform.system())
-	expect(t, failure, "CLOSED")
+	test.Expect(t, failure, "CLOSED")
 	started(t, controller, desktopSettings(t), emptyPlan(), platform)
 
 	attempts := []struct {
@@ -206,7 +208,7 @@ func Test_d02_deliver_reaches_only_a_live_display_manager_and_never_opens_the_de
 
 	for _, attempt := range attempts {
 		_, failure := controller.Deliver(attempt.operation, []byte(attempt.input), platform.system())
-		expect(t, failure, attempt.want)
+		test.Expect(t, failure, attempt.want)
 	}
 }
 
@@ -246,13 +248,13 @@ func Test_b03_initialize_establishes_policy_accounting_and_a_control_path_that_p
 		Limits:  live.Capacity.Limits,
 	}
 
-	expect(t, platform.system().Stage(staged), "ok")
+	test.Expect(t, platform.system().Stage(staged), "ok")
 
 	spawned := 0
 
 	for {
 		if _, failure := live.Spawn(kernel.Loader, staged.Module, platform); failure.Failed {
-			expect(t, failure, "EXHAUSTED")
+			test.Expect(t, failure, "EXHAUSTED")
 
 			break
 		}
@@ -264,7 +266,7 @@ func Test_b03_initialize_establishes_policy_accounting_and_a_control_path_that_p
 		t.Fatal(spawned)
 	}
 
-	expect(t, controller.Shutdown(epoch, platform.system()), "ok")
+	test.Expect(t, controller.Shutdown(epoch, platform.system()), "ok")
 
 	if _, failure := platform.system().Kernel.Epoch(); !failure.Failed {
 		t.Fatal("epoch after shutdown")
@@ -276,7 +278,7 @@ func Test_a_run_without_a_supervisor_or_journal_drops_its_faults_and_runs_the_ke
 	started(t, controller, desktopSettings(t), desktopPlan(t), platform)
 	platform.traps = []scriptedTrap{{}}
 	_, failure := controller.Deliver("Focus", []byte("{}"), platform.system())
-	expect(t, failure, "UNKNOWN")
+	test.Expect(t, failure, "UNKNOWN")
 	_, failure = controller.Advance(10, platform.system())
-	expect(t, failure, "ok")
+	test.Expect(t, failure, "ok")
 }

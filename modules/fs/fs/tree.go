@@ -1,25 +1,14 @@
 package fs
 
 import (
-	"crypto/sha256"
 	"encoding/base64"
-	"encoding/hex"
-	"encoding/json"
 	"maps"
 	"slices"
 	"strings"
+
+	"topsinoty.com/modules/contracts/input"
+	"topsinoty.com/modules/contracts/values"
 )
-
-type Refusal uint8
-
-const (
-	Invalid Refusal = iota
-	Denied
-)
-
-func (Refusal) Error() string {
-	return "refused"
-}
 
 type Node struct {
 	Directory bool
@@ -28,7 +17,7 @@ type Node struct {
 
 type Tree map[string]Node
 
-func Resolve(base, path string) (string, error) {
+func Resolve(base, path string) (string, values.Failure) {
 	joined := path
 
 	if !strings.HasPrefix(path, "/") {
@@ -42,7 +31,7 @@ func Resolve(base, path string) (string, error) {
 		case "", ".":
 		case "..":
 			if len(parts) == 0 {
-				return "", Denied
+				return "", values.Rejected(values.Denied)
 			}
 
 			parts = parts[:len(parts)-1]
@@ -51,7 +40,7 @@ func Resolve(base, path string) (string, error) {
 		}
 	}
 
-	return "/" + strings.Join(parts, "/"), nil
+	return "/" + strings.Join(parts, "/"), values.Failure{}
 }
 
 func Parent(path string) string {
@@ -70,11 +59,11 @@ func (nodes Tree) IsDirectory(path string) bool {
 	return present && found.Directory
 }
 
-func Decode(bytes []byte) (Tree, error) {
-	var stored map[string]*string
+func Decode(bytes []byte) (Tree, values.Failure) {
+	stored, failure := input.JSON[map[string]*string](bytes, "required")
 
-	if json.Unmarshal(bytes, &stored) != nil || stored == nil {
-		return Tree{}, Invalid
+	if failure.Failed {
+		return Tree{}, failure
 	}
 
 	nodes := Tree{}
@@ -82,14 +71,14 @@ func Decode(bytes []byte) (Tree, error) {
 	for _, path := range slices.Sorted(maps.Keys(stored)) {
 		value := stored[path]
 
-		canonical, err := Resolve("/", path)
+		canonical, failure := Resolve("/", path)
 
-		if err != nil {
-			return Tree{}, err
+		if failure.Failed {
+			return Tree{}, failure
 		}
 
 		if canonical != path {
-			return Tree{}, Invalid
+			return Tree{}, values.Rejected(values.Invalid)
 		}
 
 		found := Node{Directory: value == nil}
@@ -98,7 +87,7 @@ func Decode(bytes []byte) (Tree, error) {
 			data, err := base64.StdEncoding.DecodeString(*value)
 
 			if err != nil {
-				return Tree{}, Invalid
+				return Tree{}, values.Rejected(values.Invalid)
 			}
 
 			found.Data = data
@@ -109,11 +98,11 @@ func Decode(bytes []byte) (Tree, error) {
 
 	for path := range nodes {
 		if !nodes.IsDirectory(Parent(path)) {
-			return Tree{}, Invalid
+			return Tree{}, values.Rejected(values.Invalid)
 		}
 	}
 
-	return nodes, nil
+	return nodes, values.Failure{}
 }
 
 func Layout() Tree {
@@ -132,13 +121,5 @@ func Encode(nodes Tree) []byte {
 		}
 	}
 
-	bytes, _ := json.Marshal(stored)
-
-	return bytes
-}
-
-func Revision(bytes []byte) string {
-	digest := sha256.Sum256(bytes)
-
-	return "sha256:" + hex.EncodeToString(digest[:])
+	return values.Encode(stored)
 }

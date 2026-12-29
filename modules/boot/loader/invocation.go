@@ -2,6 +2,7 @@ package loader
 
 import (
 	"encoding/json"
+	"maps"
 	"slices"
 
 	"topsinoty.com/modules/contracts/input"
@@ -33,7 +34,7 @@ func (loader *Loader) Run(asked values.Asked, kernel Kernel) values.Failure {
 func (loader *Loader) Faulted(kernel Kernel) []string {
 	var faulted []string
 
-	for _, process := range ordered(loader.Invocations) {
+	for _, process := range slices.Sorted(maps.Keys(loader.Invocations)) {
 		found, over := ended(process, kernel)
 
 		if !over {
@@ -59,7 +60,7 @@ func (manifest Manifest) runs() bool {
 func (loader *Loader) named(name string) (string, values.Failure) {
 	var matching []string
 
-	for _, id := range ordered(loader.Staged) {
+	for _, id := range slices.Sorted(maps.Keys(loader.Staged)) {
 		manifest := loader.Staged[id].Manifest
 
 		if manifest.Name == name && manifest.runs() {

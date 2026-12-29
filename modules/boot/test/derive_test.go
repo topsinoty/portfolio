@@ -7,7 +7,9 @@ import (
 	"testing"
 
 	"github.com/BurntSushi/toml"
+
 	"topsinoty.com/modules/boot/boot"
+	"topsinoty.com/modules/contracts/test"
 	"topsinoty.com/modules/libauthpol"
 )
 
@@ -35,7 +37,7 @@ func shippedSeeds(t *testing.T) ([]byte, [][]byte) {
 func Test_b10_the_built_policy_is_what_the_shipped_seeds_declare_for_the_roles_they_fill(t *testing.T) {
 	source, seeds := shippedSeeds(t)
 	found, failure := boot.Derive(source, seeds, desktopSettings(t))
-	expect(t, failure, "ok")
+	test.Expect(t, failure, "ok")
 
 	if !bytes.Equal(found.Policy, shipped(t, "os/etc/policy.json")) || len(found.Roles) != 6 ||
 		len(found.Choices) != 1 {
@@ -87,8 +89,8 @@ func Test_b10_v02_a_plan_its_seeds_do_not_match_derives_nothing(t *testing.T) {
 	for index, asked := range cases {
 		found, failure := boot.Derive(asked.source, asked.seeds, desktopSettings(t))
 
-		if reason(failure) != asked.want || len(found.Policy) > 0 {
-			t.Fatal(index, reason(failure))
+		if failure.String() != asked.want || len(found.Policy) > 0 {
+			t.Fatal(index, failure.String())
 		}
 	}
 }
@@ -116,8 +118,8 @@ func Test_f06_every_value_the_profile_states_is_read(t *testing.T) {
 		given.Profile = bytes.Join(slices.Delete(slices.Clone(lines), index, index+1), []byte("\n"))
 		_, failure := (&boot.Controller{}).Start(given, emptyPlan(), (&fake{}).system())
 
-		if reason(failure) != "UNSUPPORTED" {
-			t.Fatal(string(line), reason(failure))
+		if failure.String() != "UNSUPPORTED" {
+			t.Fatal(string(line), failure.String())
 		}
 	}
 

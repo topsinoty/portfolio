@@ -1,6 +1,7 @@
 package loader
 
 import (
+	"maps"
 	"slices"
 
 	"topsinoty.com/modules/contracts/values"
@@ -10,7 +11,7 @@ import (
 func (loader *Loader) exporting(service string) []values.Contract {
 	var found []values.Contract
 
-	for _, module := range ordered(loader.Staged) {
+	for _, module := range slices.Sorted(maps.Keys(loader.Staged)) {
 		for _, exported := range loader.Staged[module].Manifest.Exports {
 			if exported.Service == service && !slices.Contains(found, exported) {
 				found = append(found, exported)

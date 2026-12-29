@@ -4,31 +4,25 @@ package main
 
 import (
 	"go.bytecodealliance.org/cm"
+
 	"topsinoty.com/modules/contracts"
+	"topsinoty.com/modules/contracts/wire"
 	"topsinoty.com/os/share/contracts/call/session"
 	"topsinoty.com/os/share/contracts/provide/program"
 )
 
-const (
-	done    int32 = 0
-	refused int32 = 1
-	usage   int32 = 2
-)
-
-type outcome = cm.Result[int32, int32, program.Error]
-
-func run(arguments program.Arguments, _ program.ID) outcome {
+func run(arguments program.Arguments, _ program.ID) wire.Code {
 	if cm.List[string](arguments).Len() != 0 {
-		return cm.OK[outcome](usage)
+		return cm.OK[wire.Code](wire.Misused)
 	}
 
 	saved := session.Save(session.Snapshot{})
 
 	if saved.IsErr() {
-		return cm.OK[outcome](refused)
+		return cm.OK[wire.Code](wire.Refused)
 	}
 
-	return cm.OK[outcome](done)
+	return cm.OK[wire.Code](wire.Success)
 }
 
 func init() {

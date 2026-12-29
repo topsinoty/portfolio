@@ -4,6 +4,7 @@ package main
 
 import (
 	"go.bytecodealliance.org/cm"
+
 	"topsinoty.com/modules/contracts"
 	"topsinoty.com/modules/contracts/wire"
 	"topsinoty.com/modules/display-server/display-server"
@@ -16,8 +17,8 @@ import (
 const committed = storage.ID("session/committed")
 
 type (
-	saved    = cm.Result[string, types.ID, types.Error]
-	restored = cm.Result[session.OptionSnapshotShape, cm.Option[types.Snapshot], types.Error]
+	kept     = cm.Option[types.Snapshot]
+	restored = cm.Result[session.OptionSnapshotShape, kept, types.Error]
 )
 
 func current(revision string) *types.Error {
@@ -25,14 +26,14 @@ func current(revision string) *types.Error {
 		return nil
 	}
 
-	stored := storage.Get(committed)
+	stored, failure := wire.Take(storage.Get(committed))
 
-	if failure := stored.Err(); failure != nil {
+	if failure != nil {
 		return failure
 	}
 
-	if data := stored.OK().Some(); data != nil {
-		if kept, sound := displayserver.Read(data.Slice()); sound && kept.Revision == revision {
+	if data := stored.Some(); data != nil {
+		if found, sound := displayserver.Read(data.Slice()); sound && found.Revision == revision {
 			return nil
 		}
 	}
@@ -40,89 +41,80 @@ func current(revision string) *types.Error {
 	return wire.Rejected(types.ReasonConflict)
 }
 
-func save(snapshot types.Snapshot) saved {
+func save(snapshot types.Snapshot) (types.ID, *types.Error) {
 	if failure := allowed("os.session#Session", "Save"); failure != nil {
-		return cm.Err[saved](*failure)
+		return "", failure
 	}
 
 	if failure := current(string(snapshot.Revision)); failure != nil {
-		return cm.Err[saved](*failure)
+		return "", failure
 	}
 
-	checkpoint := files.Checkpoint()
+	checkpoint, failure := wire.Take(files.Checkpoint())
 
-	if failure := checkpoint.Err(); failure != nil {
-		return cm.Err[saved](*failure)
+	if failure != nil {
+		return "", failure
 	}
 
-	kept := displayserver.Record{
+	record := displayserver.Record{
 		Focused:   (*string)(snapshot.Focused.Some()),
 		Terminals: snapshot.Terminals,
 		Windows:   snapshot.Windows,
 	}
 
-	revision, body, sound := displayserver.Commit(kept, string(*checkpoint.OK()))
+	revision, body, sound := displayserver.Commit(record, string(checkpoint))
 
 	if !sound {
-		return cm.Err[saved](*wire.Rejected(types.ReasonInvalid))
+		return "", wire.Rejected(types.ReasonInvalid)
 	}
 
-	put := storage.Put(cm.ToList(body), committed)
+	_, failure = wire.Take(storage.Put(cm.ToList(body), committed))
 
-	if failure := put.Err(); failure != nil {
-		return cm.Err[saved](*failure)
-	}
-
-	return cm.OK[saved](types.ID(revision))
+	return types.ID(revision), failure
 }
 
-func restore() restored {
+func restore() (kept, *types.Error) {
 	if failure := allowed("os.session#Session", "Restore"); failure != nil {
-		return cm.Err[restored](*failure)
+		return kept{}, failure
 	}
 
-	stored := storage.Get(committed)
+	stored, failure := wire.Take(storage.Get(committed))
 
-	if failure := stored.Err(); failure != nil {
-		return cm.Err[restored](*failure)
+	if failure != nil {
+		return kept{}, failure
 	}
 
-	data := stored.OK().Some()
+	data := stored.Some()
 
 	if data == nil {
-		return cm.OK[restored](cm.None[types.Snapshot]())
+		return kept{}, nil
 	}
 
-	kept, sound := displayserver.Read(data.Slice())
+	record, sound := displayserver.Read(data.Slice())
 
 	if !sound {
-		return cm.Err[restored](*wire.Rejected(types.ReasonInvalid))
+		return kept{}, wire.Rejected(types.ReasonInvalid)
 	}
 
-	reverted := files.Restore(files.ID(kept.FilesRevision))
-
-	if failure := reverted.Err(); failure != nil {
-		return cm.Err[restored](*failure)
+	if _, failure := wire.Take(files.Restore(files.ID(record.FilesRevision))); failure != nil {
+		return kept{}, failure
 	}
 
-	focused := cm.None[types.ID]()
-
-	if kept.Focused != nil {
-		focused = cm.Some(types.ID(*kept.Focused))
-	}
-
-	snapshot := types.Snapshot{
-		FilesRevision: types.ID(kept.FilesRevision),
-		Focused:       focused,
-		Revision:      types.ID(kept.Revision),
-		Terminals:     kept.Terminals,
-		Windows:       kept.Windows,
-	}
-
-	return cm.OK[restored](cm.Some(snapshot))
+	return cm.Some(types.Snapshot{
+		FilesRevision: types.ID(record.FilesRevision),
+		Focused:       wire.Optional((*types.ID)(record.Focused)),
+		Revision:      types.ID(record.Revision),
+		Terminals:     record.Terminals,
+		Windows:       record.Windows,
+	}), nil
 }
 
 func init() {
-	session.Exports.Save = contracts.Serve1(save)
-	session.Exports.Restore = contracts.Serve0(restore)
+	session.Exports.Save = contracts.Serve1(func(snapshot types.Snapshot) wire.Named {
+		return wire.Answer[wire.Named](save(snapshot))
+	})
+
+	session.Exports.Restore = contracts.Serve0(func() restored {
+		return wire.Answer[restored](restore())
+	})
 }

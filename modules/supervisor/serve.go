@@ -4,10 +4,11 @@ package main
 
 import (
 	"fmt"
-	"strings"
 
 	"go.bytecodealliance.org/cm"
+
 	"topsinoty.com/modules/contracts"
+	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/contracts/wire"
 	"topsinoty.com/modules/supervisor/supervisor"
 	"topsinoty.com/os/share/contracts/call/journal"
@@ -17,25 +18,12 @@ import (
 	"topsinoty.com/os/share/contracts/types"
 )
 
-type (
-	watchOutcome = cm.Result[string, types.ID, types.Error]
-	doneOutcome  = cm.Result[types.Error, struct{}, types.Error]
-)
-
 const restarts uint64 = 3
 
 var (
 	watches   supervisor.Watches
 	restarted = map[types.Contract]uint64{}
 )
-
-func described(failure types.Error) string {
-	if refusal := failure.Rejected(); refusal != nil {
-		return "refused " + strings.ToUpper(refusal.Reason.String())
-	}
-
-	return "interrupted " + strings.ToUpper(failure.Interrupted().Outcome.String())
-}
 
 func restart(role cm.Option[types.Contract]) string {
 	contract := role.Some()
@@ -50,49 +38,43 @@ func restart(role cm.Option[types.Contract]) string {
 
 	restarted[*contract]++
 
-	required := loader.Require(*contract)
+	instance, failure := wire.Take(loader.Require(*contract))
 
-	if failure := required.Err(); failure != nil {
-		return fmt.Sprintf("%s restart failed: %s", contract.Service, described(*failure))
+	if failure != nil {
+		return fmt.Sprintf("%s restart failed: %s", contract.Service, wire.Described(failure))
 	}
 
-	return fmt.Sprintf("%s restarted as %s", contract.Service, *required.OK())
+	return fmt.Sprintf("%s restarted as %s", contract.Service, instance)
 }
 
 func examine(found supervisor.Watch) string {
 	target := types.ID(found.Target)
 
-	inspected := process.Inspect(target)
+	state, failure := wire.Take(process.Inspect(target))
 
-	if failure := inspected.Err(); failure != nil {
-		return fmt.Sprintf("%s missed its deadline and cannot be inspected: %s", target, described(*failure))
+	if failure != nil {
+		return fmt.Sprintf(
+			"%s missed its deadline and cannot be inspected: %s",
+			target,
+			wire.Described(failure),
+		)
 	}
-
-	state := *inspected.OK()
 
 	stopped := state == types.StateTerminated
 
 	if !stopped {
-		suspended := process.Suspend(target)
-
-		killed := suspended
-
-		if !suspended.IsErr() {
-			killed = process.Kill(target)
-		}
-
-		stopped = !killed.IsErr()
+		stopped = halted(target)
 	}
 
-	waited := process.Wait(target)
+	waited, failure := wire.Take(process.Wait(target))
 
-	if failure := waited.Err(); failure != nil {
+	if failure != nil {
 		return fmt.Sprintf(
 			"%s missed its deadline while %s; stop requested: %t; cleanup unconfirmed (%s), so it is not restarted",
 			target,
 			state,
 			stopped,
-			described(*failure),
+			wire.Described(failure),
 		)
 	}
 
@@ -100,110 +82,125 @@ func examine(found supervisor.Watch) string {
 		"%s missed its deadline while %s; ended %s; %s",
 		target,
 		state,
-		waited.OK().End,
+		waited.End,
 		restart(found.Role),
 	)
 }
 
-func observe(interval types.Amount, target types.ID, role cm.Option[types.Contract]) watchOutcome {
-	origin := process.Origin()
-
-	if failure := origin.Err(); failure != nil {
-		return cm.Err[watchOutcome](*failure)
+func halted(target types.ID) bool {
+	if wire.Ended(process.Suspend(target)).Failed {
+		return false
 	}
 
-	caller := origin.OK().Process
+	return !wire.Ended(process.Kill(target)).Failed
+}
 
-	if caller != target {
-		return cm.Err[watchOutcome](*wire.Rejected(types.ReasonDenied))
-	}
-
-	ends, failure := supervisor.Deadline(uint64(origin.OK().Tick), uint64(interval))
+func fills(caller types.ID, role types.Contract) *types.Error {
+	instance, failure := wire.Take(loader.Require(role))
 
 	if failure != nil {
-		return cm.Err[watchOutcome](*failure)
+		return failure
+	}
+
+	filling, failure := wire.Take(loader.Locate(instance))
+
+	if failure != nil {
+		return failure
+	}
+
+	if filling != caller {
+		return wire.Rejected(types.ReasonDenied)
+	}
+
+	return nil
+}
+
+func watch(interval types.Amount, target types.ID, role cm.Option[types.Contract]) (types.ID, *types.Error) {
+	origin, failure := wire.Take(process.Origin())
+
+	if failure != nil {
+		return "", failure
+	}
+
+	if origin.Process != target {
+		return "", wire.Rejected(types.ReasonDenied)
+	}
+
+	deadline, late := values.Deadline(uint64(origin.Tick), uint64(interval))
+
+	if late.Failed {
+		return "", wire.Refusal(late)
 	}
 
 	if contract := role.Some(); contract != nil {
-		required := loader.Require(*contract)
-
-		if failure := required.Err(); failure != nil {
-			return cm.Err[watchOutcome](*failure)
-		}
-
-		located := loader.Locate(*required.OK())
-
-		if failure := located.Err(); failure != nil {
-			return cm.Err[watchOutcome](*failure)
-		}
-
-		if *located.OK() != caller {
-			return cm.Err[watchOutcome](*wire.Rejected(types.ReasonDenied))
+		if failure := fills(target, *contract); failure != nil {
+			return "", failure
 		}
 	}
 
-	id := watches.Add(supervisor.Watch{
-		Target:   string(caller),
+	return types.ID(watches.Add(supervisor.Watch{
+		Target:   string(target),
 		Interval: uint64(interval),
-		Deadline: ends,
+		Deadline: deadline,
 		Role:     role,
-	})
-
-	return cm.OK[watchOutcome](types.ID(id))
+	})), nil
 }
 
-func progress(id types.ID) doneOutcome {
-	origin := process.Origin()
-
-	if failure := origin.Err(); failure != nil {
-		return cm.Err[doneOutcome](*failure)
-	}
-
-	found, failure := watches.Owned(string(origin.OK().Process), string(id))
-
-	if failure == nil {
-		found.Deadline, failure = supervisor.Deadline(uint64(origin.OK().Tick), found.Interval)
-	}
+func progress(id types.ID) *types.Error {
+	origin, failure := wire.Take(process.Origin())
 
 	if failure != nil {
-		return cm.Err[doneOutcome](*failure)
+		return failure
 	}
 
+	found, failure := watches.Owned(string(origin.Process), string(id))
+
+	if failure != nil {
+		return failure
+	}
+
+	deadline, late := values.Deadline(uint64(origin.Tick), found.Interval)
+
+	if late.Failed {
+		return wire.Refusal(late)
+	}
+
+	found.Deadline = deadline
 	watches.Keep(string(id), found)
 
-	return cm.OK[doneOutcome](struct{}{})
+	return nil
 }
 
-func unwatch(id types.ID) doneOutcome {
-	origin := process.Origin()
+func unwatch(id types.ID) *types.Error {
+	origin, failure := wire.Take(process.Origin())
 
-	if failure := origin.Err(); failure != nil {
-		return cm.Err[doneOutcome](*failure)
+	if failure != nil {
+		return failure
 	}
 
-	if _, failure := watches.Owned(string(origin.OK().Process), string(id)); failure != nil {
-		return cm.Err[doneOutcome](*failure)
+	if _, failure := watches.Owned(string(origin.Process), string(id)); failure != nil {
+		return failure
 	}
 
 	watches.Drop(string(id))
 
-	return cm.OK[doneOutcome](struct{}{})
+	return nil
 }
 
-func investigate() doneOutcome {
-	origin := process.Origin()
+func investigate() *types.Error {
+	origin, failure := wire.Take(process.Origin())
 
-	if failure := origin.Err(); failure != nil {
-		return cm.Err[doneOutcome](*failure)
+	if failure != nil {
+		return failure
 	}
 
-	reported := cm.OK[doneOutcome](struct{}{})
+	var reported *types.Error
 
-	for _, found := range watches.Due(uint64(origin.OK().Tick)) {
-		recorded := journal.Record("supervisor", examine(found))
+	for _, found := range watches.Due(uint64(origin.Tick)) {
+		_, failure := wire.Take(journal.Record("supervisor", examine(found)))
 
-		if !reported.IsErr() {
-			reported = recorded
+		if reported == nil {
+			reported = failure
 		}
 	}
 
@@ -211,8 +208,21 @@ func investigate() doneOutcome {
 }
 
 func init() {
-	service.Exports.Watch = contracts.Serve3(observe)
-	service.Exports.Progress = contracts.Serve1(progress)
-	service.Exports.Unwatch = contracts.Serve1(unwatch)
-	service.Exports.Investigate = contracts.Serve0(investigate)
+	service.Exports.Watch = contracts.Serve3(
+		func(interval types.Amount, target types.ID, role cm.Option[types.Contract]) wire.Named {
+			return wire.Answer[wire.Named](watch(interval, target, role))
+		},
+	)
+
+	service.Exports.Progress = contracts.Serve1(func(id types.ID) wire.Unit {
+		return wire.Done(progress(id))
+	})
+
+	service.Exports.Unwatch = contracts.Serve1(func(id types.ID) wire.Unit {
+		return wire.Done(unwatch(id))
+	})
+
+	service.Exports.Investigate = contracts.Serve0(func() wire.Unit {
+		return wire.Done(investigate())
+	})
 }

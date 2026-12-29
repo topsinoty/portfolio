@@ -11,7 +11,6 @@ const (
 	journalRole    = "os.journal#Journal"
 	displayManager = "os.displaymanager#DisplayManager"
 	supervisorRole = "os.supervisor#Supervisor"
-	lastTick       = 1 << 53
 )
 
 var empty = []byte("{}")
@@ -40,11 +39,11 @@ func (boot *Controller) call(
 		return output, failure
 	}
 
-	if now > lastTick || boot.profile.Clock.TransitionTicks > lastTick-now {
-		return output, values.Rejected(values.Invalid)
-	}
+	deadline, failure := values.Deadline(now, boot.profile.Clock.TransitionTicks)
 
-	deadline := now + boot.profile.Clock.TransitionTicks
+	if failure.Failed {
+		return output, failure
+	}
 
 	instance, failure := boot.loader.Require(role, system)
 
@@ -179,7 +178,7 @@ func resulting(ended loader.Launched) programResult {
 	result := programResult{Process: ended.Process}
 	_, failure := values.Decode(ended.Outcome)
 
-	text := reasonOf(failure)
+	text := failure.String()
 
 	switch {
 	case failure.Interrupted:
@@ -191,14 +190,6 @@ func resulting(ended loader.Launched) programResult {
 	}
 
 	return result
-}
-
-func reasonOf(failure values.Failure) string {
-	if failure.Interrupted {
-		return failure.Ending.String()
-	}
-
-	return failure.Reason.String()
 }
 
 func (boot *Controller) finish(system System) {

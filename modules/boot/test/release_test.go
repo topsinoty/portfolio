@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"topsinoty.com/modules/boot/boot"
-	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/contracts/values"
 )
 
@@ -108,7 +107,7 @@ func Test_s01_the_loader_returns_the_exact_bytes_of_each_release_it_lists_and_no
 	}
 
 	for index, contract := range held {
-		if !slices.Contains(listed, contract) || loader.Pin(answers[1+index].Ok.Bundle) != contract.Pin {
+		if !slices.Contains(listed, contract) || values.Pin(answers[1+index].Ok.Bundle) != contract.Pin {
 			t.Fatal(contract)
 		}
 	}

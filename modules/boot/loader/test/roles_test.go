@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"topsinoty.com/modules/boot/loader"
+	"topsinoty.com/modules/contracts/test"
 	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/libauthpol"
 )
@@ -35,11 +36,11 @@ func Test_s12_only_the_module_bound_to_the_role_may_link_a_facility(t *testing.T
 
 	for _, role := range []string{"B", "C"} {
 		_, failure := loading.Require(contract(role), system(booted, platform))
-		expect(t, failure, "DENIED")
+		test.Expect(t, failure, "DENIED")
 	}
 
 	required, failure := loading.Require(contract("A"), system(booted, platform))
-	expect(t, failure, "ok")
+	test.Expect(t, failure, "ok")
 
 	process, _ := loading.Locate(required)
 	linked := ""

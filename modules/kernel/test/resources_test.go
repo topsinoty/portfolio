@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"topsinoty.com/modules/contracts/test"
 	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/kernel/kernel"
 )
@@ -15,10 +16,10 @@ func Test_r03_each_lease_lives_until_its_holder_ends_and_the_last_end_reclaims_e
 
 	for _, holder := range []string{first, second} {
 		_, failure := current(machine).Reserve(kernel.Loader, holder, values.Memory, 500)
-		expect(t, failure, "ok")
+		test.Expect(t, failure, "ok")
 	}
 
-	expect(t, current(machine).Kill(kernel.Loader, first, platform), "ok")
+	test.Expect(t, current(machine).Kill(kernel.Loader, first, platform), "ok")
 
 	if reserved := current(machine).Reserved(values.Memory); reserved != 500 {
 		t.Fatal(reserved)
@@ -30,7 +31,7 @@ func Test_r03_each_lease_lives_until_its_holder_ends_and_the_last_end_reclaims_e
 		}
 	}
 
-	expect(t, current(machine).Kill(kernel.Loader, second, platform), "ok")
+	test.Expect(t, current(machine).Kill(kernel.Loader, second, platform), "ok")
 
 	live := current(machine)
 
@@ -42,7 +43,7 @@ func Test_r03_each_lease_lives_until_its_holder_ends_and_the_last_end_reclaims_e
 func Test_r04_kill_completes_with_every_ordinary_quota_exhausted(t *testing.T) {
 	machine, platform := booted(t), scripted()
 	staged := values.Staged{Module: "m", Profile: "browser-component", Image: []byte("i"), Limits: limits()}
-	expect(t, current(machine).Stage(kernel.Loader, staged), "ok")
+	test.Expect(t, current(machine).Stage(kernel.Loader, staged), "ok")
 
 	var processes []string
 
@@ -70,14 +71,14 @@ func Test_r04_kill_completes_with_every_ordinary_quota_exhausted(t *testing.T) {
 	}
 
 	_, failure := current(machine).Reserve(kernel.Caller{Process: first}, first, values.Memory, 100)
-	expect(t, failure, "EXHAUSTED")
+	test.Expect(t, failure, "EXHAUSTED")
 
 	if len(processes) < 2 {
 		t.Fatal(processes)
 	}
 
 	for _, process := range processes {
-		expect(t, current(machine).Kill(kernel.Loader, process, platform), "ok")
+		test.Expect(t, current(machine).Kill(kernel.Loader, process, platform), "ok")
 
 		ended, _ := current(machine).Wait(kernel.Loader, process)
 

@@ -4,39 +4,31 @@ package main
 
 import (
 	"go.bytecodealliance.org/cm"
+
 	"topsinoty.com/modules/contracts"
+	"topsinoty.com/modules/contracts/wire"
 	"topsinoty.com/os/share/contracts/call/files"
 	"topsinoty.com/os/share/contracts/provide/program"
 )
 
-const (
-	done    int32 = 0
-	refused int32 = 1
-	usage   int32 = 2
-)
-
-type ran = cm.Result[int32, int32, program.Error]
-
-func run(arguments program.Arguments, _ program.ID) ran {
-	words := cm.List[string](arguments).Slice()
+func run(arguments program.Arguments, _ program.ID) wire.Code {
+	words := arguments.Slice()
 
 	if len(words) != 2 || words[0] != "install" {
-		return cm.OK[ran](usage)
+		return cm.OK[wire.Code](wire.Misused)
 	}
 
-	artifact := files.Read(files.ID(words[1]))
+	artifact, failure := wire.Take(files.Read(files.ID(words[1])))
 
-	if artifact.IsErr() {
-		return cm.OK[ran](refused)
+	if failure == nil {
+		_, failure = install(artifact)
 	}
 
-	kept := install(*artifact.OK())
-
-	if kept.IsErr() {
-		return cm.OK[ran](refused)
+	if failure != nil {
+		return cm.OK[wire.Code](wire.Refused)
 	}
 
-	return cm.OK[ran](done)
+	return cm.OK[wire.Code](wire.Success)
 }
 
 func init() {

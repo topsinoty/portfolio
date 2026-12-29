@@ -4,6 +4,7 @@ package main
 
 import (
 	"go.bytecodealliance.org/cm"
+
 	"topsinoty.com/modules/contracts"
 	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/contracts/wire"
@@ -70,11 +71,7 @@ func invoke(operation types.ID, payload cm.List[uint8], provider, called types.I
 func run(budget types.Amount) progress {
 	ready, failure := service.Run(uint64(budget))
 
-	if failure.Failed {
-		return cm.Err[progress](wire.Refusal(failure))
-	}
-
-	return cm.OK[progress](ready)
+	return wire.Answer[progress](ready, wire.Refusal(failure))
 }
 
 func take(call types.ID) taken {
@@ -82,7 +79,7 @@ func take(call types.ID) taken {
 
 	switch {
 	case failure.Failed:
-		return cm.Err[taken](wire.Refusal(failure))
+		return cm.Err[taken](*wire.Refusal(failure))
 	case !finished:
 		return cm.OK[taken](cm.None[cm.List[uint8]]())
 	}
@@ -95,7 +92,7 @@ func receive() received {
 
 	switch {
 	case failure.Failed:
-		return cm.Err[received](wire.Refusal(failure))
+		return cm.Err[received](*wire.Refusal(failure))
 	case !waiting:
 		return cm.OK[received](cm.None[control.Asked]())
 	}

@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"testing"
 
+	"topsinoty.com/modules/contracts/test"
 	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/kernel/kernel"
 )
@@ -67,14 +68,14 @@ func Test_k03_a_suspended_thread_is_never_dispatched_while_a_ready_peer_runs(t *
 		{Cause: values.Yield},
 	}
 
-	expect(t, current(machine).Resume(kernel.Loader, peer), "ok")
+	test.Expect(t, current(machine).Resume(kernel.Loader, peer), "ok")
 	drain(machine, platform)
 
 	if slices.Contains(platform.dispatched, heldThread) || count(platform.dispatched, peerThread) != 4 {
 		t.Fatal(platform.dispatched)
 	}
 
-	expect(t, current(machine).Kill(kernel.Caller{Process: held}, peer, platform), "DENIED")
+	test.Expect(t, current(machine).Kill(kernel.Caller{Process: held}, peer, platform), "DENIED")
 }
 
 func count(dispatched []string, thread string) int {
@@ -92,7 +93,7 @@ func count(dispatched []string, thread string) int {
 func ready(t *testing.T, machine *kernel.Kernel, platform kernel.Platform) string {
 	t.Helper()
 	process := spawn(t, machine, platform)
-	expect(t, current(machine).Resume(kernel.Loader, process), "ok")
+	test.Expect(t, current(machine).Resume(kernel.Loader, process), "ok")
 	drain(machine, platform)
 
 	return process

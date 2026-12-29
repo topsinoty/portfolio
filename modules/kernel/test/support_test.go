@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"testing"
 
+	"topsinoty.com/modules/contracts/test"
 	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/kernel/kernel"
 )
@@ -140,7 +141,7 @@ func booted(t *testing.T) *kernel.Kernel {
 	var machine kernel.Kernel
 
 	if failure := machine.Initialize(kernel.Controller, "e1", "policy", capacity); failure.Failed {
-		t.Fatal(reason(failure))
+		t.Fatal(failure.String())
 	}
 
 	return &machine
@@ -171,26 +172,15 @@ func spawn(t *testing.T, machine *kernel.Kernel, platform kernel.Platform) strin
 		Needs:   needs(),
 	}
 
-	expect(t, current(machine).Stage(kernel.Loader, staged), "ok")
+	test.Expect(t, current(machine).Stage(kernel.Loader, staged), "ok")
 
 	process, failure := current(machine).Spawn(kernel.Loader, staged.Module, platform)
 
 	if failure.Failed {
-		t.Fatal(reason(failure))
+		t.Fatal(failure.String())
 	}
 
 	return process
-}
-
-func reason(failure values.Failure) string {
-	switch {
-	case !failure.Failed:
-		return "ok"
-	case failure.Interrupted:
-		return failure.Ending.String()
-	}
-
-	return failure.Reason.String()
 }
 
 func echo() values.Contract {
@@ -203,21 +193,13 @@ func linked(t *testing.T, machine *kernel.Kernel, platform kernel.Platform) (str
 	grant, _ := current(
 		machine,
 	).Grant(kernel.Loader, values.Right{Subject: consumer, Target: "demo#Echo", Action: "Say"})
-	expect(t, current(machine).Link(kernel.Loader, consumer, provider, "echo", echo()), "ok")
+	test.Expect(t, current(machine).Link(kernel.Loader, consumer, provider, "echo", echo()), "ok")
 
 	for _, process := range []string{consumer, provider} {
-		expect(t, current(machine).Resume(kernel.Loader, process), "ok")
+		test.Expect(t, current(machine).Resume(kernel.Loader, process), "ok")
 	}
 
 	return consumer, provider, grant
-}
-
-func expect(t *testing.T, failure values.Failure, want string) {
-	t.Helper()
-
-	if got := reason(failure); got != want {
-		t.Fatalf("got %s, want %s", got, want)
-	}
 }
 
 func drain(machine *kernel.Kernel, platform kernel.Platform) {
