@@ -30,6 +30,8 @@ def layout():
         reached = {line.split('"')[1].split("/")[2] for line in source.splitlines() if '"topsinoty.com/modules/' in line}
         if "test" not in path.parts and reached - LIBRARIES - {part}:
             yield f"{path} imports another module instead of its contract"
+        if "core" in path.parts[2:-1] and ("/adapters" in source or "topsinoty.com/os/share/contracts" in source):
+            yield f"{path} reaches out of the core"
     for inner in Path("modules").glob("*/*/"):
         if inner.name == inner.parent.name and not (inner.parent / "test").is_dir():
             yield f"{inner} has no Go test: move its files into {inner.parent}"

@@ -7,6 +7,7 @@ A framework-free CV that boots into a browser OS. Read docs/foundation.md for wh
 - The OS is Go modules in `modules/` that meet only through contracts, each a Smithy file beside the module that implements it; nothing may depend on a module's language. TS in `os/boot` is only a host adapter (browser/DOM/Worker/storage wiring) and must not own logic.
 - The owner of code is its folder. Words the docs use are defined in docs/ontology.ttl; add one there before the docs use it. Docs follow DITA topic types and RFC 2119 (docs/conventions.md, Docs).
 - Put behaviour in its owner and never keep a second copy.
+- A boundary must mean something, state has one owner, and an operation reads in order (docs/conventions.md, Shape of a module). Never answer a design complaint by only moving files.
 - Use native APIs and installed dependencies before writing any helper. Keep one implementation per behaviour.
 - Aim for files of about 150 lines; lint refuses more than 300. Derive types instead of restating them. Details: docs/conventions.md.
 - Lint refuses casts, `!`, regex, comments, suppressions, console, null and `.then` chains.

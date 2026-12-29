@@ -12,7 +12,10 @@ linters:
             - pkg: testing
               desc: Tests live in the test folder of their part
         logic:
-          files: ['**/modules/*/*/*.go', '!**/modules/libauthpol/caller/*.go']
+          files:
+            - '**/modules/*/*/*.go'
+            - '!**/modules/libauthpol/caller/*.go'
+            - '!**/modules/*/adapters/*.go'
           deny:
             - pkg: topsinoty.com/os/share/contracts/call
               desc: Logic never calls out; its part's adapters do

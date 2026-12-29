@@ -67,22 +67,38 @@ follow RFC 2119. Lint enforces what it can (`config/eslint.ts`, `config/boundari
 
 ## Shape of a module
 
-A module is one folder that reads on its own, as if it were its own repository:
+A module is one folder that reads on its own, as if it were its own repository. A reader MUST be able to see three
+things without rebuilding them in their head: who owns the state, what an operation does and in which order, and what
+each boundary keeps apart.
 
-| Place                | Holds                                                                               |
-| -------------------- | ----------------------------------------------------------------------------------- |
-| `modules/<x>/`       | The manifest, the contracts, the authority rules, and one Go program in one package |
-| `main.go`            | The entry point: which function serves each operation of its contracts              |
-| Any other `.go` file | One concern, named after it, with its state beside the functions that use it        |
+- **A boundary has a meaning.** A folder, package or interface MUST keep something apart that a reader or a test can
+  name, such as behaviour from storage. A folder that only repeats its parent's name, an interface with nothing to
+  swap and a helper that hides one line MUST NOT exist. Moving code between files is not an improvement by itself.
+- **State has one owner.** A module that holds state MUST hold it in one type with a constructor, and only that type's
+  methods change it. State MUST NOT be spread over package variables.
+- **An operation reads in order.** Identify the caller, resolve, authorize, validate, execute, persist, publish: the
+  steps an operation needs, in that order, in one function. New state MUST be published only after it is persisted.
+- **A name says what happens.** `open`, `locate`, `live` or `handle` alone does not. Name the thing and the effect.
 
-- A module MUST stay one package until a Go test needs to import a part of it. Only then does that part get a package
-  of its own (`modules/kernel/kernel`, `modules/boot/loader`), with its tests in `modules/<x>/test/`. Such a package
-  MUST NOT call a contract or serve one, so the test needs no system.
-- A module tested only through its contract, in `test/services/`, has no Go tests and no inner package.
+A module with state and rules of its own has this shape, with `modules/fs` as the example:
+
+| Place                | Holds                                                                                    | MUST NOT                                                       |
+| -------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `main.go`            | The assembly: it creates the adapters and the core and connects them                     | Decide anything                                                |
+| `core/`              | The state, its invariants, the operations, and the ports it needs, in the module's terms | Import `adapters/` or generated contracts, or know a wire form |
+| `adapters/`          | Exports, storage, encoding and caller identity: contracts turned into the core's terms   | Hold module state or decide what an operation does             |
+| `test/`              | The Go tests of the core, with its ports faked                                           | Need a name exported for the test alone                        |
+| `modules/<x>/` files | The manifest, the contracts and the authority rules                                      |                                                                |
+
+- A module that only passes calls on, or whose state is one value, such as `reset`, `journal` or `terminal`, stays one
+  package: `main.go` and a file for each concern. It gets a `core/` when it gets rules worth testing alone.
+- The kernel and the bootloader are core code already: `modules/kernel/kernel`, `modules/boot/boot` and
+  `modules/boot/loader` follow the rules for `core/`.
 - `modules/contracts` and `modules/libauthpol` are libraries. Every module may import them. No other module may be
   imported outside a test.
 
-`pnpm check` enforces this with `depguard` (`config/golangci.yaml`) and `scripts/check/check.py`.
+`pnpm check` enforces the import direction with `depguard` (`config/golangci.yaml`) and `scripts/check/check.py`. Review
+checks the rest.
 
 ## Types
 
