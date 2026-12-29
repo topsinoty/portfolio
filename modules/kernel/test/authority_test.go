@@ -183,6 +183,7 @@ func Test_i05_revoking_from_a_process_that_ends_meanwhile_closes_every_link_it_h
 	test.Expect(t, live.Link(kernel.Loader, consumer, provider, "second", echo()), "ok")
 	live.Calls["queued"] = &kernel.Call{
 		Consumer:     consumer,
+		Alias:        "echo",
 		CallerThread: initial(machine, consumer),
 		Provider:     provider,
 	}

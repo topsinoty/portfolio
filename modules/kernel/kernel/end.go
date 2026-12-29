@@ -44,7 +44,9 @@ func (epoch *Epoch) End(process string, end values.End, platform Platform) error
 		return right.Subject == process
 	})
 
-	if err := epoch.closeLinksOf(process, platform); err != nil {
+	epoch.detach(process)
+
+	if err := epoch.withdrawCallsOf(process, platform); err != nil {
 		return err
 	}
 

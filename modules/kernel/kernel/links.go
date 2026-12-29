@@ -94,25 +94,16 @@ func (epoch *Epoch) exclusive(process string) bool {
 }
 
 func (epoch *Epoch) closeLink(route Route, platform Platform) error {
-	link := epoch.Links[route]
 	delete(epoch.Links, route)
 
 	for _, id := range slices.Sorted(maps.Keys(epoch.Calls)) {
 		call, live := epoch.Calls[id]
 
-		if !live || call.Delivered {
+		if !live || call.Delivered || call.Consumer != route.Consumer || call.Alias != route.Alias {
 			continue
 		}
 
-		if call.Consumer != route.Consumer || call.Provider != link.Provider {
-			continue
-		}
-
-		delete(epoch.Calls, id)
-
-		if handler, found := epoch.Threads[call.Handler]; found {
-			handler.State = values.Terminated
-		}
+		epoch.withdraw(id, call)
 
 		closed := values.Encoded(values.Closed)
 
@@ -124,24 +115,15 @@ func (epoch *Epoch) closeLink(route Route, platform Platform) error {
 	return nil
 }
 
-func (epoch *Epoch) closeLinksOf(process string, platform Platform) error {
-	for _, route := range epoch.routes() {
-		link, known := epoch.Links[route]
-
-		if !known || route.Consumer != process && link.Provider != process {
-			continue
-		}
-
-		if err := epoch.closeLink(route, platform); err != nil {
-			return err
-		}
-
-		if epoch.live(route.Consumer) {
-			epoch.Links[route] = &Link{Provider: values.AbsentProvider, Contract: link.Contract}
+func (epoch *Epoch) detach(process string) {
+	for route, link := range epoch.Links {
+		switch process {
+		case route.Consumer:
+			delete(epoch.Links, route)
+		case link.Provider:
+			link.Provider = values.AbsentProvider
 		}
 	}
-
-	return nil
 }
 
 func (epoch *Epoch) routes() []Route {

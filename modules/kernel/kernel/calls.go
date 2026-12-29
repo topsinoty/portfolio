@@ -12,6 +12,7 @@ const controllerConsumer = "controller"
 
 type Call struct {
 	Consumer     string
+	Alias        string
 	CallerThread string
 	Provider     string
 	Handler      string
@@ -33,48 +34,42 @@ func (epoch *Epoch) Invoke(
 		return "", values.Exhausted
 	}
 
-	return epoch.deliver(controllerConsumer, "", provider, request, platform)
+	return epoch.deliver(Call{Consumer: controllerConsumer, Provider: provider}, request, platform)
 }
 
-func (epoch *Epoch) deliver(
-	consumer, callerThread, provider string,
-	request values.Request,
-	platform Platform,
-) (string, error) {
-	handler := ""
-
-	if provider != values.Programs {
-		forked, err := epoch.ForkThread(Loader, provider, entry(request), request.Payload, platform)
-
-		if err != nil {
-			return "", err
-		}
-
-		handler = forked
-	}
-
-	call := epoch.fresh("call")
-
-	if provider == values.Programs {
-		epoch.unbound[call] = request
-		epoch.asked = append(epoch.asked, values.Asked{Call: call, Request: request})
-	} else {
-		epoch.Threads[handler].Call = call
-	}
-
+func (epoch *Epoch) deliver(record Call, request values.Request, platform Platform) (string, error) {
 	tick, err := platform.Now()
 
 	if err != nil {
 		return "", err
 	}
 
-	epoch.Calls[call] = &Call{
-		Consumer:     consumer,
-		CallerThread: callerThread,
-		Provider:     provider,
-		Handler:      handler,
-		Tick:         tick,
+	record.Tick = tick
+
+	if record.Provider != values.Programs {
+		record.Handler, err = epoch.ForkThread(
+			Loader,
+			record.Provider,
+			entry(request),
+			request.Payload,
+			platform,
+		)
+
+		if err != nil {
+			return "", err
+		}
 	}
+
+	call := epoch.fresh("call")
+
+	if record.Provider == values.Programs {
+		epoch.unbound[call] = request
+		epoch.asked = append(epoch.asked, values.Asked{Call: call, Request: request})
+	} else {
+		epoch.Threads[record.Handler].Call = call
+	}
+
+	epoch.Calls[call] = &record
 
 	epoch.settle()
 
@@ -124,7 +119,6 @@ func (epoch *Epoch) Take(call string) ([]byte, bool) {
 
 func (epoch *Epoch) Abandon(call string) error {
 	delete(epoch.results, call)
-	delete(epoch.unbound, call)
 
 	record, known := epoch.Calls[call]
 
@@ -132,19 +126,50 @@ func (epoch *Epoch) Abandon(call string) error {
 		return values.Timeout
 	}
 
-	delete(epoch.Calls, call)
-
 	if record.Delivered {
+		delete(epoch.Calls, call)
+
 		return values.Unknown
 	}
 
-	if handler, found := epoch.Threads[record.Handler]; found {
-		handler.State = values.Terminated
-	}
-
+	epoch.withdraw(call, record)
 	epoch.settle()
 
 	return values.Cancelled
+}
+
+func (epoch *Epoch) withdraw(id string, call *Call) {
+	delete(epoch.Calls, id)
+	delete(epoch.unbound, id)
+
+	if handler, found := epoch.Threads[call.Handler]; found {
+		handler.State = values.Terminated
+	}
+}
+
+func (epoch *Epoch) withdrawCallsOf(consumer string, platform Platform) error {
+	for _, id := range slices.Sorted(maps.Keys(epoch.Calls)) {
+		call, live := epoch.Calls[id]
+
+		if !live || call.Consumer != consumer {
+			continue
+		}
+
+		program, started := epoch.forwarded[id]
+
+		if call.Delivered && !started {
+			continue
+		}
+
+		epoch.withdraw(id, call)
+		delete(epoch.forwarded, id)
+
+		if err := epoch.finish(program, platform); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 func (epoch *Epoch) failCallsTo(provider string, platform Platform) error {

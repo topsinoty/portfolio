@@ -52,7 +52,9 @@ func (epoch *Epoch) Route(
 		return epoch.wake(thread, values.Encoded(values.Busy), platform)
 	}
 
-	if _, err := epoch.deliver(consumer, thread, provider, request, platform); err != nil {
+	call := Call{Consumer: consumer, Alias: alias, CallerThread: thread, Provider: provider}
+
+	if _, err := epoch.deliver(call, request, platform); err != nil {
 		return epoch.wake(thread, values.Encoded(err), platform)
 	}
 
