@@ -12,6 +12,7 @@ use (
 	./modules/pkgm
 	./modules/reset
 	./modules/supervisor
+	./modules/terminal
 	./os/share/contracts
 	./tools/pack
 )

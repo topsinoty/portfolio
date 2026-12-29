@@ -14,6 +14,7 @@ func Test_every_operation_refuses_an_absent_argument_itself(t *testing.T) {
 		{loaderRole, []string{
 			"Require", "GetRelease", "Locate", "Deactivate", "Cancel",
 			"Activate", "Unload", "Inspect", "Load", "Replace",
+			"Open", "Show", "Input", "Launch",
 		}},
 	}
 

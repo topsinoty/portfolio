@@ -4,7 +4,12 @@ import * as z from "zod/mini";
 import { contracts } from "~/boot/platform/contracts";
 import { startKernel } from "~/boot/platform/kernel";
 
-const written = z.object({ kernel: z.string(), terminal: z.string(), seeds: z.array(z.string()) });
+const choice = z.object({ role: z.string(), artifact: z.string() });
+const written = z.object({
+  kernel: z.string(),
+  choices: z.array(choice),
+  seeds: z.array(z.string()),
+});
 const bounds = {
   interruptTicks: 1n,
   limits: { memoryBytes: 1n, outstandingCalls: 1n, threads: 1n },
@@ -53,7 +58,9 @@ export async function derivedPlan() {
 
   await writeFile("os/etc/policy.json", `${JSON.stringify(policy, undefined, 2)}\n`);
 
-  return { ...chosen, ...pinned };
+  const opened = chosen.choices.find(({ role }) => role === "os.application#Application");
+
+  return { ...chosen, ...pinned, application: opened?.artifact };
 }
 
 if (import.meta.main) {

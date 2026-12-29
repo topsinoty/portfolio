@@ -14,12 +14,13 @@ list Entries {
     member: FileEntry
 }
 
+/// A window and the name of the application it shows. The process is the one that serves it now. It is never saved.
 structure Window {
     @required
     key: Id
 
     @required
-    role: Contract
+    application: Id
 
     @required
     x: Integer
@@ -35,42 +36,52 @@ structure Window {
 
     @required
     minimized: Boolean
+
+    process: ProcessId
 }
 
 list Windows {
     member: Window
 }
 
-structure Terminal {
+/// A line of text the user can edit, with the label that names it.
+structure Field {
     @required
-    windowKey: Id
+    label: String
 
     @required
-    cwd: Id
-
-    @required
-    transcript: String
-
-    @required
-    input: String
+    text: String
 }
 
-list Terminals {
-    member: Terminal
+/// What an application shows in its window. Without a field it takes no input.
+structure Surface {
+    @required
+    title: String
+
+    @required
+    text: String
+
+    field: Field
+}
+
+/// A window with what it holds, or nothing before its application has drawn.
+structure View {
+    @required
+    window: Window
+
+    surface: Surface
+}
+
+list Views {
+    member: View
 }
 
 structure Snapshot {
     @required
-    revision: Id
-
-    @required
-    filesRevision: Id
+    revision: String
 
     @required
     windows: Windows
-
-    @required
-    terminals: Terminals
 
     focused: Id
 }

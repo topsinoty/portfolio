@@ -9,13 +9,12 @@ import (
 )
 
 type writtenPlan struct {
-	Kernel   string   `toml:"kernel" validate:"required"`
-	Profile  string   `toml:"profile" validate:"required"`
-	Policy   string   `toml:"policy" validate:"required"`
-	Terminal string   `toml:"terminal" validate:"required"`
-	Seeds    []string `toml:"seeds" validate:"unique"`
-	Roles    []string `toml:"roles"`
-	Choices  []struct {
+	Kernel  string   `toml:"kernel" validate:"required"`
+	Profile string   `toml:"profile" validate:"required"`
+	Policy  string   `toml:"policy" validate:"required"`
+	Seeds   []string `toml:"seeds" validate:"unique"`
+	Roles   []string `toml:"roles"`
+	Choices []struct {
 		Role     string `toml:"role"`
 		Artifact string `toml:"artifact"`
 	} `toml:"choices" validate:"unique=Role"`
@@ -134,7 +133,5 @@ func (written writtenPlan) resolve(staging *loader.Staging) ([]values.Contract, 
 		roles = append(roles, role)
 	}
 
-	_, err := staging.Offered(written.Terminal)
-
-	return roles, err
+	return roles, nil
 }

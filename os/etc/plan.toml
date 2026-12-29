@@ -9,6 +9,17 @@ roles = [
   'os.displaymanager#DisplayManager',
   'os.supervisor#Supervisor',
 ]
-choices = [{ role = 'os.program#Program', artifact = 'reset' }]
-seeds = ['journal', 'supervisor', 'fs', 'display-server', 'display-manager', 'pkgm', 'reset']
-terminal = 'os.program#Program'
+choices = [
+  { role = 'os.application#Application', artifact = 'terminal' },
+  { role = 'os.program#Program', artifact = 'reset' },
+]
+seeds = [
+  'journal',
+  'supervisor',
+  'fs',
+  'display-server',
+  'display-manager',
+  'terminal',
+  'pkgm',
+  'reset'
+]

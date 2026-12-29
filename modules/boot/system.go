@@ -116,7 +116,11 @@ func (system) Receive() (values.Asked, bool, error) {
 		Payload:   found.Payload.Slice(),
 	}
 
-	return values.Asked{Call: string(found.Call), Request: request}, !waiting.None(), err
+	return values.Asked{
+		Call:    string(found.Call),
+		Caller:  string(found.Caller),
+		Request: request,
+	}, !waiting.None(), err
 }
 
 func (system) Answer(call string, outcome []byte) error {

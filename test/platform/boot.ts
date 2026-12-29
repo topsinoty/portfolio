@@ -2,12 +2,14 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
+import { parse } from "smol-toml";
 import * as z from "zod/mini";
 import { startKernel } from "~/boot/platform/kernel";
 import { nodeHost } from "./support/host.ts";
 import * as other from "./support/kernel.ts";
 
 const catalog = z.array(z.object({ service: z.string(), version: z.string(), pin: z.string() }));
+const plan = z.object({ seeds: z.array(z.string()) });
 const bootloader = "modules/boot/build/index.js";
 
 async function digest(path: string) {
@@ -39,21 +41,13 @@ await test("F02 B07: the trusted image boots an empty plan and shuts down", asyn
 });
 
 await test("B10: a running system derives the policy it runs on from its own seeds, and nothing starts", async () => {
-  const names = [
-    "journal",
-    "supervisor",
-    "fs",
-    "display-server",
-    "display-manager",
-    "pkgm",
-    "reset",
-  ];
+  const written = new Uint8Array(await readFile("os/etc/plan.toml"));
+  const { seeds: names } = plan.parse(parse(new TextDecoder().decode(written)));
   const seeds = await Promise.all(
     names.map(
       async (name) => new Uint8Array(await readFile(`modules/${name}/build/artifact.wasm`)),
     ),
   );
-  const written = new Uint8Array(await readFile("os/etc/plan.toml"));
   const host = await nodeHost();
   const image: unknown = await import(new URL(`../../${bootloader}`, import.meta.url).href);
   const machine = await startKernel(host, image);
@@ -73,7 +67,7 @@ await test("B09: one plan reaches readiness on two different kernels with the sa
   );
   const roles = trusted.filter(({ service }) => service === "os.journal#Journal");
   const journal = new Uint8Array(await readFile("modules/journal/build/artifact.wasm"));
-  const plan = { ...empty, roles, seeds: [journal] };
+  const requested = { ...empty, roles, seeds: [journal] };
   const shipped = await nodeHost();
   const digests = [];
 
@@ -81,7 +75,7 @@ await test("B09: one plan reaches readiness on two different kernels with the sa
     const host = { ...(await nodeHost()), kernel };
     const image: unknown = await import(new URL(`../../${bootloader}`, import.meta.url).href);
     const machine = await startKernel(host, image);
-    const epoch = await machine.start(plan);
+    const epoch = await machine.start(requested);
 
     assert.equal(host.workers.length, 1);
     assert.ok(host.replies.some((reply) => JSON.stringify(reply).includes('"Origin"')));

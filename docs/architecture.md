@@ -19,20 +19,21 @@ only in CI and on a developer's machine.
 The portable core is Platform, Boot, Kernel with Process, and Loader. Everything else is a
 service selected by role in the boot plan ([Service rules](rules/services.md)).
 
-| Part                    | Owner                                                       | Runs in       |
-| ----------------------- | ----------------------------------------------------------- | ------------- |
-| Platform                | `os/boot/platform`, mechanisms only                         | Kernel Worker |
-| Browser host            | `os/boot/host`: Workers, storage, frames                    | Kernel Worker |
-| Presentation adapter    | `os/boot/display`, the only code on the page                | Main thread   |
-| Boot controller, Loader | `modules/boot`, which `os/boot` only hosts                  | Kernel Worker |
-| Kernel and Process      | `modules/kernel`, or another kernel the plan names          | Kernel Worker |
-| Files                   | `modules/fs`                                                | Own Worker    |
-| Display, Session        | `modules/display-server`                                    | Own Worker    |
-| DisplayManager          | `modules/display-manager`, or another module the plan seeds | Own Worker    |
-| Packages, Catalog       | `modules/pkgm`, also the program that installs              | Own Worker    |
-| Journal                 | `modules/journal`                                           | Own Worker    |
-| Supervisor              | `modules/supervisor`                                        | Own Worker    |
-| Programs                | `modules/pkgm`, `modules/reset` and installed programs      | Own Workers   |
+| Part                    | Owner                                                       | Runs in                     |
+| ----------------------- | ----------------------------------------------------------- | --------------------------- |
+| Platform                | `os/boot/platform`, mechanisms only                         | Kernel Worker               |
+| Browser host            | `os/boot/host`: Workers, storage, frames                    | Kernel Worker               |
+| Presentation adapter    | `os/boot/display`, the only code on the page                | Main thread                 |
+| Boot controller, Loader | `modules/boot`, which `os/boot` only hosts                  | Kernel Worker               |
+| Kernel and Process      | `modules/kernel`, or another kernel the plan names          | Kernel Worker               |
+| Files                   | `modules/fs`                                                | Own Worker                  |
+| Display, Session        | `modules/display-server`                                    | Own Worker                  |
+| DisplayManager          | `modules/display-manager`, or another module the plan seeds | Own Worker                  |
+| Applications            | `modules/terminal`, and installed applications              | Own Workers, one per window |
+| Packages, Catalog       | `modules/pkgm`, also the program that installs              | Own Worker                  |
+| Journal                 | `modules/journal`                                           | Own Worker                  |
+| Supervisor              | `modules/supervisor`                                        | Own Worker                  |
+| Programs                | `modules/pkgm`, `modules/reset` and installed programs      | Own Workers                 |
 
 Each process is one Worker, its domain (P06). Processes reach each other only through granted links to contracts
 (I01–I07), so holding a link is the permission.
@@ -75,7 +76,7 @@ fixed.
 - No program writes a file or fetches an artifact, so a visitor can neither edit the site's files nor install an app.
   `pkgm install` reads an artifact that is already in Files.
 - There is no Ctrl+C. Closing the window is the only way to stop a program.
-- A terminal's input box can keep its text after Enter.
+- A window's field can keep its text after Enter, because the page never overwrites a field that has the focus.
 - The system needs JSPI. A browser without it, such as Safari, shows the CV without Enter system.
 
 ### Failure and recovery
@@ -88,6 +89,7 @@ fixed.
 - A process call has no deadline (Q04), and a Wait on a live process returns BUSY.
 - A file written after the last commit is lost on reload, because Session Restore returns to the committed checkpoint.
 - Files does not hold other clients off while it restores (S08).
+- Files is not told that a process ended, so it keeps that process's working directory until it restarts itself (S07).
 - Two installs at the same moment could lose one.
 
 ### Limits
@@ -97,10 +99,12 @@ fixed.
 - Files keeps the whole tree in one record, and Packages every artifact in one record, so each is bounded by the
   payload limit. Every key typed in a terminal saves the whole tree again.
 - A domain keeps every thread it was given until it is discarded.
+- Every checkpoint of changed files keeps a whole tree in storage, and nothing releases one.
 
 ### Authority
 
-- Any holder of Loader Cancel can stop any launched program. The policy approves it for DisplayManager alone.
+- A role that many modules may fill, Program or Application, gives its rights only to the module the plan chooses. A
+  second application can open a window but not draw in it, because nothing asks the visitor for permission yet.
 - The policy cannot limit the role a Watch names, so a holder of Watch can have a role started that was not running.
 - A need is approved for every role its module fills, because a manifest does not say which export needs it.
 - Files and Session share one store and are kept apart by key names only.

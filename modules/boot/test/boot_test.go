@@ -133,7 +133,7 @@ func Test_d02_deliver_reaches_only_a_live_display_manager_and_never_opens_the_de
 		want      string
 	}{
 		{"OpenDesktop", "{}", "INVALID"},
-		{"Finish", "{}", "INVALID"},
+		{"Finish", "{}", "MISSING"},
 		{"Focus", "[1]", "INVALID"},
 		{"Focus", "{}", "MISSING"},
 	}

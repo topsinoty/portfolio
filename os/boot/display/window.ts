@@ -1,29 +1,23 @@
 import * as z from "zod/mini";
 
-const role = z.object({ service: z.string(), version: z.string(), pin: z.string() });
-const terminal = z.object({
-  windowKey: z.string(),
-  cwd: z.string(),
-  transcript: z.string(),
-  input: z.string(),
-});
 const placed = z.object({
   key: z.string(),
-  role,
+  application: z.string(),
   x: z.number(),
   y: z.number(),
   width: z.number(),
   height: z.number(),
   minimized: z.boolean(),
 });
+const field = z.object({ label: z.string(), text: z.string() });
+const surface = z.object({ title: z.string(), text: z.string(), field: z.nullish(field) });
+const view = z.object({ window: placed, surface: z.nullish(surface) });
 
-export const frame = z.object({
-  focused: z.nullish(z.string()),
-  terminals: z.array(terminal),
-  windows: z.array(placed),
-});
+export const frame = z.object({ focused: z.nullish(z.string()), views: z.array(view) });
 
 export type Frame = z.infer<typeof frame>;
+type Surface = z.infer<typeof surface>;
+type View = Frame["views"][number];
 export type Send = (operation: string, input: Record<string, unknown>) => void;
 
 function control(label: string, text: string, act: () => void) {
@@ -112,35 +106,65 @@ export function windowFor(key: string, send: Send) {
   return section;
 }
 
-function terminalBody(body: HTMLElement, key: string, send: Send) {
-  const transcript = document.createElement("pre");
-  const prompt = document.createElement("label");
-  const input = document.createElement("input");
+export function titleOf({ window, surface: shown }: View) {
+  return shown?.title ?? window.application;
+}
 
-  transcript.className = "tty";
-  input.className = "tty-line";
+function fieldFor(body: HTMLElement, key: string, send: Send) {
+  const label = document.createElement("label");
+  const input = document.createElement("input");
+  const type = (isEntered: boolean) => {
+    send("Input", { key, text: input.value, entered: isEntered });
+  };
+
+  input.className = "surface-field";
   input.autocomplete = "off";
   input.spellcheck = false;
   input.addEventListener("input", () => {
-    send("Draft", { key, input: input.value });
+    type(false);
   });
   input.addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
-      send("Submit", { key });
+      type(true);
     }
   });
-  prompt.append(input);
-  body.replaceChildren(transcript, prompt);
+  label.append(input);
+  body.append(label);
 
-  return { transcript, prompt, input };
+  return input;
 }
 
-export function paintWindow(
-  section: HTMLElement,
-  shown: { placed: Frame["windows"][number]; terminal?: Frame["terminals"][number] },
-  send: Send,
-) {
-  const { placed: window, terminal: tty } = shown;
+function textFor(body: HTMLElement) {
+  const text = document.createElement("pre");
+
+  text.className = "surface-text";
+  body.prepend(text);
+
+  return text;
+}
+
+function paintSurface(body: HTMLElement, key: string, shown: Surface, send: Send) {
+  const text = body.querySelector("pre") ?? textFor(body);
+
+  text.textContent = shown.text;
+
+  if (!shown.field) {
+    body.querySelector("label")?.remove();
+
+    return;
+  }
+
+  const input = body.querySelector("input") ?? fieldFor(body, key, send);
+
+  input.setAttribute("aria-label", shown.field.label);
+
+  if (document.activeElement !== input) {
+    input.value = shown.field.text;
+  }
+}
+
+export function paintWindow(section: HTMLElement, painted: View, send: Send) {
+  const { window, surface: shown } = painted;
   const [bar, body] = section.children;
   const title = bar?.firstElementChild;
 
@@ -149,26 +173,13 @@ export function paintWindow(
   section.style.top = `${String(window.y)}px`;
   section.style.width = `${String(window.width)}px`;
   section.style.height = `${String(window.height)}px`;
-  section.setAttribute("aria-label", tty ? "Terminal" : window.role.service);
+  section.setAttribute("aria-label", titleOf(painted));
 
   if (title instanceof HTMLElement) {
-    title.textContent = section.getAttribute("aria-label");
+    title.textContent = titleOf(painted);
   }
 
-  if (!tty || !(body instanceof HTMLElement)) {
-    return;
-  }
-  const parts = body.querySelector("input") ? undefined : terminalBody(body, window.key, send);
-  const transcript = parts?.transcript ?? body.querySelector("pre");
-  const input = parts?.input ?? body.querySelector("input");
-
-  if (transcript) {
-    transcript.textContent = tty.transcript;
-  }
-
-  input?.setAttribute("aria-label", `Command line in ${tty.cwd}`);
-
-  if (input && document.activeElement !== input) {
-    input.value = tty.input;
+  if (shown && body instanceof HTMLElement) {
+    paintSurface(body, window.key, shown, send);
   }
 }

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { test } from "node:test";
+import * as z from "zod/mini";
 import { createPlatform } from "~/boot/platform/platform";
 import { bounds, nodeHost } from "./support/host.ts";
 import {
@@ -15,6 +16,7 @@ import {
 } from "./support/programs.ts";
 
 const responsive = 1000;
+const session = z.object({ windows: z.array(z.unknown()) });
 
 await test("D01 D05: a hung program leaves the desktop responsive, and closing its window stops, cleans up and reports it once", async () => {
   const hang = await program("hang", "(loop $again (br $again)) (i32.const 0)");
@@ -24,12 +26,16 @@ await test("D01 D05: a hung program leaves the desktop responsive, and closing i
     const { kernel, host } = machine;
     const idle = host.workers.length;
     const key = await submit(machine, "hang");
-    const worker = host.workers.at(-1);
 
+    while (host.workers.length < idle + 2) {
+      await kernel.run(50n);
+    }
+
+    const [terminal, worker] = host.workers.slice(idle);
+
+    assert.ok(terminal);
     assert.ok(worker);
-    assert.equal(host.workers.length, idle + 1);
     assert.equal(transcript(machine, key), "$ hang\n");
-    await assert.rejects(kernel.deliver("Submit", { key }));
 
     const pumping = { live: true };
     const pumped = (async () => {
@@ -50,15 +56,15 @@ await test("D01 D05: a hung program leaves the desktop responsive, and closing i
 
     assert.equal(transcript(machine, other), "$ reset now\nexit 2\n");
     assert.equal(transcript(machine, key), "$ hang\n");
-    const stopped = once(worker, "exit");
+    const stopped = [once(terminal, "exit"), once(worker, "exit")];
 
     await kernel.deliver("Close", { key });
-    await stopped;
+    await Promise.all(stopped);
     pumping.live = false;
     await pumped;
     await settle(machine);
     assert.deepEqual(
-      shown(machine).windows.map((window) => window.key),
+      shown(machine).map(({ window }) => window.key),
       [other],
     );
     assert.equal(records(host.posted), 1);
@@ -72,17 +78,21 @@ await test("S11 D05: an action after a program replaced the session builds on th
 
   try {
     const key = await submit(machine, "reset");
-    const committed = machine.host.stored.get("session/committed");
+    const windows = () => {
+      const text = machine.host.stored.get("session/committed") ?? "";
+
+      return session.parse(JSON.parse(Buffer.from(text, "base64").toString("utf8"))).windows;
+    };
     let turns = 0;
 
-    while (machine.host.stored.get("session/committed") === committed && turns < 100) {
+    while (windows().length > 0 && turns < 1000) {
       await machine.kernel.run(1n);
       turns += 1;
     }
 
     await assert.rejects(machine.kernel.deliver("Focus", { key }));
     await settle(machine);
-    assert.deepEqual(shown(machine), { windows: [], terminals: [] });
+    assert.deepEqual(shown(machine), []);
   } finally {
     await machine.kernel.shutdown(machine.epoch);
   }

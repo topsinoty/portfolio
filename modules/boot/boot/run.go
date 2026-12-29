@@ -1,10 +1,8 @@
 package boot
 
 import (
-	"encoding/json"
 	"errors"
 
-	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/contracts/values"
 )
 
@@ -12,10 +10,8 @@ func (live *epoch) advance(budget uint64) (bool, error) {
 	_, _ = live.call(live.supervisor, "Investigate", empty)
 
 	live.report()
-	more, err := live.run(budget)
-	live.finish()
 
-	return more, err
+	return live.run(budget)
 }
 
 func (live *epoch) report() {
@@ -70,8 +66,11 @@ func (live *epoch) settle(now uint64) (bool, error) {
 		live.faults = append(live.faults, module+" faulted and was stopped")
 	}
 
-	finished, err := live.loader.Finished()
-	live.finished = append(live.finished, finished...)
+	moved, err := live.loader.Reap()
+
+	for _, module := range live.loader.Stopped() {
+		live.faults = append(live.faults, module+" was stopped before it ended")
+	}
 
 	if err != nil {
 		return false, err
@@ -88,43 +87,5 @@ func (live *epoch) settle(now uint64) (bool, error) {
 		err = errors.Join(err, live.reply(found.Waiter, result, found.Err))
 	}
 
-	return len(settled) > 0 || len(finished) > 0, err
-}
-
-func (live *epoch) finish() {
-	finished := live.finished
-
-	live.finished = []loader.Launched{}
-
-	for _, found := range finished {
-		_, _ = live.call(live.desktop, "Finish", values.Encode(resulting(found)))
-	}
-}
-
-type programResult struct {
-	Process string  `json:"process"`
-	Code    *int32  `json:"code,omitempty"`
-	Reason  *string `json:"reason,omitempty"`
-	Outcome *string `json:"outcome,omitempty"`
-}
-
-func resulting(ended loader.Launched) programResult {
-	var decoded struct {
-		Code *int32 `json:"code"`
-	}
-
-	result := programResult{Process: ended.Process}
-	output, err := values.Decode(ended.Outcome)
-
-	switch cause := err.(type) {
-	case values.Ending:
-		result.Outcome = new(cause.Error())
-	case values.Reason:
-		result.Reason = new(cause.Error())
-	default:
-		_ = json.Unmarshal(output, &decoded)
-		result.Code = decoded.Code
-	}
-
-	return result
+	return len(settled) > 0 || moved, err
 }

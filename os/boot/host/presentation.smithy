@@ -5,8 +5,7 @@ namespace os.presentation
 use os.types#Id
 use os.types#Interrupted
 use os.types#Rejected
-use os.types#Terminals
-use os.types#Windows
+use os.types#Views
 
 /// The presentation facility. The platform provides it, and policy names the roles that may use it.
 service Presentation {
@@ -25,10 +24,7 @@ service Presentation {
 operation Show {
     input := {
         @required
-        windows: Windows
-
-        @required
-        terminals: Terminals
+        views: Views
 
         focused: Id
     }

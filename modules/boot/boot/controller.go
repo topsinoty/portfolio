@@ -150,9 +150,7 @@ func (boot *Controller) Deliver(operation string, given []byte) ([]byte, error) 
 
 	var fields map[string]json.RawMessage
 
-	reserved := operation == "OpenDesktop" || operation == "Finish"
-
-	if json.Unmarshal(given, &fields) != nil || fields == nil || reserved {
+	if json.Unmarshal(given, &fields) != nil || fields == nil || operation == "OpenDesktop" {
 		return []byte{}, values.Invalid
 	}
 

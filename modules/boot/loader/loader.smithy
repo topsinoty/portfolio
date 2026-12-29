@@ -27,6 +27,9 @@ service Loader {
         Replace
         ListReleases
         GetRelease
+        Open
+        Show
+        Input
         Launch
         Cancel
     ]
@@ -164,7 +167,42 @@ operation GetRelease {
     }
 }
 
-/// Start the program with this manifest name in a fresh process, hand it the arguments through Program Run and return before it ends. The bootloader reports its result once to the DisplayManager role. Refused with MISSING when no staged program has the name, CONFLICT when several do, and as Activate is.
+/// Start the application with this manifest name in a fresh process of its own, which ends with its caller. Nothing is sent to it yet. Refused with MISSING when no staged application has the name, CONFLICT when several do, and as Activate is.
+operation Open {
+    input := {
+        @required
+        application: Id
+    }
+
+    output := {
+        @required
+        process: ProcessId
+    }
+}
+
+/// Send Application.Show to an application the caller opened, without waiting for it. Refused with MISSING for any other process and EXHAUSTED while it has too many calls waiting.
+operation Show {
+    input := {
+        @required
+        process: ProcessId
+    }
+}
+
+/// Send Application.Input to an application the caller opened, without waiting for it. Refused as Show is.
+operation Input {
+    input := {
+        @required
+        process: ProcessId
+
+        @required
+        text: String
+
+        @required
+        entered: Boolean
+    }
+}
+
+/// Start the program with this manifest name in a fresh process, hand it the arguments through Program Run and return before it ends. The program ends with its caller. If the caller is an open application, it receives the result once through Application.Finish. Refused with MISSING when no staged program has the name, CONFLICT when several do, and as Activate is.
 operation Launch {
     input := {
         @required
@@ -180,7 +218,7 @@ operation Launch {
     }
 }
 
-/// Stop a launched program that has not ended. Any other process is MISSING.
+/// Stop an application the caller opened or a program it launched. Refused with MISSING for any other process and one that has ended.
 operation Cancel {
     input := {
         @required

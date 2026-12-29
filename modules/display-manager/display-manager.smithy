@@ -3,15 +3,11 @@ $version: "2"
 namespace os.displaymanager
 
 use os.types#Amount
-use os.types#Contract
 use os.types#Id
 use os.types#Interrupted
-use os.types#Outcome
-use os.types#ProcessId
-use os.types#Reason
 use os.types#Rejected
 
-/// The required desktop role that coordinates presentation. Every change it accepts is committed and then presented. Every operation but OpenDesktop and Finish is refused with CLOSED before the desktop is open and MISSING for an unknown key, or for a window without a terminal when it needs one.
+/// The required desktop role that arranges windows. Every change it accepts is committed and shown. Every operation but OpenDesktop is refused with CLOSED before the desktop is open and MISSING for an unknown key.
 service DisplayManager {
     version: "0.5.0"
     operations: [
@@ -21,9 +17,7 @@ service DisplayManager {
         Minimize
         Focus
         Close
-        Draft
-        Submit
-        Finish
+        Input
     ]
     errors: [
         Rejected
@@ -31,18 +25,15 @@ service DisplayManager {
     ]
 }
 
-/// Restore the session before publishing the first frame.
+/// Restore the session before the first frame, and open the application of each window again. A window whose application is missing keeps what it held.
 @idempotent
 operation OpenDesktop {}
 
-/// Open a focused window on top for a role, with a terminal when asked, and return its fresh stable key.
+/// Open the application with this manifest name in a focused window on top, and return the window's fresh stable key. Refused as Loader.Open is.
 operation Open {
     input := {
         @required
-        role: Contract
-
-        @required
-        terminal: Boolean
+        application: Id
     }
 
     output := {
@@ -93,7 +84,7 @@ operation Focus {
     }
 }
 
-/// Close a window and its terminal, and stop the program its terminal runs.
+/// Close a window and stop its application with every program that application launched.
 operation Close {
     input := {
         @required
@@ -101,36 +92,16 @@ operation Close {
     }
 }
 
-/// Replace the input draft of a window's terminal.
-@idempotent
-operation Draft {
+/// Pass the text of a window's field to its application and return without waiting for it. An application that ended is opened again first. Refused as Loader.Input is, and when the application must be opened again, as Open is.
+operation Input {
     input := {
         @required
         key: Id
 
         @required
-        input: String
-    }
-}
+        text: String
 
-/// Run the input draft of a window's terminal as one command of the Program role, its first word naming the program and the rest, in order, its arguments. Append the command to the transcript, with its refusal if it could not start, clear the draft and return without waiting for the program to end. Refused with BUSY while the terminal's last program still runs.
-operation Submit {
-    input := {
         @required
-        key: Id
-    }
-}
-
-/// Append the result of a launched program to the transcript of the terminal that started it: its exit code, the reason it was refused or how it was interrupted. Only the bootloader calls it. A program whose window is gone changes nothing.
-operation Finish {
-    input := {
-        @required
-        process: ProcessId
-
-        code: Integer
-
-        reason: Reason
-
-        outcome: Outcome
+        entered: Boolean
     }
 }

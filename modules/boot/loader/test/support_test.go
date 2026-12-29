@@ -18,6 +18,8 @@ type fake struct {
 	domains int
 	refuse  *int
 	answers []string
+	entered []string
+	outcome string
 }
 
 func (platform *fake) Prepare(string, []byte) (string, error) {
@@ -37,12 +39,14 @@ func (platform *fake) Dispatch(string, string, uint64) (values.Dispatched, error
 }
 
 func (platform *fake) Receive(string, string) (values.Received, error) {
-	return values.Received{Payload: []byte{}}, nil
+	return values.Received{Payload: []byte(platform.outcome)}, nil
 }
 
 func (platform *fake) Transfer(_, _, entry string, payload []byte) error {
 	if entry == "" {
 		platform.answers = append(platform.answers, string(payload))
+	} else {
+		platform.entered = append(platform.entered, entry+" "+string(payload))
 	}
 
 	return nil
@@ -71,8 +75,12 @@ func bundle(service string) []byte {
 func contract(service string) values.Contract {
 	name := "demo#" + service
 
-	if service == "Program" {
+	switch service {
+	case "Program":
 		name = loader.Program
+
+	case "Application":
+		name = loader.Application
 	}
 
 	return values.Contract{Service: name, Version: "1", Pin: values.Pin(bundle(service))}
@@ -89,7 +97,7 @@ var ceiling = values.Limits{MemoryBytes: 1000, Threads: 4, OutstandingCalls: 4}
 func catalog() []loader.Release {
 	var releases []loader.Release
 
-	for _, service := range []string{"A", "B", "C", "D", "F", "Program"} {
+	for _, service := range []string{"A", "B", "C", "D", "F", "Program", "Application"} {
 		releases = append(releases, loader.Release{Contract: contract(service), Interface: iface(service)})
 	}
 

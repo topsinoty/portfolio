@@ -88,11 +88,11 @@ async function start(path: string, namespace: string, imports: Imports) {
 
   return {
     calls,
-    call: async (operation: string, value: Input = {}) => {
+    call: async (operation: string, value: Input = {}, service = namespace) => {
       threads.next += 1;
       const thread = `call-${String(threads.next)}`;
 
-      await platform.transfer(domain, `${namespace}#${operation}`, encode(value), thread);
+      await platform.transfer(domain, `${service}#${operation}`, encode(value), thread);
 
       return run(thread);
     },

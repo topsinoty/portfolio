@@ -43,7 +43,11 @@ func (epoch *Epoch) Route(
 	case values.LoaderProvider:
 		epoch.waitOn(thread)
 		epoch.awaiting[thread] = true
-		epoch.asked = append(epoch.asked, values.Asked{Call: thread, Request: request})
+		epoch.asked = append(epoch.asked, values.Asked{
+			Call:    thread,
+			Caller:  consumer,
+			Request: request,
+		})
 
 		return nil
 	}

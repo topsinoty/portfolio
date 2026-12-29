@@ -183,10 +183,13 @@ structure Capacity {
     budget: Amount
 }
 
-/// A call that waits for the loader, with its encoded arguments.
+/// A call that waits for the loader, with the process that made it and its encoded arguments.
 structure Asked {
     @required
     call: Id
+
+    @required
+    caller: ProcessId
 
     @required
     service: Id

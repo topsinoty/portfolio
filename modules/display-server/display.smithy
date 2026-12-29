@@ -2,17 +2,16 @@ $version: "2"
 
 namespace os.display
 
-use os.types#Id
 use os.types#Interrupted
 use os.types#Rejected
-use os.types#Terminals
-use os.types#Windows
+use os.types#Surface
 
-/// Only the display provider may write to presentation facilities. Refused with DENIED for a caller that policy does not allow.
+/// What an application draws through. The caller's process decides which window it draws in. Every operation is refused with DENIED for a caller that policy does not allow and MISSING for a process without a window.
 service Display {
     version: "0.5.0"
     operations: [
-        Present
+        Draw
+        Recall
     ]
     errors: [
         Rejected
@@ -20,16 +19,19 @@ service Display {
     ]
 }
 
-/// Present one consistent frame in supplied back-to-front order. Refused with INVALID for a repeated window key, a terminal or a focus without its window, and two terminals of one window.
+/// Replace what the caller's window holds, commit it with the session and show it. Nothing is shown when the commit is refused.
 @idempotent
-operation Present {
+operation Draw {
     input := {
         @required
-        windows: Windows
+        surface: Surface
+    }
+}
 
-        @required
-        terminals: Terminals
-
-        focused: Id
+/// Return what the caller's window last held, or nothing for a new window.
+@readonly
+operation Recall {
+    output := {
+        surface: Surface
     }
 }

@@ -48,7 +48,7 @@ func Test_s05_each_program_invocation_runs_in_a_process_of_its_own_that_ends_wit
 			t.Fatal(asked)
 		}
 
-		test.Expect(t, loading.Run(asked), "ok")
+		test.Expect(t, loading.Run(asked.Call, "program"), "ok")
 	}
 
 	if _, waiting, _ := service.Receive(); waiting || len(loading.Faulted()) > 0 {
@@ -126,7 +126,7 @@ func Test_s05_a_name_no_program_or_several_programs_carry_is_refused_without_a_p
 		platform.answers = nil
 		service := system(booted, platform)
 		asked, _, _ := service.Receive()
-		test.Expect(t, loading.Run(asked), want)
+		test.Expect(t, loading.Run(asked.Call, name), want)
 		test.Expect(t, service.Answer(asked.Call, []byte(want)), "ok")
 
 		if platform.domains != before || len(live(booted).Calls) > 0 ||
@@ -167,62 +167,5 @@ func Test_s05_other_exports_of_a_program_keep_their_shared_process(t *testing.T)
 		if call.Provider != shared || call.Handler == "" {
 			t.Fatal(call)
 		}
-	}
-}
-
-func Test_s05_d01_a_launched_program_runs_after_launch_returns_and_its_result_is_taken_once(t *testing.T) {
-	loading, booted, platform := assembled(t)
-	stage(t, loading, spec{name: "program", exports: []string{"Program"}, threads: 2})
-
-	asked := []byte(`{"arguments":[],"program":"program"}`)
-	process, err := loading.Launch(asked)
-	test.Expect(t, err, "ok")
-
-	if finished, _ := loading.Finished(); len(finished) > 0 {
-		t.Fatal(finished)
-	}
-
-	run(booted, platform)
-
-	finished, _ := loading.Finished()
-
-	if len(finished) != 1 || finished[0].Process != process || len(finished[0].Outcome) == 0 {
-		t.Fatal(finished)
-	}
-
-	if again, _ := loading.Finished(); len(again) > 0 {
-		t.Fatal(again)
-	}
-
-	_, err = loading.Launch([]byte(`{"arguments":[],"program":"absent"}`))
-	test.Expect(t, err, "MISSING")
-}
-
-func Test_d01_cancel_stops_only_a_launched_program_that_still_runs(t *testing.T) {
-	loading, booted, platform := assembled(t)
-	stage(t, loading, spec{name: "program", exports: []string{"Program"}, threads: 2})
-	stage(t, loading, spec{name: "service", exports: []string{"B"}, threads: 1})
-
-	service := system(booted, platform)
-	instance, _ := loading.Require(contract("B"))
-	other, err := loading.Locate(instance)
-	test.Expect(t, err, "ok")
-
-	_, err = loading.Cancel(other)
-	test.Expect(t, err, "MISSING")
-
-	process, _ := loading.Launch([]byte(`{"arguments":[],"program":"program"}`))
-	_, err = loading.Cancel(process)
-	test.Expect(t, err, "ok")
-
-	if ended, _ := service.Wait(process); ended.End != values.Killed || len(loading.Faulted()) > 0 {
-		t.Fatal(ended)
-	}
-
-	_, err = loading.Cancel(process)
-	test.Expect(t, err, "MISSING")
-
-	if finished, _ := loading.Finished(); len(finished) != 1 {
-		t.Fatal(finished)
 	}
 }

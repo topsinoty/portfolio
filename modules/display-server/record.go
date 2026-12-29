@@ -4,39 +4,91 @@ import (
 	"bytes"
 	"encoding/json"
 
+	"go.bytecodealliance.org/cm"
+
 	"topsinoty.com/modules/contracts/values"
+	"topsinoty.com/modules/contracts/wire"
+	"topsinoty.com/os/share/contracts/call/files"
+	"topsinoty.com/os/share/contracts/call/storage"
 	"topsinoty.com/os/share/contracts/types"
 )
 
+const committed = storage.ID("session/committed")
+
+type surface struct {
+	Field *types.Field `json:"field"`
+	Text  string       `json:"text"`
+	Title string       `json:"title"`
+}
+
 type record struct {
-	FilesRevision string          `json:"files-revision"`
-	Focused       *string         `json:"focused"`
-	Revision      string          `json:"revision"`
-	Terminals     types.Terminals `json:"terminals"`
-	Windows       types.Windows   `json:"windows"`
+	FilesRevision files.Revision     `json:"files-revision"`
+	Focused       *types.ID          `json:"focused"`
+	Pin           string             `json:"pin"`
+	Revision      string             `json:"revision"`
+	Surfaces      map[string]surface `json:"surfaces"`
+	Windows       types.Windows      `json:"windows"`
 }
 
-func pin(kept record) string {
-	kept.Revision = ""
+var serving map[string]string
 
-	return values.Pin(values.Encode(kept))
-}
+func (kept record) surface(key string) cm.Option[types.Surface] {
+	found, present := kept.Surfaces[key]
 
-func seal(kept record, filesRevision string) (string, []byte, bool) {
-	kept.FilesRevision = filesRevision
-	kept.Revision = pin(kept)
-
-	return kept.Revision, values.Encode(kept), complete(kept.Windows, kept.Terminals, kept.Focused)
-}
-
-func read(data []byte) (record, bool) {
-	var kept record
-
-	if json.Unmarshal(data, &kept) != nil {
-		return kept, false
+	if !present {
+		return cm.None[types.Surface]()
 	}
 
-	unchanged := bytes.Equal(values.Encode(kept), data) && pin(kept) == kept.Revision
+	return cm.Some(types.Surface{
+		Field: wire.Optional(found.Field),
+		Text:  found.Text,
+		Title: found.Title,
+	})
+}
 
-	return kept, unchanged && complete(kept.Windows, kept.Terminals, kept.Focused)
+func (kept record) sealed() []byte {
+	kept.Pin = ""
+	kept.Pin = values.Pin(values.Encode(kept))
+
+	return values.Encode(kept)
+}
+
+func load() (record, error) {
+	stored, err := wire.Take(storage.Get(committed))
+
+	if err != nil {
+		return record{}, err
+	}
+
+	data := stored.Some()
+
+	if data == nil {
+		return record{}, nil
+	}
+
+	var kept record
+
+	if json.Unmarshal(data.Slice(), &kept) != nil || !bytes.Equal(kept.sealed(), data.Slice()) {
+		return record{}, values.Invalid
+	}
+
+	return kept, nil
+}
+
+func publish(next record, processes map[string]string) error {
+	checkpoint, err := wire.Take(files.Checkpoint())
+
+	if err != nil {
+		return err
+	}
+
+	next.FilesRevision = checkpoint
+
+	if err := wire.Ended(storage.Put(cm.ToList(next.sealed()), committed)); err != nil {
+		return err
+	}
+
+	serving = processes
+
+	return show(next)
 }

@@ -58,6 +58,11 @@ tests = [
   'D03 V02: an action whose commit is refused is never shown',
 ]
 
+[terminal]
+tests = [
+  'V02: a refused Draw is returned, launches nothing and leaves what the terminal holds as it was'
+]
+
 [pkgm]
 tests = [
   'S02 V02: a damaged artifact or an interrupted retention changes nothing',

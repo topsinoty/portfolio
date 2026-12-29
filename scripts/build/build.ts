@@ -6,8 +6,6 @@ import * as z from "zod/mini";
 import { derivedPlan } from "@scripts/build/plan";
 import { pages } from "@scripts/build/pages";
 
-const role = z.object({ service: z.string(), version: z.string(), pin: z.string() });
-const catalog = z.array(role);
 const named = z.object({ profile: z.string(), policy: z.string() });
 const profile = z.object({
   clock: z.object({
@@ -52,20 +50,12 @@ async function bundles() {
   return result.outputFiles.map((file): [string, Uint8Array] => [file.path, file.contents]);
 }
 
+function json(value: unknown) {
+  return new TextEncoder().encode(JSON.stringify(value));
+}
+
 async function boot() {
-  const known = catalog.parse(
-    JSON.parse(await readFile("os/share/contracts/catalog.json", "utf8")),
-  );
-  const pick = (service: string) => {
-    const found = known.find((entry) => entry.service === service);
-
-    if (!found) {
-      throw new Error(`${service} is not in the catalog`);
-    }
-
-    return { service: found.service, version: found.version, pin: found.pin };
-  };
-  const { kernel, terminal, seeds: names, roles, choices } = await derivedPlan();
+  const { kernel, application, seeds: names, roles, choices } = await derivedPlan();
   const { profile: declared, policy } = named.parse(await toml("os/etc/plan.toml"));
   const image = `images/${kernel}.js`;
   const { clock, limits, transport } = profile.parse(await toml("os/etc/profile.toml"));
@@ -81,7 +71,6 @@ async function boot() {
     transitionTicks: clock["transition-ticks"],
   };
   const seeds = names.map((seed) => `seeds/${seed}.wasm`);
-  const json = (value: unknown) => new TextEncoder().encode(JSON.stringify(value));
 
   return [
     [
@@ -91,7 +80,7 @@ async function boot() {
     [`${system}${image}`, await readFile(`modules/${kernel}/build/index.js`)],
     [`${system}profile.toml`, await readFile("os/etc/profile.toml")],
     [`${system}policy.json`, await readFile("os/etc/policy.json")],
-    [`${system}desktop.json`, json({ terminal: pick(terminal) })],
+    [`${system}desktop.json`, json({ application })],
     ...(await Promise.all(
       names.map(async (seed): Promise<[string, Uint8Array]> => [
         `${system}seeds/${seed}.wasm`,

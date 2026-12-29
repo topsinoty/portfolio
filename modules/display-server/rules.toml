@@ -1,5 +1,6 @@
 allow = [
-  { role = 'os.displaymanager#DisplayManager', target = 'os.display#Display', action = 'Present' },
+  { role = 'os.application#Application', target = 'os.display#Display', action = 'Draw' },
+  { role = 'os.application#Application', target = 'os.display#Display', action = 'Recall' },
   { role = 'os.displaymanager#DisplayManager', target = 'os.session#Session', action = 'Restore' },
   { role = 'os.displaymanager#DisplayManager', target = 'os.session#Session', action = 'Save' },
   { role = 'os.program#Program', target = 'os.session#Session', action = 'Save' },

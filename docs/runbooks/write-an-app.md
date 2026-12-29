@@ -15,8 +15,10 @@ every module, so an app takes the path the system's own programs take (M04, S05)
 
 ## Choose what it exports
 
-An app that runs as a command exports `os.program#Program` (S05). An app that serves other modules exports its own
-contract. The system trusts only contracts in its own catalog, so add the Smithy file to this repository first. No universal lifecycle method is required (M04).
+An app that runs as a command exports `os.program#Program` (S05). An app with a window exports
+`os.application#Application` and draws through `os.display#Display` (S12, S13). An app that serves other modules exports
+its own contract. The system trusts only contracts in its own catalog, so add the Smithy file to this repository first.
+No universal lifecycle method is required (M04).
 
 ## Declare the manifest
 

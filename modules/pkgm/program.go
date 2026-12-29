@@ -15,7 +15,7 @@ func run(arguments program.Arguments, _ program.ID) wire.Code {
 		return cm.OK[wire.Code](wire.Misused)
 	}
 
-	artifact, err := wire.Take(files.Read(files.ID(words[1])))
+	artifact, err := wire.Take(files.Read(files.Path(words[1])))
 
 	if err != nil {
 		return cm.OK[wire.Code](wire.Refused)

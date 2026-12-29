@@ -77,6 +77,12 @@ func (loader *Loader) required(instance string) bool {
 func (loader *Loader) Drain() error {
 	var refused error
 
+	for _, found := range loader.children {
+		refused = errors.Join(refused, loader.end(found))
+	}
+
+	loader.children = nil
+
 	for len(loader.Instances) > 0 {
 		free := slices.DeleteFunc(slices.Sorted(maps.Keys(loader.Instances)), loader.consumed)
 

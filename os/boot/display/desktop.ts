@@ -1,8 +1,14 @@
 import * as z from "zod/mini";
-import { type Frame, type Send, frame, paintWindow, windowFor } from "~/boot/display/window";
+import {
+  type Frame,
+  type Send,
+  frame,
+  paintWindow,
+  titleOf,
+  windowFor,
+} from "~/boot/display/window";
 
-const role = z.object({ service: z.string(), version: z.string(), pin: z.string() });
-const settings = z.object({ terminal: role });
+const settings = z.object({ application: z.string() });
 const message = z.union([
   z.object({ operation: z.string(), frame }),
   z.object({ refused: z.string() }),
@@ -42,15 +48,15 @@ function paint(layer: HTMLElement, shown: Frame, send: Send) {
     [...layer.querySelectorAll<HTMLElement>(".window")].map((item) => [item.dataset["key"], item]),
   );
 
-  for (const [index, placed] of shown.windows.entries()) {
-    const section = kept.get(placed.key) ?? windowFor(placed.key, send);
-    const terminal = shown.terminals.find((item) => item.windowKey === placed.key);
+  for (const [index, view] of shown.views.entries()) {
+    const { key } = view.window;
+    const section = kept.get(key) ?? windowFor(key, send);
 
-    kept.delete(placed.key);
-    section.dataset["key"] = placed.key;
+    kept.delete(key);
+    section.dataset["key"] = key;
     section.style.zIndex = String(index + 1);
-    section.classList.toggle("focused", shown.focused === placed.key);
-    paintWindow(section, terminal ? { placed, terminal } : { placed }, send);
+    section.classList.toggle("focused", shown.focused === key);
+    paintWindow(section, view, send);
 
     if (!section.isConnected) {
       layer.append(section);
@@ -63,26 +69,22 @@ function paint(layer: HTMLElement, shown: Frame, send: Send) {
 }
 
 function tasks(shown: Frame, send: Send) {
-  return shown.windows.map((placed) =>
-    task(
-      shown.terminals.some((item) => item.windowKey === placed.key)
-        ? "Terminal"
-        : placed.role.service,
-      !placed.minimized,
-      () => {
-        if (placed.minimized) {
-          send("Minimize", { key: placed.key, minimized: false });
-        } else {
-          send("Focus", { key: placed.key });
-        }
-      },
-    ),
-  );
+  return shown.views.map((view) => {
+    const { key, minimized } = view.window;
+
+    return task(titleOf(view), !minimized, () => {
+      if (minimized) {
+        send("Minimize", { key, minimized: false });
+      } else {
+        send("Focus", { key });
+      }
+    });
+  });
 }
 
 export async function enter(left: () => void) {
   const response = await fetch(here("desktop.json"));
-  const { terminal } = settings.parse(await response.json());
+  const { application } = settings.parse(await response.json());
   const worker = new Worker(here("kernel.js"), { type: "module" });
   const layer = document.createElement("div");
   const bar = document.querySelector("#tasks");
@@ -100,8 +102,8 @@ export async function enter(left: () => void) {
     delete document.documentElement.dataset["system"];
   };
   const controls = [
-    task("New terminal", undefined, () => {
-      send("Open", { role: terminal, terminal: true });
+    task(`New ${application}`, undefined, () => {
+      send("Open", { application });
     }),
     task("Exit", undefined, () => {
       close();

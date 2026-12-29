@@ -5,101 +5,106 @@ import (
 
 	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/contracts/wire"
+	"topsinoty.com/modules/libauthpol/caller"
 	"topsinoty.com/os/share/contracts/call/files"
-	"topsinoty.com/os/share/contracts/call/storage"
-	"topsinoty.com/os/share/contracts/provide/session"
 	"topsinoty.com/os/share/contracts/types"
 )
 
-const committed = storage.ID("session/committed")
-
-type (
-	kept     = cm.Option[types.Snapshot]
-	restored = cm.Result[session.OptionSnapshotShape, kept, types.Error]
-)
-
-func current(revision string) error {
-	if revision == "" {
-		return nil
-	}
-
-	stored, err := wire.Take(storage.Get(committed))
-
-	if err != nil {
-		return err
-	}
-
-	if data := stored.Some(); data != nil {
-		if found, sound := read(data.Slice()); sound && found.Revision == revision {
-			return nil
-		}
-	}
-
-	return values.Conflict
-}
-
 func save(snapshot types.Snapshot) (types.ID, error) {
-	if err := allowed("os.session#Session", "Save"); err != nil {
+	if err := caller.Allowed(policy, "os.session#Session", "Save"); err != nil {
 		return "", err
 	}
 
-	if err := current(string(snapshot.Revision)); err != nil {
-		return "", err
-	}
-
-	checkpoint, err := wire.Take(files.Checkpoint())
+	previous, err := replaced(snapshot.Revision)
 
 	if err != nil {
 		return "", err
 	}
 
-	revision, body, sound := seal(record{
-		Focused:   (*string)(snapshot.Focused.Some()),
-		Terminals: snapshot.Terminals,
-		Windows:   snapshot.Windows,
-	}, string(checkpoint))
-
-	if !sound {
+	if !complete(snapshot) {
 		return "", values.Invalid
 	}
 
-	_, err = wire.Take(storage.Put(cm.ToList(body), committed))
+	processes := detach(snapshot.Windows.Slice())
+	next := record{Focused: snapshot.Focused.Some(), Windows: snapshot.Windows}
+	next.Revision = values.Pin(values.Encode(next))
+	next.Surfaces = map[string]surface{}
 
-	return types.ID(revision), err
+	for _, window := range snapshot.Windows.Slice() {
+		if held, found := previous.Surfaces[string(window.Key)]; found {
+			next.Surfaces[string(window.Key)] = held
+		}
+	}
+
+	return types.ID(next.Revision), publish(next, processes)
 }
 
-func restore() (kept, error) {
-	if err := allowed("os.session#Session", "Restore"); err != nil {
-		return kept{}, err
+func replaced(revision string) (record, error) {
+	if revision == "" {
+		return record{}, nil
 	}
 
-	stored, err := wire.Take(storage.Get(committed))
+	kept, err := load()
 
-	if err != nil {
-		return kept{}, err
+	if err == nil && kept.Revision != revision {
+		return record{}, values.Conflict
 	}
 
-	data := stored.Some()
+	return kept, err
+}
 
-	if data == nil {
-		return kept{}, nil
+func complete(snapshot types.Snapshot) bool {
+	keys := map[types.ID]bool{}
+
+	for _, window := range snapshot.Windows.Slice() {
+		if keys[window.Key] {
+			return false
+		}
+
+		keys[window.Key] = true
 	}
 
-	found, sound := read(data.Slice())
+	focused := snapshot.Focused.Some()
 
-	if !sound {
-		return kept{}, values.Invalid
+	return focused == nil || keys[*focused]
+}
+
+func detach(windows []types.Window) map[string]string {
+	processes := map[string]string{}
+
+	for index := range windows {
+		window := &windows[index]
+
+		if process := window.Process.Some(); process != nil {
+			processes[string(*process)] = string(window.Key)
+		}
+
+		window.Process = cm.None[types.ProcessID]()
 	}
 
-	if _, err := wire.Take(files.Restore(files.ID(found.FilesRevision))); err != nil {
-		return kept{}, err
+	return processes
+}
+
+func restore() (cm.Option[types.Snapshot], error) {
+	none := cm.None[types.Snapshot]()
+
+	if err := caller.Allowed(policy, "os.session#Session", "Restore"); err != nil {
+		return none, err
+	}
+
+	kept, err := load()
+
+	if err != nil || kept.Revision == "" {
+		return none, err
+	}
+
+	if err := wire.Ended(files.Restore(kept.FilesRevision)); err != nil {
+		return none, err
 	}
 
 	return cm.Some(types.Snapshot{
-		FilesRevision: types.ID(found.FilesRevision),
-		Focused:       wire.Optional((*types.ID)(found.Focused)),
-		Revision:      types.ID(found.Revision),
-		Terminals:     found.Terminals,
-		Windows:       found.Windows,
+		Focused:  wire.Optional(kept.Focused),
+		Revision: kept.Revision,
+		Windows:  kept.Windows,
 	}), nil
 }

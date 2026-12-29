@@ -9,11 +9,11 @@ What this system declares about itself, as the [deployment rules](rules/deployme
 
 ## Files
 
-| File                  | Holds                                                                                                    | Written by |
-| --------------------- | -------------------------------------------------------------------------------------------------------- | ---------- |
-| `os/etc/profile.toml` | The limits, capacity, queue, payload and clock bounds                                                    | Hand       |
-| `os/etc/plan.toml`    | The kernel, the seeds, the roles started at boot, the choices and the terminal: what no manifest can say | Hand       |
-| `os/etc/policy.json`  | Each need approved for a role, and the roles that may use each facility                                  | The build  |
+| File                  | Holds                                                                                                                                       | Written by |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| `os/etc/profile.toml` | The limits, capacity, queue, payload and clock bounds                                                                                       | Hand       |
+| `os/etc/plan.toml`    | The kernel, the seeds, the roles started at boot, and the choices, one of them the application a new window opens: what no manifest can say | Hand       |
+| `os/etc/policy.json`  | Each need approved for a role, and the roles that may use each facility                                                                     | The build  |
 
 ## Profile
 

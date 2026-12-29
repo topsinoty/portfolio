@@ -5,38 +5,69 @@ import (
 
 	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/contracts/wire"
+	"topsinoty.com/modules/libauthpol/caller"
 	"topsinoty.com/os/share/contracts/call/presentation"
 	"topsinoty.com/os/share/contracts/types"
 )
 
-func present(focused cm.Option[types.ID], terminals types.Terminals, windows types.Windows) wire.Unit {
-	if err := allowed("os.display#Display", "Present"); err != nil {
-		return wire.Done(err)
+func draw(shown types.Surface) error {
+	key, err := drawnBy("Draw")
+
+	if err != nil {
+		return err
 	}
 
-	if !complete(windows, terminals, (*string)(focused.Some())) {
-		return wire.Done(values.Invalid)
+	next, err := load()
+
+	if err != nil {
+		return err
 	}
 
-	return presentation.Show(focused, terminals, windows)
+	next.Surfaces[key] = surface{
+		Field: shown.Field.Some(),
+		Text:  shown.Text,
+		Title: shown.Title,
+	}
+
+	return publish(next, serving)
 }
 
-func complete(windows types.Windows, terminals types.Terminals, focused *string) bool {
-	keys := map[types.ID]bool{}
+func recall() (cm.Option[types.Surface], error) {
+	key, err := drawnBy("Recall")
 
-	for _, window := range windows.Slice() {
-		keys[window.Key] = true
+	if err != nil {
+		return cm.None[types.Surface](), err
 	}
 
-	claimed := map[types.ID]bool{}
+	kept, err := load()
 
-	for _, terminal := range terminals.Slice() {
-		if !keys[terminal.WindowKey] || claimed[terminal.WindowKey] {
-			return false
-		}
+	return kept.surface(key), err
+}
 
-		claimed[terminal.WindowKey] = true
+func drawnBy(action string) (string, error) {
+	asking, err := caller.Current()
+
+	if err != nil {
+		return "", err
 	}
 
-	return len(keys) == len(windows.Slice()) && (focused == nil || keys[types.ID(*focused)])
+	if err := asking.Check(policy, "os.display#Display", action); err != nil {
+		return "", err
+	}
+
+	key, found := serving[asking.Process]
+
+	if !found {
+		return "", values.Missing
+	}
+
+	return key, nil
+}
+
+func show(kept record) error {
+	views := wire.Each(kept.Windows.Slice(), func(window types.Window) types.View {
+		return types.View{Surface: kept.surface(string(window.Key)), Window: window}
+	})
+
+	return wire.Ended(presentation.Show(wire.Optional(kept.Focused), types.Views(cm.ToList(views))))
 }

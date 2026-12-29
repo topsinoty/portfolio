@@ -66,20 +66,27 @@ func Test_s05_d01_a_refused_cleanup_still_reports_every_finished_program_once(t 
 	booted, platform := epoch(t), &fake{}
 	service := &stubborn{Kernel: system(booted, platform)}
 	loading := fresh(service)
-	stage(t, loading, spec{name: "program", exports: []string{"Program"}, threads: 2})
+	_, app := windowed(t, loading)
 
 	for range 2 {
-		_, err := loading.Launch([]byte(`{"arguments":[],"program":"program"}`))
+		_, err := loading.Launch(app, "program", []byte("{}"))
 		test.Expect(t, err, "ok")
 	}
 
 	run(booted, platform)
 
 	service.refusals = 2
-	finished, err := loading.Finished()
+	_, err := loading.Reap()
 
-	if !errors.Is(err, values.Busy) || len(finished) != 2 || len(finished[0].Outcome) == 0 || len(loading.Launches) > 0 {
-		t.Fatal(err, finished, loading.Launches)
+	if !errors.Is(err, values.Busy) || platform.finishes() != 2 {
+		t.Fatal(err, platform.entered)
+	}
+
+	_, err = loading.Reap()
+	test.Expect(t, err, "ok")
+
+	if platform.finishes() != 2 {
+		t.Fatal(platform.entered)
 	}
 }
 

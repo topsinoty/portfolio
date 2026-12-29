@@ -33,11 +33,15 @@ func asking(t *testing.T, service *kernel.Service, platform *fake, provider stri
 
 func Test_b09_a_call_to_the_loader_stops_the_run_and_waits_for_one_answer(t *testing.T) {
 	service, platform := serviced(t)
-	_, initial := asking(t, service, platform, values.LoaderProvider)
+	process, initial := asking(t, service, platform, values.LoaderProvider)
 	ready, err := service.Run(50)
 	test.Expect(t, err, "ok")
 
 	asked, waiting, _ := service.Receive()
+
+	if asked.Caller != process {
+		t.Fatal(asked.Caller, process)
+	}
 
 	if !ready || !waiting || asked.Service != "demo#Echo" || asked.Operation != "Say" {
 		t.Fatal(ready, asked)
@@ -58,11 +62,16 @@ func Test_b09_a_call_to_the_loader_stops_the_run_and_waits_for_one_answer(t *tes
 
 func Test_b09_s05_a_forwarded_call_ends_its_process_when_it_returns(t *testing.T) {
 	service, platform := serviced(t)
-	_, initial := asking(t, service, platform, values.Programs)
+	process, initial := asking(t, service, platform, values.Programs)
 	_, err := service.Run(50)
 	test.Expect(t, err, "ok")
 
 	asked, _, _ := service.Receive()
+
+	if asked.Caller != process {
+		t.Fatal(asked.Caller, process)
+	}
+
 	program, _, err := service.Spawn("module")
 	test.Expect(t, err, "ok")
 	test.Expect(t, service.Resume(program), "ok")

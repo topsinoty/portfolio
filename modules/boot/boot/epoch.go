@@ -22,7 +22,6 @@ type epoch struct {
 	supervisor values.Contract
 	journal    values.Contract
 	faults     []string
-	finished   []loader.Launched
 }
 
 func role(requested Plan, service string) values.Contract {

@@ -9,15 +9,16 @@ import { nodeHost } from "./host.ts";
 
 const catalog = z.array(z.object({ service: z.string(), version: z.string(), pin: z.string() }));
 const services = ["journal", "display", "files", "session", "displaymanager"];
-const base = ["journal", "display-server", "fs", "display-manager"];
+const base = ["journal", "display-server", "fs", "display-manager", "terminal"];
 const entries = catalog.parse(
   JSON.parse(await readFile("os/share/contracts/catalog.json", "utf8")),
 );
-const shell = entries.find((entry) => entry.service === "os.program#Program");
+const command = entries.find((entry) => entry.service === "os.program#Program");
 export const reset = await readFile("modules/reset/build/artifact.id", "utf8");
 const window = z.object({ key: z.string() });
-const terminal = z.object({ windowKey: z.string(), transcript: z.string() });
-const frame = z.object({ windows: z.array(window), terminals: z.array(terminal) });
+const surface = z.object({ text: z.string() });
+const view = z.object({ window, surface: z.nullish(surface) });
+const frame = z.object({ views: z.array(view) });
 const envelope = z.object({
   kind: z.literal("transfer"),
   body: z.object({ entry: z.literal("os.journal#Record"), payload: z.instanceof(Uint8Array) }),
@@ -71,7 +72,7 @@ export async function boot(
     new URL("../../../modules/boot/build/index.js", import.meta.url).href
   );
   const kernel = await startKernel(host, image);
-  const choices = choice && shell ? [{ role: shell, module: choice }] : [];
+  const choices = choice && command ? [{ role: command, module: choice }] : [];
   const epoch = await kernel.start({
     profile: "browser-component",
     policy: "desktop",
@@ -84,29 +85,27 @@ export async function boot(
 }
 
 type Machine = Awaited<ReturnType<typeof boot>>;
+type Running = Pick<Machine, "kernel">;
 
 export function shown(machine: Machine) {
   const last = machine.host.frames.at(-1) ?? "";
 
-  return frame.parse(JSON.parse(last.slice("Show ".length)));
+  return frame.parse(JSON.parse(last.slice("Show ".length))).views;
 }
 
 export function transcript(machine: Machine, key: string) {
-  return shown(machine).terminals.find((found) => found.windowKey === key)?.transcript ?? "";
+  return shown(machine).find((found) => found.window.key === key)?.surface?.text ?? "";
 }
 
 export async function submit(machine: Machine, input: string) {
-  const { key } = window.parse(
-    await machine.kernel.deliver("Open", { role: shell, terminal: true }),
-  );
+  const { key } = window.parse(await machine.kernel.deliver("Open", { application: "terminal" }));
 
-  await machine.kernel.deliver("Draft", { key, input });
-  await machine.kernel.deliver("Submit", { key });
+  await machine.kernel.deliver("Input", { key, text: input, entered: true });
 
   return key;
 }
 
-export async function settle(machine: Machine) {
+export async function settle(machine: Running) {
   const progress = { more: true };
 
   while (progress.more) {
@@ -116,7 +115,7 @@ export async function settle(machine: Machine) {
   }
 }
 
-export async function command(machine: Machine, input: string) {
+export async function run(machine: Machine, input: string) {
   const key = await submit(machine, input);
 
   await settle(machine);

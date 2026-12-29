@@ -86,7 +86,16 @@ func Test_f01_every_built_service_crosses_components_only_through_catalog_contra
 
 	slices.Sort(admitted)
 
-	want := []string{"display-manager", "display-server", "fs", "journal", "pkgm", "reset", "supervisor"}
+	want := []string{
+		"display-manager",
+		"display-server",
+		"fs",
+		"journal",
+		"pkgm",
+		"reset",
+		"supervisor",
+		"terminal",
+	}
 
 	if !slices.Equal(admitted, want) {
 		t.Fatal(admitted)

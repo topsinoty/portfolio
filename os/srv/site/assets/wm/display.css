@@ -76,7 +76,7 @@
   background: linear-gradient(135deg, transparent 55%, var(--edge) 55%);
 }
 
-.tty {
+.surface-text {
   font: 500 0.9rem/1.45 var(--mono);
   flex: 1;
   min-block-size: 0;
@@ -87,7 +87,7 @@
   background: var(--paper);
 }
 
-.tty-line {
+.surface-field {
   min-block-size: 1.45em;
   white-space: pre;
 }

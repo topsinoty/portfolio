@@ -7,14 +7,12 @@ import (
 
 func init() {
 	service.Exports.OpenDesktop = contracts.Serve0(openDesktop)
-	service.Exports.Open = contracts.Serve2(open)
+	service.Exports.Open = contracts.Serve1(open)
 	service.Exports.Place = contracts.Serve5(place)
 	service.Exports.Minimize = contracts.Serve2(minimize)
 	service.Exports.Focus = contracts.Serve1(focus)
 	service.Exports.Close = contracts.Serve1(shut)
-	service.Exports.Draft = contracts.Serve2(draft)
-	service.Exports.Submit = contracts.Serve1(submit)
-	service.Exports.Finish = contracts.Serve4(finish)
+	service.Exports.Input = contracts.Serve3(input)
 }
 
 func main() {}

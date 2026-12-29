@@ -10,12 +10,16 @@ import (
 type output = map[string]any
 
 type arguments struct {
-	Instance string          `json:"instance"`
-	Module   string          `json:"module"`
-	Process  string          `json:"process"`
-	Artifact []byte          `json:"artifact"`
-	Role     values.Contract `json:"role"`
-	Contract values.Contract `json:"contract"`
+	Instance    string          `json:"instance"`
+	Module      string          `json:"module"`
+	Process     string          `json:"process"`
+	Program     string          `json:"program"`
+	Application string          `json:"application"`
+	Text        string          `json:"text"`
+	Entered     bool            `json:"entered"`
+	Artifact    []byte          `json:"artifact"`
+	Role        values.Contract `json:"role"`
+	Contract    values.Contract `json:"contract"`
 }
 
 func (live *epoch) serveAll() (bool, error) {
@@ -47,7 +51,7 @@ func (live *epoch) serve(asked values.Asked) error {
 
 	switch {
 	case asked.Service == loader.Program:
-		err = live.loader.Run(asked)
+		err = live.loader.Run(asked.Call, given.Program)
 	case asked.Operation == "Replace":
 		err = live.replace(asked.Call, given)
 	default:
@@ -96,13 +100,7 @@ func (live *epoch) answer(asked values.Asked, given arguments) (any, error) {
 		return output{}, live.loader.Deactivate(given.Instance)
 
 	case "Cancel":
-		module, err := live.loader.Cancel(given.Process)
-
-		if err == nil {
-			live.faults = append(live.faults, module+" was stopped before it ended")
-		}
-
-		return output{}, err
+		return output{}, live.loader.Cancel(asked.Caller, given.Process)
 
 	case "Activate":
 		instance, err := live.loader.Activate(given.Module)
@@ -115,8 +113,18 @@ func (live *epoch) answer(asked values.Asked, given arguments) (any, error) {
 		stage, err := live.loader.Inspect(given.Artifact)
 		return output{"module": stage.Module, "manifest": stage.Manifest}, err
 
+	case "Open":
+		process, err := live.loader.Open(asked.Caller, given.Application)
+		return output{"process": process}, err
+
+	case "Show":
+		return output{}, live.loader.Show(asked.Caller, given.Process)
+
+	case "Input":
+		return output{}, live.loader.Input(asked.Caller, given.Process, given.Text, given.Entered)
+
 	case "Launch":
-		process, err := live.loader.Launch(asked.Payload)
+		process, err := live.loader.Launch(asked.Caller, given.Program, asked.Payload)
 		return output{"process": process}, err
 
 	case "Load":

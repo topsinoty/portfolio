@@ -1,56 +1,58 @@
 import assert from "node:assert/strict";
 import * as z from "zod/mini";
-import { terminal, window } from "./support/desktop.ts";
-import { called, contract, ok, refused } from "./support/service.ts";
+import { surface, window } from "./support/desktop.ts";
+import { contract, ok, refused } from "./support/service.ts";
 import { store } from "./support/store.ts";
 
-const record = z.looseObject({ revision: z.string(), filesRevision: z.string() });
+const record = z.looseObject({ revision: z.string() });
 const restored = z.object({ ok: z.object({ snapshot: record }) });
 
 const revised = z.object({ revision: z.string().check(z.minLength(1)) });
 const saved = z.object({ ok: revised });
+const manager = { process: "p1", roles: ["os.displaymanager#DisplayManager"] };
+const app = { process: "p2", roles: ["os.application#Application"] };
+const live = { ...window("a"), process: app.process };
 
 function snapshot(focused = "a") {
-  return {
-    revision: "",
-    filesRevision: "stale",
-    windows: [{ ...window("a"), minimized: true }],
-    terminals: [terminal("a")],
-    focused,
-  };
+  return { revision: "", windows: [{ ...window("a"), minimized: true }], focused };
 }
 
 function setup() {
   const { stored, Get, Put } = store();
+  const caller = { ...manager };
   const imports = {
-    ...called("os.displaymanager#DisplayManager"),
+    Origin: () => ok({ ...caller, tick: 1 }),
     Get,
     Put,
     Checkpoint: () => ok({ revision: "files-1" }),
     Restore: () => ok(),
+    Show: () => ok(),
   };
 
-  return { stored, imports };
+  return { stored, caller, imports };
 }
 
 await contract(
   "display-server",
   "os.session",
-  "S11 D03: a commit keeps every field and binds the file checkpoint",
+  "S11 D03: a commit keeps every field but the process, and binds the file checkpoint",
   async (open) => {
     const session = await open(setup().imports);
 
     assert.deepEqual(await session.call("Restore"), ok());
-    const committed = saved.parse(await session.call("Save", { snapshot: snapshot() })).ok;
+    const [minimized] = snapshot().windows;
+    const windows = [{ ...minimized, process: "p2" }];
+    const input = { snapshot: { ...snapshot(), windows } };
+    const committed = saved.parse(await session.call("Save", input)).ok;
+
+    session.calls.length = 0;
     const found = restored.parse(await session.call("Restore")).ok.snapshot;
 
-    assert.equal(found.filesRevision, "files-1");
-    assert.equal(found.revision, committed.revision);
-    assert.deepEqual({ ...found, revision: "", filesRevision: "stale" }, snapshot());
-    assert.deepEqual(session.calls.at(-1), {
-      operation: "Restore",
-      input: { revision: "files-1" },
-    });
+    assert.deepEqual(found, { ...snapshot(), ...committed });
+    assert.deepEqual(session.calls, [
+      { operation: "Get", input: { key: "session/committed" } },
+      { operation: "Restore", input: { revision: "files-1" } },
+    ]);
   },
 );
 
@@ -90,10 +92,13 @@ await contract(
   "os.session",
   "S11 D04 V02: a record damaged at any byte is refused before any file is restored",
   async (open) => {
-    const { stored, imports } = setup();
+    const { stored, caller, imports } = setup();
     const session = await open(imports);
 
-    await session.call("Save", { snapshot: snapshot() });
+    await session.call("Save", { snapshot: { ...snapshot(), windows: [live] } });
+    Object.assign(caller, app);
+    assert.deepEqual(await session.call("Draw", { surface: surface("held") }, "os.display"), ok());
+    Object.assign(caller, manager);
     const [[key, data] = ["", ""]] = stored;
     const bytes = Uint8Array.fromBase64(data);
     const half = bytes.slice(0, bytes.length / 2);
@@ -127,5 +132,70 @@ await contract(
     assert.deepEqual(await session.call("Save", { snapshot: next }), refused("CONFLICT"));
     assert.deepEqual(stored, before);
     saved.parse(await session.call("Save", { snapshot: snapshot() }));
+  },
+);
+
+await contract(
+  "display-server",
+  "os.session",
+  "S11: a Draw keeps the revision that the next Save is made from",
+  async (open) => {
+    const { stored, caller, imports } = setup();
+    const session = await open(imports);
+    const first = { ...snapshot(), windows: [live] };
+    const { revision } = saved.parse(await session.call("Save", { snapshot: first })).ok;
+    const before = new Map(stored);
+
+    Object.assign(caller, app);
+    assert.deepEqual(await session.call("Draw", { surface: surface("held") }, "os.display"), ok());
+    assert.notDeepEqual(stored, before);
+    Object.assign(caller, manager);
+    saved.parse(await session.call("Save", { snapshot: { ...first, revision } }));
+    assert.deepEqual(session.calls.at(-1)?.input, {
+      views: [{ window: window("a"), surface: surface("held") }],
+      focused: "a",
+    });
+  },
+);
+
+await contract(
+  "display-server",
+  "os.session",
+  "D03 S11: what a window holds survives a reload with its key, and goes with it",
+  async (open) => {
+    const { stored, caller, imports } = setup();
+    const before = await open(imports);
+    const first = { ...snapshot(), windows: [live] };
+
+    await before.call("Save", { snapshot: first });
+    Object.assign(caller, app);
+    await before.call("Draw", { surface: surface("held") }, "os.display");
+    Object.assign(caller, manager);
+    assert.ok(
+      stored
+        .values()
+        .every((data) => !new TextDecoder().decode(Uint8Array.fromBase64(data)).includes("p2")),
+    );
+
+    const session = await open(imports);
+    const { revision } = restored.parse(await session.call("Restore")).ok.snapshot;
+    const windows = [{ ...window("a"), process: "p7" }];
+    const next = saved.parse(
+      await session.call("Save", { snapshot: { revision, windows, focused: "a" } }),
+    ).ok;
+
+    Object.assign(caller, { ...app, process: "p7" });
+    assert.deepEqual(
+      await session.call("Recall", {}, "os.display"),
+      ok({ surface: surface("held") }),
+    );
+    Object.assign(caller, manager);
+    const closed = saved.parse(
+      await session.call("Save", { snapshot: { ...next, windows: [window("b")] } }),
+    ).ok;
+
+    await session.call("Save", { snapshot: { ...closed, windows } });
+    Object.assign(caller, { ...app, process: "p7" });
+    assert.deepEqual(await session.call("Recall", {}, "os.display"), ok());
   },
 );

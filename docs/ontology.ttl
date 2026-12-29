@@ -20,7 +20,7 @@
 :Session a owl:Class ;
     rdfs:subClassOf dul:Situation ;
     skos:prefLabel "Session"@en ;
-    skos:definition "One saved state that the page only draws: window roles, keys, geometry, focus, terminal drafts, transcripts and working folders (D03). The Session service keeps it."@en .
+    skos:definition "One saved state that the page only draws: the windows with their applications, keys, geometry and focus, and what each window holds (D03). The Session service keeps it."@en .
 
 :Release a owl:Class ;
     rdfs:subClassOf dul:InformationObject ;
@@ -49,15 +49,35 @@
     skos:prefLabel "Boot"@en ;
     skos:definition "The procedure that establishes one operational system epoch."@en .
 
+:Application a owl:Class ;
+    rdfs:subClassOf dul:Agent ;
+    skos:prefLabel "Application"@en ;
+    skos:definition "A program with a window. Each window has a process of its own (S13)."@en .
+
+:Surface a owl:Class ;
+    rdfs:subClassOf dul:InformationObject ;
+    skos:prefLabel "Surface"@en ;
+    skos:definition "What an application shows in its window: a title, a text and, if it takes input, a field. Display keeps it with the session."@en .
+
 :Terminal a owl:Class ;
     rdfs:subClassOf dul:Agent ;
     skos:prefLabel "Terminal"@en ;
-    skos:definition "A window that takes a typed command line and shows the transcript of what ran."@en .
+    skos:definition "The application that takes a typed command line, launches the program it names and shows the transcript of what ran."@en .
 
 :Transcript a owl:Class ;
     rdfs:subClassOf dul:InformationObject ;
     skos:prefLabel "Transcript"@en ;
-    skos:definition "A terminal's saved scrollback, kept in the session so a reload shows it again."@en .
+    skos:definition "The text of a terminal's surface, kept in the session so a reload shows it again."@en .
+
+:Port a owl:Class ;
+    rdfs:subClassOf dul:Description ;
+    skos:prefLabel "Port"@en ;
+    skos:definition "What a part needs from outside or offers to it, stated in the part's own terms. Between modules it is a contract. Inside a module it is an interface that the core declares."@en .
+
+:Adapter a owl:Class ;
+    rdfs:subClassOf dul:Agent ;
+    skos:prefLabel "Adapter"@en ;
+    skos:definition "Code that connects a port to something real, such as a contract, a store or the page, and decides nothing itself."@en .
 
 :Driver a owl:Class ;
     rdfs:subClassOf dul:Role ;

@@ -3,12 +3,15 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import * as z from "zod/mini";
 import { startKernel } from "~/boot/platform/kernel";
+import { frame } from "~/boot/display/window";
 import { nodeHost } from "./support/host.ts";
+import { settle } from "./support/programs.ts";
 
 const catalog = z.array(z.object({ service: z.string(), version: z.string(), pin: z.string() }));
+const opened = z.object({ key: z.string() });
 const record = z.looseObject({ windows: z.array(z.unknown()) });
 const services = ["display", "files", "session", "displaymanager"];
-const modules = ["display-server", "fs", "display-manager"];
+const modules = ["display-server", "fs", "display-manager", "terminal"];
 
 async function boot(stored: Map<string, string>) {
   const entries = catalog.parse(
@@ -71,12 +74,10 @@ await test("B08 D03: every user action is committed, and a reload shows the last
   const stored = new Map<string, string>();
   const machine = await boot(stored);
   const epoch = await machine.start();
-  const role = { service: "demo#Shell", version: "1", pin: "sha256:0" };
-  const opened = z.object({ key: z.string() });
-  const { key } = opened.parse(await machine.kernel.deliver("Open", { role, terminal: true }));
-  const other = opened.parse(await machine.kernel.deliver("Open", { role, terminal: false }));
+  const { key } = opened.parse(await machine.kernel.deliver("Open", { application: "terminal" }));
+  const other = opened.parse(await machine.kernel.deliver("Open", { application: "terminal" }));
 
-  await machine.kernel.deliver("Draft", { key, input: "echo hi" });
+  await machine.kernel.deliver("Input", { key, text: "echo hi", entered: false });
   await machine.kernel.deliver("Place", { key, x: -12, y: 40, width: 500, height: 300 });
   await machine.kernel.deliver("Focus", { key });
   await machine.kernel.deliver("Minimize", { key: other.key, minimized: true });
@@ -84,20 +85,32 @@ await test("B08 D03: every user action is committed, and a reload shows the last
   await assert.rejects(machine.kernel.deliver("Shutdown", {}));
   await assert.rejects(machine.kernel.deliver("Place", { key, x: 0, y: 0, height: 10 }));
   await assert.rejects(machine.kernel.deliver("Focus", { key: 7 }));
+  await assert.rejects(machine.kernel.deliver("Open", { application: "none" }));
   await machine.kernel.deliver("Focus", { key: other.key });
   await machine.kernel.deliver("Focus", { key });
+  await settle(machine);
   await machine.kernel.shutdown(epoch);
   const last = machine.frames.at(-1);
   const [first] = await open(stored);
+  const app = { application: "terminal" };
+  const empty = { title: "Terminal", text: "" };
+  const label = "Command line in /home";
 
   assert.ok(last);
   assert.equal(first, last);
-  assert.deepEqual(JSON.parse(last.slice("Show ".length)), {
+  const drawn = frame.parse(JSON.parse(last.slice("Show ".length)));
+
+  assert.deepEqual(drawn, {
     focused: key,
-    terminals: [{ windowKey: key, cwd: "/home", transcript: "", input: "echo hi" }],
-    windows: [
-      { key: other.key, role, x: 32, y: 32, width: 640, height: 400, minimized: false },
-      { key, role, x: -12, y: 40, width: 500, height: 300, minimized: false },
+    views: [
+      {
+        window: { key: other.key, ...app, x: 32, y: 32, width: 640, height: 400, minimized: false },
+        surface: { ...empty, field: { label, text: "" } },
+      },
+      {
+        window: { key, ...app, x: -12, y: 40, width: 500, height: 300, minimized: false },
+        surface: { ...empty, field: { label, text: "echo hi" } },
+      },
     ],
   });
 });
@@ -108,8 +121,15 @@ await test("D04 S11: a damaged session record is refused and left as it was", as
   await open(stored);
   const text = Buffer.from(stored.get("session/committed") ?? "", "base64").toString("utf8");
   const saved = record.parse(JSON.parse(text));
-  const role = { service: "demo#Shell", version: "1", pin: "sha256:0" };
-  const window = { key: "a", role, x: 4, y: 8, width: 640, height: 480, minimized: false };
+  const window = {
+    key: "a",
+    application: "terminal",
+    x: 4,
+    y: 8,
+    width: 640,
+    height: 480,
+    minimized: false,
+  };
   const damaged = Buffer.from(JSON.stringify({ ...saved, windows: [window] })).toString("base64");
 
   stored.set("session/committed", damaged);

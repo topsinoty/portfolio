@@ -118,6 +118,7 @@ await test("D01: with a program hung, another terminal still answers, and closin
     const idle = page.workers().length;
     const hung = await terminal(page, 1);
 
+    await hung.locator("input").waitFor();
     const launched = page.waitForEvent("worker");
 
     await hung.locator("input").fill("hang");
@@ -142,7 +143,7 @@ await test("D01: with a program hung, another terminal still answers, and closin
     await page.locator(".window[data-key=w1]").getByRole("button", { name: "Close" }).click();
     await ended;
     await page.locator(".window[data-key=w1]").waitFor({ state: "detached" });
-    assert.equal(page.workers().length, idle);
+    assert.equal(page.workers().length, idle + 1);
     await second.locator("input").fill("still here");
     assert.equal(await second.locator("input").inputValue(), "still here");
   });

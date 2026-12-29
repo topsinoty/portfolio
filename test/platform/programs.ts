@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { boot, command, program, records, reset, settle } from "./support/programs.ts";
+import { boot, program, records, reset, run, settle } from "./support/programs.ts";
 
 function tree(artifact: Uint8Array) {
   const file = Buffer.from(artifact).toString("base64");
@@ -15,14 +15,14 @@ await test("D05 S05: installation is an ordinary program a terminal runs, and Pa
   const machine = await boot(stored, ["pkgm", "reset"], reset);
 
   try {
-    const installed = await command(machine, "pkgm install /home/journal.wasm");
+    const installed = await run(machine, "pkgm install /home/journal.wasm");
 
     assert.equal(installed.transcript, "$ pkgm install /home/journal.wasm\nexit 0\n");
     assert.ok(stored.has("packages/installed"));
-    const misused = await command(machine, "pkgm install one two");
+    const misused = await run(machine, "pkgm install one two");
 
     assert.equal(misused.transcript, "$ pkgm install one two\nexit 2\n");
-    const unknown = await command(machine, "one");
+    const unknown = await run(machine, "one");
 
     assert.equal(unknown.transcript, "$ one\nrefused MISSING\n");
   } finally {
@@ -35,7 +35,7 @@ await test("D05: with no Program provider a command is refused, and nothing inst
   const machine = await boot(stored, []);
 
   try {
-    const { transcript } = await command(machine, "pkgm install /home/journal.wasm");
+    const { transcript } = await run(machine, "pkgm install /home/journal.wasm");
 
     assert.equal(transcript, "$ pkgm install /home/journal.wasm\nrefused MISSING\n");
     assert.equal(stored.has("packages/installed"), false);
@@ -48,10 +48,9 @@ await test("D05: reset is an ordinary program, and the desktop shows the empty s
   const machine = await boot(new Map(), ["pkgm", "reset"], reset);
 
   try {
-    const { shown } = await command(machine, "reset");
+    const { shown } = await run(machine, "reset");
 
-    assert.deepEqual(shown.windows, []);
-    assert.deepEqual(shown.terminals, []);
+    assert.deepEqual(shown, []);
   } finally {
     await machine.kernel.shutdown(machine.epoch);
   }
@@ -62,7 +61,7 @@ await test("D05: a crashed program is stopped, cleaned up and reported to the jo
   const machine = await boot(new Map(), [], crash.id, crash.artifact);
 
   try {
-    const { transcript } = await command(machine, "crash");
+    const { transcript } = await run(machine, "crash");
 
     assert.equal(transcript, "$ crash\ninterrupted UNKNOWN\n");
     await settle(machine);

@@ -127,7 +127,15 @@ await contract(
     assert.deepEqual(await files.call("Restore", { revision: "none" }), refused("MISSING"));
     assert.deepEqual(await files.call("Read", note), ok({ data: data("two") }));
 
-    for (const tree of ["", '{"/home/x":"AA=="}', '{"/":null,"//b":null}']) {
+    for (const tree of [
+      "",
+      "{}",
+      '{"/":"AA=="}',
+      '{"/home/x":"AA=="}',
+      '{"/":null,"//b":null}',
+      '{"/":null,"/../b":null}',
+      '{"/":null,"/a":"AA==","/a/b":null}',
+    ]) {
       for (const key of before) {
         stored.set(key, data(tree));
       }
@@ -158,6 +166,34 @@ await contract(
       refused("EXHAUSTED"),
     );
     assert.deepEqual(await files.call("Read", note), ok({ data: data("old") }));
+  },
+);
+
+await contract(
+  "fs",
+  "os.files",
+  "S06 F08: a Write whose end is unknown is followed by what the store holds",
+  async (open) => {
+    const { imports } = setup();
+    const unknown = { err: { interrupted: { outcome: "UNKNOWN" } } };
+    const { Put: keep } = imports;
+    const put = { serve: keep };
+    const files = await open({ ...imports, Put: (value) => put.serve(value) });
+    const note = { path: "/home/note" };
+
+    await files.call("Write", { ...note, data: data("old") });
+    put.serve = () => unknown;
+    assert.deepEqual(await files.call("Write", { ...note, data: data("lost") }), unknown);
+    assert.deepEqual(await files.call("Read", note), ok({ data: data("old") }));
+
+    put.serve = (value) => {
+      keep(value);
+
+      return unknown;
+    };
+
+    assert.deepEqual(await files.call("Write", { ...note, data: data("new") }), unknown);
+    assert.deepEqual(await files.call("Read", note), ok({ data: data("new") }));
   },
 );
 
