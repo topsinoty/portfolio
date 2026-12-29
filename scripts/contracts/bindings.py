@@ -1,6 +1,7 @@
 """Write one WIT world for the bootloader, each fetched module and each example, and Go bindings of a world."""
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -42,7 +43,9 @@ def generate(source, name, out):
 
 
 def released():
-    done = subprocess.run(["go", "mod", "download", "-json", f"{TYPES}@v{LIBRARY}"], check=True, capture_output=True, text=True)
+    alone = {**os.environ, "GOWORK": "off"}
+    download = ["go", "mod", "download", "-json", f"{TYPES}@v{LIBRARY}"]
+    done = subprocess.run(download, check=True, capture_output=True, text=True, env=alone)
     return Path(json.loads(done.stdout)["Dir"], "types")
 
 
