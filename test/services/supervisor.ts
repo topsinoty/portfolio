@@ -194,3 +194,91 @@ await contract("supervisor", "os.supervisor", "S09: Unwatch ends observation", a
   assert.deepEqual(made(supervisor.calls), []);
   assert.deepEqual(await supervisor.call("Progress", watch), refused("MISSING"));
 });
+
+await contract(
+  "supervisor",
+  "os.supervisor",
+  "S09 D05: a report the journal refuses is kept and recorded once, without a second recovery",
+  async (open) => {
+    const host = processes("p1");
+    const answers = [refused("BUSY"), ok(), ok()];
+    const supervisor = await open({ ...host.imports, Record: () => answers.shift() });
+
+    await supervisor.call("Watch", { ...self, role });
+    host.origin.tick = 10;
+    assert.deepEqual(await supervisor.call("Investigate"), refused("BUSY"));
+    assert.deepEqual(await supervisor.call("Investigate"), ok());
+    assert.deepEqual(await supervisor.call("Investigate"), ok());
+
+    const reports = supervisor.calls.filter(({ operation }) => operation === "Record");
+
+    assert.equal(reports.length, 2);
+    assert.deepEqual(reports[1], reports[0]);
+    assert.equal(
+      reports[0]?.input["detail"],
+      "p1 missed its deadline while active; ended killed; os.files#Files restarted as files",
+    );
+    assert.equal(count(supervisor.calls, "Kill"), 1);
+    assert.equal(count(supervisor.calls, "Require"), 2);
+  },
+);
+
+await contract(
+  "supervisor",
+  "os.supervisor",
+  "S09: a refused restart uses none of the three",
+  async (open) => {
+    const host = processes("p0");
+    const loader = { isRefusing: false };
+    const supervisor = await open({
+      ...host.imports,
+      Require: () => (loader.isRefusing ? refused("MISSING") : ok({ instance: "files" })),
+    });
+    const restarts: Array<number> = [];
+
+    for (const round of [0, 1, 2, 3, 4]) {
+      const process = `p${String(round)}`;
+
+      Object.assign(host.origin, { process, tick: round * 100 });
+      host.serving.process = process;
+      host.states.set(process, "ACTIVE");
+      await supervisor.call("Watch", { ...self, process, role });
+      const before = count(supervisor.calls, "Require");
+
+      loader.isRefusing = round === 0;
+      host.origin.tick += 10;
+      await supervisor.call("Investigate");
+      loader.isRefusing = false;
+      restarts.push(count(supervisor.calls, "Require") - before);
+    }
+
+    assert.deepEqual(restarts, [1, 1, 1, 1, 0]);
+  },
+);
+
+await contract(
+  "supervisor",
+  "os.supervisor",
+  "S09: expired watches are investigated in the order they were made",
+  async (open) => {
+    const host = processes("p1");
+    const supervisor = await open(host.imports);
+    const targets = Array.from({ length: 11 }, (_, index) => `p${String(index + 1)}`);
+
+    for (const process of targets) {
+      host.origin.process = process;
+      host.states.set(process, "ACTIVE");
+      await supervisor.call("Watch", { ...self, process });
+    }
+
+    host.origin.tick = 10;
+    await supervisor.call("Investigate");
+
+    const inspected = supervisor.calls.filter(({ operation }) => operation === "Inspect");
+
+    assert.deepEqual(
+      inspected.map(({ input }) => input["target"]),
+      targets,
+    );
+  },
+);

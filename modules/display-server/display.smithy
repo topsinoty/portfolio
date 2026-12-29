@@ -19,7 +19,7 @@ service Display {
     ]
 }
 
-/// Replace what the caller's window holds, commit it with the session and show it. Nothing is shown when the commit is refused.
+/// Replace what the caller's window holds, commit it with the session and show it. Nothing is shown when the commit is refused, and a commit that cannot be shown still stands.
 @idempotent
 operation Draw {
     input := {

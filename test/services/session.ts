@@ -7,6 +7,7 @@ import { store } from "./support/store.ts";
 const record = z.looseObject({ revision: z.string() });
 const restored = z.object({ ok: z.object({ snapshot: record }) });
 
+const written = z.object({ windows: z.array(z.unknown()) });
 const revised = z.object({ revision: z.string().check(z.minLength(1)) });
 const saved = z.object({ ok: revised });
 const manager = { process: "p1", roles: ["os.displaymanager#DisplayManager"] };
@@ -37,7 +38,8 @@ await contract(
   "os.session",
   "S11 D03: a commit keeps every field but the process, and binds the file checkpoint",
   async (open) => {
-    const session = await open(setup().imports);
+    const { stored, imports } = setup();
+    const session = await open(imports);
 
     assert.deepEqual(await session.call("Restore"), ok());
     const [minimized] = snapshot().windows;
@@ -45,11 +47,14 @@ await contract(
     const input = { snapshot: { ...snapshot(), windows } };
     const committed = saved.parse(await session.call("Save", input)).ok;
 
-    session.calls.length = 0;
-    const found = restored.parse(await session.call("Restore")).ok.snapshot;
+    const text = Buffer.from(stored.get("session/committed") ?? "", "base64").toString("utf8");
+
+    assert.deepEqual(written.parse(JSON.parse(text)).windows, [minimized]);
+    const reloaded = await open(imports);
+    const found = restored.parse(await reloaded.call("Restore")).ok.snapshot;
 
     assert.deepEqual(found, { ...snapshot(), ...committed });
-    assert.deepEqual(session.calls, [
+    assert.deepEqual(reloaded.calls, [
       { operation: "Get", input: { key: "session/committed" } },
       { operation: "Restore", input: { revision: "files-1" } },
     ]);
@@ -99,6 +104,7 @@ await contract(
     Object.assign(caller, app);
     assert.deepEqual(await session.call("Draw", { surface: surface("held") }, "os.display"), ok());
     Object.assign(caller, manager);
+    const reloaded = await open(imports);
     const [[key, data] = ["", ""]] = stored;
     const bytes = Uint8Array.fromBase64(data);
     const half = bytes.slice(0, bytes.length / 2);
@@ -109,10 +115,11 @@ await contract(
 
     for (const broken of [half, ...damaged]) {
       stored.set(key, broken.toBase64());
-      assert.deepEqual(await session.call("Restore"), refused("INVALID"));
+      assert.deepEqual(await reloaded.call("Restore"), refused("INVALID"));
+      assert.equal(stored.get(key), broken.toBase64());
     }
 
-    assert.ok(session.calls.every(({ operation }) => operation !== "Restore"));
+    assert.ok(reloaded.calls.every(({ operation }) => operation !== "Restore"));
   },
 );
 
@@ -132,6 +139,63 @@ await contract(
     assert.deepEqual(await session.call("Save", { snapshot: next }), refused("CONFLICT"));
     assert.deepEqual(stored, before);
     saved.parse(await session.call("Save", { snapshot: snapshot() }));
+  },
+);
+
+await contract(
+  "display-server",
+  "os.session",
+  "S11 F08: a commit that cannot be shown is still a commit, and the next Save is made from it",
+  async (open) => {
+    const { caller, imports } = setup();
+    const session = await open({ ...imports, Show: () => refused("CLOSED") });
+    const first = { ...snapshot(), windows: [live] };
+    const committed = saved.parse(await session.call("Save", { snapshot: first })).ok;
+
+    Object.assign(caller, app);
+    assert.deepEqual(await session.call("Draw", { surface: surface("held") }, "os.display"), ok());
+    assert.deepEqual(
+      await session.call("Recall", {}, "os.display"),
+      ok({ surface: surface("held") }),
+    );
+    Object.assign(caller, manager);
+    saved.parse(await session.call("Save", { snapshot: { ...first, ...committed } }));
+  },
+);
+
+await contract(
+  "display-server",
+  "os.session",
+  "S11 S12 F08: after a Save that ends UNKNOWN, a window it removed is MISSING and stores nothing",
+  async (open) => {
+    const { stored, caller, imports } = setup();
+    const { Put: keep } = imports;
+    const put = { answer: ok() };
+    const session = await open({
+      ...imports,
+      Put: (value) => {
+        keep(value);
+
+        return put.answer;
+      },
+    });
+
+    await session.call("Save", { snapshot: { ...snapshot(), windows: [live] } });
+    session.calls.length = 0;
+    put.answer = { err: { interrupted: { outcome: "UNKNOWN" } } };
+    const closed = { revision: "", windows: [window("b")] };
+
+    assert.deepEqual(await session.call("Save", { snapshot: closed }), put.answer);
+    put.answer = ok();
+    const before = new Map(stored);
+
+    Object.assign(caller, app);
+    assert.deepEqual(
+      await session.call("Draw", { surface: surface("held") }, "os.display"),
+      refused("MISSING"),
+    );
+    assert.deepEqual(stored, before);
+    assert.ok(session.calls.every(({ operation }) => operation !== "Show"));
   },
 );
 

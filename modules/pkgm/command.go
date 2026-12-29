@@ -4,11 +4,17 @@ import (
 	"go.bytecodealliance.org/cm"
 
 	"topsinoty.com/modules/contracts/wire"
+	"topsinoty.com/modules/pkgm/core"
 	"topsinoty.com/os/share/contracts/call/files"
 	"topsinoty.com/os/share/contracts/provide/program"
+	"topsinoty.com/os/share/contracts/types"
 )
 
-func run(arguments program.Arguments, _ program.ID) wire.Code {
+type command struct {
+	packages *core.Packages[types.Manifest]
+}
+
+func (command command) run(arguments program.Arguments, _ program.ID) wire.Code {
 	words := arguments.Slice()
 
 	if len(words) != 2 || words[0] != "install" {
@@ -21,7 +27,7 @@ func run(arguments program.Arguments, _ program.ID) wire.Code {
 		return cm.OK[wire.Code](wire.Refused)
 	}
 
-	if _, err := install(artifact); err != nil {
+	if _, err := command.packages.VerifyAndRetain(artifact.Slice()); err != nil {
 		return cm.OK[wire.Code](wire.Refused)
 	}
 

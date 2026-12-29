@@ -90,7 +90,9 @@ fixed.
 - A file written after the last commit is lost on reload, because Session Restore returns to the committed checkpoint.
 - Files does not hold other clients off while it restores (S08).
 - Files is not told that a process ended, so it keeps that process's working directory until it restarts itself (S07).
-- Two installs at the same moment could lose one.
+- Two processes that change the package store at the same moment can lose one change, because each writes the whole
+  record. Two `install` commands lost one with 800 KB already stored.
+- A commit that cannot be shown is reported nowhere, and the page stays as it was until the next commit.
 
 ### Limits
 

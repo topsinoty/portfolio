@@ -20,7 +20,7 @@ service Session {
     ]
 }
 
-/// Commit the windows with the matching file checkpoint, show them back to front, and return the committed revision. What a window holds stays with its key, and goes when the key does. A snapshot names the revision it was made from, and an empty one replaces whatever is committed. Refused with CONFLICT when that revision is no longer the last committed, and INVALID for a repeated window key or a focus without its window.
+/// Commit the windows with the matching file checkpoint, show them back to front, and return the committed revision. A commit that cannot be shown still stands, and the next one shows it. What a window holds stays with its key, and goes when the key does. A snapshot names the revision it was made from, and an empty one replaces whatever is committed. Refused with CONFLICT when that revision is no longer the last committed, and INVALID for a repeated window key or a focus without its window.
 operation Save {
     input := {
         @required

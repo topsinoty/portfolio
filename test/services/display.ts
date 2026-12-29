@@ -77,7 +77,7 @@ await contract(
     assert.deepEqual(await display.call("Draw", { surface: plain }), ok());
     assert.deepEqual(
       display.calls.map(({ operation }) => operation),
-      ["Get", "Checkpoint", "Put", "Show"],
+      ["Checkpoint", "Put", "Show"],
     );
     assert.deepEqual(display.calls.at(-1)?.input, {
       views: [
