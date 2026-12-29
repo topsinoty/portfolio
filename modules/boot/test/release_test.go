@@ -15,6 +15,7 @@ type releaseAnswer struct {
 		Contracts []values.Contract `json:"contracts"`
 		Bundle    []byte            `json:"bundle"`
 	} `json:"ok"`
+
 	Err struct {
 		Rejected struct {
 			Reason string `json:"reason"`
@@ -28,6 +29,7 @@ func Test_s01_the_loader_returns_the_exact_bytes_of_each_release_it_lists_and_no
 	asking := func(operation, payload string) scriptedTrap {
 		return scriptedTrap{alias: reading.Interface, operation: operation, payload: payload}
 	}
+
 	getting := func(contract map[string]string) scriptedTrap {
 		payload, _ := json.Marshal(map[string]any{"contract": contract})
 
@@ -74,6 +76,7 @@ func Test_s01_the_loader_returns_the_exact_bytes_of_each_release_it_lists_and_no
 		{getting(map[string]string{"service": first.Service, "version": first.Version}), "INVALID"},
 		{asking("GetRelease", "{}"), "INVALID"},
 	}
+
 	for _, asked := range refused {
 		traps = append(traps, asked.trap)
 	}
@@ -87,8 +90,10 @@ func Test_s01_the_loader_returns_the_exact_bytes_of_each_release_it_lists_and_no
 	}
 
 	var answers []releaseAnswer
+
 	for _, text := range platform.answers {
 		var decoded releaseAnswer
+
 		if failure := json.Unmarshal([]byte(text), &decoded); failure != nil {
 			t.Fatal(failure)
 		}
@@ -97,6 +102,7 @@ func Test_s01_the_loader_returns_the_exact_bytes_of_each_release_it_lists_and_no
 	}
 
 	listed := answers[0].Ok.Contracts
+
 	if len(listed) != len(held) {
 		t.Fatal(listed)
 	}

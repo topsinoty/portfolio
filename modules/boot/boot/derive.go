@@ -45,16 +45,19 @@ func Derive(source []byte, seeds [][]byte, given Settings) (Derived, values.Fail
 	var found Derived
 
 	written, failure := parsePlan(source)
+
 	if failure.Failed {
 		return found, failure
 	}
 
 	declared, failure := parseProfile(given.Profile)
+
 	if failure.Failed {
 		return found, failure
 	}
 
 	catalog, failure := parseCatalog(given.Catalog, given.Bundles)
+
 	if failure.Failed {
 		return found, failure
 	}
@@ -74,11 +77,13 @@ func Derive(source []byte, seeds [][]byte, given Settings) (Derived, values.Fail
 
 	for index, seed := range seeds {
 		module, failure := loading.Load(seed)
+
 		if failure.Failed {
 			return found, failure
 		}
 
 		name := written.Seeds[index]
+
 		if _, twice := named[name]; twice || loading.Staged[module].Manifest.Name != name {
 			return found, values.Rejected(values.Invalid)
 		}
@@ -89,6 +94,7 @@ func Derive(source []byte, seeds [][]byte, given Settings) (Derived, values.Fail
 
 	for _, chosen := range written.Choices {
 		role, failure := loading.Offered(chosen.Role)
+
 		if failure.Failed {
 			return found, failure
 		}
@@ -106,6 +112,7 @@ func Derive(source []byte, seeds [][]byte, given Settings) (Derived, values.Fail
 
 	for _, service := range append(written.Roles, written.Terminal) {
 		role, failure := loading.Offered(service)
+
 		if failure.Failed {
 			return found, failure
 		}
@@ -125,6 +132,7 @@ func Derive(source []byte, seeds [][]byte, given Settings) (Derived, values.Fail
 		"",
 		"  ",
 	)
+
 	if malformed != nil {
 		return found, values.Rejected(values.Invalid)
 	}

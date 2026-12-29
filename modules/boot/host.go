@@ -15,6 +15,7 @@ type host struct{}
 
 func (host) Probe() (values.Probed, values.Failure) {
 	result := platform.Probe()
+
 	if failure := result.Err(); failure != nil {
 		return values.Probed{}, wire.Failed(failure)
 	}
@@ -36,6 +37,7 @@ func (host) Probe() (values.Probed, values.Failure) {
 
 func (host) Now() (uint64, values.Failure) {
 	result := platform.Now()
+
 	if failure := result.Err(); failure != nil {
 		return 0, wire.Failed(failure)
 	}
@@ -67,6 +69,7 @@ func (host) Halt(epoch string) values.Failure {
 
 func (host) Run(budget uint64) (bool, values.Failure) {
 	result := kernel.Run(types.Amount(budget))
+
 	if failure := result.Err(); failure != nil {
 		return false, wire.Failed(failure)
 	}
@@ -85,6 +88,7 @@ func (host) Invoke(provider string, request values.Request) (string, values.Fail
 
 func (host) Take(call string) ([]byte, bool, values.Failure) {
 	result := kernel.Take(types.ID(call))
+
 	if failure := result.Err(); failure != nil {
 		return []byte{}, false, wire.Failed(failure)
 	}
@@ -102,11 +106,13 @@ func (host) Abandon(call string) values.Failure {
 
 func (host) Receive() (values.Asked, bool, values.Failure) {
 	result := kernel.Receive()
+
 	if failure := result.Err(); failure != nil {
 		return values.Asked{}, false, wire.Failed(failure)
 	}
 
 	found := result.OK().Some()
+
 	if found == nil {
 		return values.Asked{}, false, values.Failure{}
 	}

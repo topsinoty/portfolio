@@ -13,6 +13,7 @@ func Test_f07_an_unauthorized_caller_learns_nothing_about_whether_a_target_exist
 	outsider := kernel.Caller{Process: spawn(t, machine, platform)}
 
 	target, _, grant := linked(t, machine, platform)
+
 	for _, name := range []string{target, "e1:process:absent"} {
 		live := current(machine)
 		expect(t, live.Kill(outsider, name, platform), "DENIED")
@@ -38,11 +39,13 @@ func Test_i07_a_restarted_module_inherits_no_authority_from_its_old_identity(t *
 	right := func(subject string) values.Right {
 		return values.Right{Subject: subject, Target: "demo#Echo", Action: "Say"}
 	}
+
 	_, failure := current(machine).Grant(kernel.Loader, right(old))
 	expect(t, failure, "ok")
 	expect(t, current(machine).Kill(kernel.Loader, old, platform), "ok")
 
 	fresh := spawn(t, machine, platform)
+
 	if fresh == old || current(machine).Holds(fresh, "demo#Echo", "Say") ||
 		current(machine).Holds(old, "demo#Echo", "Say") {
 		t.Fatal(fresh, old, current(machine).Grants)
@@ -82,6 +85,7 @@ func Test_f05_an_ordinary_module_is_denied_every_privileged_entry_to_spawning_li
 	}
 
 	_, attempts["wait"] = live.Wait(ordinary, target)
+
 	for entry, failure := range attempts {
 		if reason(failure) != "DENIED" {
 			t.Fatal(entry, reason(failure))
@@ -115,6 +119,7 @@ func Test_l03_f07_an_absent_provider_is_missing_only_to_an_authorized_caller_and
 		{Alias: "screen", Operation: "Clear", Payload: []byte("{}")},
 		{Alias: "undeclared", Operation: "Show", Payload: []byte("{}")},
 	})
+
 	if !slices.Equal(got, []string{missing, `{"ok":null}`, denied, denied}) {
 		t.Fatal(got)
 	}
@@ -131,6 +136,7 @@ func Test_l10_a_call_to_a_provider_that_died_is_missing_and_its_link_ends_with_t
 		consumer,
 		[]values.Received{{Alias: "echo", Operation: "Say", Payload: []byte("{}")}},
 	)
+
 	if !slices.Equal(got, []string{missing}) {
 		t.Fatal(got)
 	}
@@ -149,6 +155,7 @@ const (
 
 func calls(machine *kernel.Kernel, platform *fake, consumer string, made []values.Received) []string {
 	initial := initial(machine, consumer)
+
 	for range made {
 		platform.script[initial] = append(platform.script[initial], values.Dispatched{Cause: values.Trap})
 	}

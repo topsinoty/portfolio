@@ -24,6 +24,7 @@ func (host) Stage(staged values.Staged) values.Failure {
 
 func (host) Spawn(module string) (started, thread string, failure values.Failure) {
 	result := process.Spawn(types.ID(module))
+
 	if refused := result.Err(); refused != nil {
 		return "", "", wire.Failed(refused)
 	}
@@ -67,6 +68,7 @@ func (host) Kill(target string) values.Failure {
 
 func (host) Inspect(target string) (values.State, values.Failure) {
 	result := process.Inspect(types.ID(target))
+
 	if failure := result.Err(); failure != nil {
 		return values.Terminated, wire.Failed(failure)
 	}
@@ -76,6 +78,7 @@ func (host) Inspect(target string) (values.State, values.Failure) {
 
 func (host) Wait(target string) (values.Ended, values.Failure) {
 	result := process.Wait(types.ID(target))
+
 	if failure := result.Err(); failure != nil {
 		return values.Ended{}, wire.Failed(failure)
 	}

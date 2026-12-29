@@ -37,6 +37,7 @@ func Test_l03_an_absent_optional_provider_is_observable_and_does_not_block_activ
 		needs:   []values.Need{{Target: "demo#C", Action: "Call"}},
 		threads: 1,
 	}))
+
 	instance, failure := loading.Require(contract("B"), system(booted, platform))
 	expect(t, failure, "ok")
 	expect(
@@ -60,6 +61,7 @@ func Test_l05_repeated_activation_returns_the_one_published_instance(t *testing.
 	again, _ := loading.Activate(module, system(booted, platform))
 
 	required, _ := loading.Require(contract("A"), system(booted, platform))
+
 	if again != first || required != first || inventory(live(booted)) != after ||
 		len(loading.Instances) != 1 ||
 		platform.domains != 1 {
@@ -91,6 +93,7 @@ func Test_l06_a_failed_activation_leaves_no_trace_and_earlier_services_stand(t *
 	}
 
 	process, _ := loading.Locate(provider)
+
 	if live(booted).Processes[process].End != nil {
 		t.Fatal("provider ended")
 	}
@@ -105,6 +108,7 @@ func Test_m05_staging_implies_no_process_or_authority_and_a_missing_provider_is_
 		needs:   []values.Need{{Target: "demo#A", Action: "Call"}},
 		threads: 1,
 	}))
+
 	expect(t, failure, "ok")
 
 	if inventory(live(booted)) != [4]int{} {
@@ -128,6 +132,7 @@ func Test_m03_m04_a_service_a_command_and_a_driver_are_admitted_from_bytes_alone
 		{name: "command", exports: []string{"D"}, threads: 1},
 		{name: "driver", imports: []imported{{service: "F"}}, exports: []string{"C"}, threads: 1},
 	}
+
 	for _, described := range specs {
 		_, failure := loading.Load(artifact(described))
 		expect(t, failure, "ok")
@@ -156,6 +161,7 @@ func Test_c06_changing_any_one_field_of_a_contract_reference_is_refused_never_su
 		{"version = '" + found.Version + "'", "version = '2'"},
 		{"pin = '" + found.Pin + "'", "pin = '" + contract("B").Pin + "'"},
 	}
+
 	for _, change := range changes {
 		if !strings.Contains(exact, change[0]) {
 			t.Fatal(change[0])
@@ -174,6 +180,7 @@ func Test_l10_a_dead_provider_is_withdrawn_its_mandatory_consumers_wait_and_opti
 	loading.Load(
 		artifact(spec{name: "b", imports: []imported{{service: "A"}}, exports: []string{"B"}, threads: 1}),
 	)
+
 	loading.Load(artifact(spec{
 		name:    "c",
 		imports: []imported{{service: "A", optional: true}},
@@ -181,6 +188,7 @@ func Test_l10_a_dead_provider_is_withdrawn_its_mandatory_consumers_wait_and_opti
 		needs:   []values.Need{{Target: "demo#A", Action: "Call"}},
 		threads: 1,
 	}))
+
 	b, _ := loading.Require(contract("B"), system(booted, platform))
 	c, _ := loading.Require(contract("C"), system(booted, platform))
 	a, _ := loading.Require(contract("A"), system(booted, platform))
@@ -225,6 +233,7 @@ func Test_l10_a_dead_provider_is_withdrawn_its_mandatory_consumers_wait_and_opti
 	successor, _ := loading.Require(contract("A"), system(booted, platform))
 
 	process, _ := loading.Locate(successor)
+
 	if successor == a || live(booted).Processes[process].End != nil {
 		t.Fatal(successor, a)
 	}

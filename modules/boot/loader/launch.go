@@ -15,6 +15,7 @@ type Launched struct {
 
 func (loader *Loader) Launch(payload []byte, kernel Kernel) (string, values.Failure) {
 	program, failure := loader.invocation(payload, kernel)
+
 	if failure.Failed {
 		return "", failure
 	}
@@ -27,6 +28,7 @@ func (loader *Loader) Launch(payload []byte, kernel Kernel) (string, values.Fail
 			Payload:   payload,
 		},
 	)
+
 	if failure.Failed {
 		if killed := kernel.Kill(program.Process); killed.Failed {
 			return "", killed
@@ -47,6 +49,7 @@ func (loader *Loader) Launch(payload []byte, kernel Kernel) (string, values.Fail
 
 func (loader *Loader) Cancel(process string, kernel Kernel) (string, values.Failure) {
 	at := slices.IndexFunc(loader.Launches, func(found Launched) bool { return found.Process == process })
+
 	if at < 0 {
 		return "", values.Rejected(values.Missing)
 	}
@@ -63,6 +66,7 @@ func (loader *Loader) Finished(kernel Kernel) ([]Launched, values.Failure) {
 
 	for _, found := range loader.Launches {
 		outcome, taken, failure := kernel.Take(found.call)
+
 		if failure.Failed {
 			return finished, failure
 		}

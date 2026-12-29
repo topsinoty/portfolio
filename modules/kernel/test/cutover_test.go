@@ -12,6 +12,7 @@ import (
 func admitted(machine *kernel.Kernel, platform kernel.Platform, caller string) string {
 	for {
 		turn, failure := current(machine).Turn(platform)
+
 		if failure.Failed || turn.Idle {
 			return ""
 		}

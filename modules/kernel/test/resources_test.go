@@ -12,6 +12,7 @@ func Test_r03_each_lease_lives_until_its_holder_ends_and_the_last_end_reclaims_e
 	machine, platform := booted(t), scripted()
 
 	first, second, _ := linked(t, machine, platform)
+
 	for _, holder := range []string{first, second} {
 		_, failure := current(machine).Reserve(kernel.Loader, holder, values.Memory, 500)
 		expect(t, failure, "ok")
@@ -32,6 +33,7 @@ func Test_r03_each_lease_lives_until_its_holder_ends_and_the_last_end_reclaims_e
 	expect(t, current(machine).Kill(kernel.Loader, second, platform), "ok")
 
 	live := current(machine)
+
 	if live.Reserved(values.Memory) != 0 || len(live.Links) > 0 || len(live.Grants) > 0 {
 		t.Fatal(live.Leases, live.Links, live.Grants)
 	}
@@ -46,6 +48,7 @@ func Test_r04_kill_completes_with_every_ordinary_quota_exhausted(t *testing.T) {
 
 	for {
 		process, failure := current(machine).Spawn(kernel.Loader, staged.Module, platform)
+
 		if failure.Failed {
 			break
 		}
@@ -54,6 +57,7 @@ func Test_r04_kill_completes_with_every_ordinary_quota_exhausted(t *testing.T) {
 	}
 
 	first := processes[0]
+
 	for !reserving(machine, first) {
 	}
 

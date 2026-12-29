@@ -39,16 +39,19 @@ type Controller struct {
 
 func (boot *Controller) configure(given Settings) values.Failure {
 	declared, failure := parseProfile(given.Profile)
+
 	if failure.Failed {
 		return failure
 	}
 
 	decided, failure := parsePolicy(given.Policy)
+
 	if failure.Failed {
 		return failure
 	}
 
 	catalog, failure := parseCatalog(given.Catalog, given.Bundles)
+
 	if failure.Failed {
 		return failure
 	}
@@ -62,6 +65,7 @@ func (boot *Controller) configure(given Settings) values.Failure {
 
 func (boot *Controller) validate(requested Plan, system System) values.Failure {
 	probed, failure := system.Probe()
+
 	if failure.Failed {
 		return failure
 	}
@@ -83,6 +87,7 @@ func (boot *Controller) validate(requested Plan, system System) values.Failure {
 	}
 
 	roles := map[values.Contract]bool{}
+
 	for _, chosen := range requested.Choices {
 		roles[chosen.Role] = true
 	}
@@ -114,11 +119,13 @@ func (boot *Controller) Start(given Settings, requested Plan, system System) (st
 	boot.attempts++
 
 	now, failure := system.Now()
+
 	if failure.Failed {
 		return "", failure
 	}
 
 	epoch := "epoch-" + strconv.FormatUint(now, 10) + "-" + strconv.FormatUint(boot.attempts, 10)
+
 	if failure := system.Initialize(epoch, requested.Policy, boot.profile.capacity); failure.Failed {
 		return "", failure
 	}
@@ -133,6 +140,7 @@ func (boot *Controller) Start(given Settings, requested Plan, system System) (st
 	boot.loader.Facilities = maps.Clone(boot.policy.facilities)
 
 	failure = boot.bringUp(requested, system)
+
 	if !failure.Failed {
 		failure = boot.openDesktop(system)
 	}
@@ -157,6 +165,7 @@ func (boot *Controller) bringUp(requested Plan, system System) values.Failure {
 
 	for _, chosen := range requested.Choices {
 		stage, staged := boot.loader.Staged[chosen.Artifact]
+
 		if !staged || !slices.Contains(stage.Manifest.Exports, chosen.Role) {
 			return values.Rejected(values.Invalid)
 		}
@@ -166,6 +175,7 @@ func (boot *Controller) bringUp(requested Plan, system System) values.Failure {
 
 	for _, required := range requested.Roles {
 		instance, failure := boot.loader.Require(required, system)
+
 		if failure.Failed {
 			return failure
 		}
@@ -174,13 +184,16 @@ func (boot *Controller) bringUp(requested Plan, system System) values.Failure {
 	}
 
 	now, failure := system.Now()
+
 	if failure.Failed {
 		return failure
 	}
 
 	deadline := values.Saturating(now, boot.profile.transitionTicks)
+
 	for !boot.ready(system) {
 		now, failure := system.Now()
+
 		if failure.Failed {
 			return failure
 		}

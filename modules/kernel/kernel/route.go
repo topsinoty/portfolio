@@ -4,6 +4,7 @@ import "topsinoty.com/modules/contracts/values"
 
 func (epoch *Epoch) admit(consumer, alias, operation string, payload []byte) (*Link, values.Failure) {
 	link, known := epoch.Links[Route{Consumer: consumer, Alias: alias}]
+
 	switch {
 	case !known || !epoch.Holds(consumer, link.Contract.Service, operation):
 		return link, values.Rejected(values.Denied)
@@ -20,6 +21,7 @@ func (epoch *Epoch) Route(
 	platform Platform,
 ) values.Failure {
 	link, failure := epoch.admit(consumer, alias, operation, payload)
+
 	if failure.Failed {
 		return epoch.Answer(thread, values.Encoded(failure), platform)
 	}
@@ -36,6 +38,7 @@ func (epoch *Epoch) Route(
 		return epoch.Answer(thread, values.Encoded(values.Rejected(values.Missing)), platform)
 	case values.PlatformProvider:
 		result, failure := platform.Access(request.Service, operation, payload)
+
 		if failure.Failed {
 			result = values.Encoded(failure)
 		}
@@ -102,11 +105,13 @@ func (epoch *Epoch) waitOn(thread string) {
 
 func (epoch *Epoch) Answer(thread string, payload []byte, platform Platform) values.Failure {
 	found, known := epoch.Threads[thread]
+
 	if !known || found.State == values.Terminated {
 		return values.Failure{}
 	}
 
 	found.Waiting = false
+
 	if failure := platform.Transfer(epoch.domain(found.Process), thread, "", payload); failure.Failed {
 		return epoch.End(found.Process, values.Faulted, platform)
 	}
@@ -130,6 +135,7 @@ func (epoch *Epoch) Origin(thread string) (Stamp, values.Failure) {
 				Tick:    call.Tick,
 				Roles:   []string{},
 			}
+
 			if caller, known := epoch.Processes[call.Consumer]; known {
 				found.Roles = append(found.Roles, caller.Roles...)
 			}
@@ -144,6 +150,7 @@ func (epoch *Epoch) Origin(thread string) (Stamp, values.Failure) {
 func (epoch *Epoch) failCallsTo(provider string, platform Platform) values.Failure {
 	for _, id := range ordered(epoch.Calls) {
 		call, known := epoch.Calls[id]
+
 		if !known || call.Provider != provider {
 			continue
 		}
@@ -151,6 +158,7 @@ func (epoch *Epoch) failCallsTo(provider string, platform Platform) values.Failu
 		delete(epoch.Calls, id)
 
 		failure := values.Rejected(values.Closed)
+
 		if call.Delivered {
 			failure = values.Interrupted(values.Unknown)
 		}
@@ -165,6 +173,7 @@ func (epoch *Epoch) failCallsTo(provider string, platform Platform) values.Failu
 
 func (epoch *Epoch) closeLink(route Route, platform Platform) values.Failure {
 	link, known := epoch.Links[route]
+
 	if !known {
 		return values.Failure{}
 	}
@@ -173,6 +182,7 @@ func (epoch *Epoch) closeLink(route Route, platform Platform) values.Failure {
 
 	for _, id := range ordered(epoch.Calls) {
 		call, live := epoch.Calls[id]
+
 		if !live || call.Consumer != route.Consumer || call.Provider != link.Provider || call.Delivered {
 			continue
 		}

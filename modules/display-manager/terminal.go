@@ -34,11 +34,13 @@ func described(failure *types.Error) string {
 func write(key types.ID, text string, submitted bool) *types.Error {
 	return change(func(next *displaymanager.Desk) *types.Error {
 		found, failure := next.Terminal(key)
+
 		if failure != nil {
 			return failure
 		}
 
 		found.Transcript += text
+
 		if submitted {
 			found.Input = ""
 		}
@@ -54,6 +56,7 @@ func stop(key types.ID) *types.Error {
 		}
 
 		cancelled := loader.Cancel(process)
+
 		if failure := cancelled.Err(); failure != nil && !refusedAs(failure, types.ReasonMissing) {
 			return failure
 		}
@@ -70,6 +73,7 @@ func submit(key types.ID) doneOutcome {
 	}
 
 	drafted, failure := current.Terminal(key)
+
 	if failure != nil {
 		return done(failure)
 	}
@@ -95,6 +99,7 @@ func submit(key types.ID) doneOutcome {
 	}
 
 	launched := loader.Launch(types.Arguments(cm.ToList(words)), types.ID(name))
+
 	if failure := launched.Err(); failure != nil {
 		return done(write(key, described(failure), false))
 	}
@@ -111,6 +116,7 @@ func finish(
 	reason cm.Option[types.Reason],
 ) doneOutcome {
 	key, known := running[process]
+
 	if !known {
 		return done(nil)
 	}
@@ -118,6 +124,7 @@ func finish(
 	delete(running, process)
 
 	text := interruption(types.OutcomeUnknown)
+
 	if exited := code.Some(); exited != nil {
 		text = "exit " + strconv.Itoa(int(*exited)) + "\n"
 	} else if refused := reason.Some(); refused != nil {
@@ -127,6 +134,7 @@ func finish(
 	}
 
 	failure := write(key, text, false)
+
 	if refusedAs(failure, types.ReasonMissing) {
 		return done(nil)
 	}

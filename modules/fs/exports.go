@@ -27,6 +27,7 @@ type (
 
 func opened(relative files.ID, action string) (fs.Tree, string, *types.Error) {
 	_, target, failure := located(relative, action)
+
 	if failure != nil {
 		return fs.Tree{}, "", failure
 	}
@@ -46,6 +47,7 @@ func absent(nodes fs.Tree, path string) *types.Error {
 
 func read(relative files.ID) readOutcome {
 	nodes, target, failure := opened(relative, "Read")
+
 	if failure != nil {
 		return cm.Err[readOutcome](*failure)
 	}
@@ -59,6 +61,7 @@ func read(relative files.ID) readOutcome {
 
 func write(data cm.List[uint8], relative files.ID) writeOutcome {
 	nodes, target, failure := opened(relative, "Write")
+
 	if failure != nil {
 		return cm.Err[writeOutcome](*failure)
 	}
@@ -74,6 +77,7 @@ func write(data cm.List[uint8], relative files.ID) writeOutcome {
 	next := maps.Clone(nodes)
 
 	next[target] = fs.Node{Data: data.Slice()}
+
 	if failure := commit(next); failure != nil {
 		return cm.Err[writeOutcome](*failure)
 	}
@@ -83,11 +87,13 @@ func write(data cm.List[uint8], relative files.ID) writeOutcome {
 
 func stat(relative files.ID) statOutcome {
 	nodes, target, failure := opened(relative, "Stat")
+
 	if failure != nil {
 		return cm.Err[statOutcome](*failure)
 	}
 
 	found, present := nodes[target]
+
 	if !present {
 		return cm.Err[statOutcome](*wire.Rejected(types.ReasonMissing))
 	}
@@ -99,6 +105,7 @@ func stat(relative files.ID) statOutcome {
 
 func list(relative files.ID) listOutcome {
 	nodes, target, failure := opened(relative, "List")
+
 	if failure != nil {
 		return cm.Err[listOutcome](*failure)
 	}
@@ -123,11 +130,13 @@ func list(relative files.ID) listOutcome {
 
 func chdir(relative files.ID) pathOutcome {
 	asking, target, failure := located(relative, "Chdir")
+
 	if failure != nil {
 		return cm.Err[pathOutcome](*failure)
 	}
 
 	nodes, failure := live()
+
 	if failure != nil {
 		return cm.Err[pathOutcome](*failure)
 	}
@@ -147,6 +156,7 @@ func checkpoint() pathOutcome {
 	}
 
 	nodes, failure := live()
+
 	if failure != nil {
 		return cm.Err[pathOutcome](*failure)
 	}
@@ -155,6 +165,7 @@ func checkpoint() pathOutcome {
 	id := fs.Revision(bytes)
 
 	put := storage.Put(cm.ToList(bytes), types.ID("files/revisions/"+id))
+
 	if failure := put.Err(); failure != nil {
 		return cm.Err[pathOutcome](*failure)
 	}
@@ -168,11 +179,13 @@ func restore(id files.ID) writeOutcome {
 	}
 
 	stored := storage.Get(types.ID("files/revisions/" + string(id)))
+
 	if failure := stored.Err(); failure != nil {
 		return cm.Err[writeOutcome](*failure)
 	}
 
 	bytes := stored.OK().Some()
+
 	if bytes == nil {
 		return cm.Err[writeOutcome](*wire.Rejected(types.ReasonMissing))
 	}
@@ -182,6 +195,7 @@ func restore(id files.ID) writeOutcome {
 	}
 
 	nodes, err := fs.Decode(bytes.Slice())
+
 	if err != nil {
 		return cm.Err[writeOutcome](*refused(err))
 	}

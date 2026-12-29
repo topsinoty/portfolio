@@ -64,6 +64,7 @@ func described(manifest loader.Manifest) wireManifest {
 			OutstandingCalls: limits.OutstandingCalls,
 		},
 	}
+
 	for _, imported := range manifest.Imports {
 		found.Imports = append(found.Imports, wireImport{
 			Alias:    imported.Alias,
@@ -93,6 +94,7 @@ func keyed(key string) func(string, values.Failure) (any, values.Failure) {
 
 func named(text string, act func(string) (any, values.Failure)) (any, values.Failure) {
 	checked, failure := field(text)
+
 	if failure.Failed {
 		return output{}, failure
 	}
@@ -108,6 +110,7 @@ func (boot *Controller) answer(operation string, given arguments, system System)
 	switch operation {
 	case "Require":
 		role, failure := reference(given.Role)
+
 		if failure.Failed {
 			return output{}, failure
 		}
@@ -115,6 +118,7 @@ func (boot *Controller) answer(operation string, given arguments, system System)
 		return keyed("instance")(boot.loader.Require(role, system))
 	case "ListReleases":
 		trusted := []wireContract{}
+
 		for _, contract := range boot.loader.Releases() {
 			trusted = append(trusted, wired(contract))
 		}
@@ -122,6 +126,7 @@ func (boot *Controller) answer(operation string, given arguments, system System)
 		return output{"contracts": trusted}, values.Failure{}
 	case "GetRelease":
 		contract, failure := reference(given.Contract)
+
 		if failure.Failed {
 			return output{}, failure
 		}
@@ -140,6 +145,7 @@ func (boot *Controller) answer(operation string, given arguments, system System)
 	case "Cancel":
 		return named(given.Process, func(process string) (any, values.Failure) {
 			module, failure := boot.loader.Cancel(process, system)
+
 			if !failure.Failed {
 				boot.faults = append(boot.faults, module+" was stopped before it ended")
 			}
@@ -156,6 +162,7 @@ func (boot *Controller) answer(operation string, given arguments, system System)
 		})
 	case "Inspect":
 		artifact, failure := blob(given.Artifact)
+
 		if failure.Failed {
 			return output{}, failure
 		}
@@ -165,6 +172,7 @@ func (boot *Controller) answer(operation string, given arguments, system System)
 		return output{"module": module, "manifest": described(manifest)}, failure
 	case "Load":
 		artifact, failure := blob(given.Artifact)
+
 		if failure.Failed {
 			return output{}, failure
 		}

@@ -42,6 +42,7 @@ func live() (fs.Tree, *types.Error) {
 	}
 
 	stored := storage.Get(current)
+
 	if failure := stored.Err(); failure != nil {
 		return fs.Tree{}, failure
 	}
@@ -50,6 +51,7 @@ func live() (fs.Tree, *types.Error) {
 
 	if bytes := stored.OK().Some(); bytes != nil {
 		decoded, err := fs.Decode(bytes.Slice())
+
 		if err != nil {
 			return fs.Tree{}, refused(err)
 		}
@@ -64,6 +66,7 @@ func live() (fs.Tree, *types.Error) {
 
 func commit(nodes fs.Tree) *types.Error {
 	put := storage.Put(cm.ToList(fs.Encode(nodes)), current)
+
 	if failure := put.Err(); failure != nil {
 		return failure
 	}
@@ -75,16 +78,19 @@ func commit(nodes fs.Tree) *types.Error {
 
 func located(relative files.ID, action string) (string, string, *types.Error) {
 	asking, failure := caller.Current()
+
 	if failure != nil {
 		return "", "", failure
 	}
 
 	base, present := working[asking.Process]
+
 	if !present {
 		base = "/"
 	}
 
 	target, err := fs.Resolve(base, string(relative))
+
 	if err != nil {
 		return "", "", refused(err)
 	}

@@ -17,10 +17,12 @@ func Test_p01_every_weaker_advertised_guarantee_prevents_startup(t *testing.T) {
 		func(bounds *values.Bounds) { bounds.Limits.Threads-- },
 		func(bounds *values.Bounds) { bounds.Limits.OutstandingCalls-- },
 	}
+
 	for index, weaken := range weakenings {
 		platform := &fake{weaken: weaken}
 
 		_, failure := (&boot.Controller{}).Start(desktopSettings(t), emptyPlan(), platform.system())
+
 		if reason(failure) != "UNSUPPORTED" || platform.domains != 0 {
 			t.Fatal(index, reason(failure), platform.domains)
 		}

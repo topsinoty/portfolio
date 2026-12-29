@@ -37,6 +37,7 @@ func (source *reader) rest() []byte {
 
 func (source *reader) byte() byte {
 	taken := source.take(1)
+
 	if len(taken) == 0 {
 		return 0
 	}
@@ -46,6 +47,7 @@ func (source *reader) byte() byte {
 
 func (source *reader) size() int {
 	value, width := binary.Uvarint(source.contents[min(source.at, len(source.contents)):])
+
 	if source.broken || width <= 0 || width > 5 || value > math.MaxUint32 || value > math.MaxInt {
 		source.broken = true
 
@@ -59,6 +61,7 @@ func (source *reader) size() int {
 
 func (source *reader) name() string {
 	text := source.take(source.size())
+
 	if !utf8.Valid(text) {
 		source.broken = true
 	}
@@ -76,6 +79,7 @@ func (source *reader) externName() string {
 
 func (source *reader) kind() byte {
 	kind := source.byte()
+
 	if kind == 0 && source.byte() != 0x11 || kind > 5 {
 		source.broken = true
 	}
@@ -110,6 +114,7 @@ func (source *reader) typeReference() {
 func (source *reader) names(into map[string]bool, imported bool) {
 	for range source.size() {
 		name := source.externName()
+
 		if imported {
 			source.typeReference()
 		} else {

@@ -26,6 +26,7 @@ func (host) Prepare(profile string, image []byte) (string, values.Failure) {
 
 func (host) Dispatch(domain, thread string, budget uint64) (values.Dispatched, values.Failure) {
 	result := platform.Dispatch(types.Amount(budget), types.ID(domain), types.ID(thread))
+
 	if failure := result.Err(); failure != nil {
 		return values.Dispatched{}, wire.Failed(failure)
 	}
@@ -37,6 +38,7 @@ func (host) Dispatch(domain, thread string, budget uint64) (values.Dispatched, v
 
 func (host) Receive(domain, thread string) (values.Received, values.Failure) {
 	result := platform.Receive(types.ID(domain), types.ID(thread))
+
 	if failure := result.Err(); failure != nil {
 		return values.Received{}, wire.Failed(failure)
 	}
@@ -52,6 +54,7 @@ func (host) Receive(domain, thread string) (values.Received, values.Failure) {
 
 func (host) Transfer(domain, thread, entry string, payload []byte) values.Failure {
 	named := cm.None[types.ID]()
+
 	if entry != "" {
 		named = cm.Some(types.ID(entry))
 	}
@@ -75,6 +78,7 @@ func (host) Discard(domain string) values.Failure {
 
 func (host) Now() (uint64, values.Failure) {
 	result := platform.Now()
+
 	if failure := result.Err(); failure != nil {
 		return 0, wire.Failed(failure)
 	}
@@ -84,6 +88,7 @@ func (host) Now() (uint64, values.Failure) {
 
 func (host) Access(facility, operation string, payload []byte) ([]byte, values.Failure) {
 	result := platform.Access(types.ID(facility), types.ID(operation), cm.ToList(payload))
+
 	if failure := result.Err(); failure != nil {
 		return []byte{}, wire.Failed(failure)
 	}

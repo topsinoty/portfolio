@@ -16,6 +16,7 @@ func Test_f02_the_core_boots_and_shuts_down_with_no_seeds_and_no_roles(t *testin
 	controller, platform := &boot.Controller{}, &fake{}
 
 	epoch := started(t, controller, desktopSettings(t), emptyPlan(), platform)
+
 	if !strings.HasPrefix(epoch, "epoch-") {
 		t.Fatal(epoch)
 	}
@@ -37,6 +38,7 @@ func Test_f06_a_profile_missing_a_mandatory_bound_fails_closed(t *testing.T) {
 		emptyPlan(),
 		(&fake{interruptTicks: 500}).system(),
 	)
+
 	expect(t, failure, "UNSUPPORTED")
 }
 
@@ -49,6 +51,7 @@ func Test_b02_v02_a_malformed_setting_prevents_startup_and_never_touches_a_live_
 		[]byte(","),
 		sound.Catalog[first:],
 	)
+
 	cases := []struct {
 		given boot.Settings
 		want  string
@@ -106,9 +109,11 @@ func Test_b02_v02_a_malformed_setting_prevents_startup_and_never_touches_a_live_
 			"INVALID",
 		},
 	}
+
 	damaged := slices.Clone(sound.Bundles)
 
 	damaged[0] = append(slices.Clone(damaged[0]), ' ')
+
 	for _, bundles := range [][][]byte{{}, sound.Bundles[1:], damaged, append(slices.Clone(sound.Bundles), []byte("extra"))} {
 		given := sound
 		given.Bundles = bundles
@@ -189,6 +194,7 @@ func Test_d02_deliver_reaches_only_a_live_display_manager_and_never_opens_the_de
 		{"Focus", "[1]", "INVALID"},
 		{"Focus", "{}", "MISSING"},
 	}
+
 	for _, attempt := range attempts {
 		_, failure := controller.Deliver(attempt.operation, []byte(attempt.input), platform.system())
 		expect(t, failure, attempt.want)
@@ -199,6 +205,7 @@ func Test_b03_initialize_establishes_policy_accounting_and_a_control_path_that_p
 	t *testing.T,
 ) {
 	controller, platform := &boot.Controller{}, &fake{}
+
 	if _, failure := platform.system().Kernel.Epoch(); !failure.Failed {
 		t.Fatal("epoch before start")
 	}
@@ -211,11 +218,13 @@ func Test_b03_initialize_establishes_policy_accounting_and_a_control_path_that_p
 			Reserved int `toml:"control-reserve-threads"`
 		} `toml:"capacity"`
 	}
+
 	if failure := toml.Unmarshal(shipped(t, "os/etc/profile.toml"), &declared); failure != nil {
 		t.Fatal(failure)
 	}
 
 	live, _ := platform.system().Kernel.Epoch()
+
 	if live.Policy != "desktop" || live.Capacity.Threads != declared.Capacity.Threads ||
 		declared.Capacity.Reserved == 0 {
 		t.Fatal(live.Policy, live.Capacity)
@@ -227,6 +236,7 @@ func Test_b03_initialize_establishes_policy_accounting_and_a_control_path_that_p
 		Image:   []byte("i"),
 		Limits:  live.Capacity.Limits,
 	}
+
 	expect(t, platform.system().Stage(staged), "ok")
 
 	spawned := 0

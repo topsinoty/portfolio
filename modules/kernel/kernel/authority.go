@@ -47,11 +47,13 @@ func (epoch *Epoch) Grant(caller Caller, right values.Right) (string, values.Fai
 
 func (epoch *Epoch) Revoke(caller Caller, grant string, platform Platform) values.Failure {
 	deciding := !caller.trusted()
+
 	if deciding && !epoch.Holds(caller.Process, kernelService, "Grant") {
 		return values.Rejected(values.Denied)
 	}
 
 	right, known := epoch.Grants[grant]
+
 	if !known {
 		return values.Rejected(values.Missing)
 	}
@@ -93,6 +95,7 @@ func (epoch *Epoch) Link(
 	}
 
 	route := Route{Consumer: consumer, Alias: alias}
+
 	if _, taken := epoch.Links[route]; taken {
 		return values.Rejected(values.Conflict)
 	}
@@ -108,6 +111,7 @@ func (epoch *Epoch) Unlink(caller Caller, consumer, alias string, platform Platf
 	}
 
 	route := Route{Consumer: consumer, Alias: alias}
+
 	if _, known := epoch.Links[route]; !known {
 		return values.Rejected(values.Missing)
 	}
@@ -118,6 +122,7 @@ func (epoch *Epoch) Unlink(caller Caller, consumer, alias string, platform Platf
 func (epoch *Epoch) closeProcessLinks(process string, platform Platform) values.Failure {
 	for _, route := range epoch.routes() {
 		link, known := epoch.Links[route]
+
 		if !known || route.Consumer != process && link.Provider != process {
 			continue
 		}

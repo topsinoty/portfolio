@@ -145,6 +145,7 @@ func (epoch *Epoch) Reserved(resource string) uint64 {
 func (epoch *Epoch) reclaim(platform Platform) values.Failure {
 	for _, id := range ordered(epoch.Processes) {
 		process := epoch.Processes[id]
+
 		if process.End != nil {
 			continue
 		}

@@ -28,6 +28,7 @@ type Settled struct {
 
 func exportSet(contracts []values.Contract) map[values.Contract]bool {
 	set := map[values.Contract]bool{}
+
 	for _, contract := range contracts {
 		set[contract] = true
 	}
@@ -43,6 +44,7 @@ func (loader *Loader) Replace(
 	kernel Kernel,
 ) values.Failure {
 	old, known := loader.Instances[instance]
+
 	if !known {
 		return values.Rejected(values.Missing)
 	}
@@ -52,22 +54,26 @@ func (loader *Loader) Replace(
 	}
 
 	module, failure := loader.Load(artifact)
+
 	if failure.Failed {
 		return failure
 	}
 
 	exports := exportSet(loader.Staged[module].Manifest.Exports)
+
 	if !maps.Equal(exports, exportSet(old.Exports)) {
 		return values.Rejected(values.Invalid)
 	}
 
 	var choices []choice
+
 	for role := range exports {
 		choices = append(choices, choice{role: role, previous: loader.Choices[role]})
 		loader.Choices[role] = module
 	}
 
 	candidate, failure := loader.build(module, map[string]bool{}, kernel)
+
 	if failure.Failed {
 		loader.restore(choices)
 
@@ -106,6 +112,7 @@ func (loader *Loader) Settle(now uint64, kernel Kernel) ([]Settled, values.Failu
 		_, over := ended(process, kernel)
 
 		result := Settled{Waiter: waiting.Waiter}
+
 		switch {
 		case over:
 			result.Failure = values.Interrupted(values.Failed)
@@ -137,6 +144,7 @@ func (loader *Loader) Settle(now uint64, kernel Kernel) ([]Settled, values.Failu
 
 func (loader *Loader) cutOver(old string, candidate Instance, kernel Kernel) (string, values.Failure) {
 	previous, known := loader.Instances[old]
+
 	if !known {
 		return "", values.Rejected(values.Missing)
 	}
@@ -148,6 +156,7 @@ func (loader *Loader) cutOver(old string, candidate Instance, kernel Kernel) (st
 	delete(loader.Instances, old)
 
 	id := loader.fresh()
+
 	for _, instance := range loader.Instances {
 		for _, providers := range [][]string{instance.Providers, instance.Required} {
 			for index, provider := range providers {

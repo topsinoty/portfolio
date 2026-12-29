@@ -69,6 +69,7 @@ func bundle(service string) []byte {
 
 func contract(service string) values.Contract {
 	name := "demo#" + service
+
 	if service == "Program" {
 		name = loader.Program
 	}
@@ -86,6 +87,7 @@ var ceiling = values.Limits{MemoryBytes: 1000, Threads: 4, OutstandingCalls: 4}
 
 func fresh() *loader.Loader {
 	var catalog []loader.Release
+
 	for _, service := range []string{"A", "B", "C", "D", "F", "Program"} {
 		catalog = append(catalog, loader.Release{Contract: contract(service), Interface: iface(service)})
 	}
@@ -118,6 +120,7 @@ func epoch(t *testing.T) *kernel.Kernel {
 	}
 
 	var booted kernel.Kernel
+
 	if failure := booted.Initialize(kernel.Controller, "e1", "policy", capacity); failure.Failed {
 		t.Fatal(reason(failure))
 	}
@@ -163,6 +166,7 @@ func triple(service string) string {
 
 func manifest(described spec, image []byte) string {
 	var imports, exports, needs []string
+
 	for _, found := range described.imports {
 		imports = append(
 			imports,
@@ -237,6 +241,7 @@ func expect(t *testing.T, failure values.Failure, want string) {
 func run(booted *kernel.Kernel, platform kernel.Platform) {
 	for {
 		turn, failure := live(booted).Turn(platform)
+
 		if failure.Failed || turn.Idle {
 			return
 		}

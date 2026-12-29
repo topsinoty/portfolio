@@ -53,6 +53,7 @@ func (platform *fake) Dispatch(_, thread string, _ uint64) (values.Dispatched, v
 	platform.dispatched = append(platform.dispatched, thread)
 
 	queued := platform.script[thread]
+
 	if len(queued) == 0 {
 		return values.Dispatched{Cause: values.Exit, Code: coded(0)}, values.Failure{}
 	}
@@ -137,6 +138,7 @@ func booted(t *testing.T) *kernel.Kernel {
 	}
 
 	var machine kernel.Kernel
+
 	if failure := machine.Initialize(kernel.Controller, "e1", "policy", capacity); failure.Failed {
 		t.Fatal(reason(failure))
 	}
@@ -168,9 +170,11 @@ func spawn(t *testing.T, machine *kernel.Kernel, platform kernel.Platform) strin
 		Limits:  limits(),
 		Needs:   needs(),
 	}
+
 	expect(t, current(machine).Stage(kernel.Loader, staged), "ok")
 
 	process, failure := current(machine).Spawn(kernel.Loader, staged.Module, platform)
+
 	if failure.Failed {
 		t.Fatal(reason(failure))
 	}
@@ -219,6 +223,7 @@ func expect(t *testing.T, failure values.Failure, want string) {
 func drain(machine *kernel.Kernel, platform kernel.Platform) {
 	for {
 		turn, failure := current(machine).Turn(platform)
+
 		if failure.Failed || turn.Idle {
 			return
 		}

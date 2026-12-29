@@ -38,6 +38,7 @@ func done(failure *types.Error) doneOutcome {
 
 func commit(next displaymanager.Desk) *types.Error {
 	saved := session.Save(next.Snapshot())
+
 	if failure := saved.Err(); failure != nil {
 		return failure
 	}
@@ -55,16 +56,19 @@ func change(action func(*displaymanager.Desk) *types.Error) *types.Error {
 	}
 
 	next := current.Clone()
+
 	if failure := action(&next); failure != nil {
 		return failure
 	}
 
 	failure := commit(next)
+
 	if !refusedAs(failure, types.ReasonConflict) {
 		return failure
 	}
 
 	shown, _, failure := latest()
+
 	if failure != nil {
 		return failure
 	}
@@ -72,6 +76,7 @@ func change(action func(*displaymanager.Desk) *types.Error) *types.Error {
 	current = shown
 
 	next = shown.Clone()
+
 	if failure := action(&next); failure != nil {
 		if unseen := present(shown); unseen != nil {
 			return unseen
@@ -95,6 +100,7 @@ func refusedAs(failure *types.Error, reason types.Reason) bool {
 
 func latest() (displaymanager.Desk, bool, *types.Error) {
 	found := session.Restore()
+
 	if failure := found.Err(); failure != nil {
 		return displaymanager.Desk{}, false, failure
 	}
@@ -108,6 +114,7 @@ func latest() (displaymanager.Desk, bool, *types.Error) {
 
 func openDesktop() doneOutcome {
 	shown, kept, failure := latest()
+
 	if failure == nil {
 		failure = present(shown)
 	}
@@ -116,6 +123,7 @@ func openDesktop() doneOutcome {
 		saved := session.Save(shown.Snapshot())
 
 		failure = saved.Err()
+
 		if failure == nil {
 			shown.Revision = *saved.OK()
 		}

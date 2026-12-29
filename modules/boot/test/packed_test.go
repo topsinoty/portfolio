@@ -53,6 +53,7 @@ func packed(t *testing.T, name, service string, imports []imported, padding int)
 				line(found.Contract),
 			),
 		)
+
 		for _, action := range wanted.actions {
 			needs = append(needs, fmt.Sprintf("{ target = '%s', action = '%s' }", wanted.service, action))
 		}

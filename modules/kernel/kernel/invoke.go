@@ -23,6 +23,7 @@ func (epoch *Epoch) deliver(
 
 	if provider != values.Programs {
 		forked, failure := epoch.ForkThread(Loader, provider, entry(request), request.Payload, platform)
+
 		if failure.Failed {
 			return "", failure
 		}
@@ -31,6 +32,7 @@ func (epoch *Epoch) deliver(
 	}
 
 	call := epoch.fresh("call")
+
 	if found, known := epoch.Threads[handler]; known {
 		found.Call = call
 	} else {
@@ -39,6 +41,7 @@ func (epoch *Epoch) deliver(
 	}
 
 	tick, failure := platform.Now()
+
 	if failure.Failed {
 		return "", failure
 	}
@@ -50,6 +53,7 @@ func (epoch *Epoch) deliver(
 		Handler:      handler,
 		Tick:         tick,
 	}
+
 	epoch.settle()
 
 	return call, values.Failure{}
@@ -77,6 +81,7 @@ func (epoch *Epoch) Abandon(call string) values.Failure {
 	delete(epoch.unbound, call)
 
 	record, known := epoch.Calls[call]
+
 	if !known {
 		return values.Rejected(values.Timeout)
 	}

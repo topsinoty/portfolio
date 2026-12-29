@@ -27,6 +27,7 @@ func Test_l01_inspect_keeps_nothing_and_load_stages_once(t *testing.T) {
 	first, _ := loading.Load(bytes)
 
 	second, _ := loading.Load(bytes)
+
 	if first != second || len(loading.Staged) != 1 {
 		t.Fatal(first, second, loading.Staged)
 	}
@@ -60,6 +61,7 @@ func Test_c03_an_extra_export_or_another_profile_is_refused(t *testing.T) {
 		inspected(loading, loader.Pack(image, []byte(manifest(specA, image)), [][]byte{bundle("A")})),
 		"INVALID",
 	)
+
 	other := strings.ReplaceAll(manifest(specA, image), "browser-component", "native")
 	expect(t, inspected(loading, loader.Pack(image, []byte(other), [][]byte{bundle("A")})), "UNSUPPORTED")
 }
@@ -87,9 +89,11 @@ func Test_l04_a_cycle_conflicts_and_a_shared_provider_starts_once(t *testing.T) 
 	loading.Load(
 		artifact(spec{name: "b", imports: []imported{{service: "C"}}, exports: []string{"B"}, threads: 1}),
 	)
+
 	loading.Load(
 		artifact(spec{name: "c", imports: []imported{{service: "B"}}, exports: []string{"C"}, threads: 1}),
 	)
+
 	_, failure := loading.Require(contract("B"), system(booted, platform))
 	expect(t, failure, "CONFLICT")
 
@@ -100,6 +104,7 @@ func Test_l04_a_cycle_conflicts_and_a_shared_provider_starts_once(t *testing.T) 
 	loading, booted, platform = fresh(), epoch(t), &fake{}
 	calls := func(services ...string) []values.Need {
 		var needs []values.Need
+
 		for _, service := range services {
 			needs = append(needs, values.Need{Target: "demo#" + service, Action: "Call"})
 		}
@@ -115,6 +120,7 @@ func Test_l04_a_cycle_conflicts_and_a_shared_provider_starts_once(t *testing.T) 
 		needs:   calls("A"),
 		threads: 1,
 	}))
+
 	loading.Load(artifact(spec{
 		name:    "c",
 		imports: []imported{{service: "A"}},
@@ -122,6 +128,7 @@ func Test_l04_a_cycle_conflicts_and_a_shared_provider_starts_once(t *testing.T) 
 		needs:   calls("A"),
 		threads: 1,
 	}))
+
 	loading.Load(artifact(spec{
 		name:    "d",
 		imports: []imported{{service: "B"}, {service: "C"}},
@@ -129,6 +136,7 @@ func Test_l04_a_cycle_conflicts_and_a_shared_provider_starts_once(t *testing.T) 
 		needs:   calls("B", "C"),
 		threads: 1,
 	}))
+
 	_, failure = loading.Require(contract("D"), system(booted, platform))
 	expect(t, failure, "ok")
 
@@ -155,6 +163,7 @@ func Test_l07_a_required_provider_is_busy_and_i01_an_unapproved_need_starts_with
 		needs:   []values.Need{{Target: "demo#A", Action: "Call"}},
 		threads: 1,
 	}))
+
 	consumer, _ := loading.Require(contract("B"), system(booted, platform))
 	provider, _ := loading.Require(contract("A"), system(booted, platform))
 	expect(t, loading.Deactivate(provider, system(booted, platform)), "BUSY")
@@ -166,10 +175,12 @@ func Test_l07_a_required_provider_is_busy_and_i01_an_unapproved_need_starts_with
 		needs:   []values.Need{{Target: "os.files#Files", Action: "Write"}},
 		threads: 1,
 	}))
+
 	started, failure := loading.Require(contract("C"), system(booted, platform))
 	expect(t, failure, "ok")
 
 	process, _ := loading.Locate(started)
+
 	for _, right := range live(booted).Grants {
 		if right.Subject == process {
 			t.Fatal(right)

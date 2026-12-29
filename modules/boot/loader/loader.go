@@ -67,6 +67,7 @@ func (loader *Loader) release(contract values.Contract) (Release, values.Failure
 
 func (loader *Loader) Releases() []values.Contract {
 	var trusted []values.Contract
+
 	for _, release := range loader.Catalog {
 		trusted = append(trusted, release.Contract)
 	}
@@ -76,6 +77,7 @@ func (loader *Loader) Releases() []values.Contract {
 
 func (loader *Loader) Bundle(contract values.Contract) ([]byte, values.Failure) {
 	release, failure := loader.release(contract)
+
 	if failure.Failed {
 		return []byte{}, values.Rejected(values.Missing)
 	}
@@ -88,6 +90,7 @@ func (loader *Loader) interfaces(contracts []values.Contract) (map[string]bool, 
 
 	for _, contract := range contracts {
 		release, failure := loader.release(contract)
+
 		if failure.Failed {
 			return names, failure
 		}
@@ -100,11 +103,13 @@ func (loader *Loader) interfaces(contracts []values.Contract) (map[string]bool, 
 
 func (loader *Loader) Inspect(artifact []byte) (string, Manifest, []byte, values.Failure) {
 	parts, failure := split(artifact, loader.MaxArtifact)
+
 	if failure.Failed {
 		return "", Manifest{}, parts.image, failure
 	}
 
 	manifest, failure := parse(parts.manifest)
+
 	if failure.Failed {
 		return "", manifest, parts.image, failure
 	}
@@ -121,6 +126,7 @@ func (loader *Loader) Inspect(artifact []byte) (string, Manifest, []byte, values
 
 	for _, found := range manifest.Imports {
 		release, failure := loader.release(found.Contract)
+
 		if failure.Failed || release.Interface != found.Alias {
 			return "", manifest, parts.image, values.Rejected(values.Invalid)
 		}
@@ -129,6 +135,7 @@ func (loader *Loader) Inspect(artifact []byte) (string, Manifest, []byte, values
 	}
 
 	exports, failure := loader.interfaces(manifest.Exports)
+
 	if failure.Failed || !maps.Equal(imports, parts.imports) || !maps.Equal(exports, parts.exports) {
 		return "", manifest, parts.image, values.Rejected(values.Invalid)
 	}
@@ -146,6 +153,7 @@ func (loader *Loader) bundled(manifest Manifest, bundles [][]byte) bool {
 	}
 
 	carried := map[string]bool{}
+
 	for _, bundle := range bundles {
 		carried[Pin(bundle)] = true
 	}
@@ -155,6 +163,7 @@ func (loader *Loader) bundled(manifest Manifest, bundles [][]byte) bool {
 
 func (loader *Loader) Load(artifact []byte) (string, values.Failure) {
 	module, manifest, image, failure := loader.Inspect(artifact)
+
 	if failure.Failed {
 		return "", failure
 	}
@@ -184,6 +193,7 @@ func (loader *Loader) Unload(module string) values.Failure {
 
 func (loader *Loader) Locate(instance string) (string, values.Failure) {
 	found, known := loader.Instances[instance]
+
 	if !known {
 		return "", values.Rejected(values.Missing)
 	}

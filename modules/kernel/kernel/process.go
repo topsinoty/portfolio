@@ -31,6 +31,7 @@ func (epoch *Epoch) Spawn(caller Caller, module string, platform Platform) (stri
 	}
 
 	staged, known := epoch.staged[module]
+
 	if !known {
 		return "", values.Rejected(values.Missing)
 	}
@@ -40,6 +41,7 @@ func (epoch *Epoch) Spawn(caller Caller, module string, platform Platform) (stri
 	}
 
 	domain, failure := platform.Prepare(staged.Profile, staged.Image)
+
 	if failure.Failed {
 		return "", failure
 	}
@@ -48,6 +50,7 @@ func (epoch *Epoch) Spawn(caller Caller, module string, platform Platform) (stri
 	thread := epoch.fresh("thread")
 
 	needs := map[values.Need]bool{}
+
 	for _, need := range staged.Needs {
 		needs[need] = true
 	}
@@ -62,6 +65,7 @@ func (epoch *Epoch) Spawn(caller Caller, module string, platform Platform) (stri
 		Suspended: true,
 		Threads:   []string{thread},
 	}
+
 	epoch.Threads[thread] = &Thread{Process: process, State: values.Suspended}
 
 	return process, values.Failure{}
@@ -78,6 +82,7 @@ func (epoch *Epoch) ForkThread(
 	}
 
 	owner, found := epoch.Processes[process]
+
 	if !found {
 		return "", values.Rejected(values.Missing)
 	}
@@ -99,6 +104,7 @@ func (epoch *Epoch) ForkThread(
 	}
 
 	thread := epoch.fresh("thread")
+
 	if failure := platform.Transfer(owner.Domain, thread, entry, payload); failure.Failed {
 		if stopped := epoch.End(process, values.Faulted, platform); stopped.Failed {
 			return "", stopped
@@ -110,6 +116,7 @@ func (epoch *Epoch) ForkThread(
 	epoch.Threads[thread] = &Thread{Process: process, State: values.Suspended}
 
 	owner.Threads = append(owner.Threads, thread)
+
 	if !owner.Suspended {
 		epoch.release(thread)
 	}
@@ -123,6 +130,7 @@ func (epoch *Epoch) Inspect(target string) (values.State, values.Failure) {
 	}
 
 	process, found := epoch.Processes[target]
+
 	switch {
 	case !found:
 		return values.Terminated, values.Rejected(values.Missing)
@@ -145,6 +153,7 @@ func (epoch *Epoch) Resume(caller Caller, target string) values.Failure {
 
 func (epoch *Epoch) mark(caller Caller, target, action string, suspended bool) values.Failure {
 	owner := target
+
 	if thread, found := epoch.Threads[target]; found {
 		owner = thread.Process
 	}
@@ -154,6 +163,7 @@ func (epoch *Epoch) mark(caller Caller, target, action string, suspended bool) v
 	}
 
 	state, failure := epoch.Inspect(target)
+
 	if failure.Failed {
 		return failure
 	}
@@ -183,6 +193,7 @@ func (epoch *Epoch) Wait(caller Caller, process string) (*values.Ended, values.F
 	}
 
 	found, known := epoch.Processes[process]
+
 	if !known {
 		return &values.Ended{}, values.Rejected(values.Missing)
 	}
@@ -200,6 +211,7 @@ func (epoch *Epoch) Kill(caller Caller, process string, platform Platform) value
 
 func (epoch *Epoch) End(process string, end values.End, platform Platform) values.Failure {
 	found, known := epoch.Processes[process]
+
 	if !known {
 		return values.Rejected(values.Missing)
 	}
@@ -209,6 +221,7 @@ func (epoch *Epoch) End(process string, end values.End, platform Platform) value
 	}
 
 	found.End = &values.Ended{End: end}
+
 	for _, id := range found.Threads {
 		if thread, live := epoch.Threads[id]; live {
 			thread.State = values.Terminated
@@ -218,9 +231,11 @@ func (epoch *Epoch) End(process string, end values.End, platform Platform) value
 	epoch.Ready = slices.DeleteFunc(epoch.Ready, func(id string) bool {
 		return slices.Contains(found.Threads, id)
 	})
+
 	maps.DeleteFunc(epoch.Leases, func(_ string, lease Lease) bool {
 		return lease.Process == process
 	})
+
 	maps.DeleteFunc(epoch.Grants, func(_ string, right values.Right) bool {
 		return right.Subject == process
 	})

@@ -13,6 +13,7 @@ func Test_k01_spawn_creates_fresh_identities_that_do_not_run_early(t *testing.T)
 	machine, platform := booted(t), scripted()
 
 	first, second := spawn(t, machine, platform), spawn(t, machine, platform)
+
 	if first == second {
 		t.Fatal(first)
 	}
@@ -36,6 +37,7 @@ func Test_k02_fork_thread_obeys_the_owner_limit_including_its_initial_thread(t *
 	process := spawn(t, machine, platform)
 
 	caller := kernel.Caller{Process: process}
+
 	for _, want := range []string{"ok", "ok", "EXHAUSTED"} {
 		_, failure := current(machine).ForkThread(caller, process, "work", []byte("{}"), platform)
 		expect(t, failure, want)
@@ -71,6 +73,7 @@ func Test_k05_k06_k07_wait_reports_one_retained_outcome_and_a_killed_target_is_c
 
 	for range 2 {
 		ended, failure := current(machine).Wait(kernel.Loader, process)
+
 		if failure.Failed || ended == nil || ended.End != values.Killed || ended.Code != nil {
 			t.Fatal(ended, reason(failure))
 		}
@@ -100,6 +103,7 @@ func Test_i03_a_module_cannot_grant_itself_and_no_grant_exceeds_declared_needs(t
 		{kernel.Loader, right("os.files#Files", "Read"), "DENIED"},
 		{kernel.Loader, right("demo#Echo", "Say"), "ok"},
 	}
+
 	for _, attempt := range attempts {
 		_, failure := current(machine).Grant(attempt.caller, attempt.right)
 		expect(t, failure, attempt.want)
@@ -119,9 +123,11 @@ func Test_i04_q01_a_granted_operation_reaches_the_provider_and_a_sibling_does_no
 		{Alias: "echo", Operation: "Shout", Payload: []byte("{}")},
 		{Alias: "echo", Operation: "Say", Payload: []byte("{}")},
 	}
+
 	drain(machine, platform)
 
 	want := []string{`{"err":{"rejected":{"reason":"DENIED"}}}`, `{"ok":null}`}
+
 	if got := platform.answers(initial); !slices.Equal(got, want) {
 		t.Fatal(got)
 	}
@@ -157,6 +163,7 @@ func Test_q03_an_oversized_payload_is_rejected_before_any_effect(t *testing.T) {
 	platform.traps[initial] = []values.Received{
 		{Alias: "echo", Operation: "Say", Payload: bytes.Repeat([]byte("x"), 65)},
 	}
+
 	drain(machine, platform)
 
 	if slices.ContainsFunc(platform.transfers, func(sent transfer) bool { return sent.entry != "" }) {
@@ -222,6 +229,7 @@ func Test_s12_a_linked_and_granted_call_reaches_the_facility_and_an_ungranted_on
 		{Alias: "screen", Operation: "Show", Payload: []byte(`{"windows":[]}`)},
 		{Alias: "screen", Operation: "Clear", Payload: []byte("{}")},
 	}
+
 	drain(machine, platform)
 
 	if len(platform.accessed) != 1 || platform.accessed[0].facility != "demo#Screen" ||

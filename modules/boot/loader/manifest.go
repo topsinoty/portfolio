@@ -27,6 +27,7 @@ type Manifest struct {
 
 func (manifest Manifest) contracts() []values.Contract {
 	var all []values.Contract
+
 	for _, found := range manifest.Imports {
 		all = append(all, found.Contract)
 	}
@@ -59,7 +60,8 @@ type manifestEntry struct {
 	Imports  *[]importEntry   `toml:"imports"`
 	Exports  *[]contractEntry `toml:"exports"`
 	Needs    *[]needEntry     `toml:"needs"`
-	Limits   struct {
+
+	Limits struct {
 		MemoryBytes      uint64 `toml:"memory-bytes"`
 		Threads          int    `toml:"threads"`
 		OutstandingCalls int    `toml:"outstanding-calls"`

@@ -38,6 +38,7 @@ func Commit(kept Record, filesRevision string) (string, []byte, bool) {
 
 func Read(data []byte) (Record, bool) {
 	var kept Record
+
 	if json.Unmarshal(data, &kept) != nil {
 		return kept, false
 	}

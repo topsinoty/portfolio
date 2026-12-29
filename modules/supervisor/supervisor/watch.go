@@ -54,6 +54,7 @@ func (watches *Watches) Drop(id string) {
 
 func (watches *Watches) Owned(caller, id string) (Watch, *types.Error) {
 	found, present := watches.live[id]
+
 	if !present {
 		return found, wire.Rejected(types.ReasonMissing)
 	}

@@ -35,6 +35,7 @@ func (boot *Controller) call(
 	var output json.RawMessage
 
 	now, failure := system.Now()
+
 	if failure.Failed {
 		return output, failure
 	}
@@ -46,11 +47,13 @@ func (boot *Controller) call(
 	deadline := now + boot.profile.transitionTicks
 
 	instance, failure := boot.loader.Require(role, system)
+
 	if failure.Failed {
 		return output, failure
 	}
 
 	process, failure := boot.loader.Locate(instance)
+
 	if failure.Failed {
 		return output, failure
 	}
@@ -62,13 +65,16 @@ func (boot *Controller) call(
 	}
 
 	call, failure := system.Invoke(process, request)
+
 	for !failure.Failed {
 		result, taken, refused := system.Take(call)
+
 		if taken {
 			return values.Decode(result)
 		}
 
 		now, failure = system.Now()
+
 		switch {
 		case refused.Failed:
 			failure = refused
@@ -174,6 +180,7 @@ func resulting(ended loader.Launched) programResult {
 	_, failure := values.Decode(ended.Outcome)
 
 	text := reasonOf(failure)
+
 	switch {
 	case failure.Interrupted:
 		result.Outcome = &text
@@ -198,6 +205,7 @@ func (boot *Controller) finish(system System) {
 	finished := boot.finished
 
 	boot.finished = []loader.Launched{}
+
 	if boot.desktop.Service == "" {
 		return
 	}

@@ -16,11 +16,13 @@ type Caller struct {
 
 func Current() (Caller, *types.Error) {
 	origin := process.Origin()
+
 	if failure := origin.Err(); failure != nil {
 		return Caller{}, failure
 	}
 
 	found := Caller{Process: string(origin.OK().Process)}
+
 	for _, role := range cm.List[types.ID](origin.OK().Roles).Slice() {
 		found.roles = append(found.roles, string(role))
 	}
@@ -40,6 +42,7 @@ func (caller Caller) Check(policy libauthpol.Policy, target, action string) *typ
 
 func Allowed(policy libauthpol.Policy, target, action string) *types.Error {
 	found, failure := Current()
+
 	if failure != nil {
 		return failure
 	}

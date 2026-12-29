@@ -8,6 +8,7 @@ func (epoch *Epoch) Reserve(caller Caller, process, resource string, amount uint
 	}
 
 	holder, known := epoch.Processes[process]
+
 	switch {
 	case !known:
 		return "", values.Rejected(values.Missing)
@@ -50,6 +51,7 @@ func (epoch *Epoch) Reserve(caller Caller, process, resource string, amount uint
 
 func (epoch *Epoch) ReleaseLease(caller Caller, lease string) values.Failure {
 	found, known := epoch.Leases[lease]
+
 	if !known {
 		return values.Rejected(values.Closed)
 	}

@@ -39,6 +39,7 @@ func described(failure types.Error) string {
 
 func restart(role cm.Option[types.Contract]) string {
 	contract := role.Some()
+
 	if contract == nil {
 		return "no role to restart"
 	}
@@ -50,6 +51,7 @@ func restart(role cm.Option[types.Contract]) string {
 	restarted[*contract]++
 
 	required := loader.Require(*contract)
+
 	if failure := required.Err(); failure != nil {
 		return fmt.Sprintf("%s restart failed: %s", contract.Service, described(*failure))
 	}
@@ -61,6 +63,7 @@ func examine(found supervisor.Watch) string {
 	target := types.ID(found.Target)
 
 	inspected := process.Inspect(target)
+
 	if failure := inspected.Err(); failure != nil {
 		return fmt.Sprintf("%s missed its deadline and cannot be inspected: %s", target, described(*failure))
 	}
@@ -68,10 +71,12 @@ func examine(found supervisor.Watch) string {
 	state := *inspected.OK()
 
 	stopped := state == types.StateTerminated
+
 	if !stopped {
 		suspended := process.Suspend(target)
 
 		killed := suspended
+
 		if !suspended.IsErr() {
 			killed = process.Kill(target)
 		}
@@ -80,6 +85,7 @@ func examine(found supervisor.Watch) string {
 	}
 
 	waited := process.Wait(target)
+
 	if failure := waited.Err(); failure != nil {
 		return fmt.Sprintf(
 			"%s missed its deadline while %s; stop requested: %t; cleanup unconfirmed (%s), so it is not restarted",
@@ -101,27 +107,32 @@ func examine(found supervisor.Watch) string {
 
 func observe(interval types.Amount, target types.ID, role cm.Option[types.Contract]) watchOutcome {
 	origin := process.Origin()
+
 	if failure := origin.Err(); failure != nil {
 		return cm.Err[watchOutcome](*failure)
 	}
 
 	caller := origin.OK().Process
+
 	if caller != target {
 		return cm.Err[watchOutcome](*wire.Rejected(types.ReasonDenied))
 	}
 
 	ends, failure := supervisor.Deadline(uint64(origin.OK().Tick), uint64(interval))
+
 	if failure != nil {
 		return cm.Err[watchOutcome](*failure)
 	}
 
 	if contract := role.Some(); contract != nil {
 		required := loader.Require(*contract)
+
 		if failure := required.Err(); failure != nil {
 			return cm.Err[watchOutcome](*failure)
 		}
 
 		located := loader.Locate(*required.OK())
+
 		if failure := located.Err(); failure != nil {
 			return cm.Err[watchOutcome](*failure)
 		}
@@ -143,11 +154,13 @@ func observe(interval types.Amount, target types.ID, role cm.Option[types.Contra
 
 func progress(id types.ID) doneOutcome {
 	origin := process.Origin()
+
 	if failure := origin.Err(); failure != nil {
 		return cm.Err[doneOutcome](*failure)
 	}
 
 	found, failure := watches.Owned(string(origin.OK().Process), string(id))
+
 	if failure == nil {
 		found.Deadline, failure = supervisor.Deadline(uint64(origin.OK().Tick), found.Interval)
 	}
@@ -163,6 +176,7 @@ func progress(id types.ID) doneOutcome {
 
 func unwatch(id types.ID) doneOutcome {
 	origin := process.Origin()
+
 	if failure := origin.Err(); failure != nil {
 		return cm.Err[doneOutcome](*failure)
 	}
@@ -178,13 +192,16 @@ func unwatch(id types.ID) doneOutcome {
 
 func investigate() doneOutcome {
 	origin := process.Origin()
+
 	if failure := origin.Err(); failure != nil {
 		return cm.Err[doneOutcome](*failure)
 	}
 
 	reported := cm.OK[doneOutcome](struct{}{})
+
 	for _, found := range watches.Due(uint64(origin.OK().Tick)) {
 		recorded := journal.Record("supervisor", examine(found))
+
 		if !reported.IsErr() {
 			reported = recorded
 		}

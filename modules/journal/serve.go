@@ -16,6 +16,7 @@ var kept journal.Log
 
 func record(category service.ID, detail string) outcome {
 	origin := process.Origin()
+
 	if failure := origin.Err(); failure != nil {
 		return cm.Err[outcome](*failure)
 	}

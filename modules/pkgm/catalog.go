@@ -20,6 +20,7 @@ type (
 
 func list() listed {
 	found := loader.ListReleases()
+
 	if failure := found.Err(); failure != nil {
 		return cm.Err[listed](*failure)
 	}

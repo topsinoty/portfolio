@@ -49,6 +49,7 @@ func (desktop Desk) Clone() Desk {
 
 func (desktop *Desk) index(key types.ID) (int, *types.Error) {
 	at := slices.IndexFunc(desktop.Windows, func(window types.Window) bool { return window.Key == key })
+
 	if at < 0 {
 		return at, wire.Rejected(types.ReasonMissing)
 	}
@@ -60,6 +61,7 @@ func (desktop *Desk) Terminal(key types.ID) (*types.Terminal, *types.Error) {
 	at := slices.IndexFunc(desktop.Terminals, func(terminal types.Terminal) bool {
 		return terminal.WindowKey == key
 	})
+
 	if at < 0 {
 		return &types.Terminal{}, wire.Rejected(types.ReasonMissing)
 	}
@@ -78,6 +80,7 @@ func (desktop *Desk) fresh() types.ID {
 
 	for _, window := range desktop.Windows {
 		digits, numbered := strings.CutPrefix(string(window.Key), "w")
+
 		if number, err := strconv.ParseUint(digits, 10, 64); numbered && err == nil && number > top {
 			top = number
 		}
@@ -97,6 +100,7 @@ func (desktop *Desk) Open(role types.Contract, terminal bool) types.ID {
 		Width:  640,
 		Height: 400,
 	})
+
 	if terminal {
 		desktop.Terminals = append(desktop.Terminals, types.Terminal{WindowKey: key, CWD: home})
 	}
@@ -112,6 +116,7 @@ func (desktop *Desk) Place(key types.ID, x, y int32, width, height types.Amount)
 	}
 
 	at, failure := desktop.index(key)
+
 	if failure == nil {
 		window := &desktop.Windows[at]
 		window.X, window.Y, window.Width, window.Height = x, y, width, height
@@ -122,11 +127,13 @@ func (desktop *Desk) Place(key types.ID, x, y int32, width, height types.Amount)
 
 func (desktop *Desk) Minimize(key types.ID, minimized bool) *types.Error {
 	at, failure := desktop.index(key)
+
 	if failure != nil {
 		return failure
 	}
 
 	desktop.Windows[at].Minimized = minimized
+
 	if minimized {
 		desktop.unfocus(key)
 	}
@@ -136,6 +143,7 @@ func (desktop *Desk) Minimize(key types.ID, minimized bool) *types.Error {
 
 func (desktop *Desk) Focus(key types.ID) *types.Error {
 	at, failure := desktop.index(key)
+
 	if failure != nil {
 		return failure
 	}
@@ -150,6 +158,7 @@ func (desktop *Desk) Focus(key types.ID) *types.Error {
 
 func (desktop *Desk) Close(key types.ID) *types.Error {
 	at, failure := desktop.index(key)
+
 	if failure != nil {
 		return failure
 	}
@@ -158,6 +167,7 @@ func (desktop *Desk) Close(key types.ID) *types.Error {
 	desktop.Terminals = slices.DeleteFunc(desktop.Terminals, func(terminal types.Terminal) bool {
 		return terminal.WindowKey == key
 	})
+
 	desktop.unfocus(key)
 
 	return nil

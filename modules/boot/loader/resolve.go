@@ -119,6 +119,7 @@ func (loader *Loader) Require(role values.Contract, kernel Kernel) (string, valu
 	}
 
 	module, failure := loader.candidate(role)
+
 	if failure.Failed {
 		return "", failure
 	}
@@ -148,6 +149,7 @@ func (loader *Loader) activateWithin(
 	path[module] = true
 
 	instance, failure := loader.build(module, path, kernel)
+
 	if failure.Failed {
 		return "", failure
 	}

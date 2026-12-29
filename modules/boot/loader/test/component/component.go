@@ -25,6 +25,7 @@ var header = []byte{0, 'a', 's', 'm', 0x0d, 0, 1, 0}
 
 func Image(imports, exports []string, padding int) []byte {
 	imported := [][]byte{loader.Size(len(imports))}
+
 	for _, name := range imports {
 		imported = append(
 			imported,
@@ -38,6 +39,7 @@ func Image(imports, exports []string, padding int) []byte {
 	instances := [][]byte{loader.Size(len(exports))}
 
 	exported := [][]byte{loader.Size(len(exports))}
+
 	for index, name := range exports {
 		instances = append(instances, []byte{fromExports}, loader.Size(0))
 		exported = append(

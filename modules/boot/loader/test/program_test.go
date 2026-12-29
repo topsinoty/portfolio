@@ -21,23 +21,28 @@ func Test_s05_each_program_invocation_runs_in_a_process_of_its_own_that_ends_wit
 		needs:   []values.Need{{Target: loader.Program, Action: "Run"}},
 		threads: 4,
 	}))
+
 	instance, _ := loading.Require(contract("B"), system(booted, platform))
 
 	consumer, _ := loading.Locate(instance)
+
 	for range 2 {
 		caller, _ := live(booted).ForkThread(kernel.Loader, consumer, "shell#main", []byte("{}"), platform)
 
 		failure := live(
 			booted,
 		).Route(consumer, caller, iface("Program"), "Run", []byte(`{"arguments":["", "x", ""],"program":"program"}`), platform)
+
 		if failure.Failed {
 			t.Fatal(reason(failure))
 		}
 	}
 
 	service := system(booted, platform)
+
 	for range 2 {
 		asked, waiting, _ := service.Receive()
+
 		if !waiting || asked.Service != loader.Program {
 			t.Fatal(asked)
 		}
@@ -50,6 +55,7 @@ func Test_s05_each_program_invocation_runs_in_a_process_of_its_own_that_ends_wit
 	}
 
 	var providers []string
+
 	for _, call := range live(booted).Calls {
 		providers = append(providers, call.Provider)
 	}
@@ -75,6 +81,7 @@ func Test_s05_each_program_invocation_runs_in_a_process_of_its_own_that_ends_wit
 	}
 
 	faulted := loading.Faulted(service)
+
 	if !slices.Equal(faulted, []string{program, program}) {
 		t.Fatal(faulted)
 	}
@@ -103,10 +110,12 @@ func Test_s05_a_name_no_program_or_several_programs_carry_is_refused_without_a_p
 		needs:   []values.Need{{Target: loader.Program, Action: "Run"}},
 		threads: 4,
 	}))
+
 	instance, _ := loading.Require(contract("B"), system(booted, platform))
 	consumer, _ := loading.Locate(instance)
 
 	caller, _ := live(booted).ForkThread(kernel.Loader, consumer, "shell#main", []byte("{}"), platform)
+
 	for name, want := range map[string]string{"absent": "MISSING", "service": "MISSING", "twin": "CONFLICT", "": "INVALID"} {
 		live(
 			booted,
@@ -135,6 +144,7 @@ func Test_s05_other_exports_of_a_program_keep_their_shared_process(t *testing.T)
 		needs:   []values.Need{{Target: "demo#B", Action: "Call"}},
 		threads: 4,
 	}))
+
 	instance, _ := loading.Require(contract("C"), system(booted, platform))
 	caller, _ := loading.Locate(instance)
 	serving, _ := loading.Require(contract("B"), system(booted, platform))
@@ -142,6 +152,7 @@ func Test_s05_other_exports_of_a_program_keep_their_shared_process(t *testing.T)
 	thread, _ := live(booted).ForkThread(kernel.Loader, caller, "consumer#main", []byte("{}"), platform)
 
 	failure := live(booted).Route(caller, thread, iface("B"), "Call", []byte("{}"), platform)
+
 	if failure.Failed {
 		t.Fatal(reason(failure))
 	}
@@ -173,6 +184,7 @@ func Test_s05_d01_a_launched_program_runs_after_launch_returns_and_its_result_is
 	run(booted, platform)
 
 	finished, _ := loading.Finished(service)
+
 	if len(finished) != 1 || finished[0].Process != process || len(finished[0].Outcome) == 0 {
 		t.Fatal(finished)
 	}

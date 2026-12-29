@@ -37,6 +37,7 @@ func Test_b09_a_call_to_the_loader_stops_the_run_and_waits_for_one_answer(t *tes
 	expect(t, failure, "ok")
 
 	asked, waiting, _ := service.Receive()
+
 	if !ready || !waiting || asked.Service != "demo#Echo" || asked.Operation != "Say" {
 		t.Fatal(ready, asked)
 	}
@@ -99,6 +100,7 @@ func Test_k03_a_thread_that_uses_its_whole_budget_yields_to_ready_peers_but_neve
 	machine, platform := booted(t), scripted()
 
 	hog, peer := spawn(t, machine, platform), spawn(t, machine, platform)
+
 	for _, process := range []string{hog, peer} {
 		expect(t, current(machine).Resume(kernel.Loader, process), "ok")
 	}
@@ -107,6 +109,7 @@ func Test_k03_a_thread_that_uses_its_whole_budget_yields_to_ready_peers_but_neve
 	platform.script[starved] = []values.Dispatched{{Cause: values.Expired}, {Cause: values.Yield}}
 
 	platform.script[running] = slices.Repeat([]values.Dispatched{{Cause: values.Yield}}, 20)
+
 	for range 18 {
 		if _, failure := current(machine).Turn(platform); failure.Failed {
 			t.Fatal(reason(failure))
@@ -114,6 +117,7 @@ func Test_k03_a_thread_that_uses_its_whole_budget_yields_to_ready_peers_but_neve
 	}
 
 	want := append(append([]string{starved}, slices.Repeat([]string{running}, 16)...), starved)
+
 	if !slices.Equal(platform.dispatched, want) {
 		t.Fatal(platform.dispatched)
 	}

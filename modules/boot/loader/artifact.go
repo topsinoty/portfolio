@@ -59,6 +59,7 @@ func Section(id byte, contents ...[]byte) []byte {
 
 func Pack(image, manifest []byte, bundles [][]byte) []byte {
 	packed := append(bytes.Clone(image), Section(customID, Name(ManifestSection), manifest)...)
+
 	for _, bundle := range bundles {
 		packed = append(packed, Section(customID, Name(BundleSection), bundle)...)
 	}
@@ -68,16 +69,19 @@ func Pack(image, manifest []byte, bundles [][]byte) []byte {
 
 func split(artifact []byte, most int) (parts, values.Failure) {
 	found := parts{imports: map[string]bool{}, exports: map[string]bool{}}
+
 	if len(artifact) > most {
 		return found, values.Rejected(values.Exhausted)
 	}
 
 	header := reader{contents: artifact}
+
 	if !bytes.Equal(header.take(4), magic) {
 		return found, values.Rejected(values.Invalid)
 	}
 
 	layer := header.take(4)
+
 	if bytes.Equal(layer, moduleLayer) {
 		return found, values.Rejected(values.Unsupported)
 	}
@@ -89,6 +93,7 @@ func split(artifact []byte, most int) (parts, values.Failure) {
 	manifests := 0
 	kept := 0
 	sections := reader{contents: artifact, at: header.at}
+
 	for !sections.done() {
 		start := sections.at
 		id := sections.byte()
@@ -101,6 +106,7 @@ func split(artifact []byte, most int) (parts, values.Failure) {
 			contents.names(found.exports, false)
 		case customID:
 			name := contents.name()
+
 			if name != ManifestSection && name != BundleSection {
 				break
 			}
@@ -122,6 +128,7 @@ func split(artifact []byte, most int) (parts, values.Failure) {
 	}
 
 	found.image = append(found.image, artifact[kept:]...)
+
 	if manifests != 1 {
 		return found, values.Rejected(values.Invalid)
 	}

@@ -18,10 +18,12 @@ func Test_b05_a_provider_calls_the_kernel_and_the_loader_before_it_is_ready(t *t
 		[]imported{{"os.process#Process", []string{"Inspect"}}, {loaderRole, []string{"Load"}}},
 		0,
 	)
+
 	platform := &fake{traps: []scriptedTrap{
 		{"os:process/process@0.4.2", "Inspect", `{"target":"$thread"}`},
 		{"os:loader/loader@0.4.1", "Load", carrying(artifact(t, []imported{}, 4<<20))},
 	}}
+
 	started(t, controller, trapSettings(t, trapPolicy), seeded(t, seed), platform)
 
 	if len(platform.answers) < 2 || platform.answers[0] != `{"ok":{"state":"WAITING"}}` {
@@ -77,7 +79,8 @@ func Test_f04_d02_a_role_is_filled_by_contract_whatever_its_package_is_called(t 
 
 type answer struct {
 	Ok struct {
-		Module   string `json:"module"`
+		Module string `json:"module"`
+
 		Manifest struct {
 			Name     string `json:"name"`
 			ImagePin string `json:"imagePin"`
@@ -85,14 +88,17 @@ type answer struct {
 				Alias    string `json:"alias"`
 				Optional *bool  `json:"optional"`
 			} `json:"imports"`
+
 			Exports []values.Contract `json:"exports"`
 			Needs   []values.Need     `json:"needs"`
-			Limits  struct {
+
+			Limits struct {
 				OutstandingCalls int `json:"outstandingCalls"`
 				MemoryBytes      int `json:"memoryBytes"`
 			} `json:"limits"`
 		} `json:"manifest"`
 	} `json:"ok"`
+
 	Err struct {
 		Rejected struct {
 			Reason string `json:"reason"`
@@ -111,11 +117,14 @@ func inspected(t *testing.T, policyText string) []answer {
 		{"os:loader/loader@0.4.1", "Inspect", carrying(seed)},
 		{"os:loader/loader@0.4.1", "Inspect", carrying(damaged)},
 	}}
+
 	started(t, controller, trapSettings(t, policyText), seeded(t, seed), platform)
 
 	var answers []answer
+
 	for _, text := range platform.answers {
 		var decoded answer
+
 		if failure := json.Unmarshal([]byte(text), &decoded); failure != nil {
 			t.Fatal(failure)
 		}
@@ -130,6 +139,7 @@ func Test_s02_a_process_inspects_through_the_loader_only_with_an_approved_need_a
 	t *testing.T,
 ) {
 	denied := inspected(t, trapPolicy)
+
 	if len(denied) != 2 || denied[0].Err.Rejected.Reason != "DENIED" ||
 		denied[1].Err.Rejected.Reason != "DENIED" {
 		t.Fatal(denied)
@@ -143,6 +153,7 @@ func Test_s02_a_process_inspects_through_the_loader_only_with_an_approved_need_a
 	)
 
 	answers := inspected(t, approved)
+
 	if len(answers) != 2 || answers[1].Err.Rejected.Reason != "INVALID" {
 		t.Fatal(answers)
 	}
@@ -161,6 +172,7 @@ func Test_s02_a_process_inspects_through_the_loader_only_with_an_approved_need_a
 		manifest.Limits.OutstandingCalls == 2,
 		manifest.Limits.MemoryBytes == 100,
 	}
+
 	if index := slices.Index(checks, false); index >= 0 {
 		t.Fatal(index, found)
 	}

@@ -26,6 +26,7 @@ func Test_s04_a_policy_allows_only_the_role_target_and_action_it_declares(t *tes
 		{[]string{}, "/home", "Read", false},
 		{[]string{"owner"}, "os.demo#Demo/x", "Save", false},
 	}
+
 	for _, asked := range cases {
 		if policy.Allows(asked.roles, asked.target, asked.action) != asked.allowed {
 			t.Fatal(asked)
@@ -39,6 +40,7 @@ func Test_s04_changing_one_rule_changes_only_what_it_covers(t *testing.T) {
 	policy[libauthpol.Rule{Role: "reader", Target: "/tmp", Action: "Read"}] = true
 
 	reader := []string{"reader"}
+
 	if policy.Allows(reader, "/home/a", "Read") || !policy.Allows(reader, "/tmp/a", "Read") ||
 		!policy.Allows([]string{"owner"}, "os.demo#Demo", "Save") {
 		t.Fatal(policy)

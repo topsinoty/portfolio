@@ -39,6 +39,7 @@ func (service *Service) Inspect(target string) (state values.State, failure valu
 func (service *Service) Wait(process string) (ended values.Ended, failure values.Failure) {
 	failure = do(service, func(epoch *Epoch) values.Failure {
 		found, refused := epoch.Wait(Loader, process)
+
 		if refused.Failed {
 			return refused
 		}

@@ -76,6 +76,7 @@ func Parse(payload []byte) (json.RawMessage, Failure, bool) {
 
 func Decode(payload []byte) (json.RawMessage, Failure) {
 	output, failure, isOutcome := Parse(payload)
+
 	if !isOutcome {
 		return output, Rejected(Invalid)
 	}

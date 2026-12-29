@@ -27,24 +27,29 @@ type profile struct {
 }
 
 type profileEntry struct {
-	ID       string `toml:"id"`
+	ID string `toml:"id"`
+
 	Artifact struct {
 		MaxArtifactBytes int `toml:"max-artifact-bytes"`
 	} `toml:"artifact"`
+
 	Transport struct {
 		QueueCapacity   int `toml:"queue-capacity"`
 		MaxPayloadBytes int `toml:"max-payload-bytes"`
 	} `toml:"transport"`
+
 	Clock struct {
 		TicksPerSecond  uint64 `toml:"ticks-per-second"`
 		InterruptTicks  uint64 `toml:"interrupt-ticks"`
 		TransitionTicks uint64 `toml:"transition-ticks"`
 	} `toml:"clock"`
+
 	Limits struct {
 		MemoryBytes      uint64 `toml:"memory-bytes"`
 		Threads          int    `toml:"threads"`
 		OutstandingCalls int    `toml:"outstanding-calls"`
 	} `toml:"limits"`
+
 	Capacity struct {
 		MemoryBytes           uint64 `toml:"memory-bytes"`
 		Threads               int    `toml:"threads"`
@@ -60,6 +65,7 @@ func parseProfile(source []byte) (profile, values.Failure) {
 	unsupported := values.Rejected(values.Unsupported)
 
 	meta, malformed := toml.Decode(string(source), &entry)
+
 	if malformed != nil || len(meta.Undecoded()) > 0 || entry.ID == "" {
 		return profile{}, unsupported
 	}
@@ -161,6 +167,7 @@ func parsePolicy(source []byte) (policy, values.Failure) {
 	found.id = entry.ID
 
 	approved, whole := libauthpol.New(*entry.Approve)
+
 	if !whole {
 		return found, values.Rejected(values.Invalid)
 	}
@@ -218,6 +225,7 @@ func parseCatalog(source []byte, bundles [][]byte) ([]loader.Release, values.Fai
 			Version: entry.Version,
 			Pin:     entry.Pin,
 		}
+
 		releases = append(releases, loader.Release{
 			Contract:  contract,
 			Interface: entry.Interface,

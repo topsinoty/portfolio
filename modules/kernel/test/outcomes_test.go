@@ -46,8 +46,10 @@ func Test_q05_f08_a_modeled_error_malformed_output_and_provider_death_are_three_
 		},
 		{values.Dispatched{Cause: values.Fault}, "", `{"err":{"interrupted":{"outcome":"UNKNOWN"}}}`},
 	}
+
 	for _, found := range cases {
 		received, ended := say(t, found.handler, found.result)
+
 		if !slices.Equal(received, []string{found.want}) || ended == nil || ended.End != values.Faulted ||
 			ended.Code != nil {
 			t.Fatal(received, ended)
@@ -105,6 +107,7 @@ func invoke(
 	request := values.Request{Service: "demo#Echo", Operation: "Say", Payload: []byte(payload)}
 
 	call, _ := current(machine).Invoke(kernel.Controller, provider, request, platform)
+
 	if record, found := current(machine).Calls[call]; found {
 		return call, record.Handler
 	}
@@ -120,6 +123,7 @@ func Test_q02_each_call_is_delivered_once_in_order_and_gets_only_its_own_result(
 	queued, queuedHandler := invoke(machine, platform, slow, `{"n":3}`)
 
 	platform.script[firstHandler] = []values.Dispatched{{Cause: values.Yield}, {Cause: values.Yield}}
+
 	for index, handler := range []string{firstHandler, secondHandler, queuedHandler} {
 		platform.results[handler] = []byte(`{"ok":{"n":` + strconv.Itoa(index+1) + `}}`)
 	}
@@ -137,6 +141,7 @@ func Test_q02_each_call_is_delivered_once_in_order_and_gets_only_its_own_result(
 
 		return last
 	}
+
 	if lastAt(secondHandler) >= lastAt(firstHandler) ||
 		lastAt(firstHandler) >= slices.Index(platform.dispatched, queuedHandler) {
 		t.Fatal(platform.dispatched)
@@ -160,6 +165,7 @@ func Test_q02_each_call_is_delivered_once_in_order_and_gets_only_its_own_result(
 		result, found := current(machine).Take(call)
 
 		want := []string{`{"ok":{"n":2}}`, `{"ok":{"n":1}}`, `{"ok":{"n":3}}`}[index]
+
 		if !found || string(result) != want {
 			t.Fatal(call, string(result))
 		}

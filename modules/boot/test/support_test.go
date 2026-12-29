@@ -59,6 +59,7 @@ func (found machine) Probe() (values.Probed, values.Failure) {
 		MaxPayloadBytes: 50_331_648,
 		Limits:          values.Limits{MemoryBytes: 268_435_456, Threads: 16, OutstandingCalls: 64},
 	}
+
 	if found.platform.weaken != nil {
 		found.platform.weaken(&bounds)
 	}
@@ -81,6 +82,7 @@ func (platform *fake) Prepare(_ string, image []byte) (string, values.Failure) {
 
 func (platform *fake) Dispatch(_, thread string, _ uint64) (values.Dispatched, values.Failure) {
 	platform.dispatched++
+
 	if len(platform.traps) == 0 {
 		var code int32
 
@@ -157,6 +159,7 @@ func shipped(t *testing.T, path string) []byte {
 	t.Helper()
 
 	text, failure := os.ReadFile(filepath.Join(root, path))
+
 	if failure != nil {
 		t.Fatal(failure)
 	}
@@ -171,6 +174,7 @@ func trusted(t *testing.T) []loader.Release {
 		values.Contract
 		Interface string `json:"interface"`
 	}
+
 	if failure := json.Unmarshal(shipped(t, "os/share/contracts/catalog.json"), &entries); failure != nil {
 		t.Fatal(failure)
 	}
@@ -195,6 +199,7 @@ func release(t *testing.T, service string) loader.Release {
 	at := slices.IndexFunc(releases, func(found loader.Release) bool {
 		return found.Contract.Service == service
 	})
+
 	if at < 0 {
 		t.Fatal(service)
 	}
@@ -212,6 +217,7 @@ func desktopSettings(t *testing.T) boot.Settings {
 	t.Helper()
 
 	var bundles [][]byte
+
 	for _, found := range trusted(t) {
 		bundles = append(bundles, found.Bundle)
 	}

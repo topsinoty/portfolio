@@ -45,8 +45,8 @@ follow RFC 2119. Lint enforces what it can (`config/eslint.ts`, `config/boundari
 
 `tools/pack/main.go` is the example to follow.
 
-- **One step, one paragraph.** A blank line separates the steps of a function, and comes before a `return` that follows
-  other statements.
+- **One step, one paragraph.** A blank line separates the steps of a function. One comes before every `if`, `for`,
+  `switch` and `return` that follows another statement, and after every statement that spans several lines.
 - **One field, one line.** A literal with three or more fields MUST be written one field per line, and so MUST a call
   that does not fit in 110 columns.
 - **One name, one line.** Unrelated values MUST NOT share an assignment, as in `a, b := x, y`.

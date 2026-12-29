@@ -61,6 +61,7 @@ func Counted(amount types.Amount) int {
 
 func Names(ids types.Ids) []string {
 	var found []string
+
 	for _, id := range cm.List[types.ID](ids).Slice() {
 		found = append(found, string(id))
 	}
@@ -70,6 +71,7 @@ func Names(ids types.Ids) []string {
 
 func Ids(names []string) types.Ids {
 	var found []types.ID
+
 	for _, name := range names {
 		found = append(found, types.ID(name))
 	}
@@ -119,6 +121,7 @@ func ToLimits(given values.Limits) types.Limits {
 
 func FromNeeds(given types.Needs) []values.Need {
 	var needs []values.Need
+
 	for _, need := range cm.List[types.Need](given).Slice() {
 		needs = append(needs, values.Need{Target: string(need.Target), Action: string(need.Action)})
 	}
@@ -128,6 +131,7 @@ func FromNeeds(given types.Needs) []values.Need {
 
 func ToNeeds(given []values.Need) types.Needs {
 	var needs []types.Need
+
 	for _, need := range given {
 		needs = append(needs, types.Need{Target: types.ID(need.Target), Action: types.ID(need.Action)})
 	}

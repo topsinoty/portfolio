@@ -21,15 +21,18 @@ func Test_s12_only_the_module_bound_to_the_role_may_link_a_facility(t *testing.T
 			threads: 1,
 		}
 	}
+
 	driver, _ := loading.Load(artifact(driving("driver", "A")))
 	loading.Load(artifact(driving("app", "B")))
 
 	posing, _ := loading.Load(artifact(driving("posing", "A", "C")))
+
 	if driver == posing {
 		t.Fatal(driver)
 	}
 
 	loading.Choices[contract("A")] = driver
+
 	for _, role := range []string{"B", "C"} {
 		_, failure := loading.Require(contract(role), system(booted, platform))
 		expect(t, failure, "DENIED")
@@ -65,6 +68,7 @@ func Test_i01_a_need_is_granted_at_start_only_to_the_module_bound_to_the_role_it
 			threads: 1,
 		}
 	}
+
 	loading.Load(artifact(granting("granter", "A")))
 	loading.Load(artifact(granting("app", "B")))
 
@@ -72,6 +76,7 @@ func Test_i01_a_need_is_granted_at_start_only_to_the_module_bound_to_the_role_it
 		instance, _ := loading.Require(contract(role), system(booted, platform))
 
 		process, _ := loading.Locate(instance)
+
 		for _, right := range live(booted).Grants {
 			if process != "" && right.Subject == process {
 				return true
@@ -80,6 +85,7 @@ func Test_i01_a_need_is_granted_at_start_only_to_the_module_bound_to_the_role_it
 
 		return false
 	}
+
 	if holds("B") || !holds("A") {
 		t.Fatal("grants")
 	}

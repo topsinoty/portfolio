@@ -35,6 +35,7 @@ func Parse(source []byte) Policy {
 	}
 
 	meta, failure := toml.Decode(string(source), &declared)
+
 	if failure != nil || len(meta.Undecoded()) > 0 {
 		return Policy{}
 	}

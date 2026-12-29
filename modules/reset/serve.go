@@ -23,6 +23,7 @@ func run(arguments program.Arguments, _ program.ID) outcome {
 	}
 
 	saved := session.Save(session.Snapshot{})
+
 	if saved.IsErr() {
 		return cm.OK[outcome](refused)
 	}

@@ -30,6 +30,7 @@ type Tree map[string]Node
 
 func Resolve(base, path string) (string, error) {
 	joined := path
+
 	if !strings.HasPrefix(path, "/") {
 		joined = base + "/" + path
 	}
@@ -55,6 +56,7 @@ func Resolve(base, path string) (string, error) {
 
 func Parent(path string) string {
 	at := strings.LastIndex(path, "/")
+
 	if at <= 0 {
 		return "/"
 	}
@@ -70,6 +72,7 @@ func (nodes Tree) IsDirectory(path string) bool {
 
 func Decode(bytes []byte) (Tree, error) {
 	var stored map[string]*string
+
 	if json.Unmarshal(bytes, &stored) != nil || stored == nil {
 		return Tree{}, Invalid
 	}
@@ -80,6 +83,7 @@ func Decode(bytes []byte) (Tree, error) {
 		value := stored[path]
 
 		canonical, err := Resolve("/", path)
+
 		if err != nil {
 			return Tree{}, err
 		}
@@ -89,8 +93,10 @@ func Decode(bytes []byte) (Tree, error) {
 		}
 
 		found := Node{Directory: value == nil}
+
 		if value != nil {
 			data, err := base64.StdEncoding.DecodeString(*value)
+
 			if err != nil {
 				return Tree{}, Invalid
 			}
@@ -116,6 +122,7 @@ func Layout() Tree {
 
 func Encode(nodes Tree) []byte {
 	stored := map[string]*string{}
+
 	for path, found := range nodes {
 		stored[path] = nil
 

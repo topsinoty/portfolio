@@ -16,7 +16,8 @@ type arguments struct {
 	Resource string  `json:"resource"`
 	Lease    string  `json:"lease"`
 	Amount   *uint64 `json:"amount"`
-	Right    struct {
+
+	Right struct {
 		Subject string `json:"subject"`
 		Target  string `json:"target"`
 		Action  string `json:"action"`
@@ -29,11 +30,13 @@ func (epoch *Epoch) serve(caller Caller, thread string, request values.Request, 
 	_ = json.Unmarshal(request.Payload, &given)
 
 	answer := epoch.controlled
+
 	if request.Service == processService {
 		answer = epoch.processed
 	}
 
 	value, failure := answer(caller, thread, request.Operation, given, platform)
+
 	if failure.Failed {
 		return values.Encoded(failure)
 	}
@@ -65,6 +68,7 @@ func (epoch *Epoch) processed(
 		"Wait":       {given.Process},
 		"ForkThread": {given.Process, given.Entry},
 	}
+
 	if failure := present(required[operation]...); failure.Failed {
 		return output{}, failure
 	}
@@ -88,6 +92,7 @@ func (epoch *Epoch) processed(
 		return output{"process": found.Process, "tick": found.Tick, "roles": found.Roles}, failure
 	case "Wait":
 		ended, failure := epoch.Wait(caller, given.Process)
+
 		if failure.Failed {
 			return output{}, failure
 		}
@@ -118,6 +123,7 @@ func (epoch *Epoch) controlled(
 		"Reserve": {given.Process, given.Resource},
 		"Release": {given.Lease},
 	}
+
 	if failure := present(required[operation]...); failure.Failed {
 		return output{}, failure
 	}

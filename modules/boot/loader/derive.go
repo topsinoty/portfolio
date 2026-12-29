@@ -31,6 +31,7 @@ func (loader *Loader) Derive(modules []string) ([]libauthpol.Rule, []Facility) {
 
 	for _, module := range modules {
 		manifest := loader.Staged[module].Manifest
+
 		for _, role := range loader.roles(module, manifest) {
 			for _, need := range manifest.Needs {
 				approved = append(approved, libauthpol.Rule{

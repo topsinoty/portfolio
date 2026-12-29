@@ -11,6 +11,7 @@ const Program = "os.program#Program"
 
 func (loader *Loader) Run(asked values.Asked, kernel Kernel) values.Failure {
 	program, failure := loader.invocation(asked.Payload, kernel)
+
 	if failure.Failed {
 		return failure
 	}
@@ -33,6 +34,7 @@ func (loader *Loader) Faulted(kernel Kernel) []string {
 
 	for _, process := range ordered(loader.Invocations) {
 		found, over := ended(process, kernel)
+
 		if !over {
 			continue
 		}
@@ -71,11 +73,13 @@ func (loader *Loader) invocation(payload []byte, kernel Kernel) (Instance, value
 	var given struct {
 		Program string `json:"program"`
 	}
+
 	if json.Unmarshal(payload, &given) != nil || given.Program == "" {
 		return Instance{}, values.Rejected(values.Invalid)
 	}
 
 	module, failure := loader.named(given.Program)
+
 	if failure.Failed {
 		return Instance{}, failure
 	}

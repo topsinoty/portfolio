@@ -20,6 +20,7 @@ type (
 
 func spawn(module types.ID) spawned {
 	started, thread, failure := service.Spawn(string(module))
+
 	if failure.Failed {
 		return cm.Err[spawned](wire.Refusal(failure))
 	}
@@ -29,6 +30,7 @@ func spawn(module types.ID) spawned {
 
 func inspect(target types.ID) inspected {
 	state, failure := service.Inspect(string(target))
+
 	if failure.Failed {
 		return cm.Err[inspected](wire.Refusal(failure))
 	}
@@ -38,11 +40,13 @@ func inspect(target types.ID) inspected {
 
 func wait(target types.ID) waited {
 	ended, failure := service.Wait(string(target))
+
 	if failure.Failed {
 		return cm.Err[waited](wire.Refusal(failure))
 	}
 
 	code := cm.None[int32]()
+
 	if ended.Code != nil {
 		code = cm.Some(*ended.Code)
 	}
@@ -57,15 +61,19 @@ func init() {
 	process.Exports.ForkThread = contracts.Serve2(func(entry, target types.ID) wire.Named {
 		return wire.Identified(service.ForkThread(string(target), string(entry)))
 	})
+
 	process.Exports.Resume = contracts.Serve1(func(target types.ID) wire.Unit {
 		return wire.Finished(service.Resume(string(target)))
 	})
+
 	process.Exports.Suspend = contracts.Serve1(func(target types.ID) wire.Unit {
 		return wire.Finished(service.Suspend(string(target)))
 	})
+
 	process.Exports.Kill = contracts.Serve1(func(target types.ID) wire.Unit {
 		return wire.Finished(service.Kill(string(target)))
 	})
+
 	process.Exports.Yield = contracts.Serve0(func() wire.Unit { return wire.Finished(values.Failure{}) })
 	process.Exports.Origin = contracts.Serve0(func() origin {
 		return cm.Err[origin](wire.Refusal(values.Rejected(values.Missing)))

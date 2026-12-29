@@ -10,6 +10,7 @@ import (
 
 func (boot *Controller) unwind(system System) {
 	instances := slices.Sorted(maps.Keys(boot.loader.Instances))
+
 	for _, instance := range slices.Backward(instances) {
 		boot.quarantined = boot.loader.Deactivate(instance, system).Failed || boot.quarantined
 	}
@@ -20,6 +21,7 @@ func (boot *Controller) unwind(system System) {
 
 	boot.faults = []string{}
 	boot.finished = []loader.Launched{}
+
 	if boot.epoch != "" {
 		epoch := boot.epoch
 		boot.epoch = ""
@@ -45,23 +47,28 @@ func (boot *Controller) Shutdown(epoch string, system System) values.Failure {
 
 func (boot *Controller) run(budget uint64, system System) (bool, values.Failure) {
 	now, failure := system.Now()
+
 	if failure.Failed {
 		return false, failure
 	}
 
 	deadline := values.Saturating(now, budget)
+
 	for {
 		ready, failure := system.Run(budget)
+
 		if failure.Failed {
 			return false, failure
 		}
 
 		served, failure := boot.serveAll(system)
+
 		if failure.Failed {
 			return false, failure
 		}
 
 		moved, failure := boot.settle(system)
+
 		if failure.Failed || !ready && !served && !moved {
 			return false, failure
 		}
@@ -74,6 +81,7 @@ func (boot *Controller) run(budget uint64, system System) (bool, values.Failure)
 
 func (boot *Controller) settle(system System) (bool, values.Failure) {
 	now, failure := system.Now()
+
 	if failure.Failed {
 		return false, failure
 	}
@@ -94,6 +102,7 @@ func (boot *Controller) settle(system System) (bool, values.Failure) {
 	}
 
 	settled, failure := boot.loader.Settle(now, system)
+
 	if failure.Failed {
 		return false, failure
 	}

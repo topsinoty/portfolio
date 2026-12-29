@@ -22,6 +22,7 @@ func (loader *Loader) provider(
 	}
 
 	candidate, failure := loader.candidate(found.Contract)
+
 	if failure.Failed {
 		return "", failure
 	}
@@ -31,6 +32,7 @@ func (loader *Loader) provider(
 
 func (loader *Loader) build(module string, path map[string]bool, kernel Kernel) (Instance, values.Failure) {
 	stage, staged := loader.Staged[module]
+
 	if !staged {
 		return Instance{}, values.Rejected(values.Missing)
 	}
@@ -41,11 +43,13 @@ func (loader *Loader) build(module string, path map[string]bool, kernel Kernel) 
 
 	for _, found := range manifest.Imports {
 		facility, failure := loader.facility(found.Contract.Service, module)
+
 		if failure.Failed {
 			return Instance{}, failure
 		}
 
 		provider, failure := loader.provider(found, facility, path, kernel)
+
 		if failure.Failed && !found.Optional {
 			return Instance{}, failure
 		}
@@ -79,11 +83,13 @@ func (loader *Loader) build(module string, path map[string]bool, kernel Kernel) 
 		Needs:   manifest.Needs,
 		Roles:   loader.roles(module, manifest),
 	}
+
 	if failure := kernel.Stage(staging); failure.Failed {
 		return Instance{}, failure
 	}
 
 	process, thread, failure := kernel.Spawn(module)
+
 	if failure.Failed {
 		return Instance{}, failure
 	}
@@ -109,6 +115,7 @@ func (loader *Loader) build(module string, path map[string]bool, kernel Kernel) 
 		}
 
 		instance.Providers = append(instance.Providers, bound.provider)
+
 		if !bound.optional {
 			instance.Required = append(instance.Required, bound.provider)
 		}
@@ -124,6 +131,7 @@ func (loader *Loader) wire(
 	kernel Kernel,
 ) values.Failure {
 	held := loader.roles(module, loader.Staged[module].Manifest)
+
 	for _, need := range needs {
 		if !loader.Approved.Allows(held, need.Target, need.Action) {
 			continue
@@ -142,8 +150,10 @@ func (loader *Loader) wire(
 
 	for _, bound := range bindings {
 		target := bound.provider
+
 		if !values.Served(target) {
 			located, failure := loader.Locate(target)
+
 			if failure.Failed {
 				return failure
 			}

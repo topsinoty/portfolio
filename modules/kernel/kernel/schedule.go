@@ -29,6 +29,7 @@ func (epoch *Epoch) settle() {
 
 	for _, id := range ordered(epoch.Threads) {
 		thread := epoch.Threads[id]
+
 		if thread.State == values.Terminated || thread.State == values.Running {
 			continue
 		}
@@ -36,6 +37,7 @@ func (epoch *Epoch) settle() {
 		owner, known := epoch.Processes[thread.Process]
 
 		queued, called := epoch.Calls[thread.Call]
+
 		switch {
 		case thread.Suspended || known && owner.Suspended:
 			thread.State = values.Suspended
@@ -99,6 +101,7 @@ func (epoch *Epoch) Turn(platform Platform) (Turn, values.Failure) {
 	thread := epoch.pick()
 
 	found, known := epoch.Threads[thread]
+
 	if !known || found.State != values.Ready {
 		return Turn{}, values.Failure{}
 	}
@@ -117,6 +120,7 @@ func (epoch *Epoch) Turn(platform Platform) (Turn, values.Failure) {
 	returned, failure := platform.Dispatch(domain, thread, epoch.Capacity.Budget)
 
 	found.State = values.Ready
+
 	if returned.Cause == values.Expired {
 		found.Yielding = patience
 	}
@@ -128,11 +132,13 @@ func (epoch *Epoch) Turn(platform Platform) (Turn, values.Failure) {
 		return Turn{}, epoch.End(process, values.Faulted, platform)
 	case returned.Cause == values.Trap:
 		received, failure := platform.Receive(domain, thread)
+
 		if failure.Failed || received.Alias == "" || received.Operation == "" {
 			return Turn{}, epoch.End(process, values.Faulted, platform)
 		}
 
 		failure = epoch.Route(process, thread, received.Alias, received.Operation, received.Payload, platform)
+
 		if failure.Failed {
 			return Turn{}, failure
 		}
@@ -156,6 +162,7 @@ func (epoch *Epoch) exited(
 	owner, known := epoch.Processes[process]
 
 	initial := known && len(owner.Threads) > 0 && owner.Threads[0] == thread
+
 	if known && code != nil {
 		owner.LastCode = code
 	}
@@ -170,6 +177,7 @@ func (epoch *Epoch) exited(
 	}
 
 	record, recorded := epoch.Calls[call]
+
 	if !recorded {
 		return values.Failure{}
 	}
@@ -178,6 +186,7 @@ func (epoch *Epoch) exited(
 	received, failure := platform.Receive(epoch.domain(process), thread)
 
 	result := received.Payload
+
 	if failure.Failed {
 		result = values.Encoded(failure)
 	}
@@ -199,8 +208,10 @@ func (epoch *Epoch) run(budget uint64, platform Platform) (bool, values.Failure)
 	now, failure := platform.Now()
 
 	deadline := values.Saturating(now, budget)
+
 	for !failure.Failed && now < deadline && len(epoch.asked) == 0 {
 		turn, stopped := epoch.Turn(platform)
+
 		if stopped.Failed || turn.Idle {
 			return false, stopped
 		}

@@ -45,6 +45,7 @@ func (loader *Loader) Ready(instance string, kernel Kernel) bool {
 
 func (loader *Loader) Deactivate(instance string, kernel Kernel) values.Failure {
 	found, known := loader.Instances[instance]
+
 	if !known {
 		return values.Rejected(values.Missing)
 	}

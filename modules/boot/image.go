@@ -25,11 +25,13 @@ var (
 
 func with[T any](act func(*boot.Controller) (T, values.Failure)) (T, values.Failure) {
 	var none T
+
 	if busy {
 		return none, values.Rejected(values.Busy)
 	}
 
 	busy = true
+
 	defer func() { busy = false }()
 
 	return act(&booted)
@@ -37,6 +39,7 @@ func with[T any](act func(*boot.Controller) (T, values.Failure)) (T, values.Fail
 
 func blobs(given types.Artifacts) [][]byte {
 	var found [][]byte
+
 	for _, blob := range cm.List[cm.List[uint8]](given).Slice() {
 		found = append(found, blob.Slice())
 	}
@@ -46,6 +49,7 @@ func blobs(given types.Artifacts) [][]byte {
 
 func converted(given types.Plan) boot.Plan {
 	requested := boot.Plan{Profile: string(given.Profile), Policy: string(given.Policy)}
+
 	for _, role := range cm.List[types.Contract](given.Roles).Slice() {
 		requested.Roles = append(requested.Roles, wire.FromContract(role))
 	}
@@ -74,6 +78,7 @@ func start(
 		Catalog: catalog.Slice(),
 		Bundles: blobs(bundles),
 	}
+
 	epoch, failure := with(func(live *boot.Controller) (string, values.Failure) {
 		return live.Start(declared, converted(given), host{})
 	})
@@ -95,16 +100,19 @@ func derivation(
 	found, failure := with(func(*boot.Controller) (boot.Derived, values.Failure) {
 		return boot.Derive(written.Slice(), blobs(seeds), given)
 	})
+
 	if failure.Failed {
 		return cm.Err[derivedResult](wire.Refusal(failure))
 	}
 
 	var roles []types.Contract
+
 	for _, role := range found.Roles {
 		roles = append(roles, wire.ToContract(role))
 	}
 
 	var choices []types.Choice
+
 	for _, chosen := range found.Choices {
 		choices = append(
 			choices,
@@ -131,6 +139,7 @@ func deliver(input cm.List[uint8], operation types.ID) encoded {
 	output, failure := with(func(live *boot.Controller) ([]byte, values.Failure) {
 		return live.Deliver(string(operation), input.Slice(), host{})
 	})
+
 	if failure.Failed {
 		return cm.Err[encoded](wire.Refusal(failure))
 	}
@@ -142,6 +151,7 @@ func run(budget types.Amount) progress {
 	more, failure := with(func(live *boot.Controller) (bool, values.Failure) {
 		return live.Advance(uint64(budget), host{})
 	})
+
 	if failure.Failed {
 		return cm.Err[progress](wire.Refusal(failure))
 	}

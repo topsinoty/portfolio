@@ -17,6 +17,7 @@ func (service *Service) Halt(epoch string) values.Failure {
 
 func do(service *Service, act func(*Epoch) values.Failure) values.Failure {
 	epoch, failure := service.Kernel.Epoch()
+
 	if failure.Failed {
 		return failure
 	}
@@ -31,6 +32,7 @@ func (service *Service) Stage(staged values.Staged) values.Failure {
 func (service *Service) Spawn(module string) (process, thread string, failure values.Failure) {
 	failure = do(service, func(epoch *Epoch) values.Failure {
 		spawned, refused := epoch.Spawn(Loader, module, service.Platform)
+
 		if !refused.Failed {
 			process = spawned
 			thread = epoch.Processes[spawned].Threads[0]

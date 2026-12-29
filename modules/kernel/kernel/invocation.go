@@ -7,6 +7,7 @@ func (epoch *Epoch) Receive() (values.Asked, bool) {
 		next := epoch.asked[0]
 
 		epoch.asked = epoch.asked[1:]
+
 		if _, parked := epoch.unbound[next.Call]; parked || epoch.awaiting[next.Call] {
 			return next, true
 		}
@@ -29,6 +30,7 @@ func (epoch *Epoch) Respond(call string, outcome []byte, platform Platform) valu
 	delete(epoch.unbound, call)
 
 	record, known := epoch.Calls[call]
+
 	if !known {
 		return values.Failure{}
 	}
@@ -44,11 +46,13 @@ func (epoch *Epoch) Forward(caller Caller, call, process string, platform Platfo
 	}
 
 	waiting, parked := epoch.unbound[call]
+
 	if !parked {
 		return values.Rejected(values.Missing)
 	}
 
 	thread, failure := epoch.ForkThread(Loader, process, entry(waiting), waiting.Payload, platform)
+
 	if failure.Failed {
 		return failure
 	}
@@ -57,6 +61,7 @@ func (epoch *Epoch) Forward(caller Caller, call, process string, platform Platfo
 	epoch.Threads[thread].Call = call
 
 	epoch.forwarded[call] = process
+
 	if record, recorded := epoch.Calls[call]; recorded {
 		record.Provider = process
 		record.Handler = thread

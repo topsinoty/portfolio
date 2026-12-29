@@ -18,11 +18,13 @@ func shippedSeeds(t *testing.T) ([]byte, [][]byte) {
 	var written struct {
 		Seeds []string `toml:"seeds"`
 	}
+
 	if failure := toml.Unmarshal(source, &written); failure != nil {
 		t.Fatal(failure)
 	}
 
 	var seeds [][]byte
+
 	for _, name := range written.Seeds {
 		seeds = append(seeds, shipped(t, "modules/"+name+"/build/artifact.wasm"))
 	}
@@ -43,6 +45,7 @@ func Test_b10_the_built_policy_is_what_the_shipped_seeds_declare_for_the_roles_t
 	var declared struct {
 		Approve []libauthpol.Rule `json:"approve"`
 	}
+
 	if failure := json.Unmarshal(found.Policy, &declared); failure != nil {
 		t.Fatal(failure)
 	}
@@ -58,6 +61,7 @@ func Test_b10_v02_a_plan_its_seeds_do_not_match_derives_nothing(t *testing.T) {
 	source, seeds := shippedSeeds(t)
 	swap := func(from, to string) []byte {
 		changed := bytes.Replace(source, []byte(from), []byte(to), 1)
+
 		if bytes.Equal(changed, source) {
 			t.Fatal(from)
 		}
@@ -79,8 +83,10 @@ func Test_b10_v02_a_plan_its_seeds_do_not_match_derives_nothing(t *testing.T) {
 		{swap("'os.journal#Journal'", "'os.absent#Absent'"), seeds, "MISSING"},
 		{swap("profile = 'browser-component'", "profile = 'other'"), seeds, "UNSUPPORTED"},
 	}
+
 	for index, asked := range cases {
 		found, failure := boot.Derive(asked.source, asked.seeds, desktopSettings(t))
+
 		if reason(failure) != asked.want || len(found.Policy) > 0 {
 			t.Fatal(index, reason(failure))
 		}

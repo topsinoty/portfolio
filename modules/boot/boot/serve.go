@@ -55,11 +55,13 @@ func (boot *Controller) serveAll(system System) (bool, values.Failure) {
 
 	for {
 		asked, waiting, failure := system.Receive()
+
 		if failure.Failed || !waiting {
 			return served, failure
 		}
 
 		served = true
+
 		if failure := boot.serve(asked, system); failure.Failed {
 			return served, failure
 		}
@@ -96,6 +98,7 @@ func (boot *Controller) serve(asked values.Asked, system System) values.Failure 
 
 func reply(call string, value any, failure values.Failure, system System) values.Failure {
 	payload := values.Encoded(failure)
+
 	if !failure.Failed {
 		payload = values.Encode(map[string]any{"ok": value})
 	}
@@ -105,6 +108,7 @@ func reply(call string, value any, failure values.Failure, system System) values
 
 func (boot *Controller) replace(waiter string, given arguments, system System) values.Failure {
 	now, failure := system.Now()
+
 	if failure.Failed {
 		return failure
 	}
@@ -112,11 +116,13 @@ func (boot *Controller) replace(waiter string, given arguments, system System) v
 	deadline := values.Saturating(now, boot.profile.transitionTicks)
 
 	instance, failure := field(given.Instance)
+
 	if failure.Failed {
 		return failure
 	}
 
 	artifact, failure := blob(given.Artifact)
+
 	if failure.Failed {
 		return failure
 	}

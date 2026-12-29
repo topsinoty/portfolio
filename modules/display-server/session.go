@@ -26,6 +26,7 @@ func current(revision string) *types.Error {
 	}
 
 	stored := storage.Get(committed)
+
 	if failure := stored.Err(); failure != nil {
 		return failure
 	}
@@ -49,6 +50,7 @@ func save(snapshot types.Snapshot) saved {
 	}
 
 	checkpoint := files.Checkpoint()
+
 	if failure := checkpoint.Err(); failure != nil {
 		return cm.Err[saved](*failure)
 	}
@@ -60,11 +62,13 @@ func save(snapshot types.Snapshot) saved {
 	}
 
 	revision, body, sound := displayserver.Commit(kept, string(*checkpoint.OK()))
+
 	if !sound {
 		return cm.Err[saved](*wire.Rejected(types.ReasonInvalid))
 	}
 
 	put := storage.Put(cm.ToList(body), committed)
+
 	if failure := put.Err(); failure != nil {
 		return cm.Err[saved](*failure)
 	}
@@ -78,26 +82,31 @@ func restore() restored {
 	}
 
 	stored := storage.Get(committed)
+
 	if failure := stored.Err(); failure != nil {
 		return cm.Err[restored](*failure)
 	}
 
 	data := stored.OK().Some()
+
 	if data == nil {
 		return cm.OK[restored](cm.None[types.Snapshot]())
 	}
 
 	kept, sound := displayserver.Read(data.Slice())
+
 	if !sound {
 		return cm.Err[restored](*wire.Rejected(types.ReasonInvalid))
 	}
 
 	reverted := files.Restore(files.ID(kept.FilesRevision))
+
 	if failure := reverted.Err(); failure != nil {
 		return cm.Err[restored](*failure)
 	}
 
 	focused := cm.None[types.ID]()
+
 	if kept.Focused != nil {
 		focused = cm.Some(types.ID(*kept.Focused))
 	}
