@@ -1,4 +1,4 @@
-"""Read what a running OS serves about itself: its profile and the contracts it trusts."""
+"""Read what an OS says about itself, its profile and the contracts it trusts, from the copy topsi holds or from a running one."""
 
 import json
 import tomllib
@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 from topsi.release import stem
 
-DEFAULT = "https://topsinoty.com/assets/system"
+DEFAULT = str(Path(__file__).with_name("system"))
 
 
 class Refused(Exception):

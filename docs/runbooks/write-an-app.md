@@ -5,7 +5,7 @@ type: task
 # Write an app
 
 Make an app in any language that builds WebAssembly components, and install it from a link. You need neither this
-repository nor anything from it: the running OS serves its contracts, and `topsi` reads them from there.
+repository nor anything from it: `topsi` holds the system's contracts.
 
 ## Prerequisites
 
@@ -18,10 +18,10 @@ repository nor anything from it: the running OS serves its contracts, and `topsi
   not.
 
 ```sh
-alias topsi='uvx --from git+https://github.com/topsinoty/portfolio#subdirectory=tools/topsi topsi'
+uv tool install git+https://github.com/topsinoty/topsi
 ```
 
-`topsi` asks the deployed OS. For one that runs elsewhere, set `TOPSI_SYSTEM`, for example to
+To use the contracts of an OS that runs elsewhere, set `TOPSI_SYSTEM` to where it serves them, for example
 `http://127.0.0.1:4390/assets/system`.
 
 ## Make the folder
@@ -108,7 +108,7 @@ The window opens, and a note you enter is still there after a reload.
 - `refused MISSING` for the app's name means that it is not allowed yet.
 - `refused DENIED` from a call means that the manifest does not ask for that operation, or that it is one of the platform's own,
   such as `os.storage#Storage`, which no installed app may use.
-- `topsi` says that the system has another version of a contract: run `topsi sync`, read what changed in `contracts/` and
+- `topsi` says that the system has another version of a contract: upgrade `topsi`, run `topsi sync`, read what changed in `contracts/` and
   build again.
 
 ## See also

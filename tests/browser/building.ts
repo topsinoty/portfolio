@@ -10,7 +10,7 @@ import * as z from "zod/mini";
 import { origin, system } from "./support.ts";
 
 const examples = path.resolve("docs/examples");
-const cli = ["run", "--quiet", "--project", path.resolve("tools/topsi"), "--locked", "topsi"];
+const cli = ["run", "--quiet", "--project", path.resolve("build/topsi"), "--locked", "topsi"];
 const served = new Map<string, Uint8Array>();
 const elsewhere = createServer((request, response) => {
   cookies.push(request.headers.cookie);
@@ -31,7 +31,7 @@ export const address = `http://127.0.0.1:${String(port)}`;
 async function run(folder: string, command: string, ...words: ReadonlyArray<string>) {
   const child = spawn(command, words, {
     cwd: folder,
-    env: { ...process.env, GOWORK: "off", TOPSI_SYSTEM: `${origin}${system}` },
+    env: { ...process.env, GOWORK: "off" },
     stdio: ["ignore", "ignore", "pipe"],
   });
   const said: Array<string> = [];
@@ -98,6 +98,7 @@ export async function app(
 
   await build(folder);
   await topsi(folder, "check");
+  await topsi(folder, "--system", `${origin}${system}`, "check");
   await topsi(folder, "pack", "app.wasm");
   served.set(`/${name}.wasm`, await readFile(path.join(folder, "artifact.wasm")));
 }

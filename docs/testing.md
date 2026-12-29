@@ -25,10 +25,12 @@ Run every check through `mise exec node@26.15.1 pnpm@12.28.0 python@3.12 --`.
   `pnpm generate`.
 - `tools/topsi` packs each fetched module with a `manifest.toml` into an `artifact.wasm`. The bootloader and the kernel,
   which have none, are transpiled to an `index.js`.
+- The build assembles `build/topsi`, which is what `topsinoty/topsi` holds: `tools/topsi`, the contracts and the example
+  apps. The browser tests make their apps with that folder.
 - The unit tests of a module run in its own repository. Its release holds their outcome, and `pnpm evidence` files it
   under the rules with the rest.
 - Each twin in `docs/examples/<name>/<language>/` has its own `manifest.toml` declaring the contract it serves. The
-  build makes it with componentize-js and packs it with that manifest, so the platform and service tests run the same
+  build makes it with componentize-qjs and packs it with that manifest, so the platform and service tests run the same
   cases on both (F03).
 - `pnpm check` validates the contracts, generates everything again, and builds `dist/`
   to check its links.
