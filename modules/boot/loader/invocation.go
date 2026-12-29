@@ -71,10 +71,10 @@ func (loader *Loader) named(name string) (string, values.Failure) {
 
 func (loader *Loader) invocation(payload []byte, kernel Kernel) (Instance, values.Failure) {
 	var given struct {
-		Program string `json:"program"`
+		Program string `json:"program" validate:"required"`
 	}
 
-	if json.Unmarshal(payload, &given) != nil || given.Program == "" {
+	if json.Unmarshal(payload, &given) != nil || validate.Struct(given) != nil {
 		return Instance{}, values.Rejected(values.Invalid)
 	}
 

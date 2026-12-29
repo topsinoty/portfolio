@@ -6,11 +6,14 @@ import (
 	"io"
 
 	"github.com/BurntSushi/toml"
+	"github.com/go-playground/validator/v10"
 
 	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/libauthpol"
 )
+
+var validate = validator.New()
 
 type Settings struct {
 	Profile []byte
@@ -28,35 +31,31 @@ type profile struct {
 }
 
 type profileEntry struct {
-	ID string `toml:"id"`
+	ID string `toml:"id" validate:"required"`
 
 	Artifact struct {
-		MaxArtifactBytes int `toml:"max-artifact-bytes"`
+		MaxArtifactBytes int `toml:"max-artifact-bytes" validate:"gt=0"`
 	} `toml:"artifact"`
 
 	Transport struct {
-		QueueCapacity   int `toml:"queue-capacity"`
-		MaxPayloadBytes int `toml:"max-payload-bytes"`
+		QueueCapacity   int `toml:"queue-capacity"    validate:"gt=0"`
+		MaxPayloadBytes int `toml:"max-payload-bytes" validate:"gt=0"`
 	} `toml:"transport"`
 
 	Clock struct {
-		TicksPerSecond  uint64 `toml:"ticks-per-second"`
-		InterruptTicks  uint64 `toml:"interrupt-ticks"`
-		TransitionTicks uint64 `toml:"transition-ticks"`
+		TicksPerSecond  uint64 `toml:"ticks-per-second"  validate:"gt=0"`
+		InterruptTicks  uint64 `toml:"interrupt-ticks"   validate:"gt=0"`
+		TransitionTicks uint64 `toml:"transition-ticks"  validate:"gt=0"`
 	} `toml:"clock"`
 
-	Limits struct {
-		MemoryBytes      uint64 `toml:"memory-bytes"`
-		Threads          int    `toml:"threads"`
-		OutstandingCalls int    `toml:"outstanding-calls"`
-	} `toml:"limits"`
+	Limits values.Limits `toml:"limits"`
 
 	Capacity struct {
-		MemoryBytes           uint64 `toml:"memory-bytes"`
-		Threads               int    `toml:"threads"`
-		OutstandingCalls      int    `toml:"outstanding-calls"`
-		Leases                int    `toml:"leases"`
-		ControlReserveThreads int    `toml:"control-reserve-threads"`
+		MemoryBytes           uint64 `toml:"memory-bytes"            validate:"gt=0"`
+		Threads               int    `toml:"threads"                 validate:"gt=0"`
+		OutstandingCalls      int    `toml:"outstanding-calls"       validate:"gt=0"`
+		Leases                int    `toml:"leases"                  validate:"gt=0"`
+		ControlReserveThreads int    `toml:"control-reserve-threads" validate:"gt=0"`
 	} `toml:"capacity"`
 }
 
@@ -67,40 +66,15 @@ type policy struct {
 }
 
 type policyEntry struct {
-	ID         string             `json:"id"`
-	Approve    *[]libauthpol.Rule `json:"approve"`
-	Facilities *[]loader.Facility `json:"facilities"`
+	ID         string             `json:"id"         validate:"required"`
+	Approve    *[]libauthpol.Rule `json:"approve"    validate:"required"`
+	Facilities *[]loader.Facility `json:"facilities" validate:"required,dive"`
 }
 
 type catalogEntry struct {
-	Service   string `json:"service"`
-	Version   string `json:"version"`
-	Pin       string `json:"pin"`
-	Interface string `json:"interface"`
-}
+	values.Contract
 
-func (entry profileEntry) bounded() bool {
-	sizes := min(
-		entry.Clock.TicksPerSecond,
-		entry.Clock.InterruptTicks,
-		entry.Clock.TransitionTicks,
-		entry.Limits.MemoryBytes,
-		entry.Capacity.MemoryBytes,
-	)
-
-	counts := min(
-		entry.Artifact.MaxArtifactBytes,
-		entry.Transport.QueueCapacity,
-		entry.Transport.MaxPayloadBytes,
-		entry.Limits.Threads,
-		entry.Limits.OutstandingCalls,
-		entry.Capacity.Threads,
-		entry.Capacity.OutstandingCalls,
-		entry.Capacity.Leases,
-		entry.Capacity.ControlReserveThreads,
-	)
-
-	return sizes > 0 && counts > 0
+	Interface string `json:"interface" validate:"required"`
 }
 
 func (declared profile) met(bounds values.Bounds) bool {
@@ -126,7 +100,6 @@ func parseProfile(source []byte) (profile, values.Failure) {
 		return profile{}, unsupported
 	}
 
-	limits := entry.Limits
 	capacity := entry.Capacity
 	clock := entry.Clock
 	transport := entry.Transport
@@ -134,11 +107,7 @@ func parseProfile(source []byte) (profile, values.Failure) {
 	found := profile{
 		id: entry.ID,
 		capacity: values.Capacity{
-			Limits: values.Limits{
-				MemoryBytes:      limits.MemoryBytes,
-				Threads:          limits.Threads,
-				OutstandingCalls: limits.OutstandingCalls,
-			},
+			Limits:           entry.Limits,
 			MemoryBytes:      capacity.MemoryBytes,
 			Threads:          capacity.Threads,
 			OutstandingCalls: capacity.OutstandingCalls,
@@ -153,7 +122,7 @@ func parseProfile(source []byte) (profile, values.Failure) {
 		maxArtifact:     entry.Artifact.MaxArtifactBytes,
 	}
 
-	if !entry.bounded() {
+	if validate.Struct(entry) != nil {
 		return found, unsupported
 	}
 
@@ -181,7 +150,7 @@ func parsePolicy(source []byte) (policy, values.Failure) {
 		return found, invalid
 	}
 
-	if entry.ID == "" || entry.Approve == nil || entry.Facilities == nil {
+	if validate.Struct(entry) != nil {
 		return found, invalid
 	}
 
@@ -196,10 +165,6 @@ func parsePolicy(source []byte) (policy, values.Failure) {
 	found.approved = approved
 
 	for _, facility := range *entry.Facilities {
-		if facility.Service == "" || facility.Role == "" {
-			return found, invalid
-		}
-
 		found.facilities[facility] = true
 	}
 
@@ -224,7 +189,7 @@ func parseCatalog(source []byte, bundles [][]byte) ([]loader.Release, values.Fai
 	}
 
 	for _, entry := range entries {
-		if entry.Service == "" || entry.Version == "" || entry.Interface == "" {
+		if validate.Struct(entry) != nil {
 			return releases, invalid
 		}
 
@@ -237,11 +202,7 @@ func parseCatalog(source []byte, bundles [][]byte) ([]loader.Release, values.Fai
 		named[entry.Interface] = true
 
 		releases = append(releases, loader.Release{
-			Contract: values.Contract{
-				Service: entry.Service,
-				Version: entry.Version,
-				Pin:     entry.Pin,
-			},
+			Contract:  entry.Contract,
 			Interface: entry.Interface,
 			Bundle:    bundle,
 		})

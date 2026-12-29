@@ -7,47 +7,13 @@ import (
 	"topsinoty.com/modules/contracts/values"
 )
 
-type contractFields struct {
-	Service string `json:"service"`
-	Version string `json:"version"`
-	Pin     string `json:"pin"`
-}
-
 type arguments struct {
-	Instance string          `json:"instance"`
-	Module   string          `json:"module"`
-	Process  string          `json:"process"`
-	Artifact *[]byte         `json:"artifact"`
-	Role     *contractFields `json:"role"`
-	Contract *contractFields `json:"contract"`
-}
-
-func reference(given *contractFields) (values.Contract, values.Failure) {
-	if given == nil || given.Service == "" || given.Version == "" || given.Pin == "" {
-		return values.Contract{}, values.Rejected(values.Invalid)
-	}
-
-	return values.Contract{
-		Service: given.Service,
-		Version: given.Version,
-		Pin:     given.Pin,
-	}, values.Failure{}
-}
-
-func field(text string) (string, values.Failure) {
-	if text == "" {
-		return text, values.Rejected(values.Invalid)
-	}
-
-	return text, values.Failure{}
-}
-
-func blob(artifact *[]byte) ([]byte, values.Failure) {
-	if artifact == nil {
-		return []byte{}, values.Rejected(values.Invalid)
-	}
-
-	return *artifact, values.Failure{}
+	Instance string           `json:"instance" validate:"required"`
+	Module   string           `json:"module" validate:"required"`
+	Process  string           `json:"process" validate:"required"`
+	Artifact *[]byte          `json:"artifact" validate:"required"`
+	Role     *values.Contract `json:"role" validate:"required"`
+	Contract *values.Contract `json:"contract" validate:"required"`
 }
 
 func (boot *Controller) serveAll(system System) (bool, values.Failure) {
@@ -115,17 +81,9 @@ func (boot *Controller) replace(waiter string, given arguments, system System) v
 
 	deadline := values.Saturating(now, boot.profile.transitionTicks)
 
-	instance, failure := field(given.Instance)
-
-	if failure.Failed {
-		return failure
+	if validate.StructPartial(given, "Instance", "Artifact") != nil {
+		return values.Rejected(values.Invalid)
 	}
 
-	artifact, failure := blob(given.Artifact)
-
-	if failure.Failed {
-		return failure
-	}
-
-	return boot.loader.Replace(instance, artifact, waiter, deadline, system)
+	return boot.loader.Replace(given.Instance, *given.Artifact, waiter, deadline, system)
 }

@@ -43,6 +43,57 @@ func Test_m01_duplicate_aliases_and_zero_limits_are_invalid(t *testing.T) {
 	expect(t, inspected(loading, artifact(zero)), "INVALID")
 }
 
+func Test_m01_a_manifest_missing_or_blanking_any_stated_field_is_invalid(t *testing.T) {
+	loading := fresh()
+	image := component.Image([]string{iface("B")}, []string{iface("A")}, 0)
+	stated := spec{
+		name:    "whole",
+		imports: []imported{{service: "B"}},
+		exports: []string{"A"},
+		needs:   []values.Need{{Target: "/home", Action: "Read"}},
+		threads: 1,
+	}
+
+	text := manifest(stated, image)
+	bundles := [][]byte{bundle("B"), bundle("A")}
+	expect(t, inspected(loading, loader.Pack(image, []byte(text), bundles)), "ok")
+
+	refused := func(changed string) {
+		t.Helper()
+
+		if reason(inspected(loading, loader.Pack(image, []byte(changed), bundles))) != "INVALID" {
+			t.Error(changed)
+		}
+	}
+
+	for _, line := range strings.Split(text, "\n") {
+		if strings.Contains(line, " = ") {
+			refused(strings.Replace(text, line+"\n", "", 1))
+		}
+	}
+
+	need := "{ target = '/home', action = 'Read' }"
+
+	for found, replacement := range map[string]string{
+		"name = 'whole'":                                           "name = ''",
+		"alias = '" + iface("B") + "', ":                           "",
+		"optional = false, ":                                       "",
+		"service = '" + contract("B").Service:                      "service = '",
+		"service = '" + contract("A").Service + "', version = '1'": "service = '" + contract("A").Service + "', version = ''",
+		"target = '/home', ":                                       "",
+		"action = 'Read'":                                          "action = ''",
+		need:                                                       need + ", " + need,
+	} {
+		changed := strings.Replace(text, found, replacement, 1)
+
+		if changed == text {
+			t.Fatal(found)
+		}
+
+		refused(changed)
+	}
+}
+
 func Test_m02_c04_a_missing_or_self_pinned_bundle_is_invalid(t *testing.T) {
 	loading := fresh()
 	image := component.Image([]string{}, []string{iface("A")}, 0)

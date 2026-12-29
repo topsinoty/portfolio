@@ -5,12 +5,15 @@ import (
 	"strings"
 
 	"github.com/BurntSushi/toml"
+	"github.com/go-playground/validator/v10"
 )
 
+var validate = validator.New()
+
 type Rule struct {
-	Role   string `json:"role" toml:"role"`
-	Target string `json:"target" toml:"target"`
-	Action string `json:"action" toml:"action"`
+	Role   string `json:"role" toml:"role" validate:"required"`
+	Target string `json:"target" toml:"target" validate:"required"`
+	Action string `json:"action" toml:"action" validate:"required"`
 }
 
 type Policy map[Rule]bool
@@ -19,7 +22,7 @@ func New(rules []Rule) (Policy, bool) {
 	policy := Policy{}
 
 	for _, rule := range rules {
-		if rule.Role == "" || rule.Target == "" || rule.Action == "" {
+		if validate.Struct(rule) != nil {
 			return Policy{}, false
 		}
 

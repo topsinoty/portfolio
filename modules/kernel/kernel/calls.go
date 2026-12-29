@@ -3,25 +3,24 @@ package kernel
 import (
 	"encoding/json"
 
+	"github.com/go-playground/validator/v10"
+
 	"topsinoty.com/modules/contracts/values"
 )
+
+var validate = validator.New()
 
 type output = map[string]any
 
 type arguments struct {
-	Target   string  `json:"target"`
-	Process  string  `json:"process"`
-	Entry    string  `json:"entry"`
-	Grant    string  `json:"grant"`
-	Resource string  `json:"resource"`
-	Lease    string  `json:"lease"`
-	Amount   *uint64 `json:"amount"`
-
-	Right struct {
-		Subject string `json:"subject"`
-		Target  string `json:"target"`
-		Action  string `json:"action"`
-	} `json:"right"`
+	Target   string       `json:"target" validate:"required"`
+	Process  string       `json:"process" validate:"required"`
+	Entry    string       `json:"entry" validate:"required"`
+	Grant    string       `json:"grant" validate:"required"`
+	Resource string       `json:"resource" validate:"required"`
+	Lease    string       `json:"lease" validate:"required"`
+	Amount   *uint64      `json:"amount" validate:"required"`
+	Right    values.Right `json:"right"`
 }
 
 func (epoch *Epoch) serve(caller Caller, thread string, request values.Request, platform Platform) []byte {
@@ -44,16 +43,6 @@ func (epoch *Epoch) serve(caller Caller, thread string, request values.Request, 
 	return values.Encode(output{"ok": value})
 }
 
-func present(texts ...string) values.Failure {
-	for _, text := range texts {
-		if text == "" {
-			return values.Rejected(values.Invalid)
-		}
-	}
-
-	return values.Failure{}
-}
-
 func (epoch *Epoch) processed(
 	caller Caller,
 	thread, operation string,
@@ -61,16 +50,16 @@ func (epoch *Epoch) processed(
 	platform Platform,
 ) (output, values.Failure) {
 	required := map[string][]string{
-		"Inspect":    {given.Target},
-		"Suspend":    {given.Target},
-		"Resume":     {given.Target},
-		"Kill":       {given.Process},
-		"Wait":       {given.Process},
-		"ForkThread": {given.Process, given.Entry},
+		"Inspect":    {"Target"},
+		"Suspend":    {"Target"},
+		"Resume":     {"Target"},
+		"Kill":       {"Process"},
+		"Wait":       {"Process"},
+		"ForkThread": {"Process", "Entry"},
 	}
 
-	if failure := present(required[operation]...); failure.Failed {
-		return output{}, failure
+	if validate.StructPartial(given, required[operation]...) != nil {
+		return output{}, values.Rejected(values.Invalid)
 	}
 
 	switch operation {
@@ -118,32 +107,24 @@ func (epoch *Epoch) controlled(
 	platform Platform,
 ) (output, values.Failure) {
 	required := map[string][]string{
-		"Grant":   {given.Right.Subject, given.Right.Target, given.Right.Action},
-		"Revoke":  {given.Grant},
-		"Reserve": {given.Process, given.Resource},
-		"Release": {given.Lease},
+		"Grant":   {"Right.Subject", "Right.Target", "Right.Action"},
+		"Revoke":  {"Grant"},
+		"Reserve": {"Process", "Resource", "Amount"},
+		"Release": {"Lease"},
 	}
 
-	if failure := present(required[operation]...); failure.Failed {
-		return output{}, failure
+	if validate.StructPartial(given, required[operation]...) != nil {
+		return output{}, values.Rejected(values.Invalid)
 	}
 
 	switch operation {
 	case "Grant":
-		grant, failure := epoch.Grant(caller, values.Right{
-			Subject: given.Right.Subject,
-			Target:  given.Right.Target,
-			Action:  given.Right.Action,
-		})
+		grant, failure := epoch.Grant(caller, given.Right)
 
 		return output{"grant": grant}, failure
 	case "Revoke":
 		return output{}, epoch.Revoke(caller, given.Grant, platform)
 	case "Reserve":
-		if given.Amount == nil {
-			return output{}, values.Rejected(values.Invalid)
-		}
-
 		lease, failure := epoch.Reserve(caller, given.Process, given.Resource, *given.Amount)
 
 		return output{"lease": lease}, failure

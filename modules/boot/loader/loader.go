@@ -20,8 +20,8 @@ type Stage struct {
 }
 
 type Facility struct {
-	Service string `json:"service"`
-	Role    string `json:"role"`
+	Service string `json:"service" validate:"required"`
+	Role    string `json:"role" validate:"required"`
 }
 
 type Loader struct {
@@ -66,7 +66,7 @@ func (loader *Loader) release(contract values.Contract) (Release, values.Failure
 }
 
 func (loader *Loader) Releases() []values.Contract {
-	var trusted []values.Contract
+	trusted := []values.Contract{}
 
 	for _, release := range loader.Catalog {
 		trusted = append(trusted, release.Contract)

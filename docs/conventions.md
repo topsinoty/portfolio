@@ -52,7 +52,7 @@ follow RFC 2119. Lint enforces what it can (`config/eslint.ts`, `config/boundari
 - **One name, one line.** Unrelated values MUST NOT share an assignment, as in `a, b := x, y`.
 - **Types, not maps.** Data with known fields MUST be a struct, not a `map[string]any`.
 - **Named conditions.** A condition with more than three parts MUST get a name, as a variable or a method such as
-  `entry.whole()`.
+  `profile.met()`.
 - **Named constants.** Paths, limits and messages used by a tool SHOULD be constants at the top of the file.
 - **A search is a function.** It returns what it found and whether it found it.
 
@@ -103,9 +103,12 @@ Artifacts, manifests and pins follow the [contract and module rules](rules/contr
 ## Dependencies
 
 Every line written is a line maintained. Before writing a parser, validator, differ, archiver, RPC layer or formatter,
-use a native API or an installed dependency (see `package.json`). A new library MUST be widely used, maintained,
-small, permissively licensed and free of install scripts. There MUST NOT be a second library for something an
-existing one does.
+use a native API or an installed dependency (see `package.json`). Code that needs a library SHOULD add it, above all
+where it removes hand-written code. A new library MUST be widely used, maintained, permissively licensed and free of
+install scripts. There MUST NOT be a second library for something an existing one does.
+
+Go code MUST check outside data with `validator` tags on the struct it is read into, not with a condition per field.
+`StructPartial` checks a nested struct only when the call names each of its fields.
 
 ## Scripts
 

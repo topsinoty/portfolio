@@ -101,9 +101,9 @@ func Interrupted(ending Ending) Failure {
 }
 
 type Limits struct {
-	MemoryBytes      uint64
-	Threads          int
-	OutstandingCalls int
+	MemoryBytes      uint64 `json:"memoryBytes" toml:"memory-bytes" validate:"gt=0"`
+	Threads          int    `json:"threads" toml:"threads" validate:"gt=0"`
+	OutstandingCalls int    `json:"outstandingCalls" toml:"outstanding-calls" validate:"gt=0"`
 }
 
 type Bounds struct {
@@ -115,20 +115,20 @@ type Bounds struct {
 }
 
 type Contract struct {
-	Pin     string
-	Service string
-	Version string
+	Service string `json:"service" toml:"service" validate:"required"`
+	Version string `json:"version" toml:"version" validate:"required"`
+	Pin     string `json:"pin" toml:"pin" validate:"required"`
 }
 
 type Right struct {
-	Action  string
-	Subject string
-	Target  string
+	Subject string `json:"subject" validate:"required"`
+	Target  string `json:"target" validate:"required"`
+	Action  string `json:"action" validate:"required"`
 }
 
 type Need struct {
-	Target string
-	Action string
+	Target string `json:"target" toml:"target" validate:"required"`
+	Action string `json:"action" toml:"action" validate:"required"`
 }
 
 type Ended struct {
@@ -142,8 +142,8 @@ type Dispatched struct {
 }
 
 type Received struct {
-	Alias     string
-	Operation string
+	Alias     string `validate:"required"`
+	Operation string `validate:"required"`
 	Payload   []byte
 }
 

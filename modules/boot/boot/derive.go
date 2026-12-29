@@ -10,10 +10,10 @@ import (
 )
 
 type writtenPlan struct {
-	Kernel   string   `toml:"kernel"`
-	Profile  string   `toml:"profile"`
-	Policy   string   `toml:"policy"`
-	Terminal string   `toml:"terminal"`
+	Kernel   string   `toml:"kernel" validate:"required"`
+	Profile  string   `toml:"profile" validate:"required"`
+	Policy   string   `toml:"policy" validate:"required"`
+	Terminal string   `toml:"terminal" validate:"required"`
 	Seeds    []string `toml:"seeds"`
 	Roles    []string `toml:"roles"`
 	Choices  []struct {
@@ -31,10 +31,9 @@ type Derived struct {
 func parsePlan(source []byte) (writtenPlan, values.Failure) {
 	var written writtenPlan
 
-	meta, malformed := toml.Decode(string(source), &written)
-	named := written.Kernel != "" && written.Profile != "" && written.Policy != "" && written.Terminal != ""
+	meta, err := toml.Decode(string(source), &written)
 
-	if malformed != nil || len(meta.Undecoded()) > 0 || !named {
+	if err != nil || len(meta.Undecoded()) > 0 || validate.Struct(written) != nil {
 		return written, values.Rejected(values.Invalid)
 	}
 

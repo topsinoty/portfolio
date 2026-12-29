@@ -31,7 +31,7 @@ func (epoch *Epoch) Grant(caller Caller, right values.Right) (string, values.Fai
 	switch {
 	case !caller.trusted() && (!delegating || overreaching):
 		return "", values.Rejected(values.Denied)
-	case right.Subject == "" || right.Target == "" || right.Action == "":
+	case validate.Struct(right) != nil:
 		return "", values.Rejected(values.Invalid)
 	case !epoch.live(right.Subject):
 		return "", values.Rejected(values.Missing)

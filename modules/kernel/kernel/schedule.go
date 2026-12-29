@@ -133,7 +133,7 @@ func (epoch *Epoch) Turn(platform Platform) (Turn, values.Failure) {
 	case returned.Cause == values.Trap:
 		received, failure := platform.Receive(domain, thread)
 
-		if failure.Failed || received.Alias == "" || received.Operation == "" {
+		if failure.Failed || validate.Struct(received) != nil {
 			return Turn{}, epoch.End(process, values.Faulted, platform)
 		}
 

@@ -50,7 +50,7 @@ func (loader *Loader) build(module string, path map[string]bool, kernel Kernel) 
 
 		provider, failure := loader.provider(found, facility, path, kernel)
 
-		if failure.Failed && !found.Optional {
+		if failure.Failed && !*found.Optional {
 			return Instance{}, failure
 		}
 
@@ -62,7 +62,7 @@ func (loader *Loader) build(module string, path map[string]bool, kernel Kernel) 
 			alias:    found.Alias,
 			contract: found.Contract,
 			provider: provider,
-			optional: found.Optional,
+			optional: *found.Optional,
 		})
 	}
 
