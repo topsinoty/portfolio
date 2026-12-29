@@ -48,11 +48,11 @@ func (Storage) Save(session core.Session) error {
 }
 
 func (Presentation) Show(session core.Session) {
-	views := wire.Each(session.Windows, func(window core.Window) types.View {
+	views := wire.Each(session.Windows, func(window core.Window) presentation.View {
 		surface, held := session.Held[window.Key]
 
-		return types.View{Window: toWindow(window), Surface: toSurface(surface, held)}
+		return presentation.View{Window: toWindow(window), Surface: toSurface(surface, held)}
 	})
 
-	presentation.Show(toFocused(session.Focused), types.Views(cm.ToList(views)))
+	presentation.Show(toFocused(session.Focused), presentation.Views(cm.ToList(views)))
 }

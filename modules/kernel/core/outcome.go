@@ -20,7 +20,7 @@ func (epoch *Epoch) completeThread(owner process, thread string, code *int32) er
 	outcome, err := epoch.platform.Result(owner.domain, thread)
 
 	if err != nil {
-		return epoch.end(owner.id, values.Ended{End: values.Faulted})
+		return epoch.end(owner.id, Ended{End: Faulted})
 	}
 
 	epoch.closeCall(answered.id)
@@ -28,14 +28,14 @@ func (epoch *Epoch) completeThread(owner process, thread string, code *int32) er
 	if _, isOutcome, _ := values.Parse(outcome); !isOutcome {
 		return errors.Join(
 			epoch.reply(answered, values.Encoded(values.Failed)),
-			epoch.end(owner.id, values.Ended{End: values.Faulted}),
+			epoch.end(owner.id, Ended{End: Faulted}),
 		)
 	}
 
 	refused := epoch.reply(answered, outcome)
 
 	if answered.forwarded {
-		return errors.Join(refused, epoch.end(owner.id, values.Ended{End: values.Exited, Code: code}))
+		return errors.Join(refused, epoch.end(owner.id, Ended{End: Exited, Code: code}))
 	}
 
 	return refused
@@ -111,7 +111,7 @@ func (epoch *Epoch) withdrawCallsOf(consumer string) error {
 		}
 
 		if made.forwarded {
-			refused = errors.Join(refused, epoch.end(made.provider, values.Ended{End: values.Killed}))
+			refused = errors.Join(refused, epoch.end(made.provider, Ended{End: Killed}))
 		}
 	}
 
@@ -152,7 +152,7 @@ func (epoch *Epoch) reply(answered call, outcome []byte) error {
 }
 
 func (epoch *Epoch) wake(thread string, outcome []byte) error {
-	if state, err := epoch.processes.threadState(thread); err != nil || state == values.Terminated {
+	if state, err := epoch.processes.threadState(thread); err != nil || state == Terminated {
 		return nil
 	}
 
@@ -160,7 +160,7 @@ func (epoch *Epoch) wake(thread string, outcome []byte) error {
 	epoch.processes.setWaiting(thread, false)
 
 	if err := epoch.platform.Answer(owner.domain, thread, outcome); err != nil {
-		return epoch.end(owner.id, values.Ended{End: values.Faulted})
+		return epoch.end(owner.id, Ended{End: Faulted})
 	}
 
 	return nil

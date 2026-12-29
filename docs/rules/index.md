@@ -21,18 +21,20 @@ they check, and docs cite an ID instead of repeating the rule.
 
 ## Contracts
 
-A contract is a Smithy file, and it lives beside the code of the module that implements it. Two cases differ:
+A contract is a Smithy file, and it lives beside the code of the module that implements it. What stays in this repository MUST NOT need a contract file of a module that can leave it. Two cases differ:
 
 - A contract that many modules implement lives with the module that calls it. `Program` is in `modules/boot/loader`,
-  because the loader runs programs.
-- A type that several contracts use lives in `modules/contracts`.
+  because the loader runs programs, and `Kernel` is in `modules/boot/kernel`, because the plan can name another kernel.
+- A type that several contracts use is in the namespace `os.types`, in the folder that defines its meaning:
+  `modules/boot/types.smithy`, or `os/boot/host/types.smithy` for what the page draws. Any other type is in the file of
+  the one contract that uses it.
 
 [Contracts](../contracts.md) lists every operation.
 
 ## Change a rule or a contract
 
 1. Change the rule here, or the Smithy file of the contract, before any code.
-2. Give a changed contract a new version. `modules/contracts/pins.json` records the pin of every version, and
+2. Give a changed contract a new version. `scripts/contracts/pins.json` records the pin of every version, and
    `scripts/contracts/contracts.py` refuses a version whose contents changed (C07).
 3. Add or update a failing test that names the rule, then change the code.
 4. Never reuse the ID of a removed rule (V03).

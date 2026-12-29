@@ -3,8 +3,8 @@ package loader_test
 import (
 	"testing"
 
+	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/contracts/test"
-	"topsinoty.com/modules/contracts/values"
 )
 
 func Test_l07_deactivate_refuses_a_required_provider_but_not_an_optional_one(t *testing.T) {
@@ -35,7 +35,7 @@ func Test_l07_d05_deactivate_lets_an_admitted_call_finish_and_a_drained_provider
 	loading.stage(t, specA)
 	loading.holding = true
 	provider, process := loading.require(t, "A")
-	_, err := loading.kernel.Invoke(process, values.Request{Service: "demo#A", Operation: "Call"})
+	_, err := loading.kernel.Invoke(process, loader.Request{Service: "demo#A", Operation: "Call"})
 	test.Expect(t, err, "ok")
 	test.Expect(t, loading.tell(t, "", "Deactivate", fields{"instance": provider}), "ok")
 	loading.run(t)

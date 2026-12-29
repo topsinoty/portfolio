@@ -3,8 +3,8 @@ package loader_test
 import (
 	"testing"
 
+	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/contracts/test"
-	"topsinoty.com/modules/contracts/values"
 )
 
 func borrowing(name, role string) spec {
@@ -39,7 +39,7 @@ func Test_l07_s03_a_running_program_keeps_its_module_and_the_provider_it_require
 	loading.stage(t, specA)
 	module := loading.stage(t, borrowing("tool", "Program"))
 	provider, _ := loading.require(t, "A")
-	_, err := loading.kernel.Invoke(values.Programs, values.Request{Service: programService, Operation: "Run", Payload: []byte(`{"program":"tool"}`)})
+	_, err := loading.kernel.Invoke(loader.Programs, loader.Request{Service: programService, Operation: "Run", Payload: []byte(`{"program":"tool"}`)})
 	test.Expect(t, err, "ok")
 
 	_, err = loading.ServeRequests(0)
@@ -80,7 +80,7 @@ func Test_l07_l09_a_withdrawn_provider_keeps_what_it_requires_until_its_calls_ha
 			loading.run(t)
 		}
 
-		_, err := loading.kernel.Invoke(process, values.Request{Service: "demo#B", Operation: "Call"})
+		_, err := loading.kernel.Invoke(process, loader.Request{Service: "demo#B", Operation: "Call"})
 		test.Expect(t, err, "ok")
 
 		if replaced {

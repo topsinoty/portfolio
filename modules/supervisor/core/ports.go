@@ -2,12 +2,39 @@ package core
 
 import "topsinoty.com/modules/contracts/values"
 
+type State uint8
+
+const (
+	Suspended State = iota
+	Ready
+	Running
+	Waiting
+	Active
+	Terminated
+)
+
+var states = [...]string{"SUSPENDED", "READY", "RUNNING", "WAITING", "ACTIVE", "TERMINATED"}
+
+func (state State) String() string { return states[state] }
+
+type End uint8
+
+const (
+	Exited End = iota
+	Killed
+	Faulted
+)
+
+var ends = [...]string{"EXITED", "KILLED", "FAULTED"}
+
+func (end End) String() string { return ends[end] }
+
 type Processes interface {
 	Caller() (Caller, error)
-	State(process string) (values.State, error)
+	State(process string) (State, error)
 	Suspend(process string) error
 	Kill(process string) error
-	ConfirmEnd(process string) (values.End, error)
+	ConfirmEnd(process string) (End, error)
 }
 
 type Roles interface {
@@ -26,10 +53,10 @@ type Caller struct {
 
 type Finding struct {
 	Target        string
-	State         values.State
+	State         State
 	Uninspected   error
 	StopRequested bool
-	End           values.End
+	End           End
 	Unconfirmed   error
 	Restart       Restart
 }

@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/contracts/values"
 )
 
@@ -20,10 +21,10 @@ type process struct {
 	suspended bool
 	blocked   bool
 	retiring  bool
-	rights    []values.Right
+	rights    []loader.Right
 	links     []*link
 	queue     []*call
-	end       *values.Ended
+	end       *loader.Ended
 }
 
 func (found *process) thread() string { return found.id + "-initial" }
@@ -58,7 +59,7 @@ func (kernel *Kernel) Run(budget uint64) (bool, error) {
 	for deadline := now + budget; now < deadline && len(kernel.inbox) == 0; now, _ = kernel.Now() {
 		for _, found := range kernel.processes {
 			if found.drained() {
-				if err := kernel.stop(found, values.Killed); err != nil {
+				if err := kernel.stop(found, loader.Killed); err != nil {
 					return false, err
 				}
 			}
@@ -94,14 +95,14 @@ func (kernel *Kernel) step(running *process) error {
 
 	switch {
 	case step == "crash":
-		return kernel.stop(running, values.Faulted)
+		return kernel.stop(running, loader.Faulted)
 
 	case asks:
 		at := strings.LastIndex(asked, ".")
 		current.steps = current.steps[1:]
 		running.blocked = true
 
-		kernel.ask(running, values.Request{
+		kernel.ask(running, loader.Request{
 			Service:   asked[:at],
 			Operation: asked[at+1:],
 			Payload:   []byte(strings.ReplaceAll(payload, "$thread", running.thread())),
@@ -124,22 +125,22 @@ func (kernel *Kernel) finish(running *process, finished *call) error {
 	if _, isOutcome, _ := values.Parse([]byte(finished.result)); !isOutcome {
 		kernel.reply(finished, values.Encoded(values.Failed))
 
-		return kernel.stop(running, values.Faulted)
+		return kernel.stop(running, loader.Faulted)
 	}
 
 	kernel.reply(finished, []byte(finished.result))
 
 	if finished.forwarded {
-		return kernel.stop(running, values.Exited)
+		return kernel.stop(running, loader.Exited)
 	}
 
 	return nil
 }
 
-func (kernel *Kernel) ask(caller *process, request values.Request) {
+func (kernel *Kernel) ask(caller *process, request loader.Request) {
 	provider, linked := caller.provider(request.Service)
 
-	held := slices.ContainsFunc(caller.rights, func(right values.Right) bool {
+	held := slices.ContainsFunc(caller.rights, func(right loader.Right) bool {
 		return right.Target == request.Service && right.Action == request.Operation
 	})
 
@@ -147,13 +148,13 @@ func (kernel *Kernel) ask(caller *process, request values.Request) {
 	case !linked || !held:
 		kernel.wake(caller, values.Encoded(values.Denied))
 
-	case provider == values.AbsentProvider:
+	case provider == loader.AbsentProvider:
 		kernel.wake(caller, values.Encoded(values.Missing))
 
-	case provider == values.PlatformProvider:
+	case provider == loader.PlatformProvider:
 		kernel.wake(caller, []byte(`{"ok":{}}`))
 
-	case provider == values.KernelProvider:
+	case provider == loader.KernelProvider:
 		kernel.wake(caller, kernel.serve(request))
 
 	default:
@@ -165,7 +166,7 @@ func (kernel *Kernel) ask(caller *process, request values.Request) {
 	}
 }
 
-func (kernel *Kernel) serve(request values.Request) []byte {
+func (kernel *Kernel) serve(request loader.Request) []byte {
 	var given struct{ Process, Target string }
 
 	_ = json.Unmarshal(request.Payload, &given)
@@ -207,15 +208,15 @@ func (kernel *Kernel) relink(from, to string) {
 	}
 }
 
-func (kernel *Kernel) stop(ended *process, end values.End) error {
+func (kernel *Kernel) stop(ended *process, end loader.End) error {
 	pending := ended.queue
-	ended.end = &values.Ended{End: end}
+	ended.end = &loader.Ended{End: end}
 	kernel.Stopped = append(kernel.Stopped, ended.id)
 	ended.queue = nil
 	ended.rights = nil
 	ended.links = nil
 
-	kernel.relink(ended.id, values.AbsentProvider)
+	kernel.relink(ended.id, loader.AbsentProvider)
 	kernel.withdrawCallsOf(ended)
 
 	for _, waiting := range pending {

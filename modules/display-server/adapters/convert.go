@@ -5,10 +5,11 @@ import (
 
 	"topsinoty.com/modules/contracts/wire"
 	"topsinoty.com/modules/display-server/core"
+	"topsinoty.com/os/share/contracts/provide/session"
 	"topsinoty.com/os/share/contracts/types"
 )
 
-func fromSnapshot(snapshot types.Snapshot) (core.Arrangement, core.Serving) {
+func fromSnapshot(snapshot session.Snapshot) (core.Arrangement, core.Serving) {
 	arrangement := core.Arrangement{Focused: (*string)(snapshot.Focused.Some())}
 	serving := core.Serving{}
 
@@ -31,15 +32,15 @@ func fromSnapshot(snapshot types.Snapshot) (core.Arrangement, core.Serving) {
 	return arrangement, serving
 }
 
-func toSnapshot(session core.Session, found bool) cm.Option[types.Snapshot] {
+func toSnapshot(committed core.Session, found bool) cm.Option[session.Snapshot] {
 	if !found {
-		return cm.None[types.Snapshot]()
+		return cm.None[session.Snapshot]()
 	}
 
-	return cm.Some(types.Snapshot{
-		Revision: session.Revision,
-		Windows:  types.Windows(cm.ToList(wire.Each(session.Windows, toWindow))),
-		Focused:  toFocused(session.Focused),
+	return cm.Some(session.Snapshot{
+		Revision: committed.Revision,
+		Windows:  types.Windows(cm.ToList(wire.Each(committed.Windows, toWindow))),
+		Focused:  toFocused(committed.Focused),
 	})
 }
 

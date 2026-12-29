@@ -61,7 +61,7 @@ func (loader *Loader) Ready(id string) bool {
 func (loader *Loader) acceptsCalls(started *instance) bool {
 	state, err := loader.kernel.Inspect(started.thread)
 
-	return err == nil && state == values.Waiting
+	return err == nil && state == Waiting
 }
 
 func (loader *Loader) Lost(id string) bool {

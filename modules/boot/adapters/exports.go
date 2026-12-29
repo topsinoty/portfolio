@@ -17,10 +17,10 @@ type (
 
 func Export(boot *core.Controller) {
 	provided.Exports.Start = contracts.Serve4(func(
-		plan types.Plan,
-		policy types.Policy,
+		plan provided.Plan,
+		policy provided.Policy,
 		profile cm.List[uint8],
-		releases types.Releases,
+		releases provided.Releases,
 	) wire.Named[types.ID] {
 		settings := core.Settings{
 			Profile:  profile.Slice(),
@@ -49,8 +49,8 @@ func Export(boot *core.Controller) {
 
 	provided.Exports.Derive = contracts.Serve4(func(
 		profile cm.List[uint8],
-		releases types.Releases,
-		seeds types.Artifacts,
+		releases provided.Releases,
+		seeds provided.Artifacts,
 		source cm.List[uint8],
 	) deriveResult {
 		settings := core.Settings{Profile: profile.Slice(), Releases: fromReleases(releases)}

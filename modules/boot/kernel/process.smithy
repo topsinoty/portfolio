@@ -94,7 +94,7 @@ operation Wait {
 
     output := {
         @required
-        end: os.types#End
+        end: End
 
         code: Integer
     }
@@ -110,7 +110,7 @@ operation Inspect {
 
     output := {
         @required
-        state: os.types#State
+        state: State
     }
 }
 
@@ -135,4 +135,19 @@ operation Origin {
         @required
         roles: Ids
     }
+}
+
+enum State {
+    SUSPENDED
+    READY
+    RUNNING
+    WAITING
+    ACTIVE
+    TERMINATED
+}
+
+enum End {
+    EXITED
+    KILLED
+    FAULTED
 }

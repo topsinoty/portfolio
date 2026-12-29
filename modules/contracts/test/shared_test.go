@@ -38,6 +38,30 @@ func Test_a_failure_crosses_a_contract_and_back_unchanged(t *testing.T) {
 	}
 }
 
+func Test_an_error_no_contract_names_is_a_failure_and_never_a_refusal(t *testing.T) {
+	unnamed := errors.New("unnamed")
+
+	if got := wire.Ended(wire.Done(unnamed)); got != values.Failed {
+		t.Error(got)
+	}
+
+	if _, err := values.Decode(values.Encoded(unnamed)); err != values.Failed {
+		t.Error(err)
+	}
+}
+
+func Test_an_interruption_outweighs_the_refusal_it_comes_with(t *testing.T) {
+	both := errors.Join(values.Missing, values.Unknown)
+
+	if got := wire.Ended(wire.Done(both)); got != values.Unknown {
+		t.Error(got)
+	}
+
+	if _, err := values.Decode(values.Encoded(both)); err != values.Unknown {
+		t.Error(err)
+	}
+}
+
 func Test_a_failure_is_described_by_its_kind_and_reason(t *testing.T) {
 	if got := wire.Described(values.Missing); got != "refused MISSING" {
 		t.Error(got)

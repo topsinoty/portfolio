@@ -53,7 +53,7 @@ func (unpublished *unpublished) sendResult(launched *unpublishedProcess) error {
 			continue
 		}
 
-		return unpublished.send(launcher, values.Request{
+		return unpublished.send(launcher, Request{
 			Service:   applicationService,
 			Operation: "Finish",
 			Payload:   values.Encode(resultOf(launched)),

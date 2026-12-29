@@ -4,19 +4,20 @@ import (
 	"errors"
 	"testing"
 
+	"topsinoty.com/modules/boot/core"
 	"topsinoty.com/modules/contracts/test"
 	"topsinoty.com/modules/contracts/values"
 )
 
 func Test_p01_every_weaker_advertised_guarantee_prevents_startup(t *testing.T) {
-	weakenings := []func(*values.Bounds){
-		func(bounds *values.Bounds) { bounds.TicksPerSecond = 999 },
-		func(bounds *values.Bounds) { bounds.InterruptTicks = 51 },
-		func(bounds *values.Bounds) { bounds.TransitionTicks = 5001 },
-		func(bounds *values.Bounds) { bounds.MaxPayloadBytes-- },
-		func(bounds *values.Bounds) { bounds.Limits.MemoryBytes-- },
-		func(bounds *values.Bounds) { bounds.Limits.Threads-- },
-		func(bounds *values.Bounds) { bounds.Limits.OutstandingCalls-- },
+	weakenings := []func(*core.Bounds){
+		func(bounds *core.Bounds) { bounds.TicksPerSecond = 999 },
+		func(bounds *core.Bounds) { bounds.InterruptTicks = 51 },
+		func(bounds *core.Bounds) { bounds.TransitionTicks = 5001 },
+		func(bounds *core.Bounds) { bounds.MaxPayloadBytes-- },
+		func(bounds *core.Bounds) { bounds.Limits.MemoryBytes-- },
+		func(bounds *core.Bounds) { bounds.Limits.Threads-- },
+		func(bounds *core.Bounds) { bounds.Limits.OutstandingCalls-- },
 	}
 
 	for index, weaken := range weakenings {

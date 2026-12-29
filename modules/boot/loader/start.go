@@ -19,7 +19,7 @@ func (loader *Loader) start(path activating, module string) (*instance, error) {
 		return nil, err
 	}
 
-	staged := values.Staged{
+	staged := Staged{
 		Module:  module,
 		Profile: stage.Manifest.Profile,
 		Image:   stage.Image,
@@ -59,7 +59,7 @@ func (policy Policy) capped(asked values.Limits) values.Limits {
 	}
 }
 
-func (loader *Loader) prepare(process string, staged values.Staged, bindings []binding) error {
+func (loader *Loader) prepare(process string, staged Staged, bindings []binding) error {
 	if err := loader.grantApproved(process, staged); err != nil {
 		return err
 	}
@@ -73,13 +73,13 @@ func (loader *Loader) prepare(process string, staged values.Staged, bindings []b
 	return loader.kernel.Resume(process)
 }
 
-func (loader *Loader) grantApproved(process string, staged values.Staged) error {
+func (loader *Loader) grantApproved(process string, staged Staged) error {
 	for _, need := range staged.Needs {
 		if !loader.policy.Approved.Allows(staged.Roles, need.Target, need.Action) {
 			continue
 		}
 
-		right := values.Right{
+		right := Right{
 			Subject: process,
 			Target:  need.Target,
 			Action:  need.Action,
@@ -96,7 +96,7 @@ func (loader *Loader) grantApproved(process string, staged values.Staged) error 
 func (loader *Loader) link(process string, bound binding) error {
 	target := bound.provider
 
-	if !values.Served(target) {
+	if !Served(target) {
 		located, err := loader.Locate(target)
 
 		if err != nil {

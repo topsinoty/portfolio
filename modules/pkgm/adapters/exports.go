@@ -11,7 +11,7 @@ import (
 )
 
 type (
-	modulesResult  = cm.Result[types.ModuleIds, types.ModuleIds, types.Error]
+	modulesResult  = cm.Result[provided.ModuleIds, provided.ModuleIds, types.Error]
 	manifestResult = cm.Result[provided.ManifestShape, types.Manifest, types.Error]
 )
 
@@ -23,7 +23,7 @@ func ExportPackages(packages *core.Packages[types.Manifest]) {
 	provided.Exports.ListInstalled = contracts.Serve0(func() modulesResult {
 		modules, err := packages.ListInstalled()
 
-		return wire.Answer[modulesResult](types.ModuleIds(cm.ToList(wire.Each(modules, moduleID))), err)
+		return wire.Answer[modulesResult](provided.ModuleIds(cm.ToList(wire.Each(modules, moduleID))), err)
 	})
 
 	provided.Exports.Describe = contracts.Serve1(func(module types.ModuleID) manifestResult {

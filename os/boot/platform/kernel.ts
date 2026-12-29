@@ -1,12 +1,13 @@
 import * as z from "zod/mini";
 import { type Host, createPlatform } from "~/boot/platform/platform";
-import { plan, policy } from "~/boot/platform/settings";
+import { Choices, type Plan, Policy } from "@contracts/boot";
+import { Contracts } from "@contracts/types";
 
 const call = z.custom<(...values: ReadonlyArray<unknown>) => Promise<unknown>>(
   (value) => typeof value === "function",
 );
 const boot = z.object({ start: call, shutdown: call, deliver: call, run: call, derive: call });
-const derived = z.extend(z.pick(plan, { roles: true, choices: true }), { policy });
+const derived = z.object({ roles: Contracts, choices: Choices, policy: Policy });
 const exported = z.object({ boot });
 const operations = z.record(z.string(), call);
 const kernels = z.object({ kernel: operations, process: operations });
@@ -38,7 +39,7 @@ function linked(service: z.infer<typeof operations>) {
 }
 
 export async function startKernel(host: Host, module: unknown) {
-  type Plan = z.infer<typeof plan> & { seeds: ReadonlyArray<Uint8Array> };
+  type Requested = Omit<z.infer<typeof Plan>, "seeds"> & { seeds: ReadonlyArray<Uint8Array> };
 
   const platform = { "os:platform/platform": createPlatform(host) };
   const kernel = kernels.parse(await image.parse(host.kernel).start(platform));
@@ -69,7 +70,7 @@ export async function startKernel(host: Host, module: unknown) {
   }
 
   return {
-    start: async (requested: Plan) =>
+    start: async (requested: Requested) =>
       serial(async () =>
         z
           .string()

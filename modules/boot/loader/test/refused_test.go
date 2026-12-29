@@ -24,9 +24,9 @@ func (kernel *stubborn) Kill(process string) error {
 	return kernel.Kernel.Kill(process)
 }
 
-func (kernel *stubborn) Wait(process string) (values.Ended, error) {
+func (kernel *stubborn) Wait(process string) (loader.Ended, error) {
 	if kernel.refusals > 0 {
-		return values.Ended{}, values.Busy
+		return loader.Ended{}, values.Busy
 	}
 
 	return kernel.Kernel.Wait(process)

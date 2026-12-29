@@ -27,7 +27,7 @@ func Test_l03_an_absent_optional_provider_is_observable_and_does_not_block_activ
 
 	_, process := loading.require(t, "B")
 	loading.run(t)
-	test.Expect(t, loading.kernel.Ask(process, values.Request{Service: "demo#C", Operation: "Call"}), "ok")
+	test.Expect(t, loading.kernel.Ask(process, loader.Request{Service: "demo#C", Operation: "Call"}), "ok")
 
 	if !slices.Equal(loading.kernel.Answers, []string{missing}) {
 		t.Fatal(loading.kernel.Answers)
@@ -165,7 +165,7 @@ func Test_l10_a_dead_provider_is_withdrawn_its_mandatory_consumers_wait_and_opti
 		t.Fatal("suspension")
 	}
 
-	test.Expect(t, loading.kernel.Ask(independent, values.Request{Service: "demo#A", Operation: "Call"}), "ok")
+	test.Expect(t, loading.kernel.Ask(independent, loader.Request{Service: "demo#A", Operation: "Call"}), "ok")
 
 	if !slices.Equal(loading.kernel.Answers, []string{missing}) {
 		t.Fatal(loading.kernel.Answers)

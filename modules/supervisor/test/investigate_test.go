@@ -26,7 +26,7 @@ func Test_s09_an_expired_target_is_isolated_stopped_confirmed_restarted_and_reco
 		t.Fatal(system.calls)
 	}
 
-	if !finding.StopRequested || finding.End != values.Killed || finding.Restart.Instance != "replacement" {
+	if !finding.StopRequested || finding.End != core.Killed || finding.Restart.Instance != "replacement" {
 		t.Fatal(finding)
 	}
 }
@@ -55,7 +55,7 @@ func Test_s09_a_step_that_fails_ends_the_recovery_without_a_restart(t *testing.T
 
 func Test_s09_a_target_already_ended_is_not_stopped_again(t *testing.T) {
 	supervisor, system := opened()
-	system.state = values.Terminated
+	system.state = core.Terminated
 	expires(t, supervisor, system, nil)
 
 	if !slices.Equal(system.calls, []string{"State p1", "ConfirmEnd p1", "Record p1"}) {

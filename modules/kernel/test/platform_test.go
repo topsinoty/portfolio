@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	"topsinoty.com/modules/contracts/values"
+	"topsinoty.com/modules/kernel/core"
 )
 
 type entered struct {
@@ -23,8 +24,8 @@ type access struct {
 type fake struct {
 	tick       uint64
 	domains    int
-	script     map[string][]values.Dispatched
-	traps      map[string][]values.Received
+	script     map[string][]core.Dispatched
+	traps      map[string][]core.Received
 	results    map[string]string
 	silent     string
 	severed    string
@@ -39,8 +40,8 @@ type fake struct {
 
 func scripted() *fake {
 	return &fake{
-		script:   map[string][]values.Dispatched{},
-		traps:    map[string][]values.Received{},
+		script:   map[string][]core.Dispatched{},
+		traps:    map[string][]core.Received{},
 		results:  map[string]string{},
 		answered: map[string][]string{},
 		during:   func(string) {},
@@ -72,7 +73,7 @@ func (platform *fake) Enter(domain, thread, entry string, payload []byte) error 
 	return nil
 }
 
-func (platform *fake) Dispatch(_, thread string, _ uint64) (values.Dispatched, error) {
+func (platform *fake) Dispatch(_, thread string, _ uint64) (core.Dispatched, error) {
 	platform.tick++
 	platform.dispatched = append(platform.dispatched, thread)
 	platform.during(thread)
@@ -80,7 +81,7 @@ func (platform *fake) Dispatch(_, thread string, _ uint64) (values.Dispatched, e
 	queued := platform.script[thread]
 
 	if len(queued) == 0 {
-		return values.Dispatched{Cause: values.Exit, Code: coded(0)}, nil
+		return core.Dispatched{Cause: core.Exit, Code: coded(0)}, nil
 	}
 
 	platform.script[thread] = queued[1:]
@@ -88,11 +89,11 @@ func (platform *fake) Dispatch(_, thread string, _ uint64) (values.Dispatched, e
 	return queued[0], nil
 }
 
-func (platform *fake) Trapped(_, thread string) (values.Received, error) {
+func (platform *fake) Trapped(_, thread string) (core.Received, error) {
 	queued := platform.traps[thread]
 
 	if len(queued) == 0 {
-		return values.Received{}, values.Closed
+		return core.Received{}, values.Closed
 	}
 
 	platform.traps[thread] = queued[1:]
@@ -167,8 +168,8 @@ func (platform *fake) entriesOf(thread string) []entered {
 }
 
 func (platform *fake) trap(thread, alias, operation, payload string) {
-	platform.script[thread] = append(platform.script[thread], values.Dispatched{Cause: values.Trap})
-	platform.traps[thread] = append(platform.traps[thread], values.Received{
+	platform.script[thread] = append(platform.script[thread], core.Dispatched{Cause: core.Trap})
+	platform.traps[thread] = append(platform.traps[thread], core.Received{
 		Alias:     alias,
 		Operation: operation,
 		Payload:   []byte(payload),
@@ -179,6 +180,6 @@ func coded(code int32) *int32 {
 	return &code
 }
 
-func yielding(times int) []values.Dispatched {
-	return slices.Repeat([]values.Dispatched{{Cause: values.Yield}}, times)
+func yielding(times int) []core.Dispatched {
+	return slices.Repeat([]core.Dispatched{{Cause: core.Yield}}, times)
 }

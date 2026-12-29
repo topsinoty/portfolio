@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"topsinoty.com/modules/contracts/values"
+	"topsinoty.com/modules/kernel/core"
 )
 
 func quoted(name, value string) string {
@@ -24,7 +24,7 @@ func (machine *machine) privileged(process started, services ...string) {
 	machine.t.Helper()
 
 	for _, service := range services {
-		machine.link(process, values.KernelProvider, service, service)
+		machine.link(process, core.KernelProvider, service, service)
 
 		for _, operation := range privileged[service] {
 			machine.grant(process, service, operation)
@@ -35,8 +35,8 @@ func (machine *machine) privileged(process started, services ...string) {
 func Test_f07_an_unauthorized_caller_learns_nothing_about_whether_a_target_exists(t *testing.T) {
 	machine := booted(t)
 	outsider := machine.running()
-	machine.link(outsider, values.KernelProvider, processService, processService)
-	machine.link(outsider, values.KernelProvider, kernelService, kernelService)
+	machine.link(outsider, core.KernelProvider, processService, processService)
+	machine.link(outsider, core.KernelProvider, kernelService, kernelService)
 	target := machine.spawn()
 	grant := machine.grant(target, "demo#Echo", "Say")
 
@@ -80,7 +80,7 @@ func Test_f07_an_unauthorized_caller_learns_nothing_about_whether_a_target_exist
 		machine.same([]string{answer}, []string{denied})
 	}
 
-	if state := machine.state(target.id); state != values.Suspended {
+	if state := machine.state(target.id); state != core.Suspended {
 		t.Fatal(state)
 	}
 }
@@ -92,7 +92,7 @@ func Test_f05_an_ordinary_module_is_denied_every_privileged_entry_to_spawning_li
 	ordinary := machine.running()
 	machine.privileged(ordinary, processService, kernelService)
 	target := machine.spawn()
-	lease, err := machine.Reserve(target.id, values.Memory, 10)
+	lease, err := machine.Reserve(target.id, core.Memory, 10)
 	machine.expect(err, "ok")
 
 	entries := []string{
@@ -114,7 +114,7 @@ func Test_f05_an_ordinary_module_is_denied_every_privileged_entry_to_spawning_li
 	)
 	machine.expect(machine.Release(lease), "ok")
 
-	if state := machine.state(target.id); state != values.Suspended {
+	if state := machine.state(target.id); state != core.Suspended {
 		t.Fatal(state)
 	}
 }
@@ -138,7 +138,7 @@ func Test_i03_a_module_cannot_grant_itself_and_no_grant_exceeds_declared_needs(t
 		[]string{denied, denied, denied, missing, denied, missing},
 	)
 
-	for _, wider := range []values.Right{
+	for _, wider := range []core.Right{
 		{Subject: other.id, Target: "demo#Echo", Action: "Delete"},
 		{Subject: other.id, Target: "os.files#Files", Action: "Read"},
 	} {
@@ -203,7 +203,7 @@ func Test_i03_k05_a_process_with_the_right_acts_on_others_and_is_refused_waiting
 func Test_i04_the_kernel_answers_only_its_own_two_services(t *testing.T) {
 	machine := booted(t)
 	process := machine.running()
-	machine.link(process, values.KernelProvider, "echo", "demo#Echo")
+	machine.link(process, core.KernelProvider, "echo", "demo#Echo")
 	machine.grant(process, "demo#Echo", "Say")
 
 	machine.same([]string{machine.ask(process, "echo", "Say", "{}")}, []string{denied})
@@ -243,7 +243,7 @@ func Test_i05_revoking_from_a_process_that_ends_meanwhile_closes_every_link_it_h
 
 	machine.expect(machine.Unlink(consumer.id, "echo"), "MISSING")
 	machine.expect(machine.Unlink(consumer.id, "second"), "MISSING")
-	machine.ends(values.Faulted, consumer)
+	machine.ends(core.Faulted, consumer)
 }
 
 func Test_i07_a_restarted_module_inherits_no_authority_from_its_old_identity(t *testing.T) {
@@ -256,6 +256,6 @@ func Test_i07_a_restarted_module_inherits_no_authority_from_its_old_identity(t *
 	machine.link(fresh, provider.id, "echo", "demo#Echo")
 	machine.same([]string{machine.ask(fresh, "echo", "Say", "{}")}, []string{denied})
 
-	_, err := machine.Grant(values.Right{Subject: old.id, Target: "demo#Echo", Action: "Say"})
+	_, err := machine.Grant(core.Right{Subject: old.id, Target: "demo#Echo", Action: "Say"})
 	machine.expect(err, "MISSING")
 }

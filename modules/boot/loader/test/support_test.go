@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"topsinoty.com/modules/boot/core"
 	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/boot/loader/test/component"
 	"topsinoty.com/modules/boot/test/standin"
@@ -94,7 +95,7 @@ func assembledWith(t *testing.T, policy loader.Policy) *assembly {
 	loading := &assembly{staging: newStaging(), result: `{"ok":{}}`}
 	loading.kernel = standin.New(loading.behave)
 	loading.Loader = loader.New("e1", loading.staging, policy, loading.kernel)
-	test.Expect(t, loading.kernel.Initialize("e1", "policy", values.Capacity{}), "ok")
+	test.Expect(t, loading.kernel.Initialize("e1", "policy", core.Capacity{}), "ok")
 
 	return loading
 }
@@ -157,7 +158,7 @@ type answer struct {
 func (loading *assembly) request(t *testing.T, caller, operation string, input fields) (call string) {
 	t.Helper()
 
-	call, err := loading.kernel.AskLoader(caller, values.Request{
+	call, err := loading.kernel.AskLoader(caller, loader.Request{
 		Service:   "os.loader#Loader",
 		Operation: operation,
 		Payload:   values.Encode(input),

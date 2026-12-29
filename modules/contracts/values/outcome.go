@@ -2,7 +2,6 @@ package values
 
 import (
 	"encoding/json"
-	"errors"
 )
 
 type outcome struct {
@@ -24,13 +23,11 @@ type interruption struct {
 }
 
 func Encoded(err error) []byte {
-	if ending, interrupted := errors.AsType[Ending](err); interrupted {
-		return Encode(outcome{Err: &refusal{Interrupted: &interruption{Outcome: ending.Error()}}})
+	if reason, refused := Refusal(err); refused {
+		return Encode(outcome{Err: &refusal{Rejected: &rejection{Reason: reason.Error()}}})
 	}
 
-	reason, _ := errors.AsType[Reason](err)
-
-	return Encode(outcome{Err: &refusal{Rejected: &rejection{Reason: reason.Error()}}})
+	return Encode(outcome{Err: &refusal{Interrupted: &interruption{Outcome: Interruption(err).Error()}}})
 }
 
 func Encode(value any) []byte {

@@ -6,19 +6,25 @@ import (
 	"topsinoty.com/modules/contracts/values"
 )
 
+type Right struct {
+	Subject string `json:"subject"`
+	Target  string `json:"target"`
+	Action  string `json:"action"`
+}
+
 type rights struct {
-	granted map[string]values.Right
+	granted map[string]Right
 }
 
 func newRights() rights {
-	return rights{granted: map[string]values.Right{}}
+	return rights{granted: map[string]Right{}}
 }
 
-func (rights *rights) add(grant string, right values.Right) {
+func (rights *rights) add(grant string, right Right) {
 	rights.granted[grant] = right
 }
 
-func (rights *rights) find(grant string) (values.Right, error) {
+func (rights *rights) find(grant string) (Right, error) {
 	right, known := rights.granted[grant]
 
 	if !known {
@@ -28,7 +34,7 @@ func (rights *rights) find(grant string) (values.Right, error) {
 	return right, nil
 }
 
-func (rights *rights) remove(grant string) (values.Right, error) {
+func (rights *rights) remove(grant string) (Right, error) {
 	right, err := rights.find(grant)
 	delete(rights.granted, grant)
 
@@ -36,12 +42,12 @@ func (rights *rights) remove(grant string) (values.Right, error) {
 }
 
 func (rights *rights) removeAllOf(subject string) {
-	maps.DeleteFunc(rights.granted, func(_ string, right values.Right) bool {
+	maps.DeleteFunc(rights.granted, func(_ string, right Right) bool {
 		return right.Subject == subject
 	})
 }
 
-func (rights *rights) holds(wanted values.Right) bool {
+func (rights *rights) holds(wanted Right) bool {
 	for _, right := range rights.granted {
 		if right == wanted {
 			return true

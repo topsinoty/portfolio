@@ -5,7 +5,8 @@ namespace os.presentation
 use os.types#Id
 use os.types#Interrupted
 use os.types#Rejected
-use os.types#Views
+use os.types#Surface
+use os.types#Window
 
 /// The presentation facility. The platform provides it, and policy names the roles that may use it.
 service Presentation {
@@ -28,4 +29,16 @@ operation Show {
 
         focused: Id
     }
+}
+
+/// A window with what it holds, or nothing before its application has drawn.
+structure View {
+    @required
+    window: Window
+
+    surface: Surface
+}
+
+list Views {
+    member: View
 }

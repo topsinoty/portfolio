@@ -13,7 +13,7 @@ import (
 
 type (
 	spawned   = cm.Result[provided.SpawnOutputShape, provided.SpawnOutput, types.Error]
-	inspected = cm.Result[provided.ErrorShape, types.State, types.Error]
+	inspected = cm.Result[provided.ErrorShape, provided.State, types.Error]
 	waited    = cm.Result[provided.WaitOutputShape, provided.WaitOutput, types.Error]
 	stamped   = cm.Result[provided.OriginOutputShape, provided.OriginOutput, types.Error]
 )
@@ -65,7 +65,7 @@ func ExportProcess(kernel *core.Kernel) {
 		}
 
 		ended, err := epoch.Wait(string(process))
-		output := provided.WaitOutput{End: types.End(ended.End), Code: wire.Optional(ended.Code)}
+		output := provided.WaitOutput{End: provided.End(ended.End), Code: wire.Optional(ended.Code)}
 
 		return wire.Answer[waited](output, err)
 	})
@@ -74,12 +74,12 @@ func ExportProcess(kernel *core.Kernel) {
 		epoch, err := kernel.LiveEpoch()
 
 		if err != nil {
-			return wire.Answer[inspected](types.State(values.Terminated), err)
+			return wire.Answer[inspected](provided.State(core.Terminated), err)
 		}
 
 		state, err := epoch.Inspect(string(target))
 
-		return wire.Answer[inspected](types.State(state), err)
+		return wire.Answer[inspected](provided.State(state), err)
 	})
 
 	provided.Exports.Kill = contracts.Serve1(func(process types.ProcessID) wire.Unit {

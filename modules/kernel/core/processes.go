@@ -6,6 +6,32 @@ import (
 	"topsinoty.com/modules/contracts/values"
 )
 
+type Staged struct {
+	Module  string
+	Profile string
+	Image   []byte
+	Limits  values.Limits
+	Needs   []values.Need
+	Roles   []string
+}
+
+type Ended struct {
+	End  End
+	Code *int32
+}
+
+type End uint8
+
+const (
+	Exited End = iota
+	Killed
+	Faulted
+)
+
+var ends = [...]string{"EXITED", "KILLED", "FAULTED"}
+
+func (end End) String() string { return ends[end] }
+
 type process struct {
 	id        string
 	domain    string
@@ -16,7 +42,7 @@ type process struct {
 	suspended bool
 	serving   bool
 	retiring  bool
-	ended     *values.Ended
+	ended     *Ended
 }
 
 type processes struct {
@@ -34,7 +60,7 @@ func newProcesses(threadLimit int) processes {
 	}
 }
 
-func (processes *processes) add(id, initialThread, domain string, staged values.Staged) {
+func (processes *processes) add(id, initialThread, domain string, staged Staged) {
 	started := &process{
 		id:        id,
 		domain:    domain,
@@ -85,17 +111,17 @@ func (processes *processes) liveDomains() []string {
 	return domains
 }
 
-func (processes *processes) state(id string) (values.State, error) {
+func (processes *processes) state(id string) (State, error) {
 	found, err := processes.find(id)
 
 	switch {
 	case err != nil || found.ended != nil:
-		return values.Terminated, err
+		return Terminated, err
 	case found.suspended:
-		return values.Suspended, nil
+		return Suspended, nil
 	}
 
-	return values.Active, nil
+	return Active, nil
 }
 
 func (processes *processes) setSuspended(target string, suspended bool) error {
@@ -134,7 +160,7 @@ func (processes *processes) retired() []string {
 	return found
 }
 
-func (processes *processes) end(id string, ended values.Ended) {
+func (processes *processes) end(id string, ended Ended) {
 	ending := processes.known[id]
 	ending.ended = &ended
 

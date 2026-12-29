@@ -12,19 +12,19 @@ const processService = "os.process#Process"
 type output = map[string]any
 
 type arguments struct {
-	Target   string       `json:"target"`
-	Process  string       `json:"process"`
-	Entry    string       `json:"entry"`
-	Grant    string       `json:"grant"`
-	Resource string       `json:"resource"`
-	Lease    string       `json:"lease"`
-	Amount   uint64       `json:"amount"`
-	Right    values.Right `json:"right"`
+	Target   string     `json:"target"`
+	Process  string     `json:"process"`
+	Entry    string     `json:"entry"`
+	Grant    string     `json:"grant"`
+	Resource string     `json:"resource"`
+	Lease    string     `json:"lease"`
+	Amount   uint64     `json:"amount"`
+	Right    core.Right `json:"right"`
 }
 
 type Requests struct{}
 
-func (Requests) Serve(requester core.Requester, request values.Request) []byte {
+func (Requests) Serve(requester core.Requester, request core.Request) []byte {
 	var given arguments
 
 	if json.Unmarshal(request.Payload, &given) != nil {

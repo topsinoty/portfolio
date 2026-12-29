@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import * as z from "zod/mini";
 import { startKernel } from "~/boot/platform/kernel";
-import { frame } from "~/boot/display/window";
+import { ShowInput } from "@contracts/presentation";
 import { nodeHost } from "./support/host.ts";
 import { settle } from "./support/programs.ts";
 
@@ -98,7 +98,7 @@ await test("B08 D03: every user action is committed, and a reload shows the last
 
   assert.ok(last);
   assert.equal(first, last);
-  const drawn = frame.parse(JSON.parse(last.slice("Show ".length)));
+  const drawn = ShowInput.parse(JSON.parse(last.slice("Show ".length)));
 
   assert.deepEqual(drawn, {
     focused: key,

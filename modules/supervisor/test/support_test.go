@@ -13,7 +13,7 @@ var files = values.Contract{Service: "os.files#Files", Version: "0.5.0", Pin: "s
 type system struct {
 	caller  core.Caller
 	server  string
-	state   values.State
+	state   core.State
 	failing map[string]error
 	calls   []string
 	found   []core.Finding
@@ -29,7 +29,7 @@ func (system *system) Caller() (core.Caller, error) {
 	return system.caller, system.failing["Caller"]
 }
 
-func (system *system) State(process string) (values.State, error) {
+func (system *system) State(process string) (core.State, error) {
 	return system.state, system.asked("State", process)
 }
 
@@ -37,8 +37,8 @@ func (system *system) Suspend(process string) error { return system.asked("Suspe
 
 func (system *system) Kill(process string) error { return system.asked("Kill", process) }
 
-func (system *system) ConfirmEnd(process string) (values.End, error) {
-	return values.Killed, system.asked("ConfirmEnd", process)
+func (system *system) ConfirmEnd(process string) (core.End, error) {
+	return core.Killed, system.asked("ConfirmEnd", process)
 }
 
 func (system *system) Server(role values.Contract) (string, error) {
@@ -59,7 +59,7 @@ func opened() (*core.Supervisor, *system) {
 	system := &system{
 		caller:  core.Caller{Process: "p1"},
 		server:  "p1",
-		state:   values.Active,
+		state:   core.Active,
 		failing: map[string]error{},
 	}
 

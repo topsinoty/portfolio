@@ -92,8 +92,14 @@ fixed.
 - Files is not told that a process ended, so it keeps that process's working directory until it restarts itself (S07).
 - A commit that cannot be shown is reported nowhere, and the page stays as it was until the next commit.
 
+- A program that `Launch` started ends KILLED after it answered, because the loader stops it. Its launcher gets the real result.
+- The browser host always reports exit code 0 for a process. The code of `Program.Run` is in its answer.
+- A provider that waits for another service can count as ready too early, because the contract has no better signal.
+- `Watch` can start a provider only by asking who fills the role, because the loader has no operation that only looks.
+
 ### Limits
 
+- A staged image stays in the kernel until the epoch ends, because no operation releases it.
 - `memoryBytes` reaches the platform but is not applied, so a module that leaks grows until the browser stops it.
 - Payloads in flight are bounded per call and by queue length, not in total (Q03).
 - Files keeps the whole tree in one record, so it is bounded by the payload limit. Every key typed in a terminal saves the whole tree again.
@@ -112,8 +118,10 @@ fixed.
 
 ### Code
 
-- `Plan` in `os/boot/platform/kernel.ts` and `Bounds` in `os/boot/platform/platform.ts` restate shapes the
-  contracts already declare.
+- `Bounds` in `os/boot/platform/platform.ts` restates a shape the contracts already declare.
+- `scripts/build/wasm.ts` picks a build by the language it finds. It goes when each module is built in its own repository.
+- `modules/contracts` is a library for Go modules, in spite of its name. No other language needs it.
+- TypeScript is the only language besides Go that an example proves, with `docs/examples/journal/ts`.
 
 ## See also
 

@@ -12,7 +12,7 @@ import (
 
 type (
 	statResult = cm.Result[provided.StatOutputShape, provided.StatOutput, types.Error]
-	listResult = cm.Result[types.Entries, types.Entries, types.Error]
+	listResult = cm.Result[provided.Entries, provided.Entries, types.Error]
 )
 
 func Export(files *core.Files) {
@@ -28,7 +28,7 @@ func Export(files *core.Files) {
 
 	provided.Exports.Stat = contracts.Serve1(func(path provided.Path) statResult {
 		found, err := files.Stat(string(path))
-		size := types.ByteCount(found.Size)
+		size := provided.ByteCount(found.Size)
 
 		return wire.Answer[statResult](provided.StatOutput{Directory: found.Directory, Size: size}, err)
 	})
@@ -36,7 +36,7 @@ func Export(files *core.Files) {
 	provided.Exports.List = contracts.Serve1(func(path provided.Path) listResult {
 		children, err := files.List(string(path))
 
-		return wire.Answer[listResult](types.Entries(cm.ToList(wire.Each(children, fileEntry))), err)
+		return wire.Answer[listResult](provided.Entries(cm.ToList(wire.Each(children, fileEntry))), err)
 	})
 
 	provided.Exports.Chdir = contracts.Serve1(func(path provided.Path) wire.Named[provided.Path] {
@@ -52,6 +52,6 @@ func Export(files *core.Files) {
 	})
 }
 
-func fileEntry(child core.Entry) types.FileEntry {
-	return types.FileEntry{Name: types.ID(child.Name), Directory: child.Directory}
+func fileEntry(child core.Entry) provided.FileEntry {
+	return provided.FileEntry{Name: types.ID(child.Name), Directory: child.Directory}
 }

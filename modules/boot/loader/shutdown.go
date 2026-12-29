@@ -24,7 +24,7 @@ func (loader *Loader) WithdrawUnused(kept values.Contract) (withdrawn bool, refu
 			continue
 		}
 
-		if err := loader.withdraw(id, values.AbsentProvider); err != nil {
+		if err := loader.withdraw(id, AbsentProvider); err != nil {
 			refused = errors.Join(refused, err)
 			continue
 		}

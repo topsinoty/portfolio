@@ -4,12 +4,12 @@ import (
 	"slices"
 	"testing"
 
-	"topsinoty.com/modules/contracts/values"
+	"topsinoty.com/modules/kernel/core"
 )
 
 func Test_b09_a_call_to_the_loader_stops_the_run_and_waits_for_one_answer(t *testing.T) {
 	machine := booted(t)
-	caller := machine.asking(values.LoaderProvider)
+	caller := machine.asking(core.LoaderProvider)
 	working, err := machine.Run(50)
 	machine.expect(err, "ok")
 	asked, waiting := machine.Receive()
@@ -31,7 +31,7 @@ func Test_b09_a_call_to_the_loader_stops_the_run_and_waits_for_one_answer(t *tes
 
 func Test_b09_the_loader_may_answer_a_call_it_received_after_the_caller_ended(t *testing.T) {
 	machine := booted(t)
-	caller := machine.asking(values.LoaderProvider)
+	caller := machine.asking(core.LoaderProvider)
 	machine.drain()
 
 	asked, _ := machine.Receive()
@@ -41,10 +41,10 @@ func Test_b09_the_loader_may_answer_a_call_it_received_after_the_caller_ended(t 
 
 func Test_b09_s05_k05_a_program_ends_exited_with_its_final_code_once_it_answered(t *testing.T) {
 	machine := booted(t)
-	caller := machine.asking(values.Programs)
+	caller := machine.asking(core.Programs)
 	program, handler := machine.program()
-	machine.platform.script[program.thread] = []values.Dispatched{{Cause: values.Exit, Code: coded(1)}}
-	machine.platform.script[handler] = []values.Dispatched{{Cause: values.Exit, Code: coded(7)}}
+	machine.platform.script[program.thread] = []core.Dispatched{{Cause: core.Exit, Code: coded(1)}}
+	machine.platform.script[handler] = []core.Dispatched{{Cause: core.Exit, Code: coded(7)}}
 	machine.stepUntil(func() bool { return len(machine.platform.answered[caller.thread]) > 0 })
 	machine.expect(machine.Kill(program.id), "CLOSED")
 	machine.drain()
@@ -53,7 +53,7 @@ func Test_b09_s05_k05_a_program_ends_exited_with_its_final_code_once_it_answered
 		ended, err := machine.Wait(program.id)
 		machine.expect(err, "ok")
 
-		if ended.End != values.Exited || ended.Code == nil || *ended.Code != 7 {
+		if ended.End != core.Exited || ended.Code == nil || *ended.Code != 7 {
 			t.Fatal(ended)
 		}
 	}
@@ -64,21 +64,21 @@ func Test_b09_s05_k05_a_program_ends_exited_with_its_final_code_once_it_answered
 
 func Test_k05_a_program_that_answers_nonsense_ends_faulted(t *testing.T) {
 	machine := booted(t)
-	caller := machine.asking(values.Programs)
+	caller := machine.asking(core.Programs)
 	program, handler := machine.program()
 	machine.platform.results[handler] = "nonsense"
 	machine.drain()
 
 	machine.same(machine.platform.answered[caller.thread], []string{failed})
-	machine.ends(values.Faulted, program)
+	machine.ends(core.Faulted, program)
 }
 
 func Test_k06_a_program_ends_with_its_caller_before_it_is_entered(t *testing.T) {
 	machine := booted(t)
-	caller := machine.asking(values.Programs)
+	caller := machine.asking(core.Programs)
 	program, handler := machine.program()
 	machine.expect(machine.Kill(caller.id), "ok")
-	machine.ends(values.Killed, caller, program)
+	machine.ends(core.Killed, caller, program)
 	machine.drain()
 
 	if runs := machine.platform.runs(handler) + machine.platform.runs(program.thread); runs > 0 {
@@ -88,7 +88,7 @@ func Test_k06_a_program_ends_with_its_caller_before_it_is_entered(t *testing.T) 
 
 func Test_k06_a_running_program_and_the_program_it_called_end_with_the_first_caller(t *testing.T) {
 	machine := booted(t)
-	caller := machine.asking(values.Programs)
+	caller := machine.asking(core.Programs)
 	program, handler := machine.program()
 	machine.platform.trap(handler, "echo", "Say", "{}")
 
@@ -97,17 +97,17 @@ func Test_k06_a_running_program_and_the_program_it_called_end_with_the_first_cal
 	machine.stepUntilEntered(hung)
 
 	machine.expect(machine.Kill(caller.id), "ok")
-	machine.ends(values.Killed, caller, program, second)
+	machine.ends(core.Killed, caller, program, second)
 }
 
 func Test_k06_a_process_is_discarded_even_when_the_program_it_called_cannot_be(t *testing.T) {
 	machine := booted(t)
-	caller := machine.asking(values.Programs)
+	caller := machine.asking(core.Programs)
 	program, _ := machine.program()
 	machine.platform.stuck = program.domain
 
 	machine.expect(machine.Kill(caller.id), "FAILED")
-	machine.ends(values.Killed, caller, program)
+	machine.ends(core.Killed, caller, program)
 
 	if !slices.Contains(machine.platform.discarded, caller.domain) {
 		t.Fatal(machine.platform.discarded)
@@ -116,7 +116,7 @@ func Test_k06_a_process_is_discarded_even_when_the_program_it_called_cannot_be(t
 
 func Test_s05_a_running_program_ends_with_the_call_the_bootloader_gave_up(t *testing.T) {
 	machine := booted(t)
-	call, err := machine.Invoke(values.Programs, values.Request{
+	call, err := machine.Invoke(core.Programs, core.Request{
 		Service:   "demo#Echo",
 		Operation: "Say",
 		Payload:   []byte("{}"),
@@ -128,12 +128,12 @@ func Test_s05_a_running_program_ends_with_the_call_the_bootloader_gave_up(t *tes
 	machine.stepUntilEntered(handler)
 	machine.expect(machine.Abandon(call), "UNKNOWN")
 	machine.drain()
-	machine.ends(values.Killed, program)
+	machine.ends(core.Killed, program)
 }
 
 func Test_q03_calls_to_the_loader_count_against_the_callers_limit(t *testing.T) {
 	machine := booted(t)
-	caller := machine.asking(values.LoaderProvider)
+	caller := machine.asking(core.LoaderProvider)
 	threads := []string{caller.thread}
 
 	for range limits().OutstandingCalls {
@@ -167,7 +167,7 @@ func Test_q03_calls_to_the_loader_count_against_the_callers_limit(t *testing.T) 
 
 func Test_q06_a_caller_that_ends_withdraws_its_call_before_the_loader_receives_it(t *testing.T) {
 	machine := booted(t)
-	caller := machine.asking(values.Programs)
+	caller := machine.asking(core.Programs)
 	machine.drain()
 	machine.expect(machine.Kill(caller.id), "ok")
 
@@ -184,7 +184,7 @@ func Test_q06_the_loader_never_receives_a_call_whose_caller_ended_or_whose_route
 
 	for name, end := range endings {
 		machine := booted(t)
-		caller := machine.asking(values.LoaderProvider)
+		caller := machine.asking(core.LoaderProvider)
 		machine.drain()
 		machine.expect(end(machine, caller), "ok")
 

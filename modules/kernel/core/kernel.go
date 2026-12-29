@@ -20,7 +20,7 @@ func (kernel *Kernel) LiveEpoch() (*Epoch, error) {
 	return kernel.live, nil
 }
 
-func (kernel *Kernel) Initialize(epoch string, capacity values.Capacity) error {
+func (kernel *Kernel) Initialize(epoch string, capacity Capacity) error {
 	if kernel.live != nil {
 		return values.Conflict
 	}

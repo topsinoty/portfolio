@@ -3,6 +3,7 @@ package loader_test
 import (
 	"testing"
 
+	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/contracts/test"
 	"topsinoty.com/modules/contracts/values"
 )
@@ -110,7 +111,7 @@ func Test_l09_a_delivered_call_drains_on_the_retired_provider_while_new_calls_ro
 ) {
 	loading, provider, old, consumer := bound(t)
 	loading.holding = true
-	held, err := loading.kernel.Invoke(old, values.Request{Service: "demo#A", Operation: "Call"})
+	held, err := loading.kernel.Invoke(old, loader.Request{Service: "demo#A", Operation: "Call"})
 	test.Expect(t, err, "ok")
 	loading.run(t)
 
@@ -125,7 +126,7 @@ func Test_l09_a_delivered_call_drains_on_the_retired_provider_while_new_calls_ro
 		t.Fatal(moved, old)
 	}
 
-	test.Expect(t, loading.kernel.Ask(consumer, values.Request{Service: "demo#A", Operation: "Call"}), "ok")
+	test.Expect(t, loading.kernel.Ask(consumer, loader.Request{Service: "demo#A", Operation: "Call"}), "ok")
 
 	if entered := loading.kernel.Entered; entered[len(entered)-1].Process != moved {
 		t.Fatal(entered)

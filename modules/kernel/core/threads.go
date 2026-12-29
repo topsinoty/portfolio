@@ -6,6 +6,21 @@ import (
 	"topsinoty.com/modules/contracts/values"
 )
 
+type State uint8
+
+const (
+	Suspended State = iota
+	Ready
+	Running
+	Waiting
+	Active
+	Terminated
+)
+
+var states = [...]string{"SUSPENDED", "READY", "RUNNING", "WAITING", "ACTIVE", "TERMINATED"}
+
+func (state State) String() string { return states[state] }
+
 type thread struct {
 	owner      *process
 	suspended  bool
@@ -70,23 +85,23 @@ func (processes *processes) ownerOf(thread string) process {
 	return *processes.threads[thread].owner
 }
 
-func (processes *processes) threadState(id string) (values.State, error) {
+func (processes *processes) threadState(id string) (State, error) {
 	thread, known := processes.threads[id]
 
 	switch {
 	case !known:
-		return values.Terminated, values.Missing
+		return Terminated, values.Missing
 	case thread.terminated:
-		return values.Terminated, nil
+		return Terminated, nil
 	case thread.running:
-		return values.Running, nil
+		return Running, nil
 	case thread.suspended || thread.owner.suspended:
-		return values.Suspended, nil
+		return Suspended, nil
 	case thread.waiting:
-		return values.Waiting, nil
+		return Waiting, nil
 	}
 
-	return values.Ready, nil
+	return Ready, nil
 }
 
 func (processes *processes) setRunning(thread string, running bool) {

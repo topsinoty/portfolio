@@ -1,5 +1,7 @@
 package values
 
+import "errors"
+
 type Reason uint8
 
 const (
@@ -43,3 +45,17 @@ var endings = map[Ending]string{
 }
 
 func (ending Ending) Error() string { return endings[ending] }
+
+func Refusal(err error) (reason Reason, refused bool) {
+	if _, interrupted := errors.AsType[Ending](err); interrupted {
+		return reason, false
+	}
+
+	return errors.AsType[Reason](err)
+}
+
+func Interruption(err error) Ending {
+	ending, _ := errors.AsType[Ending](err)
+
+	return ending
+}

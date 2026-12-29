@@ -8,8 +8,8 @@ import (
 
 const bootloader = "controller"
 
-func (epoch *Epoch) Invoke(provider string, request values.Request) (string, error) {
-	if provider == values.LoaderProvider {
+func (epoch *Epoch) Invoke(provider string, request Request) (string, error) {
+	if provider == LoaderProvider {
 		return "", values.Missing
 	}
 
@@ -26,7 +26,7 @@ func (epoch *Epoch) answerTrap(caller process, thread string) error {
 	trapped, err := epoch.platform.Trapped(caller.domain, thread)
 
 	if err != nil {
-		return epoch.end(caller.id, values.Ended{End: values.Faulted})
+		return epoch.end(caller.id, Ended{End: Faulted})
 	}
 
 	link, err := epoch.authorize(caller.id, trapped)
@@ -35,20 +35,20 @@ func (epoch *Epoch) answerTrap(caller process, thread string) error {
 		return epoch.wake(thread, values.Encoded(err))
 	}
 
-	request := values.Request{
+	request := Request{
 		Service:   link.service,
 		Operation: trapped.Operation,
 		Payload:   trapped.Payload,
 	}
 
 	switch link.provider {
-	case values.AbsentProvider:
+	case AbsentProvider:
 		return epoch.wake(thread, values.Encoded(values.Missing))
 
-	case values.PlatformProvider:
+	case PlatformProvider:
 		return epoch.wake(thread, epoch.access(request))
 
-	case values.KernelProvider:
+	case KernelProvider:
 		requester := Requester{epoch: epoch, process: caller.id, thread: thread}
 		return epoch.wake(thread, epoch.requests.Serve(requester, request))
 	}
@@ -73,9 +73,9 @@ func (epoch *Epoch) answerTrap(caller process, thread string) error {
 	return nil
 }
 
-func (epoch *Epoch) authorize(consumer string, trapped values.Received) (link, error) {
+func (epoch *Epoch) authorize(consumer string, trapped Received) (link, error) {
 	linked, err := epoch.routes.find(route{consumer: consumer, alias: trapped.Alias})
-	needed := values.Right{Subject: consumer, Target: linked.service, Action: trapped.Operation}
+	needed := Right{Subject: consumer, Target: linked.service, Action: trapped.Operation}
 
 	if err != nil || !epoch.rights.holds(needed) {
 		return linked, values.Denied
@@ -88,7 +88,7 @@ func (epoch *Epoch) authorize(consumer string, trapped values.Received) (link, e
 	return linked, nil
 }
 
-func (epoch *Epoch) access(request values.Request) []byte {
+func (epoch *Epoch) access(request Request) []byte {
 	outcome, err := epoch.platform.Access(request.Service, request.Operation, request.Payload)
 
 	if err != nil {
@@ -130,7 +130,7 @@ func (epoch *Epoch) accept(made call) (string, error) {
 	return made.id, nil
 }
 
-func (epoch *Epoch) forkHandler(process string, request values.Request) (string, error) {
+func (epoch *Epoch) forkHandler(process string, request Request) (string, error) {
 	namespace, _, _ := strings.Cut(request.Service, "#")
 
 	return epoch.fork(process, namespace+"#"+request.Operation, request.Payload)

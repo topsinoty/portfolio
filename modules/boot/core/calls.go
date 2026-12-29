@@ -1,6 +1,9 @@
 package core
 
-import "topsinoty.com/modules/contracts/values"
+import (
+	"topsinoty.com/modules/boot/loader"
+	"topsinoty.com/modules/contracts/values"
+)
 
 var noInput = []byte("{}")
 
@@ -29,7 +32,7 @@ func (live *epoch) call(role values.Contract, operation string, input []byte) ([
 		return nil, err
 	}
 
-	call, err := live.system.Invoke(process, values.Request{
+	call, err := live.system.Invoke(process, loader.Request{
 		Service:   role.Service,
 		Operation: operation,
 		Payload:   input,

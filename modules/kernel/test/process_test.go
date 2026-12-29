@@ -3,7 +3,7 @@ package kernel_test
 import (
 	"testing"
 
-	"topsinoty.com/modules/contracts/values"
+	"topsinoty.com/modules/kernel/core"
 )
 
 func Test_b01_only_one_epoch_lives_and_without_one_everything_is_closed(t *testing.T) {
@@ -44,7 +44,7 @@ func Test_k01_spawn_creates_fresh_identities_that_do_not_run_early(t *testing.T)
 	machine.drain()
 	machine.same(machine.platform.dispatched, nil)
 
-	if state := machine.state(first.id); state != values.Suspended {
+	if state := machine.state(first.id); state != core.Suspended {
 		t.Fatal(state)
 	}
 
@@ -76,20 +76,20 @@ func Test_k04_child_suspension_survives_parent_resume(t *testing.T) {
 	machine.expect(machine.Suspend(thread), "ok")
 	machine.expect(machine.Resume(process.id), "ok")
 
-	if state := machine.state(thread); state != values.Suspended {
+	if state := machine.state(thread); state != core.Suspended {
 		t.Fatal(state)
 	}
 
 	machine.expect(machine.Resume(thread), "ok")
 
-	if state := machine.state(thread); state != values.Ready {
+	if state := machine.state(thread); state != core.Ready {
 		t.Fatal(state)
 	}
 }
 
 func Test_k04_a_wait_that_completes_during_a_suspension_is_consumed_once_after_the_resume(t *testing.T) {
 	machine := booted(t)
-	caller := machine.asking(values.LoaderProvider)
+	caller := machine.asking(core.LoaderProvider)
 	machine.step()
 	asked, _ := machine.Receive()
 	machine.expect(machine.Suspend(caller.thread), "ok")
@@ -120,7 +120,7 @@ func Test_k05_k06_k07_wait_reports_one_retained_outcome_and_a_killed_target_is_c
 	machine.expect(machine.Kill(process.id), "ok")
 
 	for range 2 {
-		machine.ends(values.Killed, process)
+		machine.ends(core.Killed, process)
 	}
 
 	machine.expect(machine.Resume(process.id), "CLOSED")

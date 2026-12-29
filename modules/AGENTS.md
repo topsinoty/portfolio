@@ -1,3 +1,3 @@
 - The core and the system's own services live here, one Go module each; an app is its own repository, `topsinoty/topsi-<id>`.
 - A module with state and rules has a `core/` that owns both, `adapters/` that connect it to contracts, a `main.go` that assembles them, and its Go tests in `test/`. A small one stays one package. `modules/fs` is the example (docs/conventions.md, Shape of a module).
-- A module owns the Smithy file of each contract it implements, and meets others only through theirs. Go bindings are generated into `os/share/contracts` (docs/rules/index.md).
+- A module owns the Smithy file of each contract it implements, and meets others only through theirs. Go bindings are generated into `os/share/go` (docs/rules/index.md).

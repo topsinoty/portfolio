@@ -78,7 +78,7 @@ func (policy Policy) validate() error {
 	return nil
 }
 
-func (declared profile) metBy(bounds values.Bounds) bool {
+func (declared profile) metBy(bounds Bounds) bool {
 	clock := declared.Clock
 	limits := declared.Limits
 
@@ -91,8 +91,8 @@ func (declared profile) metBy(bounds values.Bounds) bool {
 		bounds.Limits.OutstandingCalls >= limits.OutstandingCalls
 }
 
-func (declared profile) capacity() values.Capacity {
-	return values.Capacity{
+func (declared profile) capacity() Capacity {
+	return Capacity{
 		Limits:           declared.Limits,
 		MemoryBytes:      declared.Capacity.MemoryBytes,
 		Threads:          declared.Capacity.Threads,

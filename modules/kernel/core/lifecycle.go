@@ -8,7 +8,7 @@ import (
 
 var noArguments = []byte("{}")
 
-func (epoch *Epoch) Stage(staged values.Staged) {
+func (epoch *Epoch) Stage(staged Staged) {
 	epoch.staged[staged.Module] = staged
 }
 
@@ -60,7 +60,7 @@ func (epoch *Epoch) fork(process, entry string, payload []byte) (string, error) 
 	thread := epoch.identities.next("thread")
 
 	if err := epoch.platform.Enter(owner.domain, thread, entry, payload); err != nil {
-		if refused := epoch.end(process, values.Ended{End: values.Faulted}); refused != nil {
+		if refused := epoch.end(process, Ended{End: Faulted}); refused != nil {
 			return "", refused
 		}
 
@@ -81,7 +81,7 @@ func (epoch *Epoch) Resume(target string) error {
 	return epoch.processes.setSuspended(target, false)
 }
 
-func (epoch *Epoch) Inspect(target string) (values.State, error) {
+func (epoch *Epoch) Inspect(target string) (State, error) {
 	state, err := epoch.threadState(target)
 
 	if errors.Is(err, values.Missing) {
@@ -91,15 +91,15 @@ func (epoch *Epoch) Inspect(target string) (values.State, error) {
 	return state, err
 }
 
-func (epoch *Epoch) Wait(process string) (values.Ended, error) {
+func (epoch *Epoch) Wait(process string) (Ended, error) {
 	found, err := epoch.processes.find(process)
 
 	if err != nil {
-		return values.Ended{}, err
+		return Ended{}, err
 	}
 
 	if found.ended == nil {
-		return values.Ended{}, values.Busy
+		return Ended{}, values.Busy
 	}
 
 	return *found.ended, nil
@@ -110,10 +110,10 @@ func (epoch *Epoch) Kill(process string) error {
 		return err
 	}
 
-	return epoch.end(process, values.Ended{End: values.Killed})
+	return epoch.end(process, Ended{End: Killed})
 }
 
-func (epoch *Epoch) end(process string, ended values.Ended) error {
+func (epoch *Epoch) end(process string, ended Ended) error {
 	ending, err := epoch.processes.findLive(process)
 
 	if err != nil {
@@ -125,7 +125,7 @@ func (epoch *Epoch) end(process string, ended values.Ended) error {
 	epoch.leases.removeAllOf(process)
 	epoch.rights.removeAllOf(process)
 	epoch.routes.removeAllOf(process)
-	epoch.routes.redirect(process, values.AbsentProvider)
+	epoch.routes.redirect(process, AbsentProvider)
 
 	return errors.Join(
 		epoch.withdrawCallsOf(process),
@@ -139,7 +139,7 @@ func (epoch *Epoch) endRetired() error {
 
 	for _, process := range epoch.processes.retired() {
 		if !epoch.calls.owesAnswer(process) {
-			refused = errors.Join(refused, epoch.end(process, values.Ended{End: values.Killed}))
+			refused = errors.Join(refused, epoch.end(process, Ended{End: Killed}))
 		}
 	}
 

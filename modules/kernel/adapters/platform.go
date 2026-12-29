@@ -6,6 +6,7 @@ import (
 	"topsinoty.com/modules/contracts/input"
 	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/contracts/wire"
+	"topsinoty.com/modules/kernel/core"
 	"topsinoty.com/os/share/contracts/call/platform"
 	"topsinoty.com/os/share/contracts/types"
 )
@@ -34,26 +35,30 @@ func transfer(domain, thread string, entry cm.Option[types.ID], payload []byte) 
 	return wire.Ended(platform.Transfer(types.ID(domain), entry, cm.ToList(payload), types.ThreadID(thread)))
 }
 
-func (Platform) Dispatch(domain, thread string, budget uint64) (values.Dispatched, error) {
+func (Platform) Dispatch(domain, thread string, budget uint64) (core.Dispatched, error) {
 	found, err := wire.Take(platform.Dispatch(types.Amount(budget), types.ID(domain), types.ThreadID(thread)))
 
-	return values.Dispatched{Cause: values.Cause(found.Cause), Code: found.ExitCode.Some()}, err
+	return core.Dispatched{Cause: core.Cause(found.Cause), Code: found.ExitCode.Some()}, err
 }
 
-func (Platform) Trapped(domain, thread string) (values.Received, error) {
+func (Platform) Trapped(domain, thread string) (core.Received, error) {
 	found, err := wire.Take(platform.Receive(types.ID(domain), types.ThreadID(thread)))
 
 	if err != nil {
-		return values.Received{}, err
+		return core.Received{}, err
 	}
 
-	trapped := values.Received{
+	trapped := core.Received{
 		Alias:     string(found.Alias.Value()),
 		Operation: string(found.Operation.Value()),
 		Payload:   found.Payload.Slice(),
 	}
 
-	return trapped, input.Validate.Struct(trapped)
+	if input.Validate.Struct(trapped) != nil {
+		return core.Received{}, values.Invalid
+	}
+
+	return trapped, nil
 }
 
 func (Platform) Result(domain, thread string) ([]byte, error) {

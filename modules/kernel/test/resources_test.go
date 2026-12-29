@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"topsinoty.com/modules/contracts/values"
+	"topsinoty.com/modules/kernel/core"
 )
 
 func Test_r01_r02_reservations_never_overcommit_and_a_lease_releases_once(t *testing.T) {
@@ -18,10 +18,10 @@ func Test_r01_r02_reservations_never_overcommit_and_a_lease_releases_once(t *tes
 		return lease
 	}
 
-	reserve(first, values.Memory, 0, "INVALID")
-	reserve(first, values.Memory, 1000, "ok")
-	reserve(first, values.Memory, 1, "EXHAUSTED")
-	reserve(second, values.Memory, 600, "EXHAUSTED")
+	reserve(first, core.Memory, 0, "INVALID")
+	reserve(first, core.Memory, 1000, "ok")
+	reserve(first, core.Memory, 1, "EXHAUSTED")
+	reserve(second, core.Memory, 600, "EXHAUSTED")
 	reserve(first, "display", 2, "INVALID")
 
 	lease := reserve(first, "display", 1, "ok")
@@ -39,7 +39,7 @@ func Test_r03_each_lease_lives_until_its_holder_ends_and_the_last_end_reclaims_e
 	leases := map[string]string{}
 
 	for _, holder := range []started{first, second} {
-		lease, err := machine.Reserve(holder.id, values.Memory, 500)
+		lease, err := machine.Reserve(holder.id, core.Memory, 500)
 		machine.expect(err, "ok")
 
 		leases[holder.id] = lease
@@ -50,16 +50,16 @@ func Test_r03_each_lease_lives_until_its_holder_ends_and_the_last_end_reclaims_e
 	machine.expect(machine.Unlink(first.id, "echo"), "MISSING")
 	machine.expect(machine.Revoke(grant), "MISSING")
 
-	_, err := machine.Reserve(other.id, values.Memory, 1000)
+	_, err := machine.Reserve(other.id, core.Memory, 1000)
 	machine.expect(err, "ok")
-	_, err = machine.Reserve(second.id, values.Memory, 1)
+	_, err = machine.Reserve(second.id, core.Memory, 1)
 	machine.expect(err, "EXHAUSTED")
-	_, err = machine.Reserve(first.id, values.Memory, 1)
+	_, err = machine.Reserve(first.id, core.Memory, 1)
 	machine.expect(err, "CLOSED")
 
 	machine.expect(machine.Kill(second.id), "ok")
 	machine.expect(machine.Release(leases[second.id]), "CLOSED")
-	_, err = machine.Reserve(machine.spawn().id, values.Memory, 500)
+	_, err = machine.Reserve(machine.spawn().id, core.Memory, 500)
 	machine.expect(err, "ok")
 }
 
@@ -101,11 +101,11 @@ func Test_r04_kill_completes_with_every_ordinary_quota_exhausted(t *testing.T) {
 		machine.expect(err, "EXHAUSTED")
 
 		for range 10 {
-			_, err := machine.Reserve(processes[0].id, values.Memory, 100)
+			_, err := machine.Reserve(processes[0].id, core.Memory, 100)
 			machine.expect(err, "ok")
 		}
 
-		_, err = machine.Reserve(processes[0].id, values.Memory, 100)
+		_, err = machine.Reserve(processes[0].id, core.Memory, 100)
 		machine.expect(err, "EXHAUSTED")
 
 		return processes
@@ -114,7 +114,7 @@ func Test_r04_kill_completes_with_every_ordinary_quota_exhausted(t *testing.T) {
 	for range 2 {
 		for _, process := range fill() {
 			machine.expect(machine.Kill(process.id), "ok")
-			machine.ends(values.Killed, process)
+			machine.ends(core.Killed, process)
 		}
 	}
 

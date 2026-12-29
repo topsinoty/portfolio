@@ -3,16 +3,16 @@ package kernel_test
 import (
 	"testing"
 
-	"topsinoty.com/modules/contracts/values"
+	"topsinoty.com/modules/kernel/core"
 )
 
-func say(t *testing.T, handler values.Dispatched, result string) (*machine, started, started) {
+func say(t *testing.T, handler core.Dispatched, result string) (*machine, started, started) {
 	t.Helper()
 	machine := booted(t)
 	consumer, provider, _ := machine.linked()
 	machine.platform.trap(consumer.thread, "echo", "Say", "{}")
 	machine.stepUntil(func() bool { return len(machine.platform.entries) > 0 })
-	machine.platform.script[machine.lastEntered()] = []values.Dispatched{handler}
+	machine.platform.script[machine.lastEntered()] = []core.Dispatched{handler}
 	machine.platform.results[machine.lastEntered()] = result
 	machine.drain()
 
@@ -22,32 +22,32 @@ func say(t *testing.T, handler values.Dispatched, result string) (*machine, star
 func Test_q05_f08_a_modeled_error_malformed_output_and_provider_death_are_three_single_outcomes(
 	t *testing.T,
 ) {
-	exit := values.Dispatched{Cause: values.Exit, Code: coded(0)}
+	exit := core.Dispatched{Cause: core.Exit, Code: coded(0)}
 	machine, consumer, provider := say(t, exit, denied)
 	machine.same(machine.platform.answered[consumer.thread], []string{denied})
 	_, err := machine.Wait(provider.id)
 	machine.expect(err, "BUSY")
 
 	cases := []struct {
-		handler values.Dispatched
+		handler core.Dispatched
 		result  string
 		want    string
 	}{
 		{handler: exit, result: `{"result":1}`, want: failed},
-		{handler: values.Dispatched{Cause: values.Fault}, want: unknown},
+		{handler: core.Dispatched{Cause: core.Fault}, want: unknown},
 	}
 
 	for _, found := range cases {
 		machine, consumer, provider := say(t, found.handler, found.result)
 		machine.same(machine.platform.answered[consumer.thread], []string{found.want})
-		machine.ends(values.Faulted, provider)
+		machine.ends(core.Faulted, provider)
 	}
 }
 
 func Test_q06_calls_to_a_faulted_provider_end_unknown_after_delivery(t *testing.T) {
-	machine, consumer, provider := say(t, values.Dispatched{Cause: values.Fault}, "")
+	machine, consumer, provider := say(t, core.Dispatched{Cause: core.Fault}, "")
 	machine.same(machine.platform.answered[consumer.thread], []string{unknown})
-	machine.ends(values.Faulted, provider)
+	machine.ends(core.Faulted, provider)
 }
 
 func Test_q06_a_call_to_a_provider_that_ends_before_delivery_is_closed(t *testing.T) {
@@ -70,7 +70,7 @@ func Test_f08_a_result_lost_after_the_handler_ran_is_unknown_and_its_provider_fa
 	machine.drain()
 
 	machine.same(machine.platform.answered[consumer.thread], []string{unknown})
-	machine.ends(values.Faulted, provider)
+	machine.ends(core.Faulted, provider)
 }
 
 func Test_q06_the_next_call_runs_when_the_caller_of_the_first_one_ends(t *testing.T) {
@@ -116,9 +116,9 @@ func Test_l07_a_delivered_call_keeps_its_origin_and_its_provider_when_the_caller
 func Test_l10_a_call_to_a_provider_that_died_is_missing_and_its_link_ends_with_the_consumer(t *testing.T) {
 	machine := booted(t)
 	consumer, provider, _ := machine.linked()
-	machine.platform.script[provider.thread] = []values.Dispatched{{Cause: values.Fault}}
+	machine.platform.script[provider.thread] = []core.Dispatched{{Cause: core.Fault}}
 	machine.stepUntilEntered(provider.thread)
-	machine.ends(values.Faulted, provider)
+	machine.ends(core.Faulted, provider)
 
 	machine.same([]string{machine.ask(consumer, "echo", "Say", "{}")}, []string{missing})
 	machine.expect(machine.Kill(consumer.id), "ok")

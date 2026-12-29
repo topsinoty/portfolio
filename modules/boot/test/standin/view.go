@@ -1,6 +1,6 @@
 package standin
 
-import "topsinoty.com/modules/contracts/values"
+import "topsinoty.com/modules/boot/loader"
 
 type Inventory struct {
 	Alive  int
@@ -47,7 +47,7 @@ func (kernel *Kernel) Suspended(id string) bool {
 	return err == nil && found.suspended
 }
 
-func (kernel *Kernel) Rights(id string) []values.Right {
+func (kernel *Kernel) Rights(id string) []loader.Right {
 	found, err := kernel.find(id)
 
 	if err != nil {
@@ -69,7 +69,7 @@ func (kernel *Kernel) Provider(consumer, service string) string {
 	return provider
 }
 
-func (kernel *Kernel) Ask(caller string, request values.Request) error {
+func (kernel *Kernel) Ask(caller string, request loader.Request) error {
 	found, err := kernel.running(caller)
 
 	if err != nil {
@@ -88,5 +88,5 @@ func (kernel *Kernel) Crash(id string) error {
 		return err
 	}
 
-	return kernel.stop(found, values.Faulted)
+	return kernel.stop(found, loader.Faulted)
 }

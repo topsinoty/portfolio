@@ -5,7 +5,7 @@ namespace os.session
 use os.types#Id
 use os.types#Interrupted
 use os.types#Rejected
-use os.types#Snapshot
+use os.types#Windows
 
 /// The desktop profile owns exactly one committed session: the windows, what each one holds, and the matching files. Every operation is refused with DENIED for a caller that policy does not allow.
 service Session {
@@ -39,4 +39,14 @@ operation Restore {
     output := {
         snapshot: Snapshot
     }
+}
+
+structure Snapshot {
+    @required
+    revision: String
+
+    @required
+    windows: Windows
+
+    focused: Id
 }

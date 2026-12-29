@@ -2,8 +2,7 @@ $version: "2"
 
 namespace os.files
 
-use os.types#ByteCount
-use os.types#Entries
+use os.types#Id
 use os.types#Interrupted
 use os.types#Rejected
 
@@ -120,3 +119,18 @@ operation Restore {
         revision: Revision
     }
 }
+
+structure FileEntry {
+    @required
+    name: Id
+
+    @required
+    directory: Boolean
+}
+
+list Entries {
+    member: FileEntry
+}
+
+@range(min: 0)
+long ByteCount

@@ -1,8 +1,9 @@
 package adapters
 
 import (
+	"go.bytecodealliance.org/cm"
+
 	"topsinoty.com/modules/contracts"
-	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/contracts/wire"
 	"topsinoty.com/modules/kernel/core"
 	control "topsinoty.com/os/share/contracts/provide/kernel"
@@ -10,9 +11,9 @@ import (
 )
 
 func exportAuthority(kernel *core.Kernel) {
-	control.Exports.Grant = contracts.Serve1(func(right types.Right) wire.Named[types.ID] {
+	control.Exports.Grant = contracts.Serve1(func(right control.Right) wire.Named[types.ID] {
 		return wire.Identified[types.ID](inEpoch(kernel, func(epoch *core.Epoch) (string, error) {
-			return epoch.Grant(values.Right{
+			return epoch.Grant(core.Right{
 				Action:  string(right.Action),
 				Subject: string(right.Subject),
 				Target:  string(right.Target),
@@ -46,12 +47,12 @@ func exportAuthority(kernel *core.Kernel) {
 		alias types.ID,
 		consumer types.ProcessID,
 		contract types.Contract,
-		provider types.ID,
+		provider control.Provider,
 	) wire.Unit {
 		return wire.Done(duringEpoch(kernel, func(epoch *core.Epoch) error {
 			return epoch.Link(
 				string(consumer),
-				string(provider),
+				fromProvider(provider),
 				string(alias),
 				wire.FromContract(contract),
 			)
@@ -64,9 +65,34 @@ func exportAuthority(kernel *core.Kernel) {
 		}))
 	})
 
-	control.Exports.Retarget = contracts.Serve2(func(from types.ProcessID, to types.ID) wire.Unit {
+	control.Exports.Retarget = contracts.Serve2(func(from types.ProcessID, to cm.Option[types.ProcessID]) wire.Unit {
 		return wire.Done(duringEpoch(kernel, func(epoch *core.Epoch) error {
-			return epoch.Retarget(string(from), string(to))
+			return epoch.Retarget(string(from), fromSuccessor(to))
 		}))
 	})
+}
+
+func fromProvider(given control.Provider) string {
+	switch {
+	case given.Kernel():
+		return core.KernelProvider
+	case given.Loader():
+		return core.LoaderProvider
+	case given.Platform():
+		return core.PlatformProvider
+	case given.Programs():
+		return core.Programs
+	case given.Absent():
+		return core.AbsentProvider
+	}
+
+	return string(*given.Process())
+}
+
+func fromSuccessor(given cm.Option[types.ProcessID]) string {
+	if given.None() {
+		return core.AbsentProvider
+	}
+
+	return string(given.Value())
 }

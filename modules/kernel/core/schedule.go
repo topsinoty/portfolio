@@ -32,27 +32,27 @@ func (epoch *Epoch) runNextThread() (bool, error) {
 
 	owner := epoch.processes.ownerOf(thread)
 	returned, err := epoch.dispatch(owner, thread)
-	misplaced := returned.Code != nil && returned.Cause != values.Exit
+	misplaced := returned.Code != nil && returned.Cause != Exit
 
-	if err != nil || misplaced || returned.Cause == values.Fault {
-		return true, epoch.end(owner.id, values.Ended{End: values.Faulted})
+	if err != nil || misplaced || returned.Cause == Fault {
+		return true, epoch.end(owner.id, Ended{End: Faulted})
 	}
 
 	switch returned.Cause {
-	case values.Trap:
+	case Trap:
 		return true, epoch.answerTrap(owner, thread)
 
-	case values.Exit:
+	case Exit:
 		return true, epoch.completeThread(owner, thread, returned.Code)
 
-	case values.Expired:
+	case Expired:
 		epoch.turns.letOthersPass(thread)
 	}
 
 	return true, nil
 }
 
-func (epoch *Epoch) dispatch(owner process, thread string) (values.Dispatched, error) {
+func (epoch *Epoch) dispatch(owner process, thread string) (Dispatched, error) {
 	if handled, handling := epoch.calls.handledBy(thread); handling {
 		epoch.calls.markDelivered(handled.id)
 	}
@@ -66,14 +66,14 @@ func (epoch *Epoch) dispatch(owner process, thread string) (values.Dispatched, e
 func (epoch *Epoch) isReady(thread string) bool {
 	state, _ := epoch.threadState(thread)
 
-	return state == values.Ready
+	return state == Ready
 }
 
-func (epoch *Epoch) threadState(thread string) (values.State, error) {
+func (epoch *Epoch) threadState(thread string) (State, error) {
 	state, err := epoch.processes.threadState(thread)
 
-	if state == values.Ready && !epoch.mayEnter(thread) {
-		state = values.Waiting
+	if state == Ready && !epoch.mayEnter(thread) {
+		state = Waiting
 	}
 
 	return state, err

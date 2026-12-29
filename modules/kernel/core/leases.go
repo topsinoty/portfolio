@@ -6,6 +6,8 @@ import (
 	"topsinoty.com/modules/contracts/values"
 )
 
+const Memory = "memory"
+
 type lease struct {
 	holder   string
 	resource string
@@ -18,7 +20,7 @@ type leases struct {
 	held        map[string]lease
 }
 
-func newLeases(capacity values.Capacity) leases {
+func newLeases(capacity Capacity) leases {
 	return leases{
 		countLimit:  capacity.Leases,
 		memoryLimit: capacity.MemoryBytes,
@@ -37,7 +39,7 @@ func (leases *leases) reserve(id string, wanted lease, holderMemoryLimit uint64)
 }
 
 func (leases *leases) requireCapacity(wanted lease, holderMemoryLimit uint64) error {
-	exclusive := wanted.resource != values.Memory
+	exclusive := wanted.resource != Memory
 
 	switch {
 	case wanted.amount == 0:
@@ -74,7 +76,7 @@ func (leases *leases) isHeld(resource string) bool {
 
 func (leases *leases) memory(holder string) (byHolder, byAll uint64) {
 	for _, lease := range leases.held {
-		if lease.resource != values.Memory {
+		if lease.resource != Memory {
 			continue
 		}
 
@@ -90,7 +92,7 @@ func (leases *leases) memory(holder string) (byHolder, byAll uint64) {
 
 func (leases *leases) holdsExclusive(holder string) bool {
 	for _, lease := range leases.held {
-		if lease.holder == holder && lease.resource != values.Memory {
+		if lease.holder == holder && lease.resource != Memory {
 			return true
 		}
 	}

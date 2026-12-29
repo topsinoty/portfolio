@@ -1,22 +1,9 @@
-import * as z from "zod/mini";
+import type * as z from "zod/mini";
+import type { ShowInput } from "@contracts/presentation";
+import type { Surface } from "@contracts/types";
 
-const placed = z.object({
-  key: z.string(),
-  application: z.string(),
-  x: z.number(),
-  y: z.number(),
-  width: z.number(),
-  height: z.number(),
-  minimized: z.boolean(),
-});
-const field = z.object({ label: z.string(), text: z.string() });
-const surface = z.object({ title: z.string(), text: z.string(), field: z.nullish(field) });
-const view = z.object({ window: placed, surface: z.nullish(surface) });
-
-export const frame = z.object({ focused: z.nullish(z.string()), views: z.array(view) });
-
-export type Frame = z.infer<typeof frame>;
-type Surface = z.infer<typeof surface>;
+export type Frame = z.infer<typeof ShowInput>;
+type Shown = z.infer<typeof Surface>;
 type View = Frame["views"][number];
 export type Send = (operation: string, input: Record<string, unknown>) => void;
 
@@ -143,7 +130,7 @@ function textFor(body: HTMLElement) {
   return text;
 }
 
-function paintSurface(body: HTMLElement, key: string, shown: Surface, send: Send) {
+function paintSurface(body: HTMLElement, key: string, shown: Shown, send: Send) {
   const text = body.querySelector("pre") ?? textFor(body);
 
   text.textContent = shown.text;

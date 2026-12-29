@@ -29,7 +29,7 @@ func Test_s12_only_the_module_bound_to_the_role_may_link_a_facility(t *testing.T
 
 	_, process := loading.require(t, "A")
 
-	if linked := loading.kernel.Provider(process, "demo#F"); linked != values.PlatformProvider {
+	if linked := loading.kernel.Provider(process, "demo#F"); linked != loader.PlatformProvider {
 		t.Fatal(linked)
 	}
 }

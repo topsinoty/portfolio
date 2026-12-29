@@ -62,7 +62,7 @@ func (supervisor *Supervisor) recoverTarget(expired watch) Finding {
 
 	finding.StopRequested = true
 
-	if finding.State != values.Terminated {
+	if finding.State != Terminated {
 		finding.StopRequested = supervisor.isolateAndKill(expired.target) == nil
 	}
 

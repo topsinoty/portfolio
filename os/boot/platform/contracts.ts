@@ -1,8 +1,8 @@
 import * as z from "zod/mini";
 import { bundle, names } from "~/boot/platform/codec";
-import { contract } from "~/boot/platform/settings";
+import { Contract } from "@contracts/types";
 
-const catalog = z.array(z.extend(contract, { interface: z.string() }));
+const catalog = z.array(z.extend(Contract, { interface: z.string() }));
 
 function decoded(data: Uint8Array): unknown {
   return JSON.parse(new TextDecoder().decode(data));

@@ -2,10 +2,10 @@ package core
 
 import "topsinoty.com/modules/contracts/values"
 
-func (epoch *Epoch) Receive() (values.Asked, bool) {
+func (epoch *Epoch) Receive() (Asked, bool) {
 	received, waiting := epoch.calls.receiveForLoader()
 
-	return values.Asked{
+	return Asked{
 		Call:    received.id,
 		Caller:  received.consumer,
 		Request: received.request,
@@ -27,7 +27,7 @@ func (epoch *Epoch) Answer(id string, outcome []byte) error {
 func (epoch *Epoch) Forward(id, process string) error {
 	waiting, open := epoch.calls.find(id)
 
-	if !open || waiting.provider != values.Programs {
+	if !open || waiting.provider != Programs {
 		return values.Missing
 	}
 

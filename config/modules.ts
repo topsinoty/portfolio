@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { registerHooks } from "node:module";
 
-const roots = { "~/": "os", "@scripts/": "scripts" };
+const roots = { "~/": "os", "@scripts/": "scripts", "@contracts/": "build/contracts" };
 
 function local(specifier: string) {
   const root = Object.entries(roots).find(([prefix]) => specifier.startsWith(prefix));

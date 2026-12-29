@@ -4,7 +4,6 @@ import (
 	"go.bytecodealliance.org/cm"
 
 	"topsinoty.com/modules/contracts"
-	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/contracts/wire"
 	"topsinoty.com/modules/kernel/core"
 	control "topsinoty.com/os/share/contracts/provide/kernel"
@@ -52,7 +51,7 @@ func ExportKernel(kernel *core.Kernel) {
 			return wire.Done(err)
 		}
 
-		epoch.Stage(values.Staged{
+		epoch.Stage(core.Staged{
 			Module:  string(module),
 			Profile: string(profile),
 			Image:   image.Slice(),
@@ -68,8 +67,8 @@ func ExportKernel(kernel *core.Kernel) {
 	exportCalls(kernel)
 }
 
-func fromCapacity(given control.Capacity) values.Capacity {
-	return values.Capacity{
+func fromCapacity(given control.Capacity) core.Capacity {
+	return core.Capacity{
 		Limits:           wire.FromLimits(given.Limits),
 		MemoryBytes:      uint64(given.MemoryBytes),
 		Threads:          wire.Counted(given.Threads),

@@ -13,6 +13,6 @@ use (
 	./modules/reset
 	./modules/supervisor
 	./modules/terminal
-	./os/share/contracts
+	./os/share/go
 	./tools/pack
 )

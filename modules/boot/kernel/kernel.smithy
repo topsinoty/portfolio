@@ -12,7 +12,6 @@ use os.types#ModuleId
 use os.types#Needs
 use os.types#ProcessId
 use os.types#Rejected
-use os.types#Right
 
 /// Privileged mechanisms for isolation, authority, communication and accounting. Every operation but Initialize is refused with CLOSED without a live epoch.
 service Kernel {
@@ -104,14 +103,14 @@ operation Revoke {
     }
 }
 
-/// Connect an authorized typed import to the matching export. The provider is a process, or one of kernel, loader, platform, programs and absent. The kernel serves kernel itself, hands loader and programs to the loader through Receive, forwards platform to the facility, and answers an authorized call to absent with MISSING. When a provider process ends, the links of its surviving consumers become absent. Refused with MISSING when the consumer or the provider is not live and CONFLICT for an alias that is already linked.
+/// Connect an authorized typed import to the matching export. When a provider process ends, the links of its surviving consumers become absent. Refused with MISSING when the consumer or the provider is not live and CONFLICT for an alias that is already linked.
 operation Link {
     input := {
         @required
         consumer: ProcessId
 
         @required
-        provider: Id
+        provider: Provider
 
         @required
         alias: Id
@@ -296,13 +295,44 @@ operation Forward {
     }
 }
 
-/// Move every link from one provider to its successor, or to absent when it has none, so that new calls answer MISSING. The old one ends once its calls have drained. Refused with MISSING when either process is not live and BUSY while the old one holds an exclusive resource that a successor would need.
+/// Move every link from one provider to its successor. Without one the links become absent. The old one ends once its calls have drained. Refused with MISSING when either process is not live and BUSY while the old one holds an exclusive resource that a successor would need.
 operation Retarget {
     input := {
         @required
         from: ProcessId
 
-        @required
-        to: Id
+        to: ProcessId
     }
+}
+
+structure Right {
+    @required
+    subject: ProcessId
+
+    @required
+    target: Id
+
+    @required
+    action: Id
+}
+
+/// What answers the calls of a link.
+union Provider {
+    /// A live process.
+    process: ProcessId
+
+    /// The kernel answers itself.
+    kernel: Unit
+
+    /// The kernel hands the call to the loader through Receive.
+    loader: Unit
+
+    /// The kernel forwards the call to the facility the contract names.
+    platform: Unit
+
+    /// The kernel hands the call to the loader, which starts the program it names.
+    programs: Unit
+
+    /// Nothing does. An authorized call answers MISSING.
+    absent: Unit
 }

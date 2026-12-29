@@ -6,6 +6,23 @@ import (
 	"topsinoty.com/modules/contracts/values"
 )
 
+const (
+	AbsentProvider   = "absent"
+	KernelProvider   = "kernel"
+	LoaderProvider   = "loader"
+	PlatformProvider = "platform"
+	Programs         = "programs"
+)
+
+func served(provider string) bool {
+	switch provider {
+	case AbsentProvider, KernelProvider, LoaderProvider, PlatformProvider, Programs:
+		return true
+	}
+
+	return false
+}
+
 type route struct {
 	consumer string
 	alias    string

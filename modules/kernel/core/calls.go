@@ -1,13 +1,21 @@
 package core
 
-import (
-	"slices"
+import "slices"
 
-	"topsinoty.com/modules/contracts/values"
-)
+type Request struct {
+	Service   string
+	Operation string
+	Payload   []byte
+}
+
+type Asked struct {
+	Call   string
+	Caller string
+	Request
+}
 
 func answeredByLoader(provider string) bool {
-	return provider == values.LoaderProvider || provider == values.Programs
+	return provider == LoaderProvider || provider == Programs
 }
 
 type call struct {
@@ -18,7 +26,7 @@ type call struct {
 	callerThread string
 	provider     string
 	handler      string
-	request      values.Request
+	request      Request
 	tick         uint64
 	received     bool
 	delivered    bool
@@ -118,7 +126,7 @@ func (calls *calls) receiveForLoader() (call, bool) {
 	received := *next
 	next.received = true
 
-	if next.provider == values.LoaderProvider {
+	if next.provider == LoaderProvider {
 		next.delivered = true
 		next.request.Payload = nil
 	}

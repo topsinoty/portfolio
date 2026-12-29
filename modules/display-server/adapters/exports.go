@@ -13,11 +13,11 @@ import (
 
 type (
 	recallResult  = cm.Result[display.OptionSurfaceShape, cm.Option[types.Surface], types.Error]
-	restoreResult = cm.Result[session.OptionSnapshotShape, cm.Option[types.Snapshot], types.Error]
+	restoreResult = cm.Result[session.OptionSnapshotShape, cm.Option[session.Snapshot], types.Error]
 )
 
 func Export(server *core.DisplayServer) {
-	session.Exports.Save = contracts.Serve1(func(snapshot types.Snapshot) wire.Named[types.ID] {
+	session.Exports.Save = contracts.Serve1(func(snapshot session.Snapshot) wire.Named[types.ID] {
 		arrangement, serving := fromSnapshot(snapshot)
 
 		return wire.Identified[types.ID](server.Save(snapshot.Revision, arrangement, serving))

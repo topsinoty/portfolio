@@ -5,7 +5,6 @@ import (
 
 	"topsinoty.com/modules/boot/core"
 	"topsinoty.com/modules/contracts/test"
-	"topsinoty.com/modules/contracts/values"
 )
 
 type reentering struct {
@@ -13,7 +12,7 @@ type reentering struct {
 	enter func()
 }
 
-func (system *reentering) Probe() (values.Probed, error) {
+func (system *reentering) Probe() (core.Probed, error) {
 	system.enter()
 
 	return system.machine.Probe()

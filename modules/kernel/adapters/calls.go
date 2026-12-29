@@ -4,7 +4,6 @@ import (
 	"go.bytecodealliance.org/cm"
 
 	"topsinoty.com/modules/contracts"
-	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/contracts/wire"
 	"topsinoty.com/modules/kernel/core"
 	control "topsinoty.com/os/share/contracts/provide/kernel"
@@ -24,7 +23,7 @@ func exportCalls(kernel *core.Kernel) {
 		service types.ID,
 	) wire.Named[types.ID] {
 		return wire.Identified[types.ID](inEpoch(kernel, func(epoch *core.Epoch) (string, error) {
-			return epoch.Invoke(string(provider), values.Request{
+			return epoch.Invoke(string(provider), core.Request{
 				Service:   string(service),
 				Operation: string(operation),
 				Payload:   payload.Slice(),

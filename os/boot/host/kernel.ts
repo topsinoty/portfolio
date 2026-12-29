@@ -2,7 +2,7 @@ import * as z from "zod/mini";
 import { contracts } from "~/boot/platform/contracts";
 import { startKernel } from "~/boot/platform/kernel";
 import type { Domain } from "~/boot/platform/platform";
-import { plan, policy } from "~/boot/platform/settings";
+import { Plan, Policy } from "@contracts/boot";
 import { storage } from "~/boot/host/storage";
 import { transpiler } from "~/boot/platform/transpile";
 import { browserStore } from "~/boot/host/store";
@@ -19,7 +19,7 @@ const system = z.object({
     ticksPerSecond: tick,
     transitionTicks: tick,
   }),
-  plan: z.extend(plan, { seeds: files }),
+  plan: z.extend(Plan, { seeds: files }),
 });
 const action = z.object({ operation: z.string(), input: z.record(z.string(), z.unknown()) });
 
@@ -114,7 +114,7 @@ async function boot() {
   const chosen: unknown = await import(here(artifact).href);
   const transpile = await transpiler(await import(here("transpile.js").href));
   const profile = await bytes("profile.toml");
-  const approved = policy.parse(JSON.parse(await text("policy.json")));
+  const approved = Policy.parse(JSON.parse(await text("policy.json")));
   const { releases, ...typed } = await contracts(async (path) => bytes(`contracts/${path}`));
   const host = {
     profile: requested.profile,

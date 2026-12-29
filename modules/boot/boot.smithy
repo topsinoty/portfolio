@@ -3,15 +3,12 @@ $version: "2"
 namespace os.boot
 
 use os.types#Amount
-use os.types#Artifacts
-use os.types#Choices
+use os.types#Contract
 use os.types#Contracts
 use os.types#Id
 use os.types#Interrupted
-use os.types#Plan
-use os.types#Policy
+use os.types#ModuleId
 use os.types#Rejected
-use os.types#Releases
 
 /// Controller retained for orderly shutdown and recovery. Refused with BUSY while another operation of Boot runs.
 service Boot {
@@ -115,4 +112,95 @@ operation Derive {
         @required
         policy: Policy
     }
+}
+
+list Artifacts {
+    member: Blob
+}
+
+/// A contract the loader trusts, the name its interface has in a component, and its exact bundle bytes, which the pin identifies.
+structure Release {
+    @required
+    contract: Contract
+
+    @required
+    interface: Id
+
+    @required
+    bundle: Blob
+}
+
+list Releases {
+    member: Release
+}
+
+/// Approval for the providers of one role, named by its service, to perform one action on one target.
+structure Rule {
+    @required
+    role: Id
+
+    @required
+    target: Id
+
+    @required
+    action: Id
+}
+
+list Rules {
+    member: Rule
+}
+
+/// Permission for the providers of one role to be linked to one platform service.
+structure Facility {
+    @required
+    service: Id
+
+    @required
+    role: Id
+}
+
+list Facilities {
+    member: Facility
+}
+
+/// What the deployment approves. It grants nothing that it does not list.
+structure Policy {
+    @required
+    id: Id
+
+    @required
+    approve: Rules
+
+    @required
+    facilities: Facilities
+}
+
+/// The module that supplies one role.
+structure Choice {
+    @required
+    role: Contract
+
+    @required
+    module: ModuleId
+}
+
+list Choices {
+    member: Choice
+}
+
+structure Plan {
+    @required
+    profile: Id
+
+    @required
+    roles: Contracts
+
+    @required
+    choices: Choices
+
+    @required
+    seeds: Artifacts
+
+    @required
+    policy: Id
 }

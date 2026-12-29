@@ -6,7 +6,7 @@ import (
 	"topsinoty.com/modules/contracts/values"
 )
 
-func (epoch *Epoch) Grant(right values.Right) (string, error) {
+func (epoch *Epoch) Grant(right Right) (string, error) {
 	subject, err := epoch.processes.findLive(right.Subject)
 
 	if err != nil {
@@ -44,7 +44,7 @@ func (epoch *Epoch) Revoke(grant string) error {
 }
 
 func (epoch *Epoch) Link(consumer, provider, alias string, contract values.Contract) error {
-	provided := values.Served(provider) || epoch.processes.isLive(provider)
+	provided := served(provider) || epoch.processes.isLive(provider)
 
 	if !provided || !epoch.processes.isLive(consumer) {
 		return values.Missing
@@ -67,7 +67,7 @@ func (epoch *Epoch) Unlink(consumer, alias string) error {
 }
 
 func (epoch *Epoch) Retarget(from, to string) error {
-	succeeded := to != values.AbsentProvider
+	succeeded := to != AbsentProvider
 
 	if !epoch.processes.isLive(from) || succeeded && !epoch.processes.isLive(to) {
 		return values.Missing

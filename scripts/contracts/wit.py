@@ -5,7 +5,7 @@ import re
 KEYWORDS = {"list", "type", "result", "option", "string", "stream", "future", "own", "borrow", "resource", "func", "use", "with",
             "include", "record", "enum", "flags", "variant", "interface", "world", "package", "export", "import", "static",
             "constructor", "bool", "char", "tuple", "as", "from", "async"}
-SCALARS = {"smithy.api#Blob": "list<u8>", "smithy.api#Boolean": "bool", "smithy.api#Integer": "s32", "smithy.api#String": "string"}
+SCALARS = {"smithy.api#Blob": "list<u8>", "smithy.api#Boolean": "bool", "smithy.api#Integer": "s32", "smithy.api#String": "string", "smithy.api#Unit": "unit"}
 TYPES = "0.5.0"
 DOCUMENTATION = "smithy.api#documentation"
 REPEATABLE = {"smithy.api#readonly": "Read-only.", "smithy.api#idempotent": "Idempotent."}
@@ -56,18 +56,18 @@ def definition(name, shape):
         return head + [f"    record {kebab(name)} {{", *body, "    }"]
     if kind == "enum":
         return head + [f"    enum {kebab(name)} {{", *[f"        {kebab(key)}," for key in shape["members"]], "    }"]
-    if kind == "list":
-        return head + [f"    type {kebab(name)} = list<{reference(shape['member']['target'])}>;"]
-    return head + [f"    type {kebab(name)} = {PRIMITIVE[kind]};"]
+    if kind == "union":
+        cases = [f"{kebab(key)}({reference(value['target'])})" for key, value in shape["members"].items()]
+        return head + [f"    variant {kebab(name)} {{", *[f"        {case.removesuffix('(unit)')}," for case in cases], "    }"]
+    alias = f"list<{reference(shape['member']['target'])}>" if kind == "list" else PRIMITIVE[kind]
+    return head + [f"    type {kebab(name)} = {alias};"]
 
 
 def uses(shapes, space):
     if space == "os.types":
         return []
-    used = {"Error"}
-    for shape in shapes.values():
-        edges = [*shape.get("members", {}).values(), shape.get("member"), shape.get("input"), shape.get("output")]
-        used |= {local(edge["target"]) for edge in edges if edge and namespace(edge["target"]) == "os.types"}
+    edges = [edge for shape in shapes.values() for edge in [*shape.get("members", {}).values(), *map(shape.get, ("member", "input", "output"))]]
+    used = {"Error"} | {local(edge["target"]) for edge in edges if edge and namespace(edge["target"]) == "os.types"}
     return [f"    use os:types/types@{TYPES}.{{{', '.join(sorted(map(kebab, used)))}}};"]
 
 

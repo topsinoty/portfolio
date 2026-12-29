@@ -3,6 +3,8 @@ package adapters
 import (
 	"go.bytecodealliance.org/cm"
 
+	"topsinoty.com/modules/boot/core"
+	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/contracts/wire"
 	"topsinoty.com/os/share/contracts/call/kernel"
@@ -13,13 +15,13 @@ import (
 
 type System struct{}
 
-func (System) Probe() (values.Probed, error) {
+func (System) Probe() (core.Probed, error) {
 	found, err := wire.Take(platform.Probe())
 
-	return values.Probed{
+	return core.Probed{
 		Profiles:   wire.Names(found.Profiles),
 		Facilities: wire.Names(found.Facilities),
-		Bounds: values.Bounds{
+		Bounds: core.Bounds{
 			InterruptTicks:  uint64(found.Bounds.InterruptTicks),
 			Limits:          wire.FromLimits(found.Bounds.Limits),
 			MaxPayloadBytes: wire.Counted(found.Bounds.MaxPayloadBytes),
@@ -35,7 +37,7 @@ func (System) Now() (uint64, error) {
 	return uint64(tick), err
 }
 
-func (System) Initialize(epoch, policy string, capacity values.Capacity) error {
+func (System) Initialize(epoch, policy string, capacity core.Capacity) error {
 	return wire.Ended(kernel.Initialize(kernel.Capacity{
 		Limits:           wire.ToLimits(capacity.Limits),
 		MemoryBytes:      types.Amount(capacity.MemoryBytes),
@@ -57,7 +59,7 @@ func (System) Run(budget uint64) (bool, error) {
 	return wire.Take(kernel.Run(types.Amount(budget)))
 }
 
-func (System) Stage(staged values.Staged) error {
+func (System) Stage(staged loader.Staged) error {
 	return wire.Ended(kernel.Stage(
 		cm.ToList(staged.Image),
 		wire.ToLimits(staged.Limits),
@@ -68,8 +70,8 @@ func (System) Stage(staged values.Staged) error {
 	))
 }
 
-func (System) Grant(right values.Right) (string, error) {
-	return wire.ID(kernel.Grant(types.Right{
+func (System) Grant(right loader.Right) (string, error) {
+	return wire.ID(kernel.Grant(kernel.Right{
 		Action:  types.ID(right.Action),
 		Subject: types.ProcessID(right.Subject),
 		Target:  types.ID(right.Target),
@@ -78,15 +80,15 @@ func (System) Grant(right values.Right) (string, error) {
 
 func (System) Link(consumer, provider, alias string, contract values.Contract) error {
 	return wire.Ended(
-		kernel.Link(types.ID(alias), types.ProcessID(consumer), wire.ToContract(contract), types.ID(provider)),
+		kernel.Link(types.ID(alias), types.ProcessID(consumer), wire.ToContract(contract), toProvider(provider)),
 	)
 }
 
 func (System) Retarget(from, to string) error {
-	return wire.Ended(kernel.Retarget(types.ProcessID(from), types.ID(to)))
+	return wire.Ended(kernel.Retarget(types.ProcessID(from), toSuccessor(to)))
 }
 
-func (System) Invoke(provider string, request values.Request) (string, error) {
+func (System) Invoke(provider string, request loader.Request) (string, error) {
 	return wire.ID(kernel.Invoke(
 		types.ID(request.Operation),
 		cm.ToList(request.Payload),
@@ -106,17 +108,17 @@ func (System) Abandon(call string) error {
 	return wire.Ended(kernel.Abandon(types.ID(call)))
 }
 
-func (System) Receive() (values.Asked, bool, error) {
+func (System) Receive() (loader.Asked, bool, error) {
 	waiting, err := wire.Take(kernel.Receive())
 	found := waiting.Value()
 
-	request := values.Request{
+	request := loader.Request{
 		Service:   string(found.Service),
 		Operation: string(found.Operation),
 		Payload:   found.Payload.Slice(),
 	}
 
-	return values.Asked{
+	return loader.Asked{
 		Call:    string(found.Call),
 		Caller:  string(found.Caller),
 		Request: request,
@@ -137,14 +139,14 @@ func (System) Spawn(module string) (started, thread string, err error) {
 	return string(spawned.Process), string(spawned.Thread), err
 }
 
-func (System) Inspect(target string) (values.State, error) {
+func (System) Inspect(target string) (loader.State, error) {
 	state, err := wire.Take(process.Inspect(types.ID(target)))
 
 	if err != nil {
-		return values.Terminated, err
+		return loader.Terminated, err
 	}
 
-	return values.State(state), nil
+	return loader.State(state), nil
 }
 
 func (System) Resume(target string) error {
@@ -155,12 +157,37 @@ func (System) Suspend(target string) error {
 	return wire.Ended(process.Suspend(types.ID(target)))
 }
 
-func (System) Wait(target string) (values.Ended, error) {
+func (System) Wait(target string) (loader.Ended, error) {
 	waited, err := wire.Take(process.Wait(types.ProcessID(target)))
 
-	return values.Ended{End: values.End(waited.End), Code: waited.Code.Some()}, err
+	return loader.Ended{End: loader.End(waited.End), Code: waited.Code.Some()}, err
 }
 
 func (System) Kill(target string) error {
 	return wire.Ended(process.Kill(types.ProcessID(target)))
+}
+
+func toProvider(provider string) kernel.Provider {
+	switch provider {
+	case loader.KernelProvider:
+		return kernel.ProviderKernel()
+	case loader.LoaderProvider:
+		return kernel.ProviderLoader()
+	case loader.PlatformProvider:
+		return kernel.ProviderPlatform()
+	case loader.Programs:
+		return kernel.ProviderPrograms()
+	case loader.AbsentProvider:
+		return kernel.ProviderAbsent()
+	}
+
+	return kernel.ProviderProcess(types.ProcessID(provider))
+}
+
+func toSuccessor(process string) cm.Option[types.ProcessID] {
+	if process == loader.AbsentProvider {
+		return cm.None[types.ProcessID]()
+	}
+
+	return cm.Some(types.ProcessID(process))
 }

@@ -2,18 +2,6 @@ $version: "2"
 
 namespace os.types
 
-structure FileEntry {
-    @required
-    name: Id
-
-    @required
-    directory: Boolean
-}
-
-list Entries {
-    member: FileEntry
-}
-
 /// A window and the name of the application it shows. The process is the one that serves it now. It is never saved.
 structure Window {
     @required
@@ -63,28 +51,3 @@ structure Surface {
 
     field: Field
 }
-
-/// A window with what it holds, or nothing before its application has drawn.
-structure View {
-    @required
-    window: Window
-
-    surface: Surface
-}
-
-list Views {
-    member: View
-}
-
-structure Snapshot {
-    @required
-    revision: String
-
-    @required
-    windows: Windows
-
-    focused: Id
-}
-
-@range(min: 0)
-long ByteCount

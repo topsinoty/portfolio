@@ -35,7 +35,7 @@ func (loader *Loader) launchProgram(caller, program string, arguments []byte) (p
 	}
 
 	launched := &unpublishedProcess{instance: started, origin: byLaunch, owner: caller}
-	request := values.Request{Service: programService, Operation: "Run", Payload: arguments}
+	request := Request{Service: programService, Operation: "Run", Payload: arguments}
 
 	if err := loader.unpublished.send(launched, request); err != nil {
 		return "", errors.Join(loader.kernel.Kill(started.process), err)
@@ -102,7 +102,7 @@ func (loader *Loader) sendToWindow(caller, process, operation string, payload []
 		return values.Missing
 	}
 
-	return loader.unpublished.send(window, values.Request{
+	return loader.unpublished.send(window, Request{
 		Service:   applicationService,
 		Operation: operation,
 		Payload:   payload,

@@ -17,7 +17,7 @@ func (loader *Loader) deactivate(id string) error {
 		}
 	}
 
-	return loader.withdraw(id, values.AbsentProvider)
+	return loader.withdraw(id, AbsentProvider)
 }
 
 func (loader *Loader) withdraw(id, successor string) error {

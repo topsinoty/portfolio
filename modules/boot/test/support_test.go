@@ -21,7 +21,7 @@ type machine struct {
 	initial  []string
 	refusing bool
 	crashing bool
-	weaken   func(*values.Bounds)
+	weaken   func(*core.Bounds)
 }
 
 func powered(initial ...string) (*core.Controller, *machine) {
@@ -31,8 +31,8 @@ func powered(initial ...string) (*core.Controller, *machine) {
 	return core.New(system), system
 }
 
-func (system *machine) Probe() (values.Probed, error) {
-	bounds := values.Bounds{
+func (system *machine) Probe() (core.Probed, error) {
+	bounds := core.Bounds{
 		TicksPerSecond:  1000,
 		InterruptTicks:  1,
 		TransitionTicks: transition,
@@ -44,7 +44,7 @@ func (system *machine) Probe() (values.Probed, error) {
 		system.weaken(&bounds)
 	}
 
-	return values.Probed{
+	return core.Probed{
 		Profiles:   []string{"browser-component"},
 		Facilities: []string{"os.presentation#Presentation", "os.storage#Storage"},
 		Bounds:     bounds,

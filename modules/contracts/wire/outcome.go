@@ -1,8 +1,6 @@
 package wire
 
 import (
-	"errors"
-
 	"go.bytecodealliance.org/cm"
 
 	"topsinoty.com/modules/contracts/values"
@@ -71,19 +69,17 @@ func Identified[T ~string](id string, err error) Named[T] {
 }
 
 func sent(err error) types.Error {
-	if ending, interrupted := errors.AsType[values.Ending](err); interrupted {
-		return types.ErrorInterrupted(types.Interrupted{Outcome: types.Outcome(ending)})
+	if reason, refused := values.Refusal(err); refused {
+		return types.ErrorRejected(types.Rejected{Reason: types.Reason(reason)})
 	}
 
-	reason, _ := errors.AsType[values.Reason](err)
-
-	return types.ErrorRejected(types.Rejected{Reason: types.Reason(reason)})
+	return types.ErrorInterrupted(types.Interrupted{Outcome: types.Outcome(values.Interruption(err))})
 }
 
 func Described(err error) string {
-	if ending, interrupted := errors.AsType[values.Ending](err); interrupted {
-		return "interrupted " + ending.Error()
+	if reason, refused := values.Refusal(err); refused {
+		return "refused " + reason.Error()
 	}
 
-	return "refused " + err.Error()
+	return "interrupted " + values.Interruption(err).Error()
 }

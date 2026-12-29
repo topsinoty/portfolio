@@ -3,6 +3,7 @@ package standin
 import (
 	"slices"
 
+	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/contracts/values"
 )
 
@@ -11,7 +12,7 @@ type call struct {
 	caller    *process
 	onBehalf  string
 	provider  string
-	request   values.Request
+	request   loader.Request
 	steps     []string
 	result    string
 	initial   bool
@@ -20,17 +21,17 @@ type call struct {
 	abandoned bool
 }
 
-func (kernel *Kernel) Invoke(provider string, request values.Request) (string, error) {
+func (kernel *Kernel) Invoke(provider string, request loader.Request) (string, error) {
 	made := &call{id: kernel.fresh("call"), provider: provider, request: request}
 
 	return made.id, kernel.admit(made)
 }
 
-func (kernel *Kernel) AskLoader(caller string, request values.Request) (string, error) {
+func (kernel *Kernel) AskLoader(caller string, request loader.Request) (string, error) {
 	made := &call{
 		id:       kernel.fresh("call"),
 		onBehalf: caller,
-		provider: values.LoaderProvider,
+		provider: loader.LoaderProvider,
 		request:  request,
 	}
 
@@ -38,7 +39,7 @@ func (kernel *Kernel) AskLoader(caller string, request values.Request) (string, 
 }
 
 func (kernel *Kernel) admit(made *call) error {
-	if made.provider == values.LoaderProvider || made.provider == values.Programs {
+	if made.provider == loader.LoaderProvider || made.provider == loader.Programs {
 		kernel.inbox = append(kernel.inbox, made)
 		kernel.asked[made.id] = made
 
@@ -68,7 +69,7 @@ func (kernel *Kernel) handOver(made *call, id string) error {
 	return nil
 }
 
-func (kernel *Kernel) enter(provider *process, request values.Request) Behaviour {
+func (kernel *Kernel) enter(provider *process, request loader.Request) Behaviour {
 	entered := Entered{
 		Process:   provider.id,
 		Module:    provider.module,
@@ -116,15 +117,15 @@ func (kernel *Kernel) Abandon(id string) error {
 	return values.Timeout
 }
 
-func (kernel *Kernel) Receive() (values.Asked, bool, error) {
+func (kernel *Kernel) Receive() (loader.Asked, bool, error) {
 	if len(kernel.inbox) == 0 {
-		return values.Asked{}, false, nil
+		return loader.Asked{}, false, nil
 	}
 
 	next := kernel.inbox[0]
 	kernel.inbox = kernel.inbox[1:]
-	next.delivered = next.provider == values.LoaderProvider
-	asked := values.Asked{Call: next.id, Caller: next.onBehalf, Request: next.request}
+	next.delivered = next.provider == loader.LoaderProvider
+	asked := loader.Asked{Call: next.id, Caller: next.onBehalf, Request: next.request}
 
 	if next.caller != nil {
 		asked.Caller = next.caller.id
@@ -149,7 +150,7 @@ func (kernel *Kernel) Answer(id string, outcome []byte) error {
 func (kernel *Kernel) Forward(id, target string) error {
 	waiting, known := kernel.asked[id]
 
-	if !known || waiting.provider != values.Programs {
+	if !known || waiting.provider != loader.Programs {
 		return values.Missing
 	}
 
@@ -200,7 +201,7 @@ func (kernel *Kernel) withdrawCallsOf(caller *process) {
 
 			if made.forwarded {
 				provider.drop(made)
-				_ = kernel.stop(provider, values.Killed)
+				_ = kernel.stop(provider, loader.Killed)
 			} else if !made.delivered {
 				provider.drop(made)
 			}

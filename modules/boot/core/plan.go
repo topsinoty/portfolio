@@ -19,7 +19,7 @@ type Choice struct {
 	Module string
 }
 
-func (plan Plan) validate(declared profile, policy Policy, probed values.Probed) error {
+func (plan Plan) validate(declared profile, policy Policy, probed Probed) error {
 	for _, facility := range policy.Facilities {
 		if !slices.Contains(probed.Facilities, facility.Service) {
 			return values.Unsupported

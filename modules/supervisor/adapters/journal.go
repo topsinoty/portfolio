@@ -6,7 +6,7 @@ import (
 	"topsinoty.com/modules/contracts/wire"
 	"topsinoty.com/modules/supervisor/core"
 	"topsinoty.com/os/share/contracts/call/journal"
-	"topsinoty.com/os/share/contracts/types"
+	"topsinoty.com/os/share/contracts/call/process"
 )
 
 type Journal struct{}
@@ -24,7 +24,7 @@ func findingText(finding core.Finding) string {
 		)
 	}
 
-	state := types.State(finding.State)
+	state := process.State(finding.State)
 
 	if finding.Unconfirmed != nil {
 		return fmt.Sprintf(
@@ -40,7 +40,7 @@ func findingText(finding core.Finding) string {
 		"%s missed its deadline while %s; ended %s; %s",
 		finding.Target,
 		state,
-		types.End(finding.End),
+		process.End(finding.End),
 		restartText(finding.Restart),
 	)
 }

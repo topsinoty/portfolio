@@ -32,16 +32,16 @@ def worlds(catalog):
     return "\n".join(["package module:worlds;", "", *found])
 
 
-def write(contracts):
-    (contracts / "go.mod").write_text(GO_MOD)
-    wit = str((contracts / "wit").resolve())
+def write(wit, bindings):
+    bindings.mkdir()
+    (bindings / "go.mod").write_text(GO_MOD)
     for side in ("call", "provide"):
         with TemporaryDirectory() as scratch:
             command = ["go", "tool", "wit-bindgen-go", "generate", "--out", scratch, "--package-root", side]
-            command += ["--world", f"module:worlds/{side}", wit]
+            command += ["--world", f"module:worlds/{side}", str(wit)]
             subprocess.run(command, cwd="modules/contracts", env={**os.environ, "GOWORK": "off"}, check=True, capture_output=True)
             for folder in Path(scratch, "os").iterdir():
-                target = contracts / ("types" if folder.name == "types" else f"{side}/{folder.name}")
+                target = bindings / ("types" if folder.name == "types" else f"{side}/{folder.name}")
                 shutil.copytree(folder / folder.name, target, dirs_exist_ok=True)
-        for source in [*contracts.glob(f"{side}/*/*.go"), *contracts.glob("types/*.go")]:
+        for source in [*bindings.glob(f"{side}/*/*.go"), *bindings.glob("types/*.go")]:
             source.write_text(source.read_text().replace(f'"{side}/os/types/types"', f'"{MODULE}/types"'))

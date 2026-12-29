@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/contracts/test"
 	"topsinoty.com/modules/contracts/values"
 )
@@ -19,7 +20,7 @@ var shell = spec{
 func (loading *assembly) call(t *testing.T, caller, program string) {
 	t.Helper()
 
-	test.Expect(t, loading.kernel.Ask(caller, values.Request{
+	test.Expect(t, loading.kernel.Ask(caller, loader.Request{
 		Service:   programService,
 		Operation: "Run",
 		Payload:   []byte(`{"arguments":["","x",""],"program":"` + program + `"}`),
@@ -135,7 +136,7 @@ func Test_s05_other_exports_of_a_program_keep_their_shared_process(t *testing.T)
 
 	_, caller := loading.require(t, "C")
 	_, shared := loading.require(t, "B")
-	test.Expect(t, loading.kernel.Ask(caller, values.Request{Service: "demo#B", Operation: "Call"}), "ok")
+	test.Expect(t, loading.kernel.Ask(caller, loader.Request{Service: "demo#B", Operation: "Call"}), "ok")
 
 	if _, waiting, _ := loading.kernel.Receive(); waiting {
 		t.Fatal("asked the loader")

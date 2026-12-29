@@ -147,7 +147,7 @@ func Test_b03_initialize_receives_the_policy_and_the_capacity_the_profile_declar
 	t *testing.T,
 ) {
 	controller, system := powered()
-	test.Expect(t, system.Stage(values.Staged{}), "CLOSED")
+	test.Expect(t, system.Stage(loader.Staged{}), "CLOSED")
 	epoch := started(t, controller, desktopSettings(t), desktopPlan(t))
 
 	var declared struct {
@@ -175,7 +175,7 @@ func Test_b03_initialize_receives_the_policy_and_the_capacity_the_profile_declar
 		t.Fatal(err)
 	}
 
-	want := values.Capacity{
+	want := core.Capacity{
 		Limits:           declared.Limits,
 		MemoryBytes:      declared.Capacity.Memory,
 		Threads:          declared.Capacity.Threads,
@@ -192,7 +192,7 @@ func Test_b03_initialize_receives_the_policy_and_the_capacity_the_profile_declar
 	}
 
 	test.Expect(t, controller.Shutdown(epoch), "ok")
-	test.Expect(t, system.Stage(values.Staged{}), "CLOSED")
+	test.Expect(t, system.Stage(loader.Staged{}), "CLOSED")
 }
 
 func Test_a_run_without_a_supervisor_or_journal_drops_its_faults_and_runs_the_kernel(t *testing.T) {

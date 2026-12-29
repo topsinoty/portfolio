@@ -26,7 +26,7 @@ func (requester Requester) Origin() (Stamp, error) {
 	return Stamp{Process: handled.consumer, Tick: handled.tick, Roles: handled.roles}, nil
 }
 
-func (requester Requester) Inspect(target string) (values.State, error) {
+func (requester Requester) Inspect(target string) (State, error) {
 	return requester.epoch.Inspect(target)
 }
 
@@ -46,15 +46,15 @@ func (requester Requester) ForkThread(process, entry string) (string, error) {
 	return requester.epoch.ForkThread(process, entry)
 }
 
-func (requester Requester) Wait(process string) (values.Ended, error) {
+func (requester Requester) Wait(process string) (Ended, error) {
 	if process == requester.process {
-		return values.Ended{}, values.Conflict
+		return Ended{}, values.Conflict
 	}
 
 	return requester.epoch.Wait(process)
 }
 
-func (requester Requester) Grant(right values.Right) (string, error) {
+func (requester Requester) Grant(right Right) (string, error) {
 	if right.Subject == requester.process || right.Target == KernelService {
 		return "", values.Denied
 	}
@@ -63,7 +63,7 @@ func (requester Requester) Grant(right values.Right) (string, error) {
 }
 
 func (requester Requester) Revoke(grant string) error {
-	deciding := values.Right{Subject: requester.process, Target: KernelService, Action: "Grant"}
+	deciding := Right{Subject: requester.process, Target: KernelService, Action: "Grant"}
 
 	if !requester.epoch.rights.holds(deciding) {
 		return values.Denied

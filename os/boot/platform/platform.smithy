@@ -6,9 +6,9 @@ use os.types#Amount
 use os.types#Id
 use os.types#Ids
 use os.types#Interrupted
+use os.types#Limits
 use os.types#Rejected
 use os.types#ThreadId
-use os.types#Tick
 
 /// Host facilities used by trusted system components only. An operation on a domain is refused with MISSING when the domain is unknown, UNSUPPORTED when it cannot do what is asked, and CLOSED when it does not answer within the transition bound, which stops it.
 service Platform {
@@ -40,7 +40,7 @@ operation Probe {
         facilities: Ids
 
         @required
-        bounds: os.types#Bounds
+        bounds: Bounds
     }
 }
 
@@ -84,7 +84,7 @@ operation Dispatch {
 
     output := {
         @required
-        cause: os.types#Cause
+        cause: Cause
 
         exitCode: Integer
     }
@@ -153,4 +153,32 @@ operation Access {
         @required
         payload: Blob
     }
+}
+
+@range(min: 0)
+long Tick
+
+enum Cause {
+    YIELD
+    TRAP
+    EXPIRED
+    EXIT
+    FAULT
+}
+
+structure Bounds {
+    @required
+    ticksPerSecond: Amount
+
+    @required
+    interruptTicks: Amount
+
+    @required
+    transitionTicks: Amount
+
+    @required
+    maxPayloadBytes: Amount
+
+    @required
+    limits: Limits
 }

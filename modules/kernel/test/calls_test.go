@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"topsinoty.com/modules/contracts/values"
+	"topsinoty.com/modules/kernel/core"
 )
 
 func Test_i04_q01_a_granted_operation_reaches_the_provider_and_a_sibling_does_not(t *testing.T) {
@@ -123,7 +124,7 @@ func Test_q03_an_oversized_payload_is_rejected_before_any_effect(t *testing.T) {
 	machine.platform.trap(consumer.thread, "echo", "Say", oversized)
 	machine.drain()
 
-	_, err := machine.Invoke(provider.id, values.Request{Service: "demo#Echo", Payload: []byte(oversized)})
+	_, err := machine.Invoke(provider.id, core.Request{Service: "demo#Echo", Payload: []byte(oversized)})
 	machine.expect(err, "EXHAUSTED")
 	machine.same(machine.platform.answered[consumer.thread], []string{exhausted})
 
@@ -147,14 +148,14 @@ func Test_q03_the_epoch_admits_no_more_calls_of_processes_than_its_capacity(t *t
 	narrow := capacity()
 	narrow.OutstandingCalls = 1
 	machine := bootedWith(t, narrow)
-	first := machine.asking(values.LoaderProvider)
+	first := machine.asking(core.LoaderProvider)
 	machine.drain()
 
 	if _, waiting := machine.Receive(); !waiting {
 		t.Fatal("no call waits for the loader")
 	}
 
-	second := machine.asking(values.LoaderProvider)
+	second := machine.asking(core.LoaderProvider)
 	machine.drain()
 
 	machine.same(machine.platform.answered[first.thread], nil)
@@ -235,7 +236,7 @@ func Test_s12_a_linked_and_granted_call_reaches_the_facility_and_an_ungranted_on
 	machine := booted(t)
 	driver := machine.running()
 	machine.grant(driver, "demo#Screen", "Show")
-	machine.link(driver, values.PlatformProvider, "screen", "demo#Screen")
+	machine.link(driver, core.PlatformProvider, "screen", "demo#Screen")
 	machine.platform.trap(driver.thread, "screen", "Show", `{"windows":[]}`)
 	machine.platform.trap(driver.thread, "screen", "Clear", "{}")
 	machine.drain()
@@ -255,7 +256,7 @@ func Test_l03_f07_an_absent_provider_is_missing_only_to_an_authorized_caller_and
 	machine := booted(t)
 	consumer, _, _ := machine.linked()
 	machine.grant(consumer, "demo#Screen", "Show")
-	machine.link(consumer, values.AbsentProvider, "screen", "demo#Screen")
+	machine.link(consumer, core.AbsentProvider, "screen", "demo#Screen")
 	machine.platform.trap(consumer.thread, "screen", "Show", "{}")
 	machine.platform.trap(consumer.thread, "echo", "Say", "{}")
 	machine.platform.trap(consumer.thread, "screen", "Clear", "{}")

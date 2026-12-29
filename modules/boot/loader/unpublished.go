@@ -63,7 +63,7 @@ func (unpublished *unpublished) hasEnded(found *unpublishedProcess) bool {
 	return over
 }
 
-func (unpublished *unpublished) send(receiver *unpublishedProcess, request values.Request) error {
+func (unpublished *unpublished) send(receiver *unpublishedProcess, request Request) error {
 	call, err := unpublished.kernel.Invoke(receiver.process, request)
 
 	if err != nil {
@@ -127,8 +127,8 @@ func (unpublished *unpublished) report(found *unpublishedProcess) {
 	}
 
 	found.reported = true
-	faulted := ended.End == values.Faulted
-	cutShort := found.unfinished || found.origin == forCall && ended.End == values.Killed
+	faulted := ended.End == Faulted
+	cutShort := found.unfinished || found.origin == forCall && ended.End == Killed
 
 	if faulted || cutShort {
 		unpublished.reports = append(unpublished.reports, Report{

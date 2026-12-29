@@ -22,7 +22,7 @@ func (loader *Loader) bindImports(path activating, stage Stage) ([]binding, erro
 		switch {
 		case provider != "":
 		case linkable:
-			provider = values.PlatformProvider
+			provider = PlatformProvider
 		default:
 			provider, err = loader.requireDuring(path, wanted.Contract)
 		}
@@ -32,7 +32,7 @@ func (loader *Loader) bindImports(path activating, stage Stage) ([]binding, erro
 		}
 
 		if err != nil {
-			provider = values.AbsentProvider
+			provider = AbsentProvider
 		}
 
 		bindings = append(bindings, binding{Import: wanted, provider: provider})
@@ -66,11 +66,11 @@ func (loader *Loader) mayLinkFacility(module, service string) (bool, error) {
 func systemProvider(service string) string {
 	switch service {
 	case "os.kernel#Kernel", "os.process#Process":
-		return values.KernelProvider
+		return KernelProvider
 	case "os.loader#Loader":
-		return values.LoaderProvider
+		return LoaderProvider
 	case programService:
-		return values.Programs
+		return Programs
 	}
 
 	return ""
@@ -80,7 +80,7 @@ func dependenciesOf(bindings []binding) []dependency {
 	var dependencies []dependency
 
 	for _, bound := range bindings {
-		if !values.Served(bound.provider) {
+		if !Served(bound.provider) {
 			dependencies = append(dependencies, dependency{provider: bound.provider, required: !*bound.Optional})
 		}
 	}

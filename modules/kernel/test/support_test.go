@@ -54,8 +54,8 @@ func limits() values.Limits {
 	return values.Limits{MemoryBytes: 1000, Threads: 3, OutstandingCalls: 2}
 }
 
-func capacity() values.Capacity {
-	return values.Capacity{
+func capacity() core.Capacity {
+	return core.Capacity{
 		Limits:           limits(),
 		MemoryBytes:      1500,
 		Threads:          8,
@@ -74,7 +74,7 @@ func booted(t *testing.T) *machine {
 	return bootedWith(t, capacity())
 }
 
-func bootedWith(t *testing.T, capacity values.Capacity) *machine {
+func bootedWith(t *testing.T, capacity core.Capacity) *machine {
 	t.Helper()
 
 	platform := scripted()
@@ -95,7 +95,7 @@ func bootedWith(t *testing.T, capacity values.Capacity) *machine {
 		}
 	}
 
-	epoch.Stage(values.Staged{
+	epoch.Stage(core.Staged{
 		Module:  "module",
 		Profile: "browser-component",
 		Image:   []byte("image"),
@@ -150,7 +150,7 @@ func (machine *machine) serving() started {
 
 func (machine *machine) grant(subject started, service, operation string) string {
 	machine.t.Helper()
-	grant, err := machine.Grant(values.Right{Subject: subject.id, Target: service, Action: operation})
+	grant, err := machine.Grant(core.Right{Subject: subject.id, Target: service, Action: operation})
 	machine.expect(err, "ok")
 
 	return grant
@@ -194,7 +194,7 @@ func (machine *machine) program() (program started, handler string) {
 
 	program = machine.running()
 	machine.grant(program, "demo#Echo", "Say")
-	machine.link(program, values.Programs, "echo", "demo#Echo")
+	machine.link(program, core.Programs, "echo", "demo#Echo")
 	machine.expect(machine.Forward(asked.Call, program.id), "ok")
 
 	return program, machine.lastEntered()
@@ -206,7 +206,7 @@ func (machine *machine) lastEntered() string {
 
 func (machine *machine) invoke(provider started, payload string) (call, handler string) {
 	machine.t.Helper()
-	call, err := machine.Invoke(provider.id, values.Request{
+	call, err := machine.Invoke(provider.id, core.Request{
 		Service:   "demo#Echo",
 		Operation: "Say",
 		Payload:   []byte(payload),
@@ -267,7 +267,7 @@ func (machine *machine) stepUntilEntered(thread string) {
 	machine.stepUntil(func() bool { return machine.platform.runs(thread) > 0 })
 }
 
-func (machine *machine) ends(end values.End, processes ...started) {
+func (machine *machine) ends(end core.End, processes ...started) {
 	machine.t.Helper()
 
 	for _, process := range processes {
@@ -280,7 +280,7 @@ func (machine *machine) ends(end values.End, processes ...started) {
 	}
 }
 
-func (machine *machine) state(target string) values.State {
+func (machine *machine) state(target string) core.State {
 	machine.t.Helper()
 	state, err := machine.Inspect(target)
 	machine.expect(err, "ok")

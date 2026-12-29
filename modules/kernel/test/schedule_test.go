@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"topsinoty.com/modules/contracts/values"
+	"topsinoty.com/modules/kernel/core"
 )
 
 func Test_k03_a_suspended_thread_is_never_dispatched_while_a_ready_peer_runs(t *testing.T) {
@@ -23,7 +23,7 @@ func Test_k03_a_thread_that_uses_its_whole_budget_yields_to_ready_peers_but_neve
 	machine := booted(t)
 	hog := machine.running()
 	peer := machine.running()
-	machine.platform.script[hog.thread] = []values.Dispatched{{Cause: values.Expired}, {Cause: values.Yield}}
+	machine.platform.script[hog.thread] = []core.Dispatched{{Cause: core.Expired}, {Cause: core.Yield}}
 	machine.platform.script[peer.thread] = yielding(20)
 
 	for range 18 {
@@ -41,12 +41,12 @@ func Test_k03_a_thread_is_running_waiting_or_ready_as_its_facts_say(t *testing.T
 	_, second := machine.invoke(provider, "{}")
 	machine.platform.script[first] = yielding(1)
 
-	if machine.state(first) != values.Ready || machine.state(second) != values.Waiting {
+	if machine.state(first) != core.Ready || machine.state(second) != core.Waiting {
 		t.Fatal(machine.state(first), machine.state(second))
 	}
 
 	machine.platform.during = func(string) {
-		if machine.state(first) != values.Running || machine.state(second) != values.Waiting {
+		if machine.state(first) != core.Running || machine.state(second) != core.Waiting {
 			t.Fatal(machine.state(first), machine.state(second))
 		}
 	}
@@ -55,7 +55,7 @@ func Test_k03_a_thread_is_running_waiting_or_ready_as_its_facts_say(t *testing.T
 	machine.platform.during = func(string) {}
 	machine.step()
 
-	if state := machine.state(second); state != values.Ready {
+	if state := machine.state(second); state != core.Ready {
 		t.Fatal(state)
 	}
 }
@@ -67,14 +67,14 @@ func Test_p04_each_dispatch_cause_is_honoured_and_only_exit_may_carry_a_code(t *
 	faulted := machine.running()
 	lost := machine.running()
 
-	machine.platform.script[kept.thread] = []values.Dispatched{
-		{Cause: values.Yield},
-		{Cause: values.Expired},
-		{Cause: values.Exit, Code: coded(7)},
+	machine.platform.script[kept.thread] = []core.Dispatched{
+		{Cause: core.Yield},
+		{Cause: core.Expired},
+		{Cause: core.Exit, Code: coded(7)},
 	}
-	machine.platform.script[misplaced.thread] = []values.Dispatched{{Cause: values.Yield, Code: coded(3)}}
-	machine.platform.script[faulted.thread] = []values.Dispatched{{Cause: values.Fault}}
-	machine.platform.script[lost.thread] = []values.Dispatched{{Cause: values.Trap}}
+	machine.platform.script[misplaced.thread] = []core.Dispatched{{Cause: core.Yield, Code: coded(3)}}
+	machine.platform.script[faulted.thread] = []core.Dispatched{{Cause: core.Fault}}
+	machine.platform.script[lost.thread] = []core.Dispatched{{Cause: core.Trap}}
 	machine.drain()
 
 	if runs := machine.platform.runs(kept.thread); runs != 3 {
@@ -83,5 +83,5 @@ func Test_p04_each_dispatch_cause_is_honoured_and_only_exit_may_carry_a_code(t *
 
 	_, err := machine.Wait(kept.id)
 	machine.expect(err, "BUSY")
-	machine.ends(values.Faulted, misplaced, faulted, lost)
+	machine.ends(core.Faulted, misplaced, faulted, lost)
 }

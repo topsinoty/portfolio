@@ -1,4 +1,4 @@
-"""Generate everything built from the contracts into os/share/contracts, and refuse a contract changed under a pinned version."""
+"""Generate everything built from the contracts into os/share, and refuse a contract changed under a pinned version."""
 
 import hashlib
 import json
@@ -9,10 +9,12 @@ from tempfile import TemporaryDirectory
 
 import bindings
 import folder
+import schemas
 import wit
 
-OUT = Path("os/share/contracts")
-PINS = Path("modules/contracts/pins.json")
+OUT = Path("os/share")
+SCHEMAS = Path("build/contracts")
+PINS = Path("scripts/contracts/pins.json")
 
 
 def model():
@@ -80,15 +82,17 @@ def generate(shapes):
 
 
 def main():
-    files, catalog = generate(model())
+    shapes = model()
+    files, catalog = generate(shapes)
     pin(catalog)
     files["catalog.json"] = json.dumps(catalog, indent=2).encode() + b"\n"
     files["wit/worlds.wit"] = bindings.worlds(catalog).encode()
     with TemporaryDirectory() as scratch:
         built = Path(scratch)
-        folder.match(built, files)
-        bindings.write(built)
+        folder.match(built / "contracts", files)
+        bindings.write(built / "contracts/wit", built / "go")
         folder.match(OUT, folder.read(built))
+    folder.match(SCHEMAS, dict(schemas.files(shapes)))
 
 
 if __name__ == "__main__":

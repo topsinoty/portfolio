@@ -4,8 +4,8 @@ import (
 	"slices"
 	"testing"
 
+	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/contracts/test"
-	"topsinoty.com/modules/contracts/values"
 )
 
 func windowed(t *testing.T, loading *assembly) (desk, app string) {
@@ -75,7 +75,7 @@ func Test_d01_cancel_stops_only_a_launched_program_that_still_runs(t *testing.T)
 	ended, err := loading.kernel.Wait(process)
 	test.Expect(t, err, "ok")
 
-	if ended.End != values.Killed {
+	if ended.End != loader.Killed {
 		t.Fatal(ended)
 	}
 

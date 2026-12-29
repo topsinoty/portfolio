@@ -6,7 +6,6 @@ use os.types#InstanceId
 use os.types#Interrupted
 use os.types#Manifest
 use os.types#ModuleId
-use os.types#ModuleIds
 use os.types#Rejected
 
 /// Optional package manager implemented as an ordinary module. Every operation is refused with DENIED for a caller that policy does not allow.
@@ -82,4 +81,8 @@ operation Remove {
         @required
         module: ModuleId
     }
+}
+
+list ModuleIds {
+    member: ModuleId
 }

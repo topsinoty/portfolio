@@ -28,7 +28,7 @@ func (Session) Restore() (core.Desk, error) {
 }
 
 func (Session) Save(desk core.Desk) (string, error) {
-	return wire.ID(session.Save(types.Snapshot{
+	return wire.ID(session.Save(session.Snapshot{
 		Revision: desk.Revision,
 		Windows:  types.Windows(cm.ToList(wire.Each(desk.Windows, toWindow))),
 		Focused:  named(types.ID(desk.Focused)),

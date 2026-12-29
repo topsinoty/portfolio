@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { Worker } from "node:worker_threads";
 import { contracts } from "~/boot/platform/contracts";
 import type { Host } from "~/boot/platform/platform";
-import { policy } from "~/boot/platform/settings";
+import { Policy } from "@contracts/boot";
 import { storage } from "~/boot/host/storage";
 import { transpiler } from "~/boot/platform/transpile";
 
@@ -37,7 +37,7 @@ export async function nodeHost(
     new URL("../../../modules/kernel/build/index.js", import.meta.url).href
   );
   const profile = await read("os/etc/profile.toml");
-  const approved = policy.parse(JSON.parse(await readFile("os/etc/policy.json", "utf8")));
+  const approved = Policy.parse(JSON.parse(await readFile("os/etc/policy.json", "utf8")));
   const { releases, ...typed } = await contracts(async (path) =>
     read(`os/share/contracts/${path}`),
   );

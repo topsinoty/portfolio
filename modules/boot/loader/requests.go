@@ -28,7 +28,7 @@ func (loader *Loader) ServeRequests(now uint64) (served bool, err error) {
 	}
 }
 
-func (loader *Loader) serve(asked values.Asked, now uint64) error {
+func (loader *Loader) serve(asked Asked, now uint64) error {
 	if loader.closed {
 		return loader.reply(asked.Call, nil, values.Closed)
 	}
@@ -53,7 +53,7 @@ func (loader *Loader) reply(call string, result output, err error) error {
 	return loader.kernel.Answer(call, payload)
 }
 
-func with[Request any](asked values.Asked, perform func(Request) (output, error)) (output, error) {
+func with[Request any](asked Asked, perform func(Request) (output, error)) (output, error) {
 	var request Request
 
 	if json.Unmarshal(asked.Payload, &request) != nil {
@@ -63,7 +63,7 @@ func with[Request any](asked values.Asked, perform func(Request) (output, error)
 	return perform(request)
 }
 
-func (loader *Loader) perform(asked values.Asked, now uint64) (output, error) {
+func (loader *Loader) perform(asked Asked, now uint64) (output, error) {
 	if asked.Service == programService {
 		return with(asked, func(request struct{ Program string }) (output, error) {
 			return nil, loader.runForCall(asked.Call, request.Program)

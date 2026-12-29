@@ -1,16 +1,10 @@
 import * as z from "zod/mini";
-import {
-  type Frame,
-  type Send,
-  frame,
-  paintWindow,
-  titleOf,
-  windowFor,
-} from "~/boot/display/window";
+import { type Frame, type Send, paintWindow, titleOf, windowFor } from "~/boot/display/window";
+import { ShowInput } from "@contracts/presentation";
 
 const settings = z.object({ application: z.string() });
 const message = z.union([
-  z.object({ operation: z.string(), frame }),
+  z.object({ operation: z.string(), frame: ShowInput }),
   z.object({ refused: z.string() }),
   z.object({ failed: z.string() }),
 ]);

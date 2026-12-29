@@ -3,7 +3,7 @@ package kernel_test
 import (
 	"testing"
 
-	"topsinoty.com/modules/contracts/values"
+	"topsinoty.com/modules/kernel/core"
 )
 
 func (machine *machine) held(consumer started) string {
@@ -55,11 +55,11 @@ func Test_l07_l09_l10_a_withdrawn_provider_drains_its_admitted_call_and_a_later_
 	lease, err := machine.Reserve(old.id, "display", 1)
 	machine.expect(err, "ok")
 	machine.held(consumer)
-	machine.expect(machine.Retarget(old.id, values.AbsentProvider), "ok")
+	machine.expect(machine.Retarget(old.id, core.AbsentProvider), "ok")
 
 	machine.same([]string{machine.ask(consumer, "echo", "Say", "{}")}, []string{missing})
 	machine.same(machine.platform.answered[consumer.thread], []string{`{"ok":{"n":1}}`})
-	machine.ends(values.Killed, old)
+	machine.ends(core.Killed, old)
 	machine.expect(machine.Release(lease), "CLOSED")
 }
 
@@ -74,7 +74,7 @@ func Test_l08_l09_retarget_is_busy_under_an_exclusive_lease_and_then_ends_the_ol
 	machine.expect(machine.Retarget(old.id, successor.id), "ok")
 	machine.drain()
 
-	machine.ends(values.Killed, old)
+	machine.ends(core.Killed, old)
 	machine.expect(machine.Retarget(old.id, successor.id), "MISSING")
 	_, err = machine.Wait(successor.id)
 	machine.expect(err, "BUSY")
@@ -87,8 +87,8 @@ func Test_l07_a_withdrawn_provider_ends_without_waiting_for_a_call_its_caller_ga
 	machine.platform.script[running] = yielding(100)
 	machine.stepUntilEntered(running)
 	machine.expect(machine.Abandon(hung), "UNKNOWN")
-	machine.expect(machine.Retarget(provider.id, values.AbsentProvider), "ok")
+	machine.expect(machine.Retarget(provider.id, core.AbsentProvider), "ok")
 	machine.step()
 
-	machine.ends(values.Killed, provider)
+	machine.ends(core.Killed, provider)
 }
