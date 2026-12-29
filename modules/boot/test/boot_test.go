@@ -94,6 +94,15 @@ func Test_b02_v02_a_malformed_setting_prevents_startup_and_never_touches_a_live_
 			},
 			"INVALID",
 		},
+		{
+			boot.Settings{
+				Profile: sound.Profile,
+				Policy:  append(slices.Clone(sound.Policy), '}'),
+				Catalog: sound.Catalog,
+				Bundles: sound.Bundles,
+			},
+			"INVALID",
+		},
 		{boot.Settings{Profile: sound.Profile, Policy: sound.Policy, Bundles: sound.Bundles}, "INVALID"},
 		{
 			boot.Settings{Profile: sound.Profile, Policy: sound.Policy, Catalog: []byte(`[{"service":"a"}]`)},

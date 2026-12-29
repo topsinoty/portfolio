@@ -3,9 +3,10 @@ package boot
 import (
 	"bytes"
 	"encoding/json"
-	"slices"
+	"io"
 
 	"github.com/BurntSushi/toml"
+
 	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/libauthpol"
@@ -59,14 +60,69 @@ type profileEntry struct {
 	} `toml:"capacity"`
 }
 
+type policy struct {
+	id         string
+	approved   libauthpol.Policy
+	facilities map[loader.Facility]bool
+}
+
+type policyEntry struct {
+	ID         string             `json:"id"`
+	Approve    *[]libauthpol.Rule `json:"approve"`
+	Facilities *[]loader.Facility `json:"facilities"`
+}
+
+type catalogEntry struct {
+	Service   string `json:"service"`
+	Version   string `json:"version"`
+	Pin       string `json:"pin"`
+	Interface string `json:"interface"`
+}
+
+func (entry profileEntry) bounded() bool {
+	sizes := min(
+		entry.Clock.TicksPerSecond,
+		entry.Clock.InterruptTicks,
+		entry.Clock.TransitionTicks,
+		entry.Limits.MemoryBytes,
+		entry.Capacity.MemoryBytes,
+	)
+
+	counts := min(
+		entry.Artifact.MaxArtifactBytes,
+		entry.Transport.QueueCapacity,
+		entry.Transport.MaxPayloadBytes,
+		entry.Limits.Threads,
+		entry.Limits.OutstandingCalls,
+		entry.Capacity.Threads,
+		entry.Capacity.OutstandingCalls,
+		entry.Capacity.Leases,
+		entry.Capacity.ControlReserveThreads,
+	)
+
+	return sizes > 0 && counts > 0
+}
+
+func (declared profile) met(bounds values.Bounds) bool {
+	limits := declared.capacity.Limits
+
+	return bounds.TicksPerSecond == declared.ticksPerSecond &&
+		bounds.InterruptTicks <= declared.capacity.Budget &&
+		bounds.TransitionTicks <= declared.transitionTicks &&
+		bounds.MaxPayloadBytes >= declared.capacity.MaxPayloadBytes &&
+		bounds.Limits.MemoryBytes >= limits.MemoryBytes &&
+		bounds.Limits.Threads >= limits.Threads &&
+		bounds.Limits.OutstandingCalls >= limits.OutstandingCalls
+}
+
 func parseProfile(source []byte) (profile, values.Failure) {
 	var entry profileEntry
 
 	unsupported := values.Rejected(values.Unsupported)
 
-	meta, malformed := toml.Decode(string(source), &entry)
+	meta, err := toml.Decode(string(source), &entry)
 
-	if malformed != nil || len(meta.Undecoded()) > 0 || entry.ID == "" {
+	if err != nil || len(meta.Undecoded()) > 0 || entry.ID == "" {
 		return profile{}, unsupported
 	}
 
@@ -104,64 +160,29 @@ func parseProfile(source []byte) (profile, values.Failure) {
 	return found, values.Failure{}
 }
 
-func (entry profileEntry) bounded() bool {
-	return !slices.Contains([]bool{
-		entry.Limits.MemoryBytes > 0,
-		entry.Limits.Threads > 0,
-		entry.Limits.OutstandingCalls > 0,
-		entry.Capacity.MemoryBytes > 0,
-		entry.Capacity.Threads > 0,
-		entry.Capacity.OutstandingCalls > 0,
-		entry.Capacity.Leases > 0,
-		entry.Capacity.ControlReserveThreads > 0,
-		entry.Transport.QueueCapacity > 0,
-		entry.Transport.MaxPayloadBytes > 0,
-		entry.Clock.InterruptTicks > 0,
-		entry.Clock.TicksPerSecond > 0,
-		entry.Clock.TransitionTicks > 0,
-		entry.Artifact.MaxArtifactBytes > 0,
-	}, false)
-}
-
-func (declared profile) met(bounds values.Bounds) bool {
-	limits := declared.capacity.Limits
-
-	return !slices.Contains([]bool{
-		bounds.TicksPerSecond == declared.ticksPerSecond,
-		bounds.InterruptTicks <= declared.capacity.Budget,
-		bounds.TransitionTicks <= declared.transitionTicks,
-		bounds.MaxPayloadBytes >= declared.capacity.MaxPayloadBytes,
-		bounds.Limits.MemoryBytes >= limits.MemoryBytes,
-		bounds.Limits.Threads >= limits.Threads,
-		bounds.Limits.OutstandingCalls >= limits.OutstandingCalls,
-	}, false)
-}
-
-type policy struct {
-	id         string
-	approved   libauthpol.Policy
-	facilities map[loader.Facility]bool
-}
-
-type policyEntry struct {
-	ID         string             `json:"id"`
-	Approve    *[]libauthpol.Rule `json:"approve"`
-	Facilities *[]loader.Facility `json:"facilities"`
-}
-
-func (entry policyEntry) whole() bool {
-	return entry.ID != "" && entry.Approve != nil && entry.Facilities != nil
-}
-
 func parsePolicy(source []byte) (policy, values.Failure) {
 	var entry policyEntry
 
-	found := policy{approved: libauthpol.Policy{}, facilities: map[loader.Facility]bool{}}
-	reading := json.NewDecoder(bytes.NewReader(source))
-	reading.DisallowUnknownFields()
+	invalid := values.Rejected(values.Invalid)
 
-	if reading.Decode(&entry) != nil || reading.More() || !entry.whole() {
-		return found, values.Rejected(values.Invalid)
+	found := policy{
+		approved:   libauthpol.Policy{},
+		facilities: map[loader.Facility]bool{},
+	}
+
+	decoder := json.NewDecoder(bytes.NewReader(source))
+	decoder.DisallowUnknownFields()
+
+	if decoder.Decode(&entry) != nil {
+		return found, invalid
+	}
+
+	if decoder.Decode(new(json.RawMessage)) != io.EOF {
+		return found, invalid
+	}
+
+	if entry.ID == "" || entry.Approve == nil || entry.Facilities == nil {
+		return found, invalid
 	}
 
 	found.id = entry.ID
@@ -169,14 +190,14 @@ func parsePolicy(source []byte) (policy, values.Failure) {
 	approved, whole := libauthpol.New(*entry.Approve)
 
 	if !whole {
-		return found, values.Rejected(values.Invalid)
+		return found, invalid
 	}
 
 	found.approved = approved
 
 	for _, facility := range *entry.Facilities {
 		if facility.Service == "" || facility.Role == "" {
-			return found, values.Rejected(values.Invalid)
+			return found, invalid
 		}
 
 		found.facilities[facility] = true
@@ -185,49 +206,42 @@ func parsePolicy(source []byte) (policy, values.Failure) {
 	return found, values.Failure{}
 }
 
-type catalogEntry struct {
-	Service   string `json:"service"`
-	Version   string `json:"version"`
-	Pin       string `json:"pin"`
-	Interface string `json:"interface"`
-}
-
-func (entry catalogEntry) whole() bool {
-	return entry.Service != "" && entry.Version != "" && entry.Interface != ""
-}
-
 func parseCatalog(source []byte, bundles [][]byte) ([]loader.Release, values.Failure) {
 	var entries []catalogEntry
 	var releases []loader.Release
 
+	invalid := values.Rejected(values.Invalid)
+
+	if json.Unmarshal(source, &entries) != nil || len(bundles) != len(entries) {
+		return releases, invalid
+	}
+
 	named := map[string]bool{}
-	carried := map[string][]byte{}
+	carried := make(map[string][]byte, len(bundles))
 
 	for _, bundle := range bundles {
 		carried[loader.Pin(bundle)] = bundle
 	}
 
-	if json.Unmarshal(source, &entries) != nil || len(bundles) != len(entries) {
-		return releases, values.Rejected(values.Invalid)
-	}
-
 	for _, entry := range entries {
+		if entry.Service == "" || entry.Version == "" || entry.Interface == "" {
+			return releases, invalid
+		}
+
 		bundle, held := carried[entry.Pin]
 
-		if !held || !entry.whole() || named[entry.Interface] {
-			return releases, values.Rejected(values.Invalid)
+		if !held || named[entry.Interface] {
+			return releases, invalid
 		}
 
 		named[entry.Interface] = true
 
-		contract := values.Contract{
-			Service: entry.Service,
-			Version: entry.Version,
-			Pin:     entry.Pin,
-		}
-
 		releases = append(releases, loader.Release{
-			Contract:  contract,
+			Contract: values.Contract{
+				Service: entry.Service,
+				Version: entry.Version,
+				Pin:     entry.Pin,
+			},
 			Interface: entry.Interface,
 			Bundle:    bundle,
 		})
