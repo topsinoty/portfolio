@@ -1,19 +1,12 @@
 package boot
 
 import (
-	"maps"
-	"slices"
-
 	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/contracts/values"
 )
 
 func (boot *Controller) unwind(system System) {
-	instances := slices.Sorted(maps.Keys(boot.loader.Instances))
-
-	for _, instance := range slices.Backward(instances) {
-		boot.quarantined = boot.loader.Deactivate(instance, system).Failed || boot.quarantined
-	}
+	boot.quarantined = boot.loader.Drain(system).Failed || boot.quarantined
 
 	boot.desktop = values.Contract{}
 	boot.supervisor = values.Contract{}

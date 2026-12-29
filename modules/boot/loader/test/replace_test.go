@@ -165,3 +165,25 @@ func Test_l09_a_delivered_call_drains_on_the_retired_provider_while_new_calls_ro
 		t.Fatal("retired provider kept")
 	}
 }
+
+func Test_b06_b07_draining_stops_consumers_before_providers_after_any_number_of_replacements(t *testing.T) {
+	for replacements := range 12 {
+		loading, booted, platform, provider, _ := bound(t)
+
+		for range replacements {
+			test.Expect(t, loading.Replace(provider, artifact(successorSpec), "", 100, system(booted, platform)), "ok")
+			run(booted, platform)
+
+			settled, failure := loading.Settle(1, system(booted, platform))
+			test.Expect(t, failure, "ok")
+
+			provider = settled[0].Replacement
+
+			run(booted, platform)
+		}
+
+		if failure := loading.Drain(system(booted, platform)); failure.Failed || inventory(live(booted))[0] > 0 {
+			t.Error(replacements, failure.String(), loading.Instances)
+		}
+	}
+}
