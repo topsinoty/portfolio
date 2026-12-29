@@ -27,6 +27,50 @@ type Derived struct {
 	Policy  Policy
 }
 
+func Derive(source []byte, seeds [][]byte, given Settings) (Derived, error) {
+	written, err := input.TOML[writtenPlan](source, values.Invalid)
+
+	if err != nil {
+		return Derived{}, err
+	}
+
+	declared, staging, err := open(given)
+
+	if err != nil {
+		return Derived{}, err
+	}
+
+	if written.Profile != declared.ID {
+		return Derived{}, values.Unsupported
+	}
+
+	modules, err := written.load(seeds, staging)
+
+	if err != nil {
+		return Derived{}, err
+	}
+
+	choices, err := written.choose(modules, staging)
+
+	if err != nil {
+		return Derived{}, err
+	}
+
+	roles, err := written.resolve(staging)
+
+	if err != nil {
+		return Derived{}, err
+	}
+
+	approved, facilities := staging.Derive(modules)
+
+	return Derived{
+		Roles:   roles,
+		Choices: choices,
+		Policy:  Policy{ID: written.Policy, Approve: approved, Facilities: facilities},
+	}, nil
+}
+
 func (written writtenPlan) load(seeds [][]byte, staging *loader.Staging) ([]string, error) {
 	var modules []string
 
@@ -93,48 +137,4 @@ func (written writtenPlan) resolve(staging *loader.Staging) ([]values.Contract, 
 	_, err := staging.Offered(written.Terminal)
 
 	return roles, err
-}
-
-func Derive(source []byte, seeds [][]byte, given Settings) (Derived, error) {
-	written, err := input.TOML[writtenPlan](source, values.Invalid)
-
-	if err != nil {
-		return Derived{}, err
-	}
-
-	declared, staging, err := open(given)
-
-	if err != nil {
-		return Derived{}, err
-	}
-
-	if written.Profile != declared.ID {
-		return Derived{}, values.Unsupported
-	}
-
-	modules, err := written.load(seeds, staging)
-
-	if err != nil {
-		return Derived{}, err
-	}
-
-	choices, err := written.choose(modules, staging)
-
-	if err != nil {
-		return Derived{}, err
-	}
-
-	roles, err := written.resolve(staging)
-
-	if err != nil {
-		return Derived{}, err
-	}
-
-	approved, facilities := staging.Derive(modules)
-
-	return Derived{
-		Roles:   roles,
-		Choices: choices,
-		Policy:  Policy{ID: written.Policy, Approve: approved, Facilities: facilities},
-	}, nil
 }

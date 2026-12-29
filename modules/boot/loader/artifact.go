@@ -11,43 +11,16 @@ import (
 const (
 	ManifestSection = "os-manifest"
 	BundleSection   = "os-bundle"
-	typesPackage    = "os:types/"
 	customID        = 0
 	importsID       = 10
 	exportsID       = 11
 )
 
 var (
-	magic           = []byte{0, 'a', 's', 'm'}
-	componentLayer  = []byte{0x0d, 0, 1, 0}
-	moduleLayer     = []byte{1, 0, 0, 0}
-	primitiveValues = []byte{
-		0x7f, 0x7e, 0x7d, 0x7c, 0x7b, 0x7a, 0x79,
-		0x78, 0x77, 0x76, 0x75, 0x74, 0x73, 0x64,
-	}
+	magic          = []byte{0, 'a', 's', 'm'}
+	componentLayer = []byte{0x0d, 0, 1, 0}
+	moduleLayer    = []byte{1, 0, 0, 0}
 )
-
-type parts struct {
-	manifest []byte
-	bundles  [][]byte
-	image    []byte
-	imports  map[string]bool
-	exports  map[string]bool
-}
-
-func Size(count int) []byte {
-	return binary.AppendUvarint([]byte{}, uint64(count))
-}
-
-func Name(text string) []byte {
-	return append(Size(len(text)), text...)
-}
-
-func Section(id byte, contents ...[]byte) []byte {
-	joined := bytes.Join(contents, []byte{})
-
-	return slices.Concat([]byte{id}, Size(len(joined)), joined)
-}
 
 func Pack(image, manifest []byte, bundles [][]byte) []byte {
 	packed := append(bytes.Clone(image), Section(customID, Name(ManifestSection), manifest)...)
@@ -57,6 +30,28 @@ func Pack(image, manifest []byte, bundles [][]byte) []byte {
 	}
 
 	return packed
+}
+
+func Section(id byte, contents ...[]byte) []byte {
+	joined := bytes.Join(contents, []byte{})
+
+	return slices.Concat([]byte{id}, Size(len(joined)), joined)
+}
+
+func Name(text string) []byte {
+	return append(Size(len(text)), text...)
+}
+
+func Size(count int) []byte {
+	return binary.AppendUvarint([]byte{}, uint64(count))
+}
+
+type parts struct {
+	manifest []byte
+	bundles  [][]byte
+	image    []byte
+	imports  map[string]bool
+	exports  map[string]bool
 }
 
 func split(artifact []byte, most int) (parts, error) {

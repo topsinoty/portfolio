@@ -1,5 +1,3 @@
-//go:build tinygo.wasm
-
 package contracts
 
 import "unsafe"
@@ -7,7 +5,7 @@ import "unsafe"
 var held [][]uint64
 
 //go:wasmexport cabi_realloc
-func realloc(old unsafe.Pointer, oldSize, _, size uint32) unsafe.Pointer {
+func Reallocate(old unsafe.Pointer, oldSize, _, size uint32) unsafe.Pointer {
 	if size <= oldSize {
 		return old
 	}
@@ -20,11 +18,11 @@ func realloc(old unsafe.Pointer, oldSize, _, size uint32) unsafe.Pointer {
 	return fresh
 }
 
-func Serve2[A, B, R any](handle func(A, B) R) func(A, B) R {
-	return func(first A, second B) R {
+func Serve0[R any](handle func() R) func() R {
+	return func() R {
 		held = nil
 
-		return handle(first, second)
+		return handle()
 	}
 }
 
@@ -36,11 +34,11 @@ func Serve1[A, R any](handle func(A) R) func(A) R {
 	}
 }
 
-func Serve0[R any](handle func() R) func() R {
-	return func() R {
+func Serve2[A, B, R any](handle func(A, B) R) func(A, B) R {
+	return func(first A, second B) R {
 		held = nil
 
-		return handle()
+		return handle(first, second)
 	}
 }
 

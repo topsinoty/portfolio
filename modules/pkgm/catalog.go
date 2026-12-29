@@ -1,5 +1,3 @@
-//go:build tinygo.wasm
-
 package main
 
 import (
@@ -8,33 +6,25 @@ import (
 
 	"go.bytecodealliance.org/cm"
 
-	"topsinoty.com/modules/contracts"
 	"topsinoty.com/modules/contracts/wire"
 	"topsinoty.com/os/share/contracts/call/loader"
-	"topsinoty.com/os/share/contracts/provide/catalog"
 	"topsinoty.com/os/share/contracts/types"
 )
 
-type listed = cm.Result[types.Contracts, types.Contracts, types.Error]
+type releasesOutcome = cm.Result[types.Contracts, types.Contracts, types.Error]
 
-func list() listed {
-	found, err := wire.Take(loader.ListReleases())
+func listReleases() releasesOutcome {
+	releases, err := wire.Take(loader.ListReleases())
 
-	releases := slices.SortedFunc(
-		slices.Values(found.Slice()),
-		func(left, right types.Contract) int {
-			return cmp.Or(
-				cmp.Compare(left.Service, right.Service),
-				cmp.Compare(left.Version, right.Version),
-				cmp.Compare(left.Pin, right.Pin),
-			)
-		},
-	)
+	slices.SortFunc(releases.Slice(), byName)
 
-	return wire.Answer[listed](types.Contracts(cm.ToList(releases)), err)
+	return wire.Answer[releasesOutcome](releases, err)
 }
 
-func init() {
-	catalog.Exports.List = contracts.Serve0(list)
-	catalog.Exports.Get = contracts.Serve1(loader.GetRelease)
+func byName(left, right types.Contract) int {
+	return cmp.Or(
+		cmp.Compare(left.Service, right.Service),
+		cmp.Compare(left.Version, right.Version),
+		cmp.Compare(left.Pin, right.Pin),
+	)
 }

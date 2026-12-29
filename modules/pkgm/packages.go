@@ -1,158 +1,67 @@
-//go:build tinygo.wasm
-
 package main
 
 import (
-	"errors"
-	"maps"
-	"slices"
+	_ "embed"
 
 	"go.bytecodealliance.org/cm"
 
-	"topsinoty.com/modules/contracts/input"
-	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/contracts/wire"
-	"topsinoty.com/os/share/contracts/call/loader"
-	"topsinoty.com/os/share/contracts/call/storage"
+	"topsinoty.com/modules/libauthpol"
+	"topsinoty.com/modules/libauthpol/caller"
+	"topsinoty.com/os/share/contracts/provide/packages"
 	"topsinoty.com/os/share/contracts/types"
 )
 
-const installed = "packages/installed"
+type (
+	modulesOutcome  = cm.Result[types.ModuleIds, types.ModuleIds, types.Error]
+	manifestOutcome = cm.Result[packages.ManifestShape, types.Manifest, types.Error]
+)
 
-type records = map[string][]byte
+//go:embed rules.toml
+var rules []byte
 
-func stored() (records, error) {
-	found, err := wire.Take(storage.Get(installed))
+var policy = libauthpol.Parse(rules)
 
-	if err != nil {
-		return records{}, err
-	}
-
-	bytes := found.Some()
-
-	if bytes == nil {
-		return records{}, nil
-	}
-
-	kept, err := input.JSON[records](bytes.Slice(), "required")
-
-	return kept, err
+func allowed(action string) error {
+	return caller.Allowed(policy, "os.packages#Packages", action)
 }
 
-func commit(kept records) error {
-	_, err := wire.Take(storage.Put(cm.ToList(values.Encode(kept)), installed))
+func installPackage(artifact cm.List[uint8]) wire.Named[types.ModuleID] {
+	if err := allowed("Install"); err != nil {
+		return wire.Answer[wire.Named[types.ModuleID]](types.ModuleID(""), err)
+	}
 
-	return err
+	return wire.Answer[wire.Named[types.ModuleID]](install(artifact))
 }
 
-func retained(module types.ModuleID) (cm.List[uint8], error) {
-	kept, err := stored()
-
-	if err != nil {
-		return cm.List[uint8]{}, err
+func listPackages() modulesOutcome {
+	if err := allowed("ListInstalled"); err != nil {
+		return wire.Answer[modulesOutcome](types.ModuleIds{}, err)
 	}
 
-	bytes, present := kept[string(module)]
-
-	if !present {
-		return cm.List[uint8]{}, values.Missing
-	}
-
-	return cm.ToList(bytes), nil
+	return wire.Answer[modulesOutcome](listInstalled())
 }
 
-func install(artifact cm.List[uint8]) (types.ModuleID, error) {
-	inspected, err := wire.Take(loader.Inspect(artifact))
-
-	if err != nil {
-		return "", err
+func describePackage(module types.ModuleID) manifestOutcome {
+	if err := allowed("Describe"); err != nil {
+		return wire.Answer[manifestOutcome](types.Manifest{}, err)
 	}
 
-	kept, err := stored()
-
-	if err != nil {
-		return "", err
-	}
-
-	module := inspected.Module
-
-	if _, present := kept[string(module)]; present {
-		return module, nil
-	}
-
-	kept[string(module)] = artifact.Slice()
-
-	return module, commit(kept)
+	return wire.Answer[manifestOutcome](describe(module))
 }
 
-func listInstalled() (types.ModuleIds, error) {
-	kept, err := stored()
+func startPackage(module types.ModuleID) wire.Named[types.InstanceID] {
+	if err := allowed("Start"); err != nil {
+		return wire.Answer[wire.Named[types.InstanceID]](types.InstanceID(""), err)
+	}
 
-	modules := wire.Each(slices.Sorted(maps.Keys(kept)), func(module string) types.ModuleID {
-		return types.ModuleID(module)
-	})
-
-	return types.ModuleIds(cm.ToList(modules)), err
+	return wire.Answer[wire.Named[types.InstanceID]](start(module))
 }
 
-func describe(module types.ModuleID) (types.Manifest, error) {
-	artifact, err := retained(module)
-
-	if err != nil {
-		return types.Manifest{}, err
+func removePackage(module types.ModuleID) wire.Unit {
+	if err := allowed("Remove"); err != nil {
+		return wire.Done(err)
 	}
 
-	inspected, err := wire.Take(loader.Inspect(artifact))
-
-	if err != nil {
-		return types.Manifest{}, err
-	}
-
-	if inspected.Module != module {
-		return types.Manifest{}, values.Invalid
-	}
-
-	return inspected.Manifest, nil
-}
-
-func start(module types.ModuleID) (types.InstanceID, error) {
-	artifact, err := retained(module)
-
-	if err != nil {
-		return "", err
-	}
-
-	staged, err := wire.Take(loader.Load(artifact))
-
-	if err != nil {
-		return "", err
-	}
-
-	if staged != module {
-		return "", values.Invalid
-	}
-
-	return wire.Take(loader.Activate(module))
-}
-
-func remove(module types.ModuleID) error {
-	kept, err := stored()
-
-	if err != nil {
-		return err
-	}
-
-	if _, present := kept[string(module)]; !present {
-		return values.Missing
-	}
-
-	delete(kept, string(module))
-
-	_, err = wire.Take(loader.Unload(module))
-
-	if err != nil && !errors.Is(err, values.Missing) {
-		return err
-	}
-
-	return commit(kept)
+	return wire.Done(remove(module))
 }

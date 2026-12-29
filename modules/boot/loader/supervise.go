@@ -8,6 +8,12 @@ import (
 	"topsinoty.com/modules/contracts/values"
 )
 
+func (loader *Loader) Ready(instance string) bool {
+	found, known := loader.Instances[instance]
+
+	return known && loader.serving(found.Thread)
+}
+
 func (loader *Loader) Sweep() error {
 	var gone []string
 
@@ -38,32 +44,6 @@ func (loader *Loader) Sweep() error {
 	return nil
 }
 
-func (loader *Loader) Ready(instance string) bool {
-	found, known := loader.Instances[instance]
-
-	return known && loader.serving(found.Thread)
-}
-
-func (loader *Loader) consumed(instance string) bool {
-	for _, other := range loader.Instances {
-		if slices.Contains(other.Providers, instance) {
-			return true
-		}
-	}
-
-	return false
-}
-
-func (loader *Loader) required(instance string) bool {
-	for _, other := range loader.Instances {
-		if slices.Contains(other.Required, instance) {
-			return true
-		}
-	}
-
-	return false
-}
-
 func (loader *Loader) Deactivate(instance string) error {
 	found, known := loader.Instances[instance]
 
@@ -84,6 +64,16 @@ func (loader *Loader) Deactivate(instance string) error {
 	return nil
 }
 
+func (loader *Loader) required(instance string) bool {
+	for _, other := range loader.Instances {
+		if slices.Contains(other.Required, instance) {
+			return true
+		}
+	}
+
+	return false
+}
+
 func (loader *Loader) Drain() error {
 	var refused error
 
@@ -102,4 +92,14 @@ func (loader *Loader) Drain() error {
 	}
 
 	return refused
+}
+
+func (loader *Loader) consumed(instance string) bool {
+	for _, other := range loader.Instances {
+		if slices.Contains(other.Providers, instance) {
+			return true
+		}
+	}
+
+	return false
 }

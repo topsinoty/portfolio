@@ -117,9 +117,15 @@ func (loader *Loader) provider(
 	facility string,
 	path map[string]bool,
 ) (string, error) {
-	for _, live := range []string{local(found.Contract.Service), facility, loader.published(found.Contract)} {
-		if live != "" {
-			return live, nil
+	live := []string{
+		systemProvider(found.Contract.Service),
+		facility,
+		loader.published(found.Contract),
+	}
+
+	for _, provider := range live {
+		if provider != "" {
+			return provider, nil
 		}
 	}
 
@@ -130,6 +136,19 @@ func (loader *Loader) provider(
 	}
 
 	return loader.activateWithin(candidate, path)
+}
+
+func systemProvider(service string) string {
+	switch service {
+	case "os.kernel#Kernel", "os.process#Process":
+		return values.KernelProvider
+	case "os.loader#Loader":
+		return values.LoaderProvider
+	case Program:
+		return values.Programs
+	}
+
+	return ""
 }
 
 func (loader *Loader) limits(asked values.Limits) values.Limits {

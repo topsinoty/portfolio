@@ -67,20 +67,20 @@ follow RFC 2119. Lint enforces what it can (`config/eslint.ts`, `config/boundari
 
 ## Shape of a module
 
-Every module in `modules/` has the same shape, so a file's folder says what it may do:
+A module is one folder that reads on its own, as if it were its own repository:
 
-| Place               | Holds                                                                | MUST NOT                                     |
-| ------------------- | -------------------------------------------------------------------- | -------------------------------------------- |
-| `modules/<x>/`      | The manifest, contracts, authority rules, `main.go` and the adapters | Hold logic that could run without the system |
-| `modules/<x>/<x>/`  | The logic, as a Go package of its own                                | Call a contract or serve one                 |
-| `modules/<x>/test/` | The unit tests, which use only what the logic exports                | Need a name exported for the test alone      |
+| Place                | Holds                                                                               |
+| -------------------- | ----------------------------------------------------------------------------------- |
+| `modules/<x>/`       | The manifest, the contracts, the authority rules, and one Go program in one package |
+| `main.go`            | The entry point: which function serves each operation of its contracts              |
+| Any other `.go` file | One concern, named after it, with its state beside the functions that use it        |
 
-- An adapter turns a contract's call into a call to the logic. It MUST carry the `tinygo.wasm` build tag.
-- A module whose adapters are all it has, such as `reset`, has no logic folder. A module tested only through its
-  contract has no `test/` folder.
-- A part inside a module, such as `modules/boot/loader`, is a logic folder with its own `test/`.
-- `modules/contracts` and `modules/libauthpol` are libraries. Every module may import them, so their root is what they
-  export. No other module may be imported outside a test.
+- A module MUST stay one package until a Go test needs to import a part of it. Only then does that part get a package
+  of its own (`modules/kernel/kernel`, `modules/boot/loader`), with its tests in `modules/<x>/test/`. Such a package
+  MUST NOT call a contract or serve one, so the test needs no system.
+- A module tested only through its contract, in `test/services/`, has no Go tests and no inner package.
+- `modules/contracts` and `modules/libauthpol` are libraries. Every module may import them. No other module may be
+  imported outside a test.
 
 `pnpm check` enforces this with `depguard` (`config/golangci.yaml`) and `scripts/check/check.py`.
 

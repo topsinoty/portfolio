@@ -24,14 +24,14 @@ type Manifest struct {
 	Limits   values.Limits     `json:"limits" toml:"limits"`
 }
 
-func (manifest Manifest) contracts() []values.Contract {
-	var all []values.Contract
+func parse(source []byte) (Manifest, error) {
+	manifest, err := input.TOML[Manifest](source, values.Invalid)
 
-	for _, found := range manifest.Imports {
-		all = append(all, found.Contract)
+	if err != nil || !utf8.Valid(source) || manifest.exportsTwice() {
+		return Manifest{}, values.Invalid
 	}
 
-	return append(all, manifest.Exports...)
+	return manifest, nil
 }
 
 func (manifest Manifest) exportsTwice() bool {
@@ -45,12 +45,12 @@ func (manifest Manifest) exportsTwice() bool {
 	return len(exported) != len(manifest.Exports)
 }
 
-func parse(source []byte) (Manifest, error) {
-	manifest, err := input.TOML[Manifest](source, values.Invalid)
+func (manifest Manifest) contracts() []values.Contract {
+	var all []values.Contract
 
-	if err != nil || !utf8.Valid(source) || manifest.exportsTwice() {
-		return Manifest{}, values.Invalid
+	for _, found := range manifest.Imports {
+		all = append(all, found.Contract)
 	}
 
-	return manifest, nil
+	return append(all, manifest.Exports...)
 }

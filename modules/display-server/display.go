@@ -1,16 +1,11 @@
-//go:build tinygo.wasm
-
 package main
 
 import (
 	"go.bytecodealliance.org/cm"
 
-	"topsinoty.com/modules/contracts"
 	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/contracts/wire"
-	"topsinoty.com/modules/display-server/display-server"
 	"topsinoty.com/os/share/contracts/call/presentation"
-	"topsinoty.com/os/share/contracts/provide/display"
 	"topsinoty.com/os/share/contracts/types"
 )
 
@@ -19,13 +14,29 @@ func present(focused cm.Option[types.ID], terminals types.Terminals, windows typ
 		return wire.Done(err)
 	}
 
-	if !displayserver.Complete(windows, terminals, (*string)(focused.Some())) {
+	if !complete(windows, terminals, (*string)(focused.Some())) {
 		return wire.Done(values.Invalid)
 	}
 
 	return presentation.Show(focused, terminals, windows)
 }
 
-func init() {
-	display.Exports.Present = contracts.Serve3(present)
+func complete(windows types.Windows, terminals types.Terminals, focused *string) bool {
+	keys := map[types.ID]bool{}
+
+	for _, window := range windows.Slice() {
+		keys[window.Key] = true
+	}
+
+	claimed := map[types.ID]bool{}
+
+	for _, terminal := range terminals.Slice() {
+		if !keys[terminal.WindowKey] || claimed[terminal.WindowKey] {
+			return false
+		}
+
+		claimed[terminal.WindowKey] = true
+	}
+
+	return len(keys) == len(windows.Slice()) && (focused == nil || keys[types.ID(*focused)])
 }

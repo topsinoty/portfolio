@@ -1,10 +1,7 @@
 package loader
 
 import (
-	"cmp"
-	"iter"
 	"maps"
-	"slices"
 
 	"topsinoty.com/modules/contracts/values"
 )
@@ -36,26 +33,6 @@ func NewStaging(profile string, catalog []Release, maxArtifact int) *Staging {
 		MaxArtifact: maxArtifact,
 		Staged:      map[string]*Stage{},
 		Choices:     map[values.Contract]string{},
-	}
-}
-
-func set[T comparable](items []T) map[T]bool {
-	found := map[T]bool{}
-
-	for _, item := range items {
-		found[item] = true
-	}
-
-	return found
-}
-
-func ordered[K cmp.Ordered, V any](found map[K]V) iter.Seq2[K, V] {
-	return func(yield func(K, V) bool) {
-		for _, key := range slices.Sorted(maps.Keys(found)) {
-			if !yield(key, found[key]) {
-				return
-			}
-		}
 	}
 }
 
@@ -135,6 +112,26 @@ func (staging *Staging) bundled(manifest Manifest, bundles [][]byte) bool {
 	return len(bundles) == len(referenced) && maps.Equal(carried, pins)
 }
 
+func set[T comparable](items []T) map[T]bool {
+	found := map[T]bool{}
+
+	for _, item := range items {
+		found[item] = true
+	}
+
+	return found
+}
+
+func (staging *Staging) release(contract values.Contract) (Release, error) {
+	for _, release := range staging.Catalog {
+		if release.Contract == contract {
+			return release, nil
+		}
+	}
+
+	return Release{}, values.Invalid
+}
+
 func (staging *Staging) interfaces(contracts []values.Contract) (map[string]bool, error) {
 	names := map[string]bool{}
 
@@ -149,16 +146,6 @@ func (staging *Staging) interfaces(contracts []values.Contract) (map[string]bool
 	}
 
 	return names, nil
-}
-
-func (staging *Staging) release(contract values.Contract) (Release, error) {
-	for _, release := range staging.Catalog {
-		if release.Contract == contract {
-			return release, nil
-		}
-	}
-
-	return Release{}, values.Invalid
 }
 
 func (staging *Staging) Releases() []values.Contract {

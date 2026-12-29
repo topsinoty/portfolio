@@ -1,5 +1,3 @@
-//go:build tinygo.wasm
-
 package main
 
 import (
@@ -11,7 +9,6 @@ import (
 
 	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/contracts/wire"
-	"topsinoty.com/modules/display-manager/display-manager"
 	"topsinoty.com/os/share/contracts/call/loader"
 	"topsinoty.com/os/share/contracts/types"
 )
@@ -19,8 +16,8 @@ import (
 var running = map[types.ProcessID]types.ID{}
 
 func write(key types.ID, text string, submitted bool) error {
-	return change(func(next *displaymanager.Desk) error {
-		found, err := next.Terminal(key)
+	return change(func(next *desk) error {
+		found, err := next.terminal(key)
 
 		if err != nil {
 			return err
@@ -54,12 +51,24 @@ func stop(key types.ID) error {
 	return nil
 }
 
+func draft(input string, key types.ID) wire.Unit {
+	return wire.Done(change(func(next *desk) error {
+		found, err := next.terminal(key)
+
+		if err == nil {
+			found.Input = input
+		}
+
+		return err
+	}))
+}
+
 func submit(key types.ID) wire.Unit {
 	if !opened {
 		return wire.Done(values.Closed)
 	}
 
-	drafted, err := current.Terminal(key)
+	drafted, err := current.terminal(key)
 
 	if err != nil {
 		return wire.Done(err)

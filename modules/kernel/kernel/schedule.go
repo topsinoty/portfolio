@@ -1,7 +1,6 @@
 package kernel
 
 import (
-	"maps"
 	"slices"
 
 	"topsinoty.com/modules/contracts/input"
@@ -14,81 +13,21 @@ type Turn struct {
 	Idle bool
 }
 
-func (epoch *Epoch) settle() {
-	serving := map[string]bool{}
+func (epoch *Epoch) run(budget uint64, platform Platform) (bool, error) {
+	now, err := platform.Now()
+	deadline := values.Saturating(now, budget)
 
-	for _, call := range epoch.Calls {
-		if call.Delivered {
-			serving[call.Provider] = true
-		}
-	}
+	for err == nil && now < deadline && len(epoch.asked) == 0 {
+		turn, stopped := epoch.Turn(platform)
 
-	for id, process := range epoch.Processes {
-		if !process.Serving && process.End == nil {
-			serving[id] = true
-		}
-	}
-
-	for _, id := range slices.Sorted(maps.Keys(epoch.Threads)) {
-		thread := epoch.Threads[id]
-
-		if thread.State == values.Terminated || thread.State == values.Running {
-			continue
+		if stopped != nil || turn.Idle {
+			return false, stopped
 		}
 
-		owner, known := epoch.Processes[thread.Process]
-
-		queued, called := epoch.Calls[thread.Call]
-
-		switch {
-		case thread.Suspended || known && owner.Suspended:
-			thread.State = values.Suspended
-		case thread.Waiting || called && !queued.Delivered && serving[queued.Provider]:
-			thread.State = values.Waiting
-		default:
-			thread.State = values.Ready
-		}
-
-		if thread.State == values.Ready && !slices.Contains(epoch.Ready, id) {
-			epoch.Ready = append(epoch.Ready, id)
-		}
-	}
-}
-
-func (epoch *Epoch) release(thread string) {
-	if found, known := epoch.Threads[thread]; known {
-		found.Suspended = false
+		now, err = platform.Now()
 	}
 
-	epoch.settle()
-}
-
-func (epoch *Epoch) domain(process string) string {
-	if owner, known := epoch.Processes[process]; known {
-		return owner.Domain
-	}
-
-	return ""
-}
-
-func (epoch *Epoch) pick() string {
-	first := slices.IndexFunc(epoch.Ready, func(id string) bool {
-		found, known := epoch.Threads[id]
-
-		return !known || found.Yielding == 0
-	})
-
-	at := max(first, 0)
-	picked := epoch.Ready[at]
-	epoch.Ready = slices.Delete(epoch.Ready, at, at+1)
-
-	for _, id := range epoch.Ready {
-		if passed, known := epoch.Threads[id]; known && passed.Yielding > 0 {
-			passed.Yielding--
-		}
-	}
-
-	return picked
+	return len(epoch.Ready) > 0 || len(epoch.asked) > 0, err
 }
 
 func (epoch *Epoch) Turn(platform Platform) (Turn, error) {
@@ -101,24 +40,21 @@ func (epoch *Epoch) Turn(platform Platform) (Turn, error) {
 	}
 
 	thread := epoch.pick()
+	found := epoch.Threads[thread]
 
-	found, known := epoch.Threads[thread]
-
-	if !known || found.State != values.Ready {
+	if found.State != values.Ready {
 		return Turn{}, nil
 	}
 
 	found.State = values.Running
 	found.Yielding = 0
 
-	process := found.Process
-	call := found.Call
-
-	if record, recorded := epoch.Calls[call]; recorded {
+	if record, recorded := epoch.Calls[found.Call]; recorded {
 		record.Delivered = true
 	}
 
-	domain := epoch.domain(process)
+	process := found.Process
+	domain := epoch.Processes[process].Domain
 	returned, err := platform.Dispatch(domain, thread, epoch.Capacity.Budget)
 
 	found.State = values.Ready
@@ -132,6 +68,7 @@ func (epoch *Epoch) Turn(platform Platform) (Turn, error) {
 	switch {
 	case err != nil || returned.Cause == values.Fault || misplaced:
 		return Turn{}, epoch.End(process, values.Faulted, platform)
+
 	case returned.Cause == values.Trap:
 		received, err := platform.Receive(domain, thread)
 
@@ -144,8 +81,9 @@ func (epoch *Epoch) Turn(platform Platform) (Turn, error) {
 		if err != nil {
 			return Turn{}, err
 		}
+
 	case returned.Cause == values.Exit:
-		if err := epoch.exited(process, thread, returned.Code, call, platform); err != nil {
+		if err := epoch.exited(thread, returned.Code, platform); err != nil {
 			return Turn{}, err
 		}
 	}
@@ -155,29 +93,41 @@ func (epoch *Epoch) Turn(platform Platform) (Turn, error) {
 	return Turn{}, nil
 }
 
-func (epoch *Epoch) exited(
-	process, thread string,
-	code *int32,
-	call string,
-	platform Platform,
-) error {
-	owner, known := epoch.Processes[process]
+func (epoch *Epoch) pick() string {
+	first := slices.IndexFunc(epoch.Ready, func(id string) bool {
+		return epoch.Threads[id].Yielding == 0
+	})
 
-	initial := known && len(owner.Threads) > 0 && owner.Threads[0] == thread
+	at := max(first, 0)
+	picked := epoch.Ready[at]
+	epoch.Ready = slices.Delete(epoch.Ready, at, at+1)
 
-	if known && code != nil {
-		owner.LastCode = code
-	}
-
-	if found, live := epoch.Threads[thread]; live {
-		if initial {
-			found.Waiting = true
-			owner.Serving = true
-		} else {
-			found.State = values.Terminated
+	for _, id := range epoch.Ready {
+		if passed := epoch.Threads[id]; passed.Yielding > 0 {
+			passed.Yielding--
 		}
 	}
 
+	return picked
+}
+
+func (epoch *Epoch) exited(thread string, code *int32, platform Platform) error {
+	found := epoch.Threads[thread]
+	process := found.Process
+	owner := epoch.Processes[process]
+
+	if code != nil {
+		owner.LastCode = code
+	}
+
+	if owner.Threads[0] == thread {
+		found.Waiting = true
+		owner.Serving = true
+	} else {
+		found.State = values.Terminated
+	}
+
+	call := found.Call
 	record, recorded := epoch.Calls[call]
 
 	if !recorded {
@@ -185,8 +135,8 @@ func (epoch *Epoch) exited(
 	}
 
 	delete(epoch.Calls, call)
-	received, err := platform.Receive(epoch.domain(process), thread)
 
+	received, err := platform.Receive(owner.Domain, thread)
 	result := received.Payload
 
 	if err != nil {
@@ -204,22 +154,4 @@ func (epoch *Epoch) exited(
 	}
 
 	return epoch.reply(call, record, result, platform)
-}
-
-func (epoch *Epoch) run(budget uint64, platform Platform) (bool, error) {
-	now, err := platform.Now()
-
-	deadline := values.Saturating(now, budget)
-
-	for err == nil && now < deadline && len(epoch.asked) == 0 {
-		turn, stopped := epoch.Turn(platform)
-
-		if stopped != nil || turn.Idle {
-			return false, stopped
-		}
-
-		now, err = platform.Now()
-	}
-
-	return len(epoch.Ready) > 0 || len(epoch.asked) > 0, err
 }

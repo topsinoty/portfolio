@@ -1,5 +1,3 @@
-//go:build tinygo.wasm
-
 package main
 
 import (
@@ -9,47 +7,46 @@ import (
 
 	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/contracts/wire"
-	"topsinoty.com/modules/display-manager/display-manager"
 	"topsinoty.com/os/share/contracts/call/display"
 	"topsinoty.com/os/share/contracts/call/session"
 	"topsinoty.com/os/share/contracts/types"
 )
 
 var (
-	current displaymanager.Desk
+	current desk
 	opened  bool
 )
 
-func present(shown displaymanager.Desk) error {
+func present(shown desk) error {
 	_, err := wire.Take(display.Present(
-		shown.Focused,
-		types.Terminals(cm.ToList(shown.Terminals)),
-		types.Windows(cm.ToList(shown.Windows)),
+		shown.focused,
+		types.Terminals(cm.ToList(shown.terminals)),
+		types.Windows(cm.ToList(shown.windows)),
 	))
 
 	return err
 }
 
-func commit(next displaymanager.Desk) error {
-	revision, err := wire.Take(session.Save(next.Snapshot()))
+func commit(next desk) error {
+	revision, err := wire.Take(session.Save(next.snapshot()))
 
 	if err != nil {
 		return err
 	}
 
-	next.Revision = revision
+	next.revision = revision
 	current = next
 	opened = true
 
 	return present(next)
 }
 
-func change(action func(*displaymanager.Desk) error) error {
+func change(action func(*desk) error) error {
 	if !opened {
 		return values.Closed
 	}
 
-	next := current.Clone()
+	next := current.clone()
 
 	if err := action(&next); err != nil {
 		return err
@@ -69,7 +66,7 @@ func change(action func(*displaymanager.Desk) error) error {
 
 	current = shown
 
-	next = shown.Clone()
+	next = shown.clone()
 
 	if err := action(&next); err != nil {
 		if unseen := present(shown); unseen != nil {
@@ -82,18 +79,18 @@ func change(action func(*displaymanager.Desk) error) error {
 	return commit(next)
 }
 
-func latest() (displaymanager.Desk, bool, error) {
+func latest() (desk, bool, error) {
 	found, err := wire.Take(session.Restore())
 
 	if err != nil {
-		return displaymanager.Desk{}, false, err
+		return desk{}, false, err
 	}
 
 	if snapshot := found.Some(); snapshot != nil {
-		return displaymanager.Restored(*snapshot), true, nil
+		return restored(*snapshot), true, nil
 	}
 
-	return displaymanager.Desk{}, false, nil
+	return desk{}, false, nil
 }
 
 func openDesktop() wire.Unit {
@@ -104,7 +101,7 @@ func openDesktop() wire.Unit {
 	}
 
 	if err == nil && !kept {
-		shown.Revision, err = wire.Take(session.Save(shown.Snapshot()))
+		shown.revision, err = wire.Take(session.Save(shown.snapshot()))
 	}
 
 	if err == nil {

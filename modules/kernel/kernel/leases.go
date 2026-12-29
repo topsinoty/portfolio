@@ -2,6 +2,12 @@ package kernel
 
 import "topsinoty.com/modules/contracts/values"
 
+type Lease struct {
+	Process  string
+	Resource string
+	Amount   uint64
+}
+
 func (epoch *Epoch) Reserve(caller Caller, process, resource string, amount uint64) (string, error) {
 	if !caller.is(process) && !caller.trusted() {
 		return "", values.Denied
@@ -47,6 +53,18 @@ func (epoch *Epoch) Reserve(caller Caller, process, resource string, amount uint
 	}
 
 	return id, nil
+}
+
+func (epoch *Epoch) Reserved(resource string) uint64 {
+	var total uint64
+
+	for _, lease := range epoch.Leases {
+		if lease.Resource == resource {
+			total += lease.Amount
+		}
+	}
+
+	return total
 }
 
 func (epoch *Epoch) ReleaseLease(caller Caller, lease string) error {

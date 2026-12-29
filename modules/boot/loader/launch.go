@@ -17,22 +17,20 @@ type Launched struct {
 	call    string
 }
 
-func (manifest Manifest) runs() bool {
-	return slices.ContainsFunc(manifest.Exports, func(found values.Contract) bool {
-		return found.Service == Program
-	})
-}
+func (loader *Loader) Run(asked values.Asked) error {
+	program, err := loader.invocation(asked.Payload)
 
-func (staging *Staging) named(name string) (string, error) {
-	var matching []string
-
-	for id, stage := range ordered(staging.Staged) {
-		if stage.Manifest.Name == name && stage.Manifest.runs() {
-			matching = append(matching, id)
-		}
+	if err != nil {
+		return err
 	}
 
-	return only(matching)
+	if err := loader.kernel.Forward(asked.Call, program.Process); err != nil {
+		return errors.Join(loader.kernel.Kill(program.Process), err)
+	}
+
+	loader.Invocations[program.Process] = program.Module
+
+	return nil
 }
 
 func (loader *Loader) invocation(payload []byte) (Instance, error) {
@@ -53,20 +51,22 @@ func (loader *Loader) invocation(payload []byte) (Instance, error) {
 	return loader.build(module, map[string]bool{})
 }
 
-func (loader *Loader) Run(asked values.Asked) error {
-	program, err := loader.invocation(asked.Payload)
+func (staging *Staging) named(name string) (string, error) {
+	var matching []string
 
-	if err != nil {
-		return err
+	for id, stage := range ordered(staging.Staged) {
+		if stage.Manifest.Name == name && stage.Manifest.runs() {
+			matching = append(matching, id)
+		}
 	}
 
-	if err := loader.kernel.Forward(asked.Call, program.Process); err != nil {
-		return errors.Join(loader.kernel.Kill(program.Process), err)
-	}
+	return only(matching)
+}
 
-	loader.Invocations[program.Process] = program.Module
-
-	return nil
+func (manifest Manifest) runs() bool {
+	return slices.ContainsFunc(manifest.Exports, func(found values.Contract) bool {
+		return found.Service == Program
+	})
 }
 
 func (loader *Loader) Launch(payload []byte) (string, error) {

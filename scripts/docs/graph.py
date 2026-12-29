@@ -33,7 +33,7 @@ def imports():
 
 
 def packages():
-    done = subprocess.run(["go", "list", "-tags", "tinygo.wasm", "-f", "{{.ImportPath}} {{join .Imports \" \"}}", f"{MODULE}..."], cwd=ROOT, check=True, capture_output=True, text=True)
+    done = subprocess.run(["go", "list", "-f", "{{.ImportPath}} {{join .Imports \" \"}}", f"{MODULE}..."], cwd=ROOT, check=True, capture_output=True, text=True)
     for line in done.stdout.splitlines():
         source, *targets = [path.removeprefix(MODULE) for path in line.split() if path.startswith(MODULE)]
         yield from ((part(source), part(target)) for target in targets)

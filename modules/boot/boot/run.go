@@ -18,6 +18,15 @@ func (live *epoch) advance(budget uint64) (bool, error) {
 	return more, err
 }
 
+func (live *epoch) report() {
+	faults := live.faults
+	live.faults = []string{}
+
+	for _, fault := range faults {
+		live.observe("program", fault)
+	}
+}
+
 func (live *epoch) run(budget uint64) (bool, error) {
 	now, err := live.system.Now()
 
@@ -75,22 +84,20 @@ func (live *epoch) settle(now uint64) (bool, error) {
 			continue
 		}
 
-		err = errors.Join(err, live.reply(found.Waiter, replacement(found), found.Err))
+		result := output{"replacement": found.Replacement}
+		err = errors.Join(err, live.reply(found.Waiter, result, found.Err))
 	}
 
 	return len(settled) > 0 || len(finished) > 0, err
 }
 
-func replacement(settled loader.Settled) map[string]string {
-	return map[string]string{"replacement": settled.Replacement}
-}
+func (live *epoch) finish() {
+	finished := live.finished
 
-func (live *epoch) report() {
-	faults := live.faults
-	live.faults = []string{}
+	live.finished = []loader.Launched{}
 
-	for _, fault := range faults {
-		live.observe("program", fault)
+	for _, found := range finished {
+		_, _ = live.call(live.desktop, "Finish", values.Encode(resulting(found)))
 	}
 }
 
@@ -120,14 +127,4 @@ func resulting(ended loader.Launched) programResult {
 	}
 
 	return result
-}
-
-func (live *epoch) finish() {
-	finished := live.finished
-
-	live.finished = []loader.Launched{}
-
-	for _, found := range finished {
-		_, _ = live.call(live.desktop, "Finish", values.Encode(resulting(found)))
-	}
 }

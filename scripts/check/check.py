@@ -30,8 +30,9 @@ def layout():
         reached = {line.split('"')[1].split("/")[2] for line in source.splitlines() if '"topsinoty.com/modules/' in line}
         if "test" not in path.parts and reached - LIBRARIES - {part}:
             yield f"{path} imports another module instead of its contract"
-        if len(path.parts) == 3 and part not in LIBRARIES and path.name != "main.go" and not source.startswith("//go:build tinygo.wasm"):
-            yield f"{path} is no adapter: move it to modules/{part}/{part}"
+    for inner in Path("modules").glob("*/*/"):
+        if inner.name == inner.parent.name and not (inner.parent / "test").is_dir():
+            yield f"{inner} has no Go test: move its files into {inner.parent}"
 
 
 def modules():
@@ -47,7 +48,7 @@ def readers():
         [*DOCS, "mkdocs", "build", "--strict", "--quiet"],
         ["cargo", "fmt", "--all", "--check"],
         ["cargo", "clippy", "--workspace", "--all-targets", "--locked", "--", "-D", "warnings"],
-        ["go", "vet", "-tags", "tinygo.wasm", *go],
+        ["go", "vet", *go],
         ["golangci-lint", "fmt", "--diff", "--config", GO, *go],
         ["golangci-lint", "run", "--config", GO, *go],
         [*pnpm, "tsc", "--noEmit"],

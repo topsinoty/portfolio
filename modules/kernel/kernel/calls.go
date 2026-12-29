@@ -1,106 +1,198 @@
 package kernel
 
 import (
-	"encoding/json"
+	"maps"
+	"slices"
+	"strings"
 
 	"topsinoty.com/modules/contracts/values"
 )
 
-type output = map[string]any
+const controllerConsumer = "controller"
 
-type arguments struct {
-	Target   string       `json:"target"`
-	Process  string       `json:"process"`
-	Entry    string       `json:"entry"`
-	Grant    string       `json:"grant"`
-	Resource string       `json:"resource"`
-	Lease    string       `json:"lease"`
-	Amount   uint64       `json:"amount"`
-	Right    values.Right `json:"right"`
+type Call struct {
+	Consumer     string
+	CallerThread string
+	Provider     string
+	Handler      string
+	Delivered    bool
+	Tick         uint64
 }
 
-func (epoch *Epoch) serve(caller Caller, thread string, request values.Request, platform Platform) []byte {
-	var given arguments
-
-	if json.Unmarshal(request.Payload, &given) != nil {
-		return values.Encoded(values.Invalid)
+func (epoch *Epoch) Invoke(
+	caller Caller,
+	provider string,
+	request values.Request,
+	platform Platform,
+) (string, error) {
+	if caller != Controller {
+		return "", values.Denied
 	}
 
-	answer := epoch.controlled
-
-	if request.Service == processService {
-		answer = epoch.processed
+	if len(request.Payload) > epoch.Capacity.MaxPayloadBytes {
+		return "", values.Exhausted
 	}
 
-	value, err := answer(caller, thread, request.Operation, given, platform)
+	return epoch.deliver(controllerConsumer, "", provider, request, platform)
+}
+
+func (epoch *Epoch) deliver(
+	consumer, callerThread, provider string,
+	request values.Request,
+	platform Platform,
+) (string, error) {
+	handler := ""
+
+	if provider != values.Programs {
+		forked, err := epoch.ForkThread(Loader, provider, entry(request), request.Payload, platform)
+
+		if err != nil {
+			return "", err
+		}
+
+		handler = forked
+	}
+
+	call := epoch.fresh("call")
+
+	if provider == values.Programs {
+		epoch.unbound[call] = request
+		epoch.asked = append(epoch.asked, values.Asked{Call: call, Request: request})
+	} else {
+		epoch.Threads[handler].Call = call
+	}
+
+	tick, err := platform.Now()
 
 	if err != nil {
-		return values.Encoded(err)
+		return "", err
 	}
 
-	return values.Encode(output{"ok": value})
+	epoch.Calls[call] = &Call{
+		Consumer:     consumer,
+		CallerThread: callerThread,
+		Provider:     provider,
+		Handler:      handler,
+		Tick:         tick,
+	}
+
+	epoch.settle()
+
+	return call, nil
 }
 
-func (epoch *Epoch) processed(
-	caller Caller,
-	thread, operation string,
-	given arguments,
-	platform Platform,
-) (output, error) {
-	switch operation {
-	case "Inspect":
-		state, err := epoch.Inspect(given.Target)
-		return output{"state": state.String()}, err
+func entry(request values.Request) string {
+	prefix, _, _ := strings.Cut(request.Service, "#")
 
-	case "Suspend":
-		return output{}, epoch.Suspend(caller, given.Target)
-
-	case "Resume":
-		return output{}, epoch.Resume(caller, given.Target)
-
-	case "Kill":
-		return output{}, epoch.Kill(caller, given.Process, platform)
-
-	case "Yield":
-		return output{}, nil
-
-	case "Origin":
-		found, err := epoch.Origin(thread)
-		return output{"process": found.Process, "tick": found.Tick, "roles": found.Roles}, err
-
-	case "Wait":
-		ended, err := epoch.Wait(caller, given.Process)
-		return output{"end": ended.End.String(), "code": ended.Code}, err
-
-	case "ForkThread":
-		forked, err := epoch.ForkThread(caller, given.Process, given.Entry, []byte("{}"), platform)
-		return output{"thread": forked}, err
-	}
-
-	return output{}, values.Denied
+	return prefix + "#" + request.Operation
 }
 
-func (epoch *Epoch) controlled(
-	caller Caller,
-	_, operation string,
-	given arguments,
-	platform Platform,
-) (output, error) {
-	switch operation {
-	case "Grant":
-		grant, err := epoch.Grant(caller, given.Right)
-		return output{"grant": grant}, err
+func (epoch *Epoch) reply(call string, record *Call, payload []byte, platform Platform) error {
+	if record.Consumer == controllerConsumer {
+		epoch.results[call] = payload
 
-	case "Revoke":
-		return output{}, epoch.Revoke(caller, given.Grant, platform)
-
-	case "Reserve":
-		lease, err := epoch.Reserve(caller, given.Process, given.Resource, given.Amount)
-		return output{"lease": lease}, err
-
-	case "Release":
-		return output{}, epoch.ReleaseLease(caller, given.Lease)
+		return nil
 	}
 
-	return output{}, values.Denied
+	return epoch.wake(record.CallerThread, payload, platform)
+}
+
+func (epoch *Epoch) wake(thread string, payload []byte, platform Platform) error {
+	found, known := epoch.Threads[thread]
+
+	if !known || found.State == values.Terminated {
+		return nil
+	}
+
+	found.Waiting = false
+
+	if err := platform.Transfer(epoch.Processes[found.Process].Domain, thread, "", payload); err != nil {
+		return epoch.End(found.Process, values.Faulted, platform)
+	}
+
+	epoch.settle()
+
+	return nil
+}
+
+func (epoch *Epoch) Take(call string) ([]byte, bool) {
+	result, found := epoch.results[call]
+	delete(epoch.results, call)
+
+	return result, found
+}
+
+func (epoch *Epoch) Abandon(call string) error {
+	delete(epoch.results, call)
+	delete(epoch.unbound, call)
+
+	record, known := epoch.Calls[call]
+
+	if !known {
+		return values.Timeout
+	}
+
+	delete(epoch.Calls, call)
+
+	if record.Delivered {
+		return values.Unknown
+	}
+
+	if handler, found := epoch.Threads[record.Handler]; found {
+		handler.State = values.Terminated
+	}
+
+	epoch.settle()
+
+	return values.Cancelled
+}
+
+func (epoch *Epoch) failCallsTo(provider string, platform Platform) error {
+	for _, id := range slices.Sorted(maps.Keys(epoch.Calls)) {
+		call, known := epoch.Calls[id]
+
+		if !known || call.Provider != provider {
+			continue
+		}
+
+		delete(epoch.Calls, id)
+
+		var reason error = values.Closed
+
+		if call.Delivered {
+			reason = values.Unknown
+		}
+
+		if err := epoch.reply(id, call, values.Encoded(reason), platform); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+type Stamp struct {
+	Process string
+	Tick    uint64
+	Roles   []string
+}
+
+func (epoch *Epoch) Origin(thread string) (Stamp, error) {
+	for _, id := range slices.Sorted(maps.Keys(epoch.Calls)) {
+		if call := epoch.Calls[id]; call.Handler == thread {
+			found := Stamp{
+				Process: call.Consumer,
+				Tick:    call.Tick,
+				Roles:   []string{},
+			}
+
+			if caller, known := epoch.Processes[call.Consumer]; known {
+				found.Roles = append(found.Roles, caller.Roles...)
+			}
+
+			return found, nil
+		}
+	}
+
+	return Stamp{}, values.Missing
 }

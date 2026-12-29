@@ -5,10 +5,14 @@ import (
 	"errors"
 )
 
-func Encode(value any) []byte {
-	text, _ := json.Marshal(value)
+type outcome struct {
+	OK  json.RawMessage `json:"ok,omitempty"`
+	Err *refusal        `json:"err,omitempty"`
+}
 
-	return text
+type refusal struct {
+	Rejected    *rejection    `json:"rejected,omitempty"`
+	Interrupted *interruption `json:"interrupted,omitempty"`
 }
 
 type rejection struct {
@@ -17,16 +21,6 @@ type rejection struct {
 
 type interruption struct {
 	Outcome string `json:"outcome"`
-}
-
-type refusal struct {
-	Rejected    *rejection    `json:"rejected,omitempty"`
-	Interrupted *interruption `json:"interrupted,omitempty"`
-}
-
-type outcome struct {
-	OK  json.RawMessage `json:"ok,omitempty"`
-	Err *refusal        `json:"err,omitempty"`
 }
 
 func Encoded(err error) []byte {
@@ -39,24 +33,20 @@ func Encoded(err error) []byte {
 	return Encode(outcome{Err: &refusal{Rejected: &rejection{Reason: reason.Error()}}})
 }
 
-func (found refusal) cause() (error, bool) {
-	if found.Rejected != nil {
-		for reason, name := range reasons {
-			if name == found.Rejected.Reason {
-				return reason, true
-			}
-		}
+func Encode(value any) []byte {
+	text, _ := json.Marshal(value)
+
+	return text
+}
+
+func Decode(payload []byte) (json.RawMessage, error) {
+	output, isOutcome, err := Parse(payload)
+
+	if !isOutcome {
+		return output, Invalid
 	}
 
-	if found.Interrupted != nil {
-		for ending, name := range endings {
-			if name == found.Interrupted.Outcome {
-				return ending, true
-			}
-		}
-	}
-
-	return nil, false
+	return output, err
 }
 
 func Parse(payload []byte) (output json.RawMessage, isOutcome bool, err error) {
@@ -79,12 +69,22 @@ func Parse(payload []byte) (output json.RawMessage, isOutcome bool, err error) {
 	return found.OK, known, cause
 }
 
-func Decode(payload []byte) (json.RawMessage, error) {
-	output, isOutcome, err := Parse(payload)
-
-	if !isOutcome {
-		return output, Invalid
+func (found refusal) cause() (error, bool) {
+	if found.Rejected != nil {
+		for reason, name := range reasons {
+			if name == found.Rejected.Reason {
+				return reason, true
+			}
+		}
 	}
 
-	return output, err
+	if found.Interrupted != nil {
+		for ending, name := range endings {
+			if name == found.Interrupted.Outcome {
+				return ending, true
+			}
+		}
+	}
+
+	return nil, false
 }

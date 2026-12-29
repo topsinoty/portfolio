@@ -16,16 +16,6 @@ type Rule struct {
 
 type Policy map[Rule]bool
 
-func New(rules []Rule) Policy {
-	policy := Policy{}
-
-	for _, rule := range rules {
-		policy[rule] = true
-	}
-
-	return policy
-}
-
 func Parse(source []byte) Policy {
 	type written struct {
 		Allow []Rule `toml:"allow" validate:"dive"`
@@ -36,9 +26,14 @@ func Parse(source []byte) Policy {
 	return New(declared.Allow)
 }
 
-func covers(scope, target string) bool {
-	return scope == target ||
-		strings.HasPrefix(scope, "/") && strings.HasPrefix(target, strings.TrimSuffix(scope, "/")+"/")
+func New(rules []Rule) Policy {
+	policy := Policy{}
+
+	for _, rule := range rules {
+		policy[rule] = true
+	}
+
+	return policy
 }
 
 func (policy Policy) Allows(roles []string, target, action string) bool {
@@ -49,4 +44,9 @@ func (policy Policy) Allows(roles []string, target, action string) bool {
 	}
 
 	return false
+}
+
+func covers(scope, target string) bool {
+	return scope == target ||
+		strings.HasPrefix(scope, "/") && strings.HasPrefix(target, strings.TrimSuffix(scope, "/")+"/")
 }

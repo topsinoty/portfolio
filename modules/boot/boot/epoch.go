@@ -7,6 +7,12 @@ import (
 	"topsinoty.com/modules/contracts/values"
 )
 
+const (
+	journalRole    = "os.journal#Journal"
+	displayManager = "os.displaymanager#DisplayManager"
+	supervisorRole = "os.supervisor#Supervisor"
+)
+
 type epoch struct {
 	id         string
 	system     System
@@ -17,6 +23,16 @@ type epoch struct {
 	journal    values.Contract
 	faults     []string
 	finished   []loader.Launched
+}
+
+func role(requested Plan, service string) values.Contract {
+	for _, found := range requested.Roles {
+		if found.Service == service {
+			return found
+		}
+	}
+
+	return values.Contract{}
 }
 
 func (live *epoch) bringUp(requested Plan) error {

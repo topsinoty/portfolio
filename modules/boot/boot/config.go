@@ -51,33 +51,6 @@ type profile struct {
 	} `toml:"capacity"`
 }
 
-func (declared profile) capacity() values.Capacity {
-	return values.Capacity{
-		Limits:           declared.Limits,
-		MemoryBytes:      declared.Capacity.MemoryBytes,
-		Threads:          declared.Capacity.Threads,
-		OutstandingCalls: declared.Capacity.OutstandingCalls,
-		Leases:           declared.Capacity.Leases,
-		ControlThreads:   declared.Capacity.ControlReserveThreads,
-		Queue:            declared.Transport.QueueCapacity,
-		MaxPayloadBytes:  declared.Transport.MaxPayloadBytes,
-		Budget:           declared.Clock.InterruptTicks,
-	}
-}
-
-func (declared profile) met(bounds values.Bounds) bool {
-	clock := declared.Clock
-	limits := declared.Limits
-
-	return bounds.TicksPerSecond == clock.TicksPerSecond &&
-		bounds.InterruptTicks <= clock.InterruptTicks &&
-		bounds.TransitionTicks <= clock.TransitionTicks &&
-		bounds.MaxPayloadBytes >= declared.Transport.MaxPayloadBytes &&
-		bounds.Limits.MemoryBytes >= limits.MemoryBytes &&
-		bounds.Limits.Threads >= limits.Threads &&
-		bounds.Limits.OutstandingCalls >= limits.OutstandingCalls
-}
-
 func open(given Settings) (profile, *loader.Staging, error) {
 	declared, err := input.TOML[profile](given.Profile, values.Unsupported)
 
@@ -95,4 +68,31 @@ func open(given Settings) (profile, *loader.Staging, error) {
 	}
 
 	return declared, loader.NewStaging(declared.ID, given.Releases, declared.Artifact.MaxArtifactBytes), nil
+}
+
+func (declared profile) met(bounds values.Bounds) bool {
+	clock := declared.Clock
+	limits := declared.Limits
+
+	return bounds.TicksPerSecond == clock.TicksPerSecond &&
+		bounds.InterruptTicks <= clock.InterruptTicks &&
+		bounds.TransitionTicks <= clock.TransitionTicks &&
+		bounds.MaxPayloadBytes >= declared.Transport.MaxPayloadBytes &&
+		bounds.Limits.MemoryBytes >= limits.MemoryBytes &&
+		bounds.Limits.Threads >= limits.Threads &&
+		bounds.Limits.OutstandingCalls >= limits.OutstandingCalls
+}
+
+func (declared profile) capacity() values.Capacity {
+	return values.Capacity{
+		Limits:           declared.Limits,
+		MemoryBytes:      declared.Capacity.MemoryBytes,
+		Threads:          declared.Capacity.Threads,
+		OutstandingCalls: declared.Capacity.OutstandingCalls,
+		Leases:           declared.Capacity.Leases,
+		ControlThreads:   declared.Capacity.ControlReserveThreads,
+		Queue:            declared.Transport.QueueCapacity,
+		MaxPayloadBytes:  declared.Transport.MaxPayloadBytes,
+		Budget:           declared.Clock.InterruptTicks,
+	}
 }

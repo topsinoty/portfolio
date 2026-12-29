@@ -63,6 +63,18 @@ func (live *epoch) serve(asked values.Asked) error {
 	return nil
 }
 
+func (live *epoch) replace(waiter string, given arguments) error {
+	now, err := live.system.Now()
+
+	if err != nil {
+		return err
+	}
+
+	deadline := values.Saturating(now, live.clock.TransitionTicks)
+
+	return live.loader.Replace(given.Instance, given.Artifact, waiter, deadline)
+}
+
 func (live *epoch) answer(asked values.Asked, given arguments) (any, error) {
 	switch asked.Operation {
 	case "Require":
@@ -119,20 +131,8 @@ func (live *epoch) reply(call string, value any, err error) error {
 	payload := values.Encoded(err)
 
 	if err == nil {
-		payload = values.Encode(map[string]any{"ok": value})
+		payload = values.Encode(output{"ok": value})
 	}
 
 	return live.system.Answer(call, payload)
-}
-
-func (live *epoch) replace(waiter string, given arguments) error {
-	now, err := live.system.Now()
-
-	if err != nil {
-		return err
-	}
-
-	deadline := values.Saturating(now, live.clock.TransitionTicks)
-
-	return live.loader.Replace(given.Instance, given.Artifact, waiter, deadline)
 }
