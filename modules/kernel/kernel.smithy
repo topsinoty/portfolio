@@ -13,7 +13,7 @@ use os.types#Right
 
 /// Privileged mechanisms for isolation, authority, communication and accounting.
 service Kernel {
-    version: "0.4.3"
+    version: "0.4.4"
     operations: [
         Initialize
         Reserve
@@ -262,7 +262,7 @@ operation Forward {
     }
 }
 
-/// Move every link from one provider to its successor. BUSY while the old one holds an exclusive lease. The old one ends once its calls have drained.
+/// Move every link from one provider to its successor, or to absent when it has none, so that new calls answer MISSING. BUSY while the old one holds an exclusive lease that a successor would need. The old one ends once its calls have drained.
 operation Retarget {
     input := {
         @required

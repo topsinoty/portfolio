@@ -54,6 +54,16 @@ func (loader *Loader) consumed(instance string) bool {
 	return false
 }
 
+func (loader *Loader) required(instance string) bool {
+	for _, other := range loader.Instances {
+		if slices.Contains(other.Required, instance) {
+			return true
+		}
+	}
+
+	return false
+}
+
 func (loader *Loader) Deactivate(instance string, kernel Kernel) values.Failure {
 	found, known := loader.Instances[instance]
 
@@ -61,13 +71,17 @@ func (loader *Loader) Deactivate(instance string, kernel Kernel) values.Failure 
 		return values.Rejected(values.Missing)
 	}
 
-	if loader.consumed(instance) {
+	if loader.required(instance) {
 		return values.Rejected(values.Busy)
+	}
+
+	if failure := kernel.Retarget(found.Process, values.AbsentProvider); failure.Failed {
+		return failure
 	}
 
 	delete(loader.Instances, instance)
 
-	return kernel.Kill(found.Process)
+	return values.Failure{}
 }
 
 func (loader *Loader) Drain(kernel Kernel) values.Failure {
@@ -81,9 +95,11 @@ func (loader *Loader) Drain(kernel Kernel) values.Failure {
 		}
 
 		for _, instance := range free {
-			if failure := loader.Deactivate(instance, kernel); failure.Failed {
+			if failure := stop(loader.Instances[instance].Process, kernel); failure.Failed {
 				refused = failure
 			}
+
+			delete(loader.Instances, instance)
 		}
 	}
 

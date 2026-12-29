@@ -158,11 +158,13 @@ func (epoch *Epoch) Retarget(caller Caller, from, to string) values.Failure {
 		return values.Rejected(values.Denied)
 	}
 
-	if !epoch.live(from) || !epoch.live(to) {
+	succeeded := to != values.AbsentProvider
+
+	if !epoch.live(from) || succeeded && !epoch.live(to) {
 		return values.Rejected(values.Missing)
 	}
 
-	if epoch.exclusive(from) {
+	if succeeded && epoch.exclusive(from) {
 		return values.Rejected(values.Busy)
 	}
 
