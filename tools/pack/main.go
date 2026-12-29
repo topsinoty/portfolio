@@ -12,6 +12,14 @@ import (
 	"topsinoty.com/modules/boot/loader"
 )
 
+const (
+	profilePath = "os/etc/profile.toml"
+	catalogPath = "os/share/contracts/catalog.json"
+	bundlesDir  = "os/share/contracts/bundles"
+
+	usage = "usage: pack <component> <manifest.toml> <artifact>"
+)
+
 type release struct {
 	Service   string `json:"service"`
 	Version   string `json:"version"`
@@ -24,8 +32,20 @@ type declared struct {
 	Exports  []string `toml:"exports"`
 }
 
+type contract struct {
+	Service string `toml:"service"`
+	Version string `toml:"version"`
+	Pin     string `toml:"pin"`
+}
+
+type dependency struct {
+	Alias    string   `toml:"alias"`
+	Optional bool     `toml:"optional"`
+	Contract contract `toml:"contract"`
+}
+
 type pinnedContract struct {
-	Contract map[string]any
+	Contract contract
 	Alias    string
 	Bundle   []byte
 }
@@ -45,6 +65,16 @@ func read(name string) []byte {
 	return must(os.ReadFile(name))
 }
 
+func findRelease(catalog []release, service, version string) (release, bool) {
+	for _, entry := range catalog {
+		if entry.Service == service && entry.Version == version {
+			return entry, true
+		}
+	}
+
+	return release{}, false
+}
+
 func pinned(reference string, catalog []release) pinnedContract {
 	at := strings.LastIndex(reference, "@")
 
@@ -52,34 +82,34 @@ func pinned(reference string, catalog []release) pinnedContract {
 		log.Fatalf("no version in contract %s", reference)
 	}
 
-	for _, entry := range catalog {
-		if entry.Service != reference[:at] || entry.Version != reference[at+1:] {
-			continue
-		}
+	service := reference[:at]
+	version := reference[at+1:]
 
-		bundle := read(filepath.Join(
-			"os/share/contracts/bundles",
-			path.Base(entry.Interface)+".json",
-		))
+	entry, found := findRelease(catalog, service, version)
 
-		return pinnedContract{
-			Contract: map[string]any{
-				"service": entry.Service,
-				"version": entry.Version,
-				"pin":     loader.Pin(bundle),
-			},
-			Alias:  entry.Interface,
-			Bundle: bundle,
-		}
+	if !found {
+		log.Fatalf("no contract %s", reference)
 	}
 
-	log.Fatalf("no contract %s", reference)
-	return pinnedContract{}
+	bundle := read(filepath.Join(
+		bundlesDir,
+		path.Base(entry.Interface)+".json",
+	))
+
+	return pinnedContract{
+		Contract: contract{
+			Service: entry.Service,
+			Version: entry.Version,
+			Pin:     loader.Pin(bundle),
+		},
+		Alias:  entry.Interface,
+		Bundle: bundle,
+	}
 }
 
 func main() {
 	if len(os.Args) != 4 {
-		log.Fatal("usage: pack <component> <manifest.toml> <artifact>")
+		log.Fatal(usage)
 	}
 
 	image := read(os.Args[1])
@@ -95,11 +125,13 @@ func main() {
 
 	check(toml.Unmarshal(source, &manifest))
 	check(toml.Unmarshal(source, &references))
-	check(toml.Unmarshal(read("os/etc/profile.toml"), &profile))
-	check(json.Unmarshal(read("os/share/contracts/catalog.json"), &catalog))
+	check(toml.Unmarshal(read(profilePath), &profile))
+	check(json.Unmarshal(read(catalogPath), &catalog))
 
 	var bundles [][]byte
-	imports, exports := []any{}, []any{}
+
+	imports := []dependency{}
+	exports := []contract{}
 
 	groups := []struct {
 		optional   bool
@@ -111,23 +143,23 @@ func main() {
 
 	for _, group := range groups {
 		for _, reference := range group.references {
-			contract := pinned(reference, catalog)
+			item := pinned(reference, catalog)
 
-			imports = append(imports, map[string]any{
-				"alias":    contract.Alias,
-				"optional": group.optional,
-				"contract": contract.Contract,
+			imports = append(imports, dependency{
+				Alias:    item.Alias,
+				Optional: group.optional,
+				Contract: item.Contract,
 			})
 
-			bundles = append(bundles, contract.Bundle)
+			bundles = append(bundles, item.Bundle)
 		}
 	}
 
 	for _, reference := range references.Exports {
-		contract := pinned(reference, catalog)
+		item := pinned(reference, catalog)
 
-		exports = append(exports, contract.Contract)
-		bundles = append(bundles, contract.Bundle)
+		exports = append(exports, item.Contract)
+		bundles = append(bundles, item.Bundle)
 	}
 
 	manifest["profile"] = profile.ID
