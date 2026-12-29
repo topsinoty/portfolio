@@ -1,3 +1,5 @@
+"""Write a Smithy contract as WIT."""
+
 import re
 
 KEYWORDS = {"list", "type", "result", "option", "string", "stream", "future", "own", "borrow", "resource", "func", "use", "with",
@@ -5,6 +7,7 @@ KEYWORDS = {"list", "type", "result", "option", "string", "stream", "future", "o
             "constructor", "bool", "char", "tuple", "as", "from", "async"}
 SCALARS = {"smithy.api#Blob": "list<u8>", "smithy.api#Boolean": "bool", "smithy.api#Integer": "s32", "smithy.api#String": "string"}
 TYPES = "0.4.0"
+DOCUMENTATION = "smithy.api#documentation"
 PRIMITIVE = {"string": "string", "long": "u64", "integer": "s32", "boolean": "bool", "blob": "list<u8>"}
 
 
@@ -27,9 +30,13 @@ def namespace(target):
 
 
 def docs(shape, indent):
-    text = shape.get("traits", {}).get("smithy.api#documentation")
-    constraints = [f"{key.removeprefix('smithy.api#')} " + ", ".join(f"{bound} {limit}" for bound, limit in value.items()) for key, value in shape.get("traits", {}).items() if key in ("smithy.api#range", "smithy.api#length")]
-    lines = ([text] if text else []) + [f"Constraint: {item}." for item in constraints]
+    traits = shape.get("traits", {})
+    lines = [traits[DOCUMENTATION]] if DOCUMENTATION in traits else []
+    for name in ("range", "length"):
+        bounds = traits.get(f"smithy.api#{name}")
+        if bounds:
+            limits = ", ".join(f"{bound} {limit}" for bound, limit in bounds.items())
+            lines.append(f"Constraint: {name} {limits}.")
     return [f"{indent}/// {line}" for line in lines]
 
 
@@ -56,23 +63,24 @@ def definition(name, shape):
 
 
 def uses(shapes, space):
-    used = {local(member["target"]) for shape in shapes.values() for member in [*shape.get("members", {}).values(), shape.get("member", {})] if member and namespace(member["target"]) == "os.types"}
-    used |= {local(shape[edge]["target"]) for shape in shapes.values() if shape["type"] == "operation" for edge in ("input", "output") if namespace(shape[edge]["target"]) == "os.types"}
-    return [] if space == "os.types" else [f"    use os:types/types@{TYPES}.{{{', '.join(sorted(kebab(name) for name in used | {'Error'}))}}};"]
+    if space == "os.types":
+        return []
+    used = {"Error"}
+    for shape in shapes.values():
+        edges = [*shape.get("members", {}).values(), shape.get("member"), shape.get("input"), shape.get("output")]
+        used |= {local(edge["target"]) for edge in edges if edge and namespace(edge["target"]) == "os.types"}
+    return [f"    use os:types/types@{TYPES}.{{{', '.join(sorted(map(kebab, used)))}}};"]
 
 
 def function(name, operation, shapes):
     inputs = shapes.get(operation["input"]["target"], {"members": {}})["members"]
     outputs = shapes.get(operation["output"]["target"], {"members": {}})["members"]
     parameters = ", ".join(f"{kebab(key)}: {member_type(value)}" for key, value in sorted(inputs.items()))
-    if not outputs:
-        result = "_"
-    elif len(outputs) == 1:
+    result, lines = "_", []
+    if len(outputs) == 1:
         result = member_type(next(iter(outputs.values())))
-    else:
+    elif outputs:
         result = f"{kebab(name)}-output"
-    lines = []
-    if len(outputs) > 1:
         lines = definition(f"{name}Output", {"type": "structure", "members": outputs})
     return lines + docs(operation, "    ") + [f"    {kebab(name)}: func({parameters}) -> result<{result}, error>;"]
 

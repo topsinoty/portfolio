@@ -1,0 +1,75 @@
+"""The gate for every change: generate, check what only reads files side by side, then test, build and check links."""
+
+import json
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import evidence
+
+LIMITS = {"scripts/**/*.py": 100, "tools/*/src/**/*.rs": 300, "modules/**/*.go": 300, "tools/**/*.go": 300}
+GO = "config/golangci.yaml"
+DOCS = ["uv", "run", "--no-project", "--with-requirements", "scripts/docs/requirements.txt", "--"]
+
+
+def sizes():
+    for pattern, limit in LIMITS.items():
+        for path in Path().glob(pattern):
+            lines = path.read_text().splitlines()
+            if len(lines) > limit:
+                yield f"{path} exceeds {limit} lines"
+            if path.suffix == ".go" and any(line.lstrip().startswith("//") and not line.startswith("//go:") for line in lines):
+                yield f"{path} holds a comment"
+
+
+def modules():
+    listed = subprocess.run(["go", "work", "edit", "-json"], capture_output=True, text=True, check=True)
+    folders = [use["DiskPath"] for use in json.loads(listed.stdout)["Use"]]
+    return [f"{folder}/..." for folder in folders if not folder.startswith("./os/")]
+
+
+def readers():
+    go = modules()
+    pnpm = ["pnpm", "exec"]
+    return [
+        [*DOCS, "mkdocs", "build", "--strict", "--quiet"],
+        ["cargo", "fmt", "--all", "--check"],
+        ["cargo", "clippy", "--workspace", "--all-targets", "--locked", "--", "-D", "warnings"],
+        ["go", "vet", "-tags", "tinygo.wasm", *go],
+        ["golangci-lint", "fmt", "--diff", "--config", GO, *go],
+        ["golangci-lint", "run", "--config", GO, *go],
+        [*pnpm, "tsc", "--noEmit"],
+        [*pnpm, "eslint", "--config", "config/eslint.ts", "--max-warnings", "0", "."],
+        [*pnpm, "knip", "--config", "config/knip.json", "--no-progress"],
+        [*pnpm, "stylelint", "--config", "config/stylelint.json", "os/**/*.css", "--max-warnings", "0"],
+        [*pnpm, "prettier", "--ignore-path", ".gitignore", "--ignore-path", "config/prettierignore", "--check", "."],
+    ]
+
+
+def links():
+    pages = [str(path) for path in Path("dist").rglob("*.html")]
+    options = ["--offline", "--no-progress", "--include-fragments=full", "--index-files", "index.html"]
+    return ["lychee", *options, "--root-dir", str(Path("dist").resolve()), *pages]
+
+
+def require(results):
+    failed = [name for name, ok in results if not ok]
+    if failed:
+        sys.exit("Failed: " + ", ".join(failed))
+
+
+def main():
+    require([(problem, False) for problem in sizes()])
+    require(evidence.run(["pnpm", "generate"]))
+    with ThreadPoolExecutor(6) as pool:
+        require([result for results in pool.map(evidence.run, readers()) for result in results])
+    for command in evidence.MODULES:
+        require(evidence.run(command))
+    require(evidence.run(["pnpm", "build"]))
+    require(evidence.run(links()))
+    print("Every check passed.")
+
+
+if __name__ == "__main__":
+    main()

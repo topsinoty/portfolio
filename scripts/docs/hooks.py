@@ -1,17 +1,8 @@
-import sys
-from pathlib import Path
-
+import graph
+import interfaces
+import vocabulary
 from mkdocs.structure.files import File
 from rdflib import OWL, RDFS, SKOS, URIRef
-
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "scripts"))
-sys.path.insert(0, str(ROOT / "docs"))
-
-graph = __import__("graph")
-vocabulary = __import__("vocabulary")
-pages = __import__("pages")
-interfaces = __import__("interfaces")
 
 GENERATED = {"contracts.md", "glossary.md", "system.md"}
 
@@ -59,9 +50,13 @@ def linked(markdown, labels, target):
     return "\n".join(lines)
 
 
+def on_pre_build(config):
+    vocabulary.verify()
+
+
 def on_files(files, config):
     files.append(File.generated(config, "glossary.md", content=glossary()))
-    files.append(File.generated(config, "system.md", content=pages.inventory()))
+    files.append(File.generated(config, "system.md", content=graph.inventory()))
     files.append(File.generated(config, "contracts.md", content=interfaces.reference()))
     return files
 

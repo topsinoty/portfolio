@@ -1,11 +1,10 @@
-import { glob, readFile } from "node:fs/promises";
+import { glob, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import paths from "node:path";
 import { build } from "esbuild";
 import { parse } from "smol-toml";
 import * as z from "zod/mini";
-import { logger } from "@scripts/core";
-import { publish } from "@scripts/emit";
-import { derivedPlan } from "@scripts/plan";
-import { pages } from "@scripts/pages";
+import { derivedPlan } from "@scripts/build/plan";
+import { pages } from "@scripts/build/pages";
 
 const role = z.object({ service: z.string(), version: z.string(), pin: z.string() });
 const catalog = z.array(role);
@@ -103,8 +102,8 @@ async function boot() {
 }
 
 async function contracts() {
-  const paths = await Array.fromAsync(glob("os/share/contracts/{catalog,names,bundles/*}.json"));
-  const read = paths.map(async (path): Promise<[string, Uint8Array]> => [
+  const found = await Array.fromAsync(glob("os/share/contracts/{catalog,names,bundles/*}.json"));
+  const read = found.map(async (path): Promise<[string, Uint8Array]> => [
     `${system}${path.slice("os/share/".length)}`,
     await readFile(path),
   ]);
@@ -121,5 +120,13 @@ const files = new Map([
   [`${system}transpile.js`, await readFile("tools/transpile/build/index.js")],
 ]);
 
-await publish("dist", files);
-logger.info("Built dist with", files.size, "files");
+await rm("dist", { recursive: true, force: true });
+
+for (const [name, bytes] of files) {
+  const file = paths.join("dist", name);
+
+  await mkdir(paths.dirname(file), { recursive: true });
+  await writeFile(file, bytes);
+}
+
+process.stdout.write(`Built dist with ${String(files.size)} files\n`);

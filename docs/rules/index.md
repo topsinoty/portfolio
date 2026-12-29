@@ -33,7 +33,7 @@ A contract is a Smithy file, and it lives beside the code of the module that imp
 
 1. Change the rule here, or the Smithy file of the contract, before any code.
 2. Give a changed contract a new version. `modules/contracts/pins.json` records the pin of every version, and
-   `scripts/contracts.py` refuses a version whose contents changed (C07).
+   `scripts/contracts/contracts.py` refuses a version whose contents changed (C07).
 3. Add or update a failing test that names the rule, then change the code.
 4. Never reuse the ID of a removed rule (V03).
 

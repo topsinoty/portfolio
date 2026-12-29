@@ -2,7 +2,7 @@ import json
 import subprocess
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 SOURCES = ["os", "scripts"]
 MODULE = "topsinoty.com/"
 
@@ -52,5 +52,6 @@ def mermaid(edges):
     return "\n".join(["flowchart LR", *shapes, *lines])
 
 
-if __name__ == "__main__":
-    print(f"{len(build())} edges")
+def inventory():
+    lines = ["---", "type: reference", "---", "", "# What's in the system", "", "Drawn from TypeScript and Go imports.", ""]
+    return "\n".join([*lines, "## Diagram", "", "```mermaid", mermaid(build()), "```", ""]) + "\n"

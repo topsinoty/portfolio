@@ -34,7 +34,7 @@ follow RFC 2119. Lint enforces what it can (`config/eslint.ts`, `config/boundari
   declares and the content pins the boot plan trusts are rules, not guards, and code MUST enforce them.
 - **No compat fallbacks.** Code MUST NOT keep fallbacks or migrations for old sessions, records or formats.
 - **File size.** Aim for about 150 lines, and split by responsibility rather than by line count. Lint refuses more
-  than 300, or 100 under `scripts/`.
+  than 300, or 100 for Python under `scripts/`.
 - **Forbidden by lint:** type assertions and casts, non-null `!`, regular expressions, comments, inline suppressions,
   direct console calls (write to the journal), `null`, and `.then`/`.catch` chains.
 - **Invariants become checks.** A rule that can be a test, lint rule or CI check SHOULD become one, and its prose
@@ -75,15 +75,20 @@ existing one does.
 ## Scripts
 
 TypeScript is a host adapter only and MUST NOT own package logic. Tooling is written in Python where the whole job is
-Python (`scripts/links.py`, `scripts/contracts.py`, `scripts/vocabulary.py` and the MkDocs hook), and otherwise as a TypeScript script run on its own
-(`scripts/check.ts`, `scripts/wasm.ts`). No Python script only starts TypeScript. `scripts/wasm.ts` builds each package in `modules/`
-and `tools/`. `tools/pack` packs each module when the system is built. `tools/transpile` ships with the running OS: the
+Python, and otherwise as a TypeScript script run on its own. No Python script only starts TypeScript. `scripts/` has one folder per job:
+
+- `contracts/` generates everything built from the Smithy files.
+- `build/` builds each package in `modules/` and `tools/`, the policy and `dist/`.
+- `check/` holds the gate and the evidence report, which run the same test commands.
+- `docs/` holds the MkDocs hook and what it draws.
+
+A script MUST NOT repeat what an installed tool does, and MUST NOT exist only to check another script. `tools/pack` packs each module when the system is built. `tools/transpile` ships with the running OS: the
 browser host uses it to turn each image into a module it can run. The build uses the same code.
 
 ## Docs
 
 The docs live in `docs/` at the repository root and cover the whole repository. They are CommonMark in Git, served
-by `pnpm docs` with MkDocs and Material (`mkdocs.yml`), with Python dependencies pinned in `docs/requirements.txt`.
+by `pnpm docs` with MkDocs and Material (`mkdocs.yml`), with Python dependencies pinned in `scripts/docs/requirements.txt`.
 
 - **One topic type per file,** declared in YAML front matter (`type: concept | reference | task`), after DITA:
   - A concept explains what and why, and states no requirements.
@@ -96,12 +101,12 @@ it works`, `## Troubleshooting` when there is something to troubleshoot, and `##
 - **Words live in `docs/ontology.ttl`,** which holds the system's terms, as an OWL 2 vocabulary in Turtle that imports DOLCE-UltraLite (DUL). Each term
   is an `owl:Class` under a DUL class with a `skos:prefLabel` and a `skos:definition`. `skos:hiddenLabel` lists words
   that MUST NOT stand for the term, and the only relations are `dul:isPartOf` and `dul:hasRole`. The ontology holds no
-  folders and no owners. `pnpm check` parses it with rdflib (`scripts/vocabulary.py`) and refuses a term without a
+  folders and no owners. `pnpm check` parses it with rdflib (`scripts/docs/vocabulary.py`) and refuses a term without a
   DUL class, label or definition, and a doc that uses a hidden label outside code. Docs link to a term and MUST NOT
   redefine it.
-- **Structure is drawn, never written.** `docs/graph.py` builds the system diagram from TypeScript imports
-  (dependency-cruiser) and Go imports (`go list`). `docs/pages.py` places it on a page.
-  `docs/hooks.py` adds that page, the glossary and the contract reference to the site.
+- **Structure is drawn, never written.** `scripts/docs/graph.py` builds the system diagram from TypeScript imports
+  (dependency-cruiser) and Go imports (`go list`). It also places it on a page.
+  `scripts/docs/hooks.py` adds that page, the glossary and the contract reference to the site.
   `pnpm check` runs `mkdocs build --strict` and fails when it cannot build.
 - **`README.md`** says what the project is, how to install and use it, and links to the docs.
 - **`AGENTS.md`** files hold one-line rules and references only, because they are sent with every request.

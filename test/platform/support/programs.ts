@@ -4,7 +4,7 @@ import path from "node:path";
 import { parse } from "@bytecodealliance/jco-transpile/wasm-tools";
 import * as z from "zod/mini";
 import { startKernel } from "~/boot/platform/kernel";
-import { pack } from "../../../scripts/wasm.ts";
+import { pack } from "../../../scripts/build/wasm.ts";
 import { nodeHost } from "./host.ts";
 
 const catalog = z.array(z.object({ service: z.string(), version: z.string(), pin: z.string() }));

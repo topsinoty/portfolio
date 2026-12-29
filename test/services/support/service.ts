@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { parse } from "smol-toml";
 import * as z from "zod/mini";
 import { createPlatform } from "~/boot/platform/platform";
-import { exampleManifests } from "@scripts/wasm";
+import { exampleManifests } from "@scripts/build/wasm";
 import { nodeHost } from "../../platform/support/host.ts";
 
 const input = z.record(z.string(), z.unknown());

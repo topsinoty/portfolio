@@ -182,6 +182,16 @@ export default defineConfig(
     rules: { "max-lines": ["error", { max: 300, skipBlankLines: true, skipComments: true }] },
   },
   {
+    files: ["modules/**/*.ts", "os/**/*.ts"],
+    ignores: ["os/boot/**"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        { selector: "Program", message: "Host code lives only in os/boot." },
+      ],
+    },
+  },
+  {
     files: ["**/*.{js,jsx,tsx,cjs,mjs,mts,cts}"],
     rules: {
       "no-restricted-syntax": [

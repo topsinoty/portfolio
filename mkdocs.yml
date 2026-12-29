@@ -36,11 +36,7 @@ nav:
       - Glossary: glossary.md
       - What's in the system: system.md
 hooks:
-  - docs/hooks.py
-exclude_docs: |
-  *.py
-  requirements.txt
-  __pycache__/
+  - scripts/docs/hooks.py
 markdown_extensions:
   - admonition
   - tables

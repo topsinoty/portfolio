@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-MODEL = Path(__file__).resolve().parent.parent / "os/share/contracts/model.json"
+MODEL = Path(__file__).resolve().parents[2] / "os/share/contracts/model.json"
 DOCUMENTATION = "smithy.api#documentation"
 
 

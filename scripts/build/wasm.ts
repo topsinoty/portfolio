@@ -1,3 +1,5 @@
+import { spawn, type SpawnOptions } from "node:child_process";
+import { once } from "node:events";
 import { existsSync } from "node:fs";
 import { glob, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
@@ -7,8 +9,6 @@ import { componentEmbed, componentNew } from "@bytecodealliance/jco-transpile/wa
 import { transform } from "esbuild";
 import { parse } from "smol-toml";
 import * as z from "zod/mini";
-import { emit } from "@scripts/emit";
-import { run } from "@scripts/core";
 
 const target = "wasm32-unknown-unknown";
 const members = z.object({ members: z.array(z.string()) });
@@ -19,6 +19,7 @@ const named = z.object({ name: z.string() });
 const crate = z.object({ package: named, lib: z.optional(library) });
 
 const examples = "docs/examples";
+const witPath = paths.resolve("os/share/contracts/wit");
 const separator = "\u{1F}";
 const transpile = [
   "run",
@@ -32,7 +33,17 @@ const transpile = [
   "--",
 ];
 
-export async function workspaceMembers() {
+async function run(command: string, parameters: ReadonlyArray<string>, options: SpawnOptions = {}) {
+  const child = spawn(command, parameters, { stdio: "inherit", ...options });
+
+  await once(child, "exit");
+
+  if (child.exitCode !== 0) {
+    throw new Error(`${command} ${parameters.join(" ")} exited with ${String(child.exitCode)}`);
+  }
+}
+
+async function workspaceMembers() {
   const crates = workspace.parse(parse(await readFile("Cargo.toml", "utf8"))).workspace.members;
   const work = await readFile("go.work", "utf8");
   const lines = work.split("\n").map((line) => line.trim());
@@ -62,8 +73,8 @@ async function buildExample(manifest: string) {
 
     const { component } = await componentize({
       sourcePath: `${scratch}/${kind}.js`,
-      witPath: `${folder}/build/wit`,
-      worldName: `module:${kind}/${kind}`,
+      witPath,
+      worldName: `module:worlds/${kind}-${paths.basename(folder)}`,
       disableFeatures: ["stdio", "random", "clocks", "http", "fetch-event"],
     });
 
@@ -92,11 +103,10 @@ async function buildRust(
 }
 
 async function buildGo(folder: string) {
-  const name = paths.basename(folder);
-  const world = `module:${name}/${name}`;
-  const witPath = paths.resolve(folder, "build/wit");
+  const world = `module:worlds/${paths.basename(folder)}`;
   const core = `${folder}/build/core.wasm`;
 
+  await mkdir(`${folder}/build`, { recursive: true });
   await run("tinygo", [
     "build",
     "-target=wasm-unknown",
@@ -115,7 +125,8 @@ async function buildGo(folder: string) {
 async function finish(folder: string, component: Uint8Array) {
   const isService = existsSync(`${folder}/manifest.toml`);
 
-  await emit(new Map([["/package.wasm", component]]), `${folder}/build`);
+  await mkdir(`${folder}/build`, { recursive: true });
+  await writeFile(`${folder}/build/package.wasm`, component);
 
   if (!isService) {
     await run("cargo", [...transpile, `${folder}/build/package.wasm`, `${folder}/build/index.js`]);
@@ -130,7 +141,7 @@ async function finish(folder: string, component: Uint8Array) {
   );
 }
 
-export async function buildWasm(folders: ReadonlyArray<string>) {
+async function buildWasm(folders: ReadonlyArray<string>) {
   const registry = process.env["CARGO_HOME"] ?? `${homedir()}/.cargo`;
   const flags = [
     `--remap-path-prefix=${registry}=/cargo`,
@@ -138,7 +149,7 @@ export async function buildWasm(folders: ReadonlyArray<string>) {
   ];
   const output = `${process.env["CARGO_TARGET_DIR"] ?? "target"}/${target}/release`;
 
-  for (const folder of folders) {
+  const builds = folders.map(async (folder) => {
     const isGo = existsSync(`${folder}/go.mod`);
     const isDeclared = ["manifest.toml", "world.toml"].some((name) =>
       existsSync(`${folder}/${name}`),
@@ -149,13 +160,10 @@ export async function buildWasm(folders: ReadonlyArray<string>) {
     }
 
     await buildCrate(folder, flags, output);
-  }
-
+  });
   const manifests = await exampleManifests();
 
-  for (const manifest of manifests) {
-    await buildExample(manifest);
-  }
+  await Promise.all([...builds, ...manifests.map(async (manifest) => buildExample(manifest))]);
 }
 
 async function buildCrate(folder: string, flags: ReadonlyArray<string>, output: string) {

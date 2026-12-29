@@ -3,7 +3,7 @@
 import re
 from pathlib import Path
 
-RULES = Path(__file__).resolve().parents[1] / "docs" / "rules"
+RULES = Path("docs/rules")
 ROW = re.compile(r"^\| [A-Z]\d\d ")
 
 
@@ -15,4 +15,6 @@ def rules():
             if rule in found or "MUST" not in text or not acceptance:
                 raise ValueError(f"{page.name}: {rule} is repeated, binds nothing or has no acceptance check")
             found[rule] = text
+    if not found:
+        raise ValueError(f"{RULES} holds no rules")
     return found

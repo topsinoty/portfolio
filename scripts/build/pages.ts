@@ -1,9 +1,10 @@
+import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { glob, mkdir, readFile, writeFile } from "node:fs/promises";
 import paths from "node:path";
+import { promisify } from "node:util";
 import { parse } from "smol-toml";
 import * as z from "zod/mini";
-import { git, logger } from "@scripts/core";
 import { transpiler } from "~/boot/platform/transpile";
 
 const pin = z.object({ url: z.string(), sha256: z.string() });
@@ -34,6 +35,8 @@ const output = z.object({
   ok: z.boolean(),
 });
 const built = z.tuple([z.object({ val: output })]);
+const execute = promisify(execFile);
+const pinned = "scripts/build/site.toml";
 const TRANSPILER = "tools/transpile/build/index.js";
 const project = z.object({ version: z.string() });
 
@@ -56,12 +59,12 @@ async function download(cached: string, url: string) {
 }
 
 async function builder() {
-  const { url, sha256 } = pin.parse(parse(await readFile("scripts/site.toml", "utf8")));
+  const { url, sha256 } = pin.parse(parse(await readFile(pinned, "utf8")));
   const cached = `node_modules/.cache/site-build/${sha256}.wasm`;
   const bytes = await download(cached, url);
 
   if (digest(bytes) !== sha256) {
-    throw new Error(`${url} does not match the sha256 in scripts/site.toml`);
+    throw new Error(`${url} does not match the sha256 in ${pinned}`);
   }
 
   await mkdir("node_modules/.cache/site-build", { recursive: true });
@@ -92,9 +95,10 @@ async function inputs() {
 export async function pages(origin: string) {
   const instance = await builder();
   const { version } = project.parse(JSON.parse(await readFile("package.json", "utf8")));
+  const { stdout: committed } = await execute("git", ["show", "-s", "--format=%ct", "HEAD"]);
   const options = {
     profiles: { tag: "all" },
-    sourceDateEpoch: BigInt(await git("show", "-s", "--format=%ct", "HEAD")),
+    sourceDateEpoch: BigInt(committed),
     releaseId: version,
     origin,
     base: "/",
@@ -112,7 +116,7 @@ export async function pages(origin: string) {
   }
 
   if (report.length > 0) {
-    logger.warn(report.join("\n"));
+    process.stderr.write(`${report.join("\n")}\n`);
   }
 
   return new Map(val.files);

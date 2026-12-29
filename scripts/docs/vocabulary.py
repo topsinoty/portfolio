@@ -56,9 +56,3 @@ def verify():
     if found:
         raise ValueError("Docs vocabulary disagrees with the ontology:\n" + "\n".join(found))
 
-
-if __name__ == "__main__":
-    try:
-        verify()
-    except ValueError as error:
-        raise SystemExit(str(error))

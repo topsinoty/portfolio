@@ -29,18 +29,16 @@ Run every check through `mise exec node@26.15.1 pnpm@12.28.0 python@3.12 --`.
 - `pnpm check` validates the contracts, generates everything again, rebuilds the components its platform tests load, and builds `dist/`
   to check its links.
 - `pnpm evidence`, after `pnpm check`, runs the Rust, Go, service and platform tests, builds `dist/`, runs the browser suites and files each outcome under every rule ID
-  its test name carries, in `build/conformance/`. It writes `report.json` and runs
-  `scripts/gate.py` on it, which lists every rule still without passing evidence. A test name carries only the
-  rules the test checks.
+  its test name carries, in `build/conformance/report.json`. It fails on a failed or skipped test and on any rule
+  without passing evidence. A test name carries only the rules the test checks.
 - `pnpm test` reads `dist/`, so run `pnpm build` first. It serves `dist/` as plain files on any free port, apart from
   `pnpm start` on 4390. It needs Chromium (`pnpm exec playwright install chromium`). WebKit is not
   run: the system needs JSPI, which WebKit lacks, so its CV shows no Enter system button.
-- `pnpm build` needs the CV page builder pinned in `scripts/site.toml`. The first build downloads it into
+- `pnpm build` needs the CV page builder pinned in `scripts/build/site.toml`. The first build downloads it into
   `node_modules/.cache/site-build/` and checks its SHA-256.
 
 ### Reporting results
 
-- Every complete lint run also lints a deliberately invalid sample, proving the gate still rejects.
 - Fix a finding rather than suppressing it.
 - Keep the full output and real exit status of every check. Never report a pass from truncated output.
 

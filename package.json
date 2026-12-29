@@ -5,14 +5,15 @@
   "type": "module",
   "prettier": "./config/prettier.json",
   "scripts": {
-    "postinstall": "python3 scripts/contracts.py && python3 scripts/worlds.py && node --import ./config/modules.ts scripts/wasm.ts && node --import ./config/modules.ts scripts/plan.ts",
+    "postinstall": "pnpm generate",
+    "generate": "python3 scripts/contracts/contracts.py && node --import ./config/modules.ts scripts/build/wasm.ts && node --import ./config/modules.ts scripts/build/plan.ts",
     "dev": "pnpm build && pnpm start",
-    "build": "node --import ./config/modules.ts scripts/build.ts",
+    "build": "node --import ./config/modules.ts scripts/build/build.ts",
     "start": "python3 -m http.server 4390 --bind 127.0.0.1 --directory dist",
-    "check": "node --import ./config/modules.ts scripts/check.ts",
-    "format": "prettier --config config/prettier.json --ignore-path .gitignore --ignore-path config/prettierignore --write .",
-    "evidence": "python3 scripts/evidence.py",
-    "docs": "uv run --no-project --with-requirements docs/requirements.txt -- mkdocs serve",
+    "check": "python3 scripts/check/check.py",
+    "format": "prettier --ignore-path .gitignore --ignore-path config/prettierignore --write .",
+    "evidence": "python3 scripts/check/evidence.py",
+    "docs": "uv run --no-project --with-requirements scripts/docs/requirements.txt -- mkdocs serve",
     "test": "node --import ./config/modules.ts --test --test-concurrency=1 test/browser/*.ts"
   },
   "dependencies": {

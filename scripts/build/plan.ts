@@ -22,7 +22,7 @@ function refuse(): never {
 }
 
 async function image(path: string): Promise<unknown> {
-  return import(new URL(`../${path}`, import.meta.url).href);
+  return import(new URL(`../../${path}`, import.meta.url).href);
 }
 
 export async function derivedPlan() {
