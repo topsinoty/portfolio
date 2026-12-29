@@ -18,9 +18,11 @@ func present(focused cm.Option[types.ID], terminals types.Terminals, windows typ
 	if failure := allowed("os.display#Display", "Present"); failure != nil {
 		return cm.Err[outcome](*failure)
 	}
+
 	if !displayserver.Complete(windows, terminals, (*string)(focused.Some())) {
 		return cm.Err[outcome](*wire.Rejected(types.ReasonInvalid))
 	}
+
 	return presentation.Show(focused, terminals, windows)
 }
 

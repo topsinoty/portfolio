@@ -23,6 +23,7 @@ func spawn(module types.ID) spawned {
 	if failure.Failed {
 		return cm.Err[spawned](wire.Refusal(failure))
 	}
+
 	return cm.OK[spawned](process.SpawnOutput{Process: types.ID(started), Thread: types.ID(thread)})
 }
 
@@ -31,6 +32,7 @@ func inspect(target types.ID) inspected {
 	if failure.Failed {
 		return cm.Err[inspected](wire.Refusal(failure))
 	}
+
 	return cm.OK[inspected](types.State(state))
 }
 
@@ -39,10 +41,12 @@ func wait(target types.ID) waited {
 	if failure.Failed {
 		return cm.Err[waited](wire.Refusal(failure))
 	}
+
 	code := cm.None[int32]()
 	if ended.Code != nil {
 		code = cm.Some(*ended.Code)
 	}
+
 	return cm.OK[waited](process.WaitOutput{End: types.End(ended.End), Code: code})
 }
 
@@ -53,9 +57,17 @@ func init() {
 	process.Exports.ForkThread = contracts.Serve2(func(entry, target types.ID) wire.Named {
 		return wire.Identified(service.ForkThread(string(target), string(entry)))
 	})
-	process.Exports.Resume = contracts.Serve1(func(target types.ID) wire.Unit { return wire.Finished(service.Resume(string(target))) })
-	process.Exports.Suspend = contracts.Serve1(func(target types.ID) wire.Unit { return wire.Finished(service.Suspend(string(target))) })
-	process.Exports.Kill = contracts.Serve1(func(target types.ID) wire.Unit { return wire.Finished(service.Kill(string(target))) })
+	process.Exports.Resume = contracts.Serve1(func(target types.ID) wire.Unit {
+		return wire.Finished(service.Resume(string(target)))
+	})
+	process.Exports.Suspend = contracts.Serve1(func(target types.ID) wire.Unit {
+		return wire.Finished(service.Suspend(string(target)))
+	})
+	process.Exports.Kill = contracts.Serve1(func(target types.ID) wire.Unit {
+		return wire.Finished(service.Kill(string(target)))
+	})
 	process.Exports.Yield = contracts.Serve0(func() wire.Unit { return wire.Finished(values.Failure{}) })
-	process.Exports.Origin = contracts.Serve0(func() origin { return cm.Err[origin](wire.Refusal(values.Rejected(values.Missing))) })
+	process.Exports.Origin = contracts.Serve0(func() origin {
+		return cm.Err[origin](wire.Refusal(values.Rejected(values.Missing)))
+	})
 }

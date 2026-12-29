@@ -10,6 +10,7 @@ const declared = "allow = [{ role = 'reader', target = '/home', action = 'Read' 
 
 func Test_s04_a_policy_allows_only_the_role_target_and_action_it_declares(t *testing.T) {
 	policy := libauthpol.Parse([]byte(declared))
+
 	cases := []struct {
 		roles          []string
 		target, action string
@@ -36,8 +37,10 @@ func Test_s04_changing_one_rule_changes_only_what_it_covers(t *testing.T) {
 	policy := libauthpol.Parse([]byte(declared))
 	delete(policy, libauthpol.Rule{Role: "reader", Target: "/home", Action: "Read"})
 	policy[libauthpol.Rule{Role: "reader", Target: "/tmp", Action: "Read"}] = true
+
 	reader := []string{"reader"}
-	if policy.Allows(reader, "/home/a", "Read") || !policy.Allows(reader, "/tmp/a", "Read") || !policy.Allows([]string{"owner"}, "os.demo#Demo", "Save") {
+	if policy.Allows(reader, "/home/a", "Read") || !policy.Allows(reader, "/tmp/a", "Read") ||
+		!policy.Allows([]string{"owner"}, "os.demo#Demo", "Save") {
 		t.Fatal(policy)
 	}
 }

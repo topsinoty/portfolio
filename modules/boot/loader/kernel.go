@@ -27,15 +27,18 @@ func local(service string) string {
 	case Program:
 		return values.Programs
 	}
+
 	return ""
 }
 
 func serving(thread string, kernel Kernel) bool {
 	state, failure := kernel.Inspect(thread)
+
 	return !failure.Failed && state == values.Waiting
 }
 
 func ended(process string, kernel Kernel) (values.Ended, bool) {
 	found, failure := kernel.Wait(process)
+
 	return found, !failure.Failed || failure != values.Rejected(values.Busy)
 }

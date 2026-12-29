@@ -41,6 +41,21 @@ follow RFC 2119. Lint enforces what it can (`config/eslint.ts`, `config/boundari
 - **Invariants become checks.** A rule that can be a test, lint rule or CI check SHOULD become one, and its prose
   shrinks.
 
+## Go style
+
+`tools/pack/main.go` is the example to follow.
+
+- **One step, one paragraph.** A blank line separates the steps of a function, and comes before a `return` that follows
+  other statements.
+- **One field, one line.** A literal with three or more fields MUST be written one field per line, and so MUST a call
+  that does not fit in 110 columns.
+- **One name, one line.** Unrelated values MUST NOT share an assignment, as in `a, b := x, y`.
+- **Types, not maps.** Data with known fields MUST be a struct, not a `map[string]any`.
+- **Named conditions.** A condition with more than three parts MUST get a name, as a variable or a method such as
+  `entry.whole()`.
+- **Named constants.** Paths, limits and messages used by a tool SHOULD be constants at the top of the file.
+- **A search is a function.** It returns what it found and whether it found it.
+
 ## Shape of a module
 
 Every module in `modules/` has the same shape, so a file's folder says what it may do:

@@ -25,15 +25,19 @@ type arguments struct {
 
 func (epoch *Epoch) serve(caller Caller, thread string, request values.Request, platform Platform) []byte {
 	var given arguments
+
 	_ = json.Unmarshal(request.Payload, &given)
+
 	answer := epoch.controlled
 	if request.Service == processService {
 		answer = epoch.processed
 	}
+
 	value, failure := answer(caller, thread, request.Operation, given, platform)
 	if failure.Failed {
 		return values.Encoded(failure)
 	}
+
 	return values.Encode(output{"ok": value})
 }
 
@@ -43,20 +47,32 @@ func present(texts ...string) values.Failure {
 			return values.Rejected(values.Invalid)
 		}
 	}
+
 	return values.Failure{}
 }
 
-func (epoch *Epoch) processed(caller Caller, thread, operation string, given arguments, platform Platform) (output, values.Failure) {
+func (epoch *Epoch) processed(
+	caller Caller,
+	thread, operation string,
+	given arguments,
+	platform Platform,
+) (output, values.Failure) {
 	required := map[string][]string{
-		"Inspect": {given.Target}, "Suspend": {given.Target}, "Resume": {given.Target},
-		"Kill": {given.Process}, "Wait": {given.Process}, "ForkThread": {given.Process, given.Entry},
+		"Inspect":    {given.Target},
+		"Suspend":    {given.Target},
+		"Resume":     {given.Target},
+		"Kill":       {given.Process},
+		"Wait":       {given.Process},
+		"ForkThread": {given.Process, given.Entry},
 	}
 	if failure := present(required[operation]...); failure.Failed {
 		return output{}, failure
 	}
+
 	switch operation {
 	case "Inspect":
 		state, failure := epoch.Inspect(given.Target)
+
 		return output{"state": state.String()}, failure
 	case "Suspend":
 		return output{}, epoch.Suspend(caller, given.Target)
@@ -68,34 +84,52 @@ func (epoch *Epoch) processed(caller Caller, thread, operation string, given arg
 		return output{}, values.Failure{}
 	case "Origin":
 		found, failure := epoch.Origin(thread)
+
 		return output{"process": found.Process, "tick": found.Tick, "roles": found.Roles}, failure
 	case "Wait":
 		ended, failure := epoch.Wait(caller, given.Process)
-		if !failure.Failed && ended == nil {
-			return output{}, values.Rejected(values.Busy)
-		}
 		if failure.Failed {
 			return output{}, failure
 		}
+
+		if ended == nil {
+			return output{}, values.Rejected(values.Busy)
+		}
+
 		return output{"end": ended.End.String(), "code": ended.Code}, failure
 	case "ForkThread":
 		forked, failure := epoch.ForkThread(caller, given.Process, given.Entry, []byte("{}"), platform)
+
 		return output{"thread": forked}, failure
 	}
+
 	return output{}, values.Rejected(values.Denied)
 }
 
-func (epoch *Epoch) controlled(caller Caller, _, operation string, given arguments, platform Platform) (output, values.Failure) {
+func (epoch *Epoch) controlled(
+	caller Caller,
+	_, operation string,
+	given arguments,
+	platform Platform,
+) (output, values.Failure) {
 	required := map[string][]string{
-		"Grant": {given.Right.Subject, given.Right.Target, given.Right.Action}, "Revoke": {given.Grant},
-		"Reserve": {given.Process, given.Resource}, "Release": {given.Lease},
+		"Grant":   {given.Right.Subject, given.Right.Target, given.Right.Action},
+		"Revoke":  {given.Grant},
+		"Reserve": {given.Process, given.Resource},
+		"Release": {given.Lease},
 	}
 	if failure := present(required[operation]...); failure.Failed {
 		return output{}, failure
 	}
+
 	switch operation {
 	case "Grant":
-		grant, failure := epoch.Grant(caller, values.Right{Subject: given.Right.Subject, Target: given.Right.Target, Action: given.Right.Action})
+		grant, failure := epoch.Grant(caller, values.Right{
+			Subject: given.Right.Subject,
+			Target:  given.Right.Target,
+			Action:  given.Right.Action,
+		})
+
 		return output{"grant": grant}, failure
 	case "Revoke":
 		return output{}, epoch.Revoke(caller, given.Grant, platform)
@@ -103,10 +137,13 @@ func (epoch *Epoch) controlled(caller Caller, _, operation string, given argumen
 		if given.Amount == nil {
 			return output{}, values.Rejected(values.Invalid)
 		}
+
 		lease, failure := epoch.Reserve(caller, given.Process, given.Resource, *given.Amount)
+
 		return output{"lease": lease}, failure
 	case "Release":
 		return output{}, epoch.ReleaseLease(caller, given.Lease)
 	}
+
 	return output{}, values.Rejected(values.Denied)
 }

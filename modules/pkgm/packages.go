@@ -30,20 +30,25 @@ func stored() (records, *types.Error) {
 	if failure := found.Err(); failure != nil {
 		return records{}, failure
 	}
+
 	kept := records{}
+
 	bytes := found.OK().Some()
 	if bytes == nil {
 		return kept, nil
 	}
+
 	if json.Unmarshal(bytes.Slice(), &kept) != nil || kept == nil {
 		return records{}, wire.Rejected(types.ReasonInvalid)
 	}
+
 	return kept, nil
 }
 
 func commit(kept records) *types.Error {
 	bytes, _ := json.Marshal(kept)
 	put := storage.Put(cm.ToList(bytes), installed)
+
 	return put.Err()
 }
 
@@ -52,10 +57,12 @@ func retained(module packages.ID) ([]byte, *types.Error) {
 	if failure != nil {
 		return []byte{}, failure
 	}
+
 	bytes, present := kept[string(module)]
 	if !present {
 		return []byte{}, wire.Rejected(types.ReasonMissing)
 	}
+
 	return bytes, nil
 }
 
@@ -64,17 +71,21 @@ func install(artifact cm.List[uint8]) idOutcome {
 	if failure := inspected.Err(); failure != nil {
 		return cm.Err[idOutcome](*failure)
 	}
+
 	module := inspected.OK().Module
+
 	kept, failure := stored()
 	if failure != nil {
 		return cm.Err[idOutcome](*failure)
 	}
+
 	if _, present := kept[string(module)]; !present {
 		kept[string(module)] = artifact.Slice()
 		if failure := commit(kept); failure != nil {
 			return cm.Err[idOutcome](*failure)
 		}
 	}
+
 	return cm.OK[idOutcome](module)
 }
 
@@ -83,10 +94,12 @@ func listInstalled() idsOutcome {
 	if failure != nil {
 		return cm.Err[idsOutcome](*failure)
 	}
+
 	var modules []types.ID
 	for _, module := range slices.Sorted(maps.Keys(kept)) {
 		modules = append(modules, types.ID(module))
 	}
+
 	return cm.OK[idsOutcome](types.Ids(cm.ToList(modules)))
 }
 
@@ -95,13 +108,16 @@ func describe(module packages.ID) manifestOutcome {
 	if failure != nil {
 		return cm.Err[manifestOutcome](*failure)
 	}
+
 	inspected := loader.Inspect(cm.ToList(bytes))
 	if failure := inspected.Err(); failure != nil {
 		return cm.Err[manifestOutcome](*failure)
 	}
+
 	if inspected.OK().Module != module {
 		return cm.Err[manifestOutcome](*wire.Rejected(types.ReasonInvalid))
 	}
+
 	return cm.OK[manifestOutcome](inspected.OK().Manifest)
 }
 
@@ -110,13 +126,16 @@ func start(module packages.ID) idOutcome {
 	if failure != nil {
 		return cm.Err[idOutcome](*failure)
 	}
+
 	staged := loader.Load(cm.ToList(bytes))
 	if failure := staged.Err(); failure != nil {
 		return cm.Err[idOutcome](*failure)
 	}
+
 	if *staged.OK() != module {
 		return cm.Err[idOutcome](*wire.Rejected(types.ReasonInvalid))
 	}
+
 	return loader.Activate(module)
 }
 
@@ -125,10 +144,13 @@ func remove(module packages.ID) doneOutcome {
 	if failure != nil {
 		return cm.Err[doneOutcome](*failure)
 	}
+
 	if _, present := kept[string(module)]; !present {
 		return cm.Err[doneOutcome](*wire.Rejected(types.ReasonMissing))
 	}
+
 	delete(kept, string(module))
+
 	unloaded := loader.Unload(module)
 	if failure := unloaded.Err(); failure != nil {
 		refusal := failure.Rejected()
@@ -136,8 +158,10 @@ func remove(module packages.ID) doneOutcome {
 			return cm.Err[doneOutcome](*failure)
 		}
 	}
+
 	if failure := commit(kept); failure != nil {
 		return cm.Err[doneOutcome](*failure)
 	}
+
 	return cm.OK[doneOutcome](struct{}{})
 }

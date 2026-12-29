@@ -28,6 +28,7 @@ func Deadline(tick, interval uint64) (uint64, *types.Error) {
 	if interval == 0 || interval > lastTick || tick > lastTick-interval {
 		return 0, wire.Rejected(types.ReasonInvalid)
 	}
+
 	return tick + interval, nil
 }
 
@@ -35,6 +36,7 @@ func (watches *Watches) Add(found Watch) string {
 	watches.issued++
 	id := "watch-" + strconv.FormatUint(watches.issued, 10)
 	watches.Keep(id, found)
+
 	return id
 }
 
@@ -42,6 +44,7 @@ func (watches *Watches) Keep(id string, found Watch) {
 	if watches.live == nil {
 		watches.live = map[string]Watch{}
 	}
+
 	watches.live[id] = found
 }
 
@@ -54,19 +57,24 @@ func (watches *Watches) Owned(caller, id string) (Watch, *types.Error) {
 	if !present {
 		return found, wire.Rejected(types.ReasonMissing)
 	}
+
 	if found.Target != caller {
 		return found, wire.Rejected(types.ReasonDenied)
 	}
+
 	return found, nil
 }
 
 func (watches *Watches) Due(tick uint64) []Watch {
 	var ended []Watch
+
 	for _, id := range slices.Sorted(maps.Keys(watches.live)) {
 		if found := watches.live[id]; found.Deadline <= tick {
 			ended = append(ended, found)
+
 			delete(watches.live, id)
 		}
 	}
+
 	return ended
 }

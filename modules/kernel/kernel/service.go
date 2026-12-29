@@ -20,6 +20,7 @@ func do(service *Service, act func(*Epoch) values.Failure) values.Failure {
 	if failure.Failed {
 		return failure
 	}
+
 	return act(epoch)
 }
 
@@ -31,30 +32,42 @@ func (service *Service) Spawn(module string) (process, thread string, failure va
 	failure = do(service, func(epoch *Epoch) values.Failure {
 		spawned, refused := epoch.Spawn(Loader, module, service.Platform)
 		if !refused.Failed {
-			process, thread = spawned, epoch.Processes[spawned].Threads[0]
+			process = spawned
+			thread = epoch.Processes[spawned].Threads[0]
 		}
+
 		return refused
 	})
+
 	return process, thread, failure
 }
 
 func (service *Service) Grant(right values.Right) (grant string, failure values.Failure) {
 	failure = do(service, func(epoch *Epoch) (refused values.Failure) {
 		grant, refused = epoch.Grant(Loader, right)
+
 		return refused
 	})
+
 	return grant, failure
 }
 
 func (service *Service) Revoke(grant string) values.Failure {
-	return do(service, func(epoch *Epoch) values.Failure { return epoch.Revoke(Loader, grant, service.Platform) })
+	return do(service, func(epoch *Epoch) values.Failure {
+		return epoch.Revoke(Loader, grant, service.Platform)
+	})
 }
 
-func (service *Service) Reserve(process, resource string, amount uint64) (lease string, failure values.Failure) {
+func (service *Service) Reserve(
+	process, resource string,
+	amount uint64,
+) (lease string, failure values.Failure) {
 	failure = do(service, func(epoch *Epoch) (refused values.Failure) {
 		lease, refused = epoch.Reserve(Loader, process, resource, amount)
+
 		return refused
 	})
+
 	return lease, failure
 }
 
@@ -63,11 +76,15 @@ func (service *Service) Release(lease string) values.Failure {
 }
 
 func (service *Service) Link(consumer, provider, alias string, contract values.Contract) values.Failure {
-	return do(service, func(epoch *Epoch) values.Failure { return epoch.Link(Loader, consumer, provider, alias, contract) })
+	return do(service, func(epoch *Epoch) values.Failure {
+		return epoch.Link(Loader, consumer, provider, alias, contract)
+	})
 }
 
 func (service *Service) Unlink(consumer, alias string) values.Failure {
-	return do(service, func(epoch *Epoch) values.Failure { return epoch.Unlink(Loader, consumer, alias, service.Platform) })
+	return do(service, func(epoch *Epoch) values.Failure {
+		return epoch.Unlink(Loader, consumer, alias, service.Platform)
+	})
 }
 
 func (service *Service) Retarget(from, to string) values.Failure {

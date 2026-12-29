@@ -13,28 +13,35 @@ func (epoch *Epoch) Holds(subject, target, action string) bool {
 			return true
 		}
 	}
+
 	return false
 }
 
 func (epoch *Epoch) live(process string) bool {
 	found, known := epoch.Processes[process]
+
 	return known && found.End == nil
 }
 
 func (epoch *Epoch) Grant(caller Caller, right values.Right) (string, values.Failure) {
-	allowed := caller.trusted() || caller.Process != right.Subject && right.Target != kernelService && epoch.Holds(caller.Process, kernelService, "Grant")
+	delegating := epoch.Holds(caller.Process, kernelService, "Grant")
+	overreaching := caller.Process == right.Subject || right.Target == kernelService
+	need := values.Need{Target: right.Target, Action: right.Action}
+
 	switch {
-	case !allowed:
+	case !caller.trusted() && (!delegating || overreaching):
 		return "", values.Rejected(values.Denied)
 	case right.Subject == "" || right.Target == "" || right.Action == "":
 		return "", values.Rejected(values.Invalid)
 	case !epoch.live(right.Subject):
 		return "", values.Rejected(values.Missing)
-	case !epoch.Processes[right.Subject].Needs[values.Need{Target: right.Target, Action: right.Action}]:
+	case !epoch.Processes[right.Subject].Needs[need]:
 		return "", values.Rejected(values.Denied)
 	}
+
 	id := epoch.fresh("grant")
 	epoch.Grants[id] = right
+
 	return id, values.Failure{}
 }
 
@@ -43,19 +50,24 @@ func (epoch *Epoch) Revoke(caller Caller, grant string, platform Platform) value
 	if deciding && !epoch.Holds(caller.Process, kernelService, "Grant") {
 		return values.Rejected(values.Denied)
 	}
+
 	right, known := epoch.Grants[grant]
 	if !known {
 		return values.Rejected(values.Missing)
 	}
+
 	if deciding && caller.Process == right.Subject {
 		return values.Rejected(values.Denied)
 	}
+
 	delete(epoch.Grants, grant)
+
 	for _, other := range epoch.Grants {
 		if other.Subject == right.Subject && other.Target == right.Target {
 			return values.Failure{}
 		}
 	}
+
 	for _, route := range epoch.routes() {
 		if route.Consumer == right.Subject && epoch.Links[route].Contract.Service == right.Target {
 			if failure := epoch.closeLink(route, platform); failure.Failed {
@@ -63,21 +75,30 @@ func (epoch *Epoch) Revoke(caller Caller, grant string, platform Platform) value
 			}
 		}
 	}
+
 	return values.Failure{}
 }
 
-func (epoch *Epoch) Link(caller Caller, consumer, provider, alias string, contract values.Contract) values.Failure {
+func (epoch *Epoch) Link(
+	caller Caller,
+	consumer, provider, alias string,
+	contract values.Contract,
+) values.Failure {
 	if !caller.trusted() {
 		return values.Rejected(values.Denied)
 	}
+
 	if !epoch.live(consumer) || !epoch.live(provider) && !values.Served(provider) {
 		return values.Rejected(values.Missing)
 	}
+
 	route := Route{Consumer: consumer, Alias: alias}
 	if _, taken := epoch.Links[route]; taken {
 		return values.Rejected(values.Conflict)
 	}
+
 	epoch.Links[route] = &Link{Provider: provider, Contract: contract}
+
 	return values.Failure{}
 }
 
@@ -85,10 +106,12 @@ func (epoch *Epoch) Unlink(caller Caller, consumer, alias string, platform Platf
 	if !caller.trusted() {
 		return values.Rejected(values.Denied)
 	}
+
 	route := Route{Consumer: consumer, Alias: alias}
 	if _, known := epoch.Links[route]; !known {
 		return values.Rejected(values.Missing)
 	}
+
 	return epoch.closeLink(route, platform)
 }
 
@@ -98,13 +121,16 @@ func (epoch *Epoch) closeProcessLinks(process string, platform Platform) values.
 		if !known || route.Consumer != process && link.Provider != process {
 			continue
 		}
+
 		if failure := epoch.closeLink(route, platform); failure.Failed {
 			return failure
 		}
+
 		if epoch.live(route.Consumer) {
 			epoch.Links[route] = &Link{Provider: values.AbsentProvider, Contract: link.Contract}
 		}
 	}
+
 	return epoch.failCallsTo(process, platform)
 }
 
@@ -114,6 +140,7 @@ func (epoch *Epoch) exclusive(process string) bool {
 			return true
 		}
 	}
+
 	return false
 }
 
@@ -121,17 +148,22 @@ func (epoch *Epoch) Retarget(caller Caller, from, to string) values.Failure {
 	if !caller.trusted() {
 		return values.Rejected(values.Denied)
 	}
+
 	if !epoch.live(from) || !epoch.live(to) {
 		return values.Rejected(values.Missing)
 	}
+
 	if epoch.exclusive(from) {
 		return values.Rejected(values.Busy)
 	}
+
 	for _, link := range epoch.Links {
 		if link.Provider == from {
 			link.Provider = to
 		}
 	}
+
 	epoch.retiring[from] = true
+
 	return values.Failure{}
 }

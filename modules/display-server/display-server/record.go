@@ -21,6 +21,7 @@ func pin(kept Record) (string, error) {
 	kept.Revision = ""
 	body, failure := json.Marshal(kept)
 	digest := sha256.Sum256(body)
+
 	return "sha256:" + hex.EncodeToString(digest[:]), failure
 }
 
@@ -29,7 +30,10 @@ func Commit(kept Record, filesRevision string) (string, []byte, bool) {
 	revision, failure := pin(kept)
 	kept.Revision = revision
 	body, broken := json.Marshal(kept)
-	return revision, body, Complete(kept.Windows, kept.Terminals, kept.Focused) && failure == nil && broken == nil
+
+	encoded := failure == nil && broken == nil
+
+	return revision, body, encoded && Complete(kept.Windows, kept.Terminals, kept.Focused)
 }
 
 func Read(data []byte) (Record, bool) {
@@ -37,7 +41,12 @@ func Read(data []byte) (Record, bool) {
 	if json.Unmarshal(data, &kept) != nil {
 		return kept, false
 	}
+
 	canonical, failure := json.Marshal(kept)
 	revision, unpinned := pin(kept)
-	return kept, failure == nil && unpinned == nil && bytes.Equal(canonical, data) && revision == kept.Revision && Complete(kept.Windows, kept.Terminals, kept.Focused)
+
+	encoded := failure == nil && unpinned == nil
+	unchanged := bytes.Equal(canonical, data) && revision == kept.Revision
+
+	return kept, encoded && unchanged && Complete(kept.Windows, kept.Terminals, kept.Focused)
 }

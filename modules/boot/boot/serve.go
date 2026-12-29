@@ -26,13 +26,19 @@ func reference(given *contractFields) (values.Contract, values.Failure) {
 	if given == nil || given.Service == "" || given.Version == "" || given.Pin == "" {
 		return values.Contract{}, values.Rejected(values.Invalid)
 	}
-	return values.Contract{Service: given.Service, Version: given.Version, Pin: given.Pin}, values.Failure{}
+
+	return values.Contract{
+		Service: given.Service,
+		Version: given.Version,
+		Pin:     given.Pin,
+	}, values.Failure{}
 }
 
 func field(text string) (string, values.Failure) {
 	if text == "" {
 		return text, values.Rejected(values.Invalid)
 	}
+
 	return text, values.Failure{}
 }
 
@@ -40,16 +46,19 @@ func blob(artifact *[]byte) ([]byte, values.Failure) {
 	if artifact == nil {
 		return []byte{}, values.Rejected(values.Invalid)
 	}
+
 	return *artifact, values.Failure{}
 }
 
 func (boot *Controller) serveAll(system System) (bool, values.Failure) {
 	served := false
+
 	for {
 		asked, waiting, failure := system.Receive()
 		if failure.Failed || !waiting {
 			return served, failure
 		}
+
 		served = true
 		if failure := boot.serve(asked, system); failure.Failed {
 			return served, failure
@@ -59,9 +68,14 @@ func (boot *Controller) serveAll(system System) (bool, values.Failure) {
 
 func (boot *Controller) serve(asked values.Asked, system System) values.Failure {
 	var given arguments
+
 	_ = json.Unmarshal(asked.Payload, &given)
-	var value any
-	var failure values.Failure
+
+	var (
+		value   any
+		failure values.Failure
+	)
+
 	switch {
 	case asked.Service == loader.Program:
 		if failure = boot.loader.Run(asked, system); !failure.Failed {
@@ -76,6 +90,7 @@ func (boot *Controller) serve(asked values.Asked, system System) values.Failure 
 	default:
 		value, failure = boot.answer(asked.Operation, given, system)
 	}
+
 	return reply(asked.Call, value, failure, system)
 }
 
@@ -84,6 +99,7 @@ func reply(call string, value any, failure values.Failure, system System) values
 	if !failure.Failed {
 		payload = values.Encode(map[string]any{"ok": value})
 	}
+
 	return system.Answer(call, payload)
 }
 
@@ -92,14 +108,18 @@ func (boot *Controller) replace(waiter string, given arguments, system System) v
 	if failure.Failed {
 		return failure
 	}
+
 	deadline := values.Saturating(now, boot.profile.transitionTicks)
+
 	instance, failure := field(given.Instance)
 	if failure.Failed {
 		return failure
 	}
+
 	artifact, failure := blob(given.Artifact)
 	if failure.Failed {
 		return failure
 	}
+
 	return boot.loader.Replace(instance, artifact, waiter, deadline, system)
 }

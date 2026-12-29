@@ -10,21 +10,27 @@ import (
 
 func Test_r03_each_lease_lives_until_its_holder_ends_and_the_last_end_reclaims_everything(t *testing.T) {
 	machine, platform := booted(t), scripted()
+
 	first, second, _ := linked(t, machine, platform)
 	for _, holder := range []string{first, second} {
 		_, failure := current(machine).Reserve(kernel.Loader, holder, values.Memory, 500)
 		expect(t, failure, "ok")
 	}
+
 	expect(t, current(machine).Kill(kernel.Loader, first, platform), "ok")
+
 	if reserved := current(machine).Reserved(values.Memory); reserved != 500 {
 		t.Fatal(reserved)
 	}
+
 	for _, lease := range current(machine).Leases {
 		if lease.Process != second {
 			t.Fatal(lease)
 		}
 	}
+
 	expect(t, current(machine).Kill(kernel.Loader, second, platform), "ok")
+
 	live := current(machine)
 	if live.Reserved(values.Memory) != 0 || len(live.Links) > 0 || len(live.Grants) > 0 {
 		t.Fatal(live.Leases, live.Links, live.Grants)
@@ -35,36 +41,51 @@ func Test_r04_kill_completes_with_every_ordinary_quota_exhausted(t *testing.T) {
 	machine, platform := booted(t), scripted()
 	staged := values.Staged{Module: "m", Profile: "browser-component", Image: []byte("i"), Limits: limits()}
 	expect(t, current(machine).Stage(kernel.Loader, staged), "ok")
+
 	var processes []string
+
 	for {
 		process, failure := current(machine).Spawn(kernel.Loader, staged.Module, platform)
 		if failure.Failed {
 			break
 		}
+
 		processes = append(processes, process)
 	}
+
 	first := processes[0]
 	for !reserving(machine, first) {
 	}
+
 	for {
-		if _, failure := current(machine).ForkThread(kernel.Loader, first, "work", []byte("{}"), platform); failure.Failed {
+		_, failure := current(machine).ForkThread(kernel.Loader, first, "work", []byte("{}"), platform)
+
+		if failure.Failed {
 			break
 		}
 	}
+
 	_, failure := current(machine).Reserve(kernel.Caller{Process: first}, first, values.Memory, 100)
 	expect(t, failure, "EXHAUSTED")
+
 	if len(processes) < 2 {
 		t.Fatal(processes)
 	}
+
 	for _, process := range processes {
 		expect(t, current(machine).Kill(kernel.Loader, process, platform), "ok")
-		if ended, _ := current(machine).Wait(kernel.Loader, process); ended == nil || ended.End != values.Killed || ended.Code != nil {
+
+		ended, _ := current(machine).Wait(kernel.Loader, process)
+
+		if ended == nil || ended.End != values.Killed || ended.Code != nil {
 			t.Fatal(ended)
 		}
 	}
+
 	if current(machine).Reserved(values.Memory) != 0 || current(machine).LiveThreads() != 0 {
 		t.Fatal(current(machine).Leases, current(machine).LiveThreads())
 	}
+
 	if process := spawn(t, machine, platform); !strings.HasPrefix(process, "e1:") {
 		t.Fatal(process)
 	}
@@ -72,5 +93,6 @@ func Test_r04_kill_completes_with_every_ordinary_quota_exhausted(t *testing.T) {
 
 func reserving(machine *kernel.Kernel, process string) bool {
 	_, failure := current(machine).Reserve(kernel.Loader, process, values.Memory, 100)
+
 	return failure.Failed
 }

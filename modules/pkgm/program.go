@@ -22,14 +22,17 @@ func run(arguments program.Arguments, _ program.ID) ran {
 	if len(words) != 2 || words[0] != "install" {
 		return cm.OK[ran](usage)
 	}
+
 	artifact := files.Read(files.ID(words[1]))
 	if artifact.IsErr() {
 		return cm.OK[ran](refused)
 	}
+
 	kept := install(*artifact.OK())
 	if kept.IsErr() {
 		return cm.OK[ran](refused)
 	}
+
 	return cm.OK[ran](done)
 }
 

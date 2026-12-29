@@ -12,7 +12,14 @@ import (
 )
 
 func (host) Stage(staged values.Staged) values.Failure {
-	return finished(kernel.Stage(cm.ToList(staged.Image), wire.ToLimits(staged.Limits), types.ID(staged.Module), wire.ToNeeds(staged.Needs), types.ID(staged.Profile), wire.Ids(staged.Roles)))
+	return finished(kernel.Stage(
+		cm.ToList(staged.Image),
+		wire.ToLimits(staged.Limits),
+		types.ID(staged.Module),
+		wire.ToNeeds(staged.Needs),
+		types.ID(staged.Profile),
+		wire.Ids(staged.Roles),
+	))
 }
 
 func (host) Spawn(module string) (started, thread string, failure values.Failure) {
@@ -20,15 +27,22 @@ func (host) Spawn(module string) (started, thread string, failure values.Failure
 	if refused := result.Err(); refused != nil {
 		return "", "", wire.Failed(refused)
 	}
+
 	return string(result.OK().Process), string(result.OK().Thread), values.Failure{}
 }
 
 func (host) Grant(right values.Right) (string, values.Failure) {
-	return wire.ID(kernel.Grant(types.Right{Action: types.ID(right.Action), Subject: types.ID(right.Subject), Target: types.ID(right.Target)}))
+	return wire.ID(kernel.Grant(types.Right{
+		Action:  types.ID(right.Action),
+		Subject: types.ID(right.Subject),
+		Target:  types.ID(right.Target),
+	}))
 }
 
 func (host) Link(consumer, provider, alias string, contract values.Contract) values.Failure {
-	return finished(kernel.Link(types.ID(alias), types.ID(consumer), wire.ToContract(contract), types.ID(provider)))
+	return finished(
+		kernel.Link(types.ID(alias), types.ID(consumer), wire.ToContract(contract), types.ID(provider)),
+	)
 }
 
 func (host) Retarget(from, to string) values.Failure {
@@ -56,6 +70,7 @@ func (host) Inspect(target string) (values.State, values.Failure) {
 	if failure := result.Err(); failure != nil {
 		return values.Terminated, wire.Failed(failure)
 	}
+
 	return values.State(*result.OK()), values.Failure{}
 }
 
@@ -64,5 +79,6 @@ func (host) Wait(target string) (values.Ended, values.Failure) {
 	if failure := result.Err(); failure != nil {
 		return values.Ended{}, wire.Failed(failure)
 	}
+
 	return values.Ended{End: values.End(result.OK().End), Code: result.OK().Code.Some()}, values.Failure{}
 }

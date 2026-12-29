@@ -15,8 +15,15 @@ const (
 )
 
 var reasons = map[Reason]string{
-	Invalid: "INVALID", Denied: "DENIED", Missing: "MISSING", Conflict: "CONFLICT", Unsupported: "UNSUPPORTED",
-	Exhausted: "EXHAUSTED", Busy: "BUSY", Closed: "CLOSED", Timeout: "TIMEOUT",
+	Invalid:     "INVALID",
+	Denied:      "DENIED",
+	Missing:     "MISSING",
+	Conflict:    "CONFLICT",
+	Unsupported: "UNSUPPORTED",
+	Exhausted:   "EXHAUSTED",
+	Busy:        "BUSY",
+	Closed:      "CLOSED",
+	Timeout:     "TIMEOUT",
 }
 
 func (reason Reason) String() string { return reasons[reason] }
@@ -29,7 +36,11 @@ const (
 	Cancelled
 )
 
-var endings = map[Ending]string{Failed: "FAILED", Unknown: "UNKNOWN", Cancelled: "CANCELLED"}
+var endings = map[Ending]string{
+	Failed:    "FAILED",
+	Unknown:   "UNKNOWN",
+	Cancelled: "CANCELLED",
+}
 
 func (ending Ending) String() string { return endings[ending] }
 
@@ -82,7 +93,11 @@ func Rejected(reason Reason) Failure {
 }
 
 func Interrupted(ending Ending) Failure {
-	return Failure{Failed: true, Interrupted: true, Ending: ending}
+	return Failure{
+		Failed:      true,
+		Interrupted: true,
+		Ending:      ending,
+	}
 }
 
 type Limits struct {

@@ -17,5 +17,6 @@ func (kept *Log) Add(found Entry) {
 	if len(kept.Entries) >= Retention {
 		kept.Entries = kept.Entries[1:]
 	}
+
 	kept.Entries = append(kept.Entries, found)
 }

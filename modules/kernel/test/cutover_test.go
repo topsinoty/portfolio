@@ -15,6 +15,7 @@ func admitted(machine *kernel.Kernel, platform kernel.Platform, caller string) s
 		if failure.Failed || turn.Idle {
 			return ""
 		}
+
 		for _, id := range slices.Sorted(maps.Keys(current(machine).Calls)) {
 			if call := current(machine).Calls[id]; call.CallerThread == caller && call.Handler != "" {
 				return call.Handler
@@ -23,7 +24,9 @@ func admitted(machine *kernel.Kernel, platform kernel.Platform, caller string) s
 	}
 }
 
-func Test_l09_a_call_admitted_before_cutover_drains_on_the_old_provider_and_a_later_call_runs_on_the_successor(t *testing.T) {
+func Test_l09_a_call_admitted_before_cutover_drains_on_the_old_provider_and_a_later_call_runs_on_the_successor(
+	t *testing.T,
+) {
 	machine, platform := booted(t), scripted()
 	consumer, old, _ := linked(t, machine, platform)
 	successor := spawn(t, machine, platform)
@@ -34,6 +37,7 @@ func Test_l09_a_call_admitted_before_cutover_drains_on_the_old_provider_and_a_la
 	held := admitted(machine, platform, first)
 	platform.script[held] = []values.Dispatched{{Cause: values.Yield}, {Cause: values.Yield}}
 	platform.results[held] = []byte(`{"ok":{"n":1}}`)
+
 	expect(t, current(machine).Retarget(kernel.Caller{Process: consumer}, old, successor), "DENIED")
 	expect(t, current(machine).Retarget(kernel.Loader, old, successor), "ok")
 	second, _ := current(machine).ForkThread(kernel.Loader, consumer, "demo#Run", []byte("{}"), platform)
@@ -42,21 +46,27 @@ func Test_l09_a_call_admitted_before_cutover_drains_on_the_old_provider_and_a_la
 	later := admitted(machine, platform, second)
 	platform.results[later] = []byte(`{"ok":{"n":2}}`)
 	drain(machine, platform)
+
 	if current(machine).Threads[held].Process != old || current(machine).Threads[later].Process != successor {
 		t.Fatal(held, later)
 	}
+
 	if got := platform.answers(first); !slices.Equal(got, []string{`{"ok":{"n":1}}`}) {
 		t.Fatal(got)
 	}
+
 	if got := platform.answers(second); !slices.Equal(got, []string{`{"ok":{"n":2}}`}) {
 		t.Fatal(got)
 	}
+
 	runs := 0
+
 	for _, thread := range platform.dispatched {
 		if thread == held {
 			runs++
 		}
 	}
+
 	if runs < 3 {
 		t.Fatal(runs)
 	}

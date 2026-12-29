@@ -32,6 +32,7 @@ var (
 func refused(err error) *types.Error {
 	var found fs.Refusal
 	errors.As(err, &found)
+
 	return wire.Rejected(reasons[found])
 }
 
@@ -39,19 +40,25 @@ func live() (fs.Tree, *types.Error) {
 	if loaded != nil {
 		return loaded, nil
 	}
+
 	stored := storage.Get(current)
 	if failure := stored.Err(); failure != nil {
 		return fs.Tree{}, failure
 	}
+
 	nodes := fs.Layout()
+
 	if bytes := stored.OK().Some(); bytes != nil {
 		decoded, err := fs.Decode(bytes.Slice())
 		if err != nil {
 			return fs.Tree{}, refused(err)
 		}
+
 		nodes = decoded
 	}
+
 	loaded = nodes
+
 	return nodes, nil
 }
 
@@ -60,7 +67,9 @@ func commit(nodes fs.Tree) *types.Error {
 	if failure := put.Err(); failure != nil {
 		return failure
 	}
+
 	loaded = nodes
+
 	return nil
 }
 
@@ -69,13 +78,16 @@ func located(relative files.ID, action string) (string, string, *types.Error) {
 	if failure != nil {
 		return "", "", failure
 	}
+
 	base, present := working[asking.Process]
 	if !present {
 		base = "/"
 	}
+
 	target, err := fs.Resolve(base, string(relative))
 	if err != nil {
 		return "", "", refused(err)
 	}
+
 	return asking.Process, target, asking.Check(policy, target, action)
 }

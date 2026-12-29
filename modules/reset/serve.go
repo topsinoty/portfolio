@@ -21,10 +21,12 @@ func run(arguments program.Arguments, _ program.ID) outcome {
 	if cm.List[string](arguments).Len() != 0 {
 		return cm.OK[outcome](usage)
 	}
+
 	saved := session.Save(session.Snapshot{})
 	if saved.IsErr() {
 		return cm.OK[outcome](refused)
 	}
+
 	return cm.OK[outcome](done)
 }
 

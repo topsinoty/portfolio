@@ -17,6 +17,7 @@ func Served(provider string) bool {
 	case AbsentProvider, KernelProvider, LoaderProvider, PlatformProvider, Programs:
 		return true
 	}
+
 	return false
 }
 
@@ -56,5 +57,6 @@ func Saturating(first, second uint64) uint64 {
 	if first > math.MaxUint64-second {
 		return math.MaxUint64
 	}
+
 	return first + second
 }

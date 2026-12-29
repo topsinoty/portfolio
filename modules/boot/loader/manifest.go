@@ -1,7 +1,7 @@
 package loader
 
 import (
-	"bytes"
+	"slices"
 	"unicode/utf8"
 
 	"github.com/BurntSushi/toml"
@@ -30,6 +30,7 @@ func (manifest Manifest) contracts() []values.Contract {
 	for _, found := range manifest.Imports {
 		all = append(all, found.Contract)
 	}
+
 	return append(all, manifest.Exports...)
 }
 
@@ -66,47 +67,120 @@ type manifestEntry struct {
 }
 
 func (entry contractEntry) contract() values.Contract {
-	return values.Contract{Service: entry.Service, Version: entry.Version, Pin: entry.Pin}
+	return values.Contract{
+		Service: entry.Service,
+		Version: entry.Version,
+		Pin:     entry.Pin,
+	}
 }
 
 func (entry contractEntry) whole() bool {
 	return entry.Service != "" && entry.Version != "" && entry.Pin != ""
 }
 
-func parse(source []byte) (Manifest, values.Failure) {
-	var entry manifestEntry
-	meta, failure := toml.NewDecoder(bytes.NewReader(source)).Decode(&entry)
-	if !utf8.Valid(source) || failure != nil || len(meta.Undecoded()) > 0 || entry.Imports == nil || entry.Exports == nil || entry.Needs == nil {
-		return Manifest{}, values.Rejected(values.Invalid)
-	}
-	limits := values.Limits{MemoryBytes: entry.Limits.MemoryBytes, Threads: entry.Limits.Threads, OutstandingCalls: entry.Limits.OutstandingCalls}
-	manifest := Manifest{Name: entry.Name, Version: entry.Version, Profile: entry.Profile, ImagePin: entry.ImagePin, Limits: limits}
-	whole := manifest.Name != "" && manifest.Version != "" && manifest.Profile != "" && manifest.ImagePin != "" &&
-		limits.MemoryBytes > 0 && limits.Threads > 0 && limits.OutstandingCalls > 0
+func (entry importEntry) whole() bool {
+	return entry.Alias != "" && entry.Optional != nil && entry.Contract.whole()
+}
+
+func (entry manifestEntry) whole() bool {
+	named := entry.Name != "" && entry.Version != "" && entry.Profile != "" && entry.ImagePin != ""
+	listed := entry.Imports != nil && entry.Exports != nil && entry.Needs != nil
+	limited := entry.Limits.MemoryBytes > 0 && entry.Limits.Threads > 0 && entry.Limits.OutstandingCalls > 0
+
+	return named && listed && limited
+}
+
+func (entry manifestEntry) imports() ([]Import, bool) {
+	var imports []Import
+
 	aliases := map[string]bool{}
+
 	for _, found := range *entry.Imports {
-		whole = whole && found.Alias != "" && found.Optional != nil && found.Contract.whole() && !aliases[found.Alias]
-		aliases[found.Alias] = true
-		if found.Optional != nil {
-			manifest.Imports = append(manifest.Imports, Import{Alias: found.Alias, Contract: found.Contract.contract(), Optional: *found.Optional})
+		if !found.whole() || aliases[found.Alias] {
+			return imports, false
 		}
+
+		aliases[found.Alias] = true
+		imports = append(imports, Import{
+			Alias:    found.Alias,
+			Contract: found.Contract.contract(),
+			Optional: *found.Optional,
+		})
 	}
-	exported := map[[2]string]bool{}
+
+	return imports, true
+}
+
+func (entry manifestEntry) exports() ([]values.Contract, bool) {
+	type release struct {
+		service string
+		version string
+	}
+
+	var exports []values.Contract
+
+	exported := map[release]bool{}
+
 	for _, found := range *entry.Exports {
-		key := [2]string{found.Service, found.Version}
-		whole = whole && found.whole() && !exported[key]
+		key := release{service: found.Service, version: found.Version}
+
+		if !found.whole() || exported[key] {
+			return exports, false
+		}
+
 		exported[key] = true
-		manifest.Exports = append(manifest.Exports, found.contract())
+		exports = append(exports, found.contract())
 	}
-	needed := map[values.Need]bool{}
+
+	return exports, true
+}
+
+func (entry manifestEntry) needs() ([]values.Need, bool) {
+	var needs []values.Need
+
 	for _, found := range *entry.Needs {
 		need := values.Need{Target: found.Target, Action: found.Action}
-		whole = whole && need.Target != "" && need.Action != "" && !needed[need]
-		needed[need] = true
-		manifest.Needs = append(manifest.Needs, need)
+
+		if need.Target == "" || need.Action == "" || slices.Contains(needs, need) {
+			return needs, false
+		}
+
+		needs = append(needs, need)
 	}
-	if !whole {
-		return manifest, values.Rejected(values.Invalid)
+
+	return needs, true
+}
+
+func parse(source []byte) (Manifest, values.Failure) {
+	var entry manifestEntry
+
+	invalid := values.Rejected(values.Invalid)
+	meta, malformed := toml.Decode(string(source), &entry)
+
+	if !utf8.Valid(source) || malformed != nil || len(meta.Undecoded()) > 0 || !entry.whole() {
+		return Manifest{}, invalid
 	}
-	return manifest, values.Failure{}
+
+	imports, importsWhole := entry.imports()
+	exports, exportsWhole := entry.exports()
+	needs, needsWhole := entry.needs()
+
+	if !importsWhole || !exportsWhole || !needsWhole {
+		return Manifest{}, invalid
+	}
+
+	return Manifest{
+		Name:     entry.Name,
+		Version:  entry.Version,
+		Profile:  entry.Profile,
+		ImagePin: entry.ImagePin,
+		Imports:  imports,
+		Exports:  exports,
+		Needs:    needs,
+		Limits: values.Limits{
+			MemoryBytes:      entry.Limits.MemoryBytes,
+			Threads:          entry.Limits.Threads,
+			OutstandingCalls: entry.Limits.OutstandingCalls,
+		},
+	}, values.Failure{}
 }

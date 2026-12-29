@@ -27,30 +27,35 @@ func init() {
 		if failure := allowed("Install"); failure != nil {
 			return cm.Err[idOutcome](*failure)
 		}
+
 		return install(artifact)
 	})
 	packages.Exports.ListInstalled = contracts.Serve0(func() idsOutcome {
 		if failure := allowed("ListInstalled"); failure != nil {
 			return cm.Err[idsOutcome](*failure)
 		}
+
 		return listInstalled()
 	})
 	packages.Exports.Describe = contracts.Serve1(func(module packages.ID) manifestOutcome {
 		if failure := allowed("Describe"); failure != nil {
 			return cm.Err[manifestOutcome](*failure)
 		}
+
 		return describe(module)
 	})
 	packages.Exports.Start = contracts.Serve1(func(module packages.ID) idOutcome {
 		if failure := allowed("Start"); failure != nil {
 			return cm.Err[idOutcome](*failure)
 		}
+
 		return start(module)
 	})
 	packages.Exports.Remove = contracts.Serve1(func(module packages.ID) doneOutcome {
 		if failure := allowed("Remove"); failure != nil {
 			return cm.Err[doneOutcome](*failure)
 		}
+
 		return remove(module)
 	})
 }

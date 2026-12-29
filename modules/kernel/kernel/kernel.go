@@ -44,15 +44,22 @@ type Kernel struct {
 	live  bool
 }
 
-func (kernel *Kernel) Initialize(caller Caller, epoch, policy string, capacity values.Capacity) values.Failure {
+func (kernel *Kernel) Initialize(
+	caller Caller,
+	epoch, policy string,
+	capacity values.Capacity,
+) values.Failure {
 	if caller != Controller {
 		return values.Rejected(values.Denied)
 	}
+
 	if kernel.live {
 		return values.Rejected(values.Conflict)
 	}
+
 	kernel.epoch = opened(epoch, policy, capacity)
 	kernel.live = true
+
 	return values.Failure{}
 }
 
@@ -60,12 +67,15 @@ func (kernel *Kernel) Halt(caller Caller, epoch string, platform Platform) value
 	if caller != Controller {
 		return values.Rejected(values.Denied)
 	}
+
 	if !kernel.live || kernel.epoch.ID != epoch {
 		return values.Rejected(values.Closed)
 	}
+
 	ended := kernel.epoch
 	kernel.epoch = Epoch{}
 	kernel.live = false
+
 	return ended.reclaim(platform)
 }
 
@@ -73,5 +83,6 @@ func (kernel *Kernel) Epoch() (*Epoch, values.Failure) {
 	if !kernel.live {
 		return &kernel.epoch, values.Rejected(values.Closed)
 	}
+
 	return &kernel.epoch, values.Failure{}
 }

@@ -21,10 +21,13 @@ func (source *reader) done() bool {
 func (source *reader) take(count int) []byte {
 	if source.broken || count < 0 || count > len(source.contents)-source.at {
 		source.broken = true
+
 		return []byte{}
 	}
+
 	taken := source.contents[source.at : source.at+count]
 	source.at += count
+
 	return taken
 }
 
@@ -37,6 +40,7 @@ func (source *reader) byte() byte {
 	if len(taken) == 0 {
 		return 0
 	}
+
 	return taken[0]
 }
 
@@ -44,9 +48,12 @@ func (source *reader) size() int {
 	value, width := binary.Uvarint(source.contents[min(source.at, len(source.contents)):])
 	if source.broken || width <= 0 || width > 5 || value > math.MaxUint32 || value > math.MaxInt {
 		source.broken = true
+
 		return 0
 	}
+
 	source.at += width
+
 	return int(value)
 }
 
@@ -55,6 +62,7 @@ func (source *reader) name() string {
 	if !utf8.Valid(text) {
 		source.broken = true
 	}
+
 	return string(text)
 }
 
@@ -62,6 +70,7 @@ func (source *reader) externName() string {
 	if prefix := source.byte(); prefix > 1 {
 		source.broken = true
 	}
+
 	return source.name()
 }
 
@@ -70,13 +79,19 @@ func (source *reader) kind() byte {
 	if kind == 0 && source.byte() != 0x11 || kind > 5 {
 		source.broken = true
 	}
+
 	return kind
+}
+
+func (source *reader) primitive() bool {
+	return source.at < len(source.contents) &&
+		bytes.IndexByte(primitiveValues, source.contents[source.at]) >= 0
 }
 
 func (source *reader) typeReference() {
 	switch source.kind() {
 	case 2:
-		if source.at < len(source.contents) && bytes.IndexByte(primitiveValues, source.contents[source.at]) >= 0 {
+		if source.primitive() {
 			source.byte()
 		} else {
 			source.size()
@@ -100,16 +115,19 @@ func (source *reader) names(into map[string]bool, imported bool) {
 		} else {
 			source.kind()
 			source.size()
+
 			if described := source.byte(); described == 1 {
 				source.typeReference()
 			} else if described != 0 {
 				source.broken = true
 			}
 		}
+
 		if !imported || !strings.HasPrefix(name, typesPackage) {
 			into[name] = true
 		}
 	}
+
 	if !source.done() {
 		source.broken = true
 	}

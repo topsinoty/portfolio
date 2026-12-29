@@ -105,32 +105,40 @@ func ordered[V any](found map[string]V) []string {
 
 func (epoch *Epoch) routes() []Route {
 	return slices.SortedFunc(maps.Keys(epoch.Links), func(first, second Route) int {
-		return cmp.Or(strings.Compare(first.Consumer, second.Consumer), strings.Compare(first.Alias, second.Alias))
+		return cmp.Or(
+			strings.Compare(first.Consumer, second.Consumer),
+			strings.Compare(first.Alias, second.Alias),
+		)
 	})
 }
 
 func (epoch *Epoch) fresh(kind string) string {
 	epoch.next++
+
 	return epoch.ID + ":" + kind + ":" + strconv.FormatUint(epoch.next, 10)
 }
 
 func (epoch *Epoch) LiveThreads() int {
 	live := 0
+
 	for _, thread := range epoch.Threads {
 		if thread.State != values.Terminated {
 			live++
 		}
 	}
+
 	return live
 }
 
 func (epoch *Epoch) Reserved(resource string) uint64 {
 	var total uint64
+
 	for _, lease := range epoch.Leases {
 		if lease.Resource == resource {
 			total += lease.Amount
 		}
 	}
+
 	return total
 }
 
@@ -140,9 +148,11 @@ func (epoch *Epoch) reclaim(platform Platform) values.Failure {
 		if process.End != nil {
 			continue
 		}
+
 		if failure := platform.Discard(process.Domain); failure.Failed {
 			return failure
 		}
 	}
+
 	return values.Failure{}
 }

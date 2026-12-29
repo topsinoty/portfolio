@@ -19,8 +19,15 @@ func record(category service.ID, detail string) outcome {
 	if failure := origin.Err(); failure != nil {
 		return cm.Err[outcome](*failure)
 	}
+
 	stamped := origin.OK()
-	kept.Add(journal.Entry{Origin: string(stamped.Process), Tick: uint64(stamped.Tick), Category: string(category), Detail: detail})
+	kept.Add(journal.Entry{
+		Origin:   string(stamped.Process),
+		Tick:     uint64(stamped.Tick),
+		Category: string(category),
+		Detail:   detail,
+	})
+
 	return cm.OK[outcome](struct{}{})
 }
 

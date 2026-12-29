@@ -11,6 +11,7 @@ import (
 func Test_f07_an_unauthorized_caller_learns_nothing_about_whether_a_target_exists(t *testing.T) {
 	machine, platform := booted(t), scripted()
 	outsider := kernel.Caller{Process: spawn(t, machine, platform)}
+
 	target, _, grant := linked(t, machine, platform)
 	for _, name := range []string{target, "e1:process:absent"} {
 		live := current(machine)
@@ -20,10 +21,14 @@ func Test_f07_an_unauthorized_caller_learns_nothing_about_whether_a_target_exist
 		_, failure := live.Wait(outsider, name)
 		expect(t, failure, "DENIED")
 	}
+
 	for _, name := range []string{grant, "e1:grant:absent"} {
 		expect(t, current(machine).Revoke(outsider, name, platform), "DENIED")
 	}
-	_, failure := current(machine).Grant(outsider, values.Right{Subject: "e1:process:absent", Target: "demo#Echo", Action: "Say"})
+
+	_, failure := current(
+		machine,
+	).Grant(outsider, values.Right{Subject: "e1:process:absent", Target: "demo#Echo", Action: "Say"})
 	expect(t, failure, "DENIED")
 }
 
@@ -36,15 +41,20 @@ func Test_i07_a_restarted_module_inherits_no_authority_from_its_old_identity(t *
 	_, failure := current(machine).Grant(kernel.Loader, right(old))
 	expect(t, failure, "ok")
 	expect(t, current(machine).Kill(kernel.Loader, old, platform), "ok")
+
 	fresh := spawn(t, machine, platform)
-	if fresh == old || current(machine).Holds(fresh, "demo#Echo", "Say") || current(machine).Holds(old, "demo#Echo", "Say") {
+	if fresh == old || current(machine).Holds(fresh, "demo#Echo", "Say") ||
+		current(machine).Holds(old, "demo#Echo", "Say") {
 		t.Fatal(fresh, old, current(machine).Grants)
 	}
+
 	_, failure = current(machine).Grant(kernel.Loader, right(old))
 	expect(t, failure, "MISSING")
 }
 
-func Test_f05_an_ordinary_module_is_denied_every_privileged_entry_to_spawning_linking_grants_dispatch_and_the_epoch(t *testing.T) {
+func Test_f05_an_ordinary_module_is_denied_every_privileged_entry_to_spawning_linking_grants_dispatch_and_the_epoch(
+	t *testing.T,
+) {
 	machine, platform := booted(t), scripted()
 	ordinary := kernel.Caller{Process: spawn(t, machine, platform)}
 	target, provider, grant := linked(t, machine, platform)
@@ -70,26 +80,35 @@ func Test_f05_an_ordinary_module_is_denied_every_privileged_entry_to_spawning_li
 		"reserve":  refusal(live.Reserve(ordinary, target, values.Memory, 1)),
 		"release":  live.ReleaseLease(ordinary, lease),
 	}
+
 	_, attempts["wait"] = live.Wait(ordinary, target)
 	for entry, failure := range attempts {
 		if reason(failure) != "DENIED" {
 			t.Fatal(entry, reason(failure))
 		}
 	}
+
 	expect(t, machine.Halt(ordinary, live.ID, platform), "DENIED")
 	expect(t, machine.Initialize(ordinary, "e2", "policy", live.Capacity), "DENIED")
+
 	if current(machine).Processes[target].End != nil {
 		t.Fatal("target ended")
 	}
 }
 
-func Test_l03_f07_an_absent_provider_is_missing_only_to_an_authorized_caller_and_other_links_still_work(t *testing.T) {
+func Test_l03_f07_an_absent_provider_is_missing_only_to_an_authorized_caller_and_other_links_still_work(
+	t *testing.T,
+) {
 	machine, platform := booted(t), scripted()
 	consumer, _, _ := linked(t, machine, platform)
-	_, failure := current(machine).Grant(kernel.Loader, values.Right{Subject: consumer, Target: "demo#Screen", Action: "Show"})
+	_, failure := current(
+		machine,
+	).Grant(kernel.Loader, values.Right{Subject: consumer, Target: "demo#Screen", Action: "Show"})
 	expect(t, failure, "ok")
+
 	screen := values.Contract{Service: "demo#Screen", Version: "1", Pin: "sha256:0"}
 	expect(t, current(machine).Link(kernel.Loader, consumer, values.AbsentProvider, "screen", screen), "ok")
+
 	got := calls(machine, platform, consumer, []values.Received{
 		{Alias: "screen", Operation: "Show", Payload: []byte("{}")},
 		{Alias: "echo", Operation: "Say", Payload: []byte("{}")},
@@ -105,11 +124,19 @@ func Test_l10_a_call_to_a_provider_that_died_is_missing_and_its_link_ends_with_t
 	machine, platform := booted(t), scripted()
 	consumer, provider, _ := linked(t, machine, platform)
 	expect(t, current(machine).End(provider, values.Faulted, platform), "ok")
-	got := calls(machine, platform, consumer, []values.Received{{Alias: "echo", Operation: "Say", Payload: []byte("{}")}})
+
+	got := calls(
+		machine,
+		platform,
+		consumer,
+		[]values.Received{{Alias: "echo", Operation: "Say", Payload: []byte("{}")}},
+	)
 	if !slices.Equal(got, []string{missing}) {
 		t.Fatal(got)
 	}
+
 	expect(t, current(machine).Kill(kernel.Loader, consumer, platform), "ok")
+
 	if len(current(machine).Links) > 0 {
 		t.Fatal(current(machine).Links)
 	}
@@ -125,7 +152,9 @@ func calls(machine *kernel.Kernel, platform *fake, consumer string, made []value
 	for range made {
 		platform.script[initial] = append(platform.script[initial], values.Dispatched{Cause: values.Trap})
 	}
+
 	platform.traps[initial] = made
 	drain(machine, platform)
+
 	return platform.answers(initial)
 }

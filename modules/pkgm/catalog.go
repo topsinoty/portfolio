@@ -23,9 +23,18 @@ func list() listed {
 	if failure := found.Err(); failure != nil {
 		return cm.Err[listed](*failure)
 	}
-	releases := slices.SortedFunc(slices.Values(cm.List[types.Contract](*found.OK()).Slice()), func(left, right types.Contract) int {
-		return cmp.Or(cmp.Compare(left.Service, right.Service), cmp.Compare(left.Version, right.Version), cmp.Compare(left.Pin, right.Pin))
-	})
+
+	releases := slices.SortedFunc(
+		slices.Values(cm.List[types.Contract](*found.OK()).Slice()),
+		func(left, right types.Contract) int {
+			return cmp.Or(
+				cmp.Compare(left.Service, right.Service),
+				cmp.Compare(left.Version, right.Version),
+				cmp.Compare(left.Pin, right.Pin),
+			)
+		},
+	)
+
 	return cm.OK[listed](catalog.Contracts(cm.ToList(releases)))
 }
 
