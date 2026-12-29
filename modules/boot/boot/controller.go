@@ -33,13 +33,12 @@ type Controller struct {
 	journal     values.Contract
 	faults      []string
 	finished    []loader.Launched
-	started     []string
 	quarantined bool
 	attempts    uint64
 }
 
 func (boot *Controller) configure(given Settings) values.Failure {
-	declared, failure := input.TOML[profile](given.Profile, values.Unsupported)
+	declared, loading, failure := open(given)
 
 	if failure.Failed {
 		return failure
@@ -51,15 +50,13 @@ func (boot *Controller) configure(given Settings) values.Failure {
 		return failure
 	}
 
-	catalog, failure := parseCatalog(given.Catalog, given.Bundles)
-
-	if failure.Failed {
-		return failure
-	}
+	loading.Ceiling = declared.Limits
+	loading.Approved = libauthpol.New(decided.Approve)
+	loading.Facilities = decided.Facilities
 
 	boot.profile = declared
 	boot.policy = decided
-	boot.loader = loader.New(declared.ID, catalog, declared.Artifact.MaxArtifactBytes)
+	boot.loader = loading
 
 	return values.Failure{}
 }
@@ -136,17 +133,8 @@ func (boot *Controller) Start(given Settings, requested Plan, system System) (st
 	boot.supervisor = role(requested, supervisorRole)
 	boot.journal = role(requested, journalRole)
 	boot.loader.Epoch = epoch
-	boot.loader.Ceiling = boot.profile.Limits
-	boot.loader.Approved = libauthpol.New(boot.policy.Approve)
-	boot.loader.Facilities = boot.policy.Facilities
 
-	failure = boot.bringUp(requested, system)
-
-	if !failure.Failed {
-		failure = boot.openDesktop(system)
-	}
-
-	if failure.Failed {
+	if failure := boot.bringUp(requested, system); failure.Failed {
 		boot.unwind(system)
 
 		return "", failure
@@ -158,6 +146,24 @@ func (boot *Controller) Start(given Settings, requested Plan, system System) (st
 }
 
 func (boot *Controller) bringUp(requested Plan, system System) values.Failure {
+	if failure := boot.stage(requested); failure.Failed {
+		return failure
+	}
+
+	started, failure := boot.require(requested.Roles, system)
+
+	if failure.Failed {
+		return failure
+	}
+
+	if failure := boot.await(started, system); failure.Failed {
+		return failure
+	}
+
+	return boot.openDesktop(system)
+}
+
+func (boot *Controller) stage(requested Plan) values.Failure {
 	for _, seed := range requested.Seeds {
 		if _, failure := boot.loader.Load(seed); failure.Failed {
 			return failure
@@ -165,25 +171,31 @@ func (boot *Controller) bringUp(requested Plan, system System) values.Failure {
 	}
 
 	for _, chosen := range requested.Choices {
-		stage, staged := boot.loader.Staged[chosen.Artifact]
-
-		if !staged || !slices.Contains(stage.Manifest.Exports, chosen.Role) {
-			return values.Rejected(values.Invalid)
+		if failure := boot.loader.Choose(chosen.Role, chosen.Artifact); failure.Failed {
+			return failure
 		}
-
-		boot.loader.Choices[chosen.Role] = chosen.Artifact
 	}
 
-	for _, required := range requested.Roles {
+	return values.Failure{}
+}
+
+func (boot *Controller) require(roles []values.Contract, system System) ([]string, values.Failure) {
+	var started []string
+
+	for _, required := range roles {
 		instance, failure := boot.loader.Require(required, system)
 
 		if failure.Failed {
-			return failure
+			return started, failure
 		}
 
-		boot.started = append(boot.started, instance)
+		started = append(started, instance)
 	}
 
+	return started, values.Failure{}
+}
+
+func (boot *Controller) await(started []string, system System) values.Failure {
 	now, failure := system.Now()
 
 	if failure.Failed {
@@ -192,7 +204,11 @@ func (boot *Controller) bringUp(requested Plan, system System) values.Failure {
 
 	deadline := values.Saturating(now, boot.profile.Clock.TransitionTicks)
 
-	for !boot.ready(system) {
+	starting := func(instance string) bool {
+		return !boot.loader.Ready(instance, system)
+	}
+
+	for slices.ContainsFunc(started, starting) {
 		now, failure := system.Now()
 
 		if failure.Failed {
@@ -209,10 +225,4 @@ func (boot *Controller) bringUp(requested Plan, system System) values.Failure {
 	}
 
 	return values.Failure{}
-}
-
-func (boot *Controller) ready(system System) bool {
-	return !slices.ContainsFunc(boot.started, func(instance string) bool {
-		return !boot.loader.Ready(instance, system)
-	})
 }

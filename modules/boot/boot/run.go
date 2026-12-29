@@ -27,8 +27,6 @@ func (boot *Controller) unwind(system System) {
 		boot.epoch = ""
 		boot.quarantined = system.Halt(epoch).Failed || boot.quarantined
 	}
-
-	boot.started = []string{}
 }
 
 func (boot *Controller) Shutdown(epoch string, system System) values.Failure {

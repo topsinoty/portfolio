@@ -109,6 +109,18 @@ func (loader *Loader) candidate(role values.Contract) (string, values.Failure) {
 	return only(matching)
 }
 
+func (loader *Loader) Choose(role values.Contract, module string) values.Failure {
+	stage, staged := loader.Staged[module]
+
+	if !staged || !slices.Contains(stage.Manifest.Exports, role) {
+		return values.Rejected(values.Invalid)
+	}
+
+	loader.Choices[role] = module
+
+	return values.Failure{}
+}
+
 func (loader *Loader) Require(role values.Contract, kernel Kernel) (string, values.Failure) {
 	if live := loader.published(role); live != "" {
 		return live, values.Failure{}

@@ -82,6 +82,18 @@ func (declared profile) met(bounds values.Bounds) bool {
 		bounds.Limits.OutstandingCalls >= limits.OutstandingCalls
 }
 
+func open(given Settings) (profile, *loader.Loader, values.Failure) {
+	declared, failure := input.TOML[profile](given.Profile, values.Unsupported)
+
+	if failure.Failed {
+		return declared, nil, failure
+	}
+
+	catalog, failure := parseCatalog(given.Catalog, given.Bundles)
+
+	return declared, loader.New(declared.ID, catalog, declared.Artifact.MaxArtifactBytes), failure
+}
+
 func parseCatalog(source []byte, bundles [][]byte) ([]loader.Release, values.Failure) {
 	var releases []loader.Release
 

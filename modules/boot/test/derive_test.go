@@ -82,6 +82,14 @@ func Test_b10_v02_a_plan_its_seeds_do_not_match_derives_nothing(t *testing.T) {
 		{swap("kernel = 'kernel'", ""), seeds, "INVALID"},
 		{swap("artifact = 'reset'", "artifact = 'journal'"), seeds, "INVALID"},
 		{swap("artifact = 'reset'", "artifact = 'absent'"), seeds, "INVALID"},
+		{
+			swap(
+				"choices = [",
+				"choices = [{ role = 'os.program#Program', artifact = 'reset' }, ",
+			),
+			seeds,
+			"INVALID",
+		},
 		{swap("'os.journal#Journal'", "'os.absent#Absent'"), seeds, "MISSING"},
 		{swap("profile = 'browser-component'", "profile = 'other'"), seeds, "UNSUPPORTED"},
 	}
