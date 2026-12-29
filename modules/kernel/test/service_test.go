@@ -1,25 +1,27 @@
-package kernel
+package kernel_test
 
 import (
+	"slices"
 	"testing"
 
 	"topsinoty.com/modules/contracts/values"
+	"topsinoty.com/modules/kernel/kernel"
 )
 
-func serviced(t *testing.T) (*Service, *fake) {
+func serviced(t *testing.T) (*kernel.Service, *fake) {
 	t.Helper()
 	platform := scripted()
-	return &Service{Kernel: booted(t), Platform: platform}, platform
+	return &kernel.Service{Kernel: booted(t), Platform: platform}, platform
 }
 
-func asking(t *testing.T, service *Service, platform *fake, provider string) (string, string) {
+func asking(t *testing.T, service *kernel.Service, platform *fake, provider string) (string, string) {
 	t.Helper()
 	process := spawn(t, service.Kernel, platform)
 	_, failure := service.Grant(values.Right{Subject: process, Target: "demo#Echo", Action: "Say"})
 	expect(t, failure, "ok")
 	expect(t, service.Link(process, provider, "echo", echo()), "ok")
 	expect(t, service.Resume(process), "ok")
-	initial := service.Kernel.initial(process)
+	initial := initial(service.Kernel, process)
 	platform.script[initial] = []values.Dispatched{{Cause: values.Trap}}
 	platform.traps[initial] = []values.Received{{Alias: "echo", Operation: "Say", Payload: []byte("{}")}}
 	return process, initial
@@ -81,20 +83,21 @@ func Test_l08_l09_retarget_is_busy_under_an_exclusive_lease_and_then_ends_the_ol
 }
 
 func Test_k03_a_thread_that_uses_its_whole_budget_yields_to_ready_peers_but_never_starves(t *testing.T) {
-	kernel, platform := booted(t), scripted()
-	hog, peer := spawn(t, kernel, platform), spawn(t, kernel, platform)
-	epoch := kernel.current()
+	machine, platform := booted(t), scripted()
+	hog, peer := spawn(t, machine, platform), spawn(t, machine, platform)
 	for _, process := range []string{hog, peer} {
-		expect(t, epoch.Resume(Loader, process), "ok")
-		epoch.Processes[process].Serving = true
+		expect(t, current(machine).Resume(kernel.Loader, process), "ok")
 	}
-	epoch.Threads[kernel.initial(hog)].Yielding = patience
-	waited := 0
-	for epoch.pick() == kernel.initial(peer) {
-		epoch.Ready = append(epoch.Ready, kernel.initial(peer))
-		waited++
+	starved, running := initial(machine, hog), initial(machine, peer)
+	platform.script[starved] = []values.Dispatched{{Cause: values.Expired}, {Cause: values.Yield}}
+	platform.script[running] = slices.Repeat([]values.Dispatched{{Cause: values.Yield}}, 20)
+	for range 18 {
+		if _, failure := current(machine).Turn(platform); failure.Failed {
+			t.Fatal(reason(failure))
+		}
 	}
-	if waited != patience {
-		t.Fatal(waited)
+	want := append(append([]string{starved}, slices.Repeat([]string{running}, 16)...), starved)
+	if !slices.Equal(platform.dispatched, want) {
+		t.Fatal(platform.dispatched)
 	}
 }

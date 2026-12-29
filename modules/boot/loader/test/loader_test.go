@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"topsinoty.com/modules/boot/loader"
-	"topsinoty.com/modules/boot/loader/component"
+	"topsinoty.com/modules/boot/loader/test/component"
 	"topsinoty.com/modules/contracts/values"
 )
 

@@ -1,24 +1,25 @@
-package kernel
-
-import "topsinoty.com/modules/contracts/values"
+package kernel_test
 
 import (
 	"slices"
 	"strconv"
 	"testing"
+
+	"topsinoty.com/modules/contracts/values"
+	"topsinoty.com/modules/kernel/kernel"
 )
 
 func say(t *testing.T, handler values.Dispatched, result string) ([]string, *values.Ended) {
 	t.Helper()
-	kernel, platform := booted(t), scripted()
-	consumer, provider, _ := linked(t, kernel, platform)
-	initial := kernel.initial(consumer)
+	machine, platform := booted(t), scripted()
+	consumer, provider, _ := linked(t, machine, platform)
+	initial := initial(machine, consumer)
 	platform.script[initial] = []values.Dispatched{{Cause: values.Trap}}
 	platform.traps[initial] = []values.Received{{Alias: "echo", Operation: "Say", Payload: []byte("{}")}}
 	platform.script["e1:thread:6"] = []values.Dispatched{handler}
 	platform.results["e1:thread:6"] = []byte(result)
-	drain(kernel, platform)
-	ended, _ := kernel.current().Wait(Loader, provider)
+	drain(machine, platform)
+	ended, _ := current(machine).Wait(kernel.Loader, provider)
 	return platform.answers(initial), ended
 }
 
@@ -44,16 +45,16 @@ func Test_q05_f08_a_modeled_error_malformed_output_and_provider_death_are_three_
 }
 
 func Test_k03_a_suspended_thread_is_never_dispatched_while_a_ready_peer_runs(t *testing.T) {
-	kernel, platform := booted(t), scripted()
-	held, peer := spawn(t, kernel, platform), spawn(t, kernel, platform)
-	heldThread, peerThread := kernel.initial(held), kernel.initial(peer)
+	machine, platform := booted(t), scripted()
+	held, peer := spawn(t, machine, platform), spawn(t, machine, platform)
+	heldThread, peerThread := initial(machine, held), initial(machine, peer)
 	platform.script[peerThread] = []values.Dispatched{{Cause: values.Yield}, {Cause: values.Yield}, {Cause: values.Yield}}
-	expect(t, kernel.current().Resume(Loader, peer), "ok")
-	drain(kernel, platform)
+	expect(t, current(machine).Resume(kernel.Loader, peer), "ok")
+	drain(machine, platform)
 	if slices.Contains(platform.dispatched, heldThread) || count(platform.dispatched, peerThread) != 4 {
 		t.Fatal(platform.dispatched)
 	}
-	expect(t, kernel.current().Kill(Caller{Process: held}, peer, platform), "DENIED")
+	expect(t, current(machine).Kill(kernel.Caller{Process: held}, peer, platform), "DENIED")
 }
 
 func count(dispatched []string, thread string) int {
@@ -66,34 +67,34 @@ func count(dispatched []string, thread string) int {
 	return runs
 }
 
-func ready(t *testing.T, kernel *Kernel, platform Platform) string {
+func ready(t *testing.T, machine *kernel.Kernel, platform kernel.Platform) string {
 	t.Helper()
-	process := spawn(t, kernel, platform)
-	expect(t, kernel.current().Resume(Loader, process), "ok")
-	drain(kernel, platform)
+	process := spawn(t, machine, platform)
+	expect(t, current(machine).Resume(kernel.Loader, process), "ok")
+	drain(machine, platform)
 	return process
 }
 
-func invoke(kernel *Kernel, platform Platform, provider string, payload string) (string, string) {
+func invoke(machine *kernel.Kernel, platform kernel.Platform, provider string, payload string) (string, string) {
 	request := values.Request{Service: "demo#Echo", Operation: "Say", Payload: []byte(payload)}
-	call, _ := kernel.current().Invoke(Controller, provider, request, platform)
-	if record, found := kernel.current().Calls[call]; found {
+	call, _ := current(machine).Invoke(kernel.Controller, provider, request, platform)
+	if record, found := current(machine).Calls[call]; found {
 		return call, record.Handler
 	}
 	return call, ""
 }
 
 func Test_q02_each_call_is_delivered_once_in_order_and_gets_only_its_own_result(t *testing.T) {
-	kernel, platform := booted(t), scripted()
-	slow, fast := ready(t, kernel, platform), ready(t, kernel, platform)
-	first, firstHandler := invoke(kernel, platform, slow, `{"n":1}`)
-	second, secondHandler := invoke(kernel, platform, fast, `{"n":2}`)
-	queued, queuedHandler := invoke(kernel, platform, slow, `{"n":3}`)
+	machine, platform := booted(t), scripted()
+	slow, fast := ready(t, machine, platform), ready(t, machine, platform)
+	first, firstHandler := invoke(machine, platform, slow, `{"n":1}`)
+	second, secondHandler := invoke(machine, platform, fast, `{"n":2}`)
+	queued, queuedHandler := invoke(machine, platform, slow, `{"n":3}`)
 	platform.script[firstHandler] = []values.Dispatched{{Cause: values.Yield}, {Cause: values.Yield}}
 	for index, handler := range []string{firstHandler, secondHandler, queuedHandler} {
 		platform.results[handler] = []byte(`{"ok":{"n":` + strconv.Itoa(index+1) + `}}`)
 	}
-	drain(kernel, platform)
+	drain(machine, platform)
 	lastAt := func(thread string) int {
 		last := -1
 		for index, found := range platform.dispatched {
@@ -118,12 +119,12 @@ func Test_q02_each_call_is_delivered_once_in_order_and_gets_only_its_own_result(
 		}
 	}
 	for index, call := range []string{second, first, queued} {
-		result, found := kernel.current().Take(call)
+		result, found := current(machine).Take(call)
 		want := []string{`{"ok":{"n":2}}`, `{"ok":{"n":1}}`, `{"ok":{"n":3}}`}[index]
 		if !found || string(result) != want {
 			t.Fatal(call, string(result))
 		}
-		if _, again := kernel.current().Take(call); again {
+		if _, again := current(machine).Take(call); again {
 			t.Fatal(call)
 		}
 	}

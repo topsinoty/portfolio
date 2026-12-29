@@ -1,10 +1,11 @@
-package kernel
-
-import "topsinoty.com/modules/contracts/values"
+package kernel_test
 
 import (
 	"strconv"
 	"testing"
+
+	"topsinoty.com/modules/contracts/values"
+	"topsinoty.com/modules/kernel/kernel"
 )
 
 type transfer struct {
@@ -101,29 +102,30 @@ func limits() values.Limits {
 	return values.Limits{MemoryBytes: 1000, Threads: 3, OutstandingCalls: 2}
 }
 
-func booted(t *testing.T) *Kernel {
+func booted(t *testing.T) *kernel.Kernel {
 	t.Helper()
 	capacity := values.Capacity{Limits: limits(), MemoryBytes: 1500, Threads: 8, OutstandingCalls: 8, Leases: 16, ControlThreads: 1, Queue: 2, MaxPayloadBytes: 64, Budget: 50}
-	var kernel Kernel
-	if failure := kernel.Initialize(Controller, "e1", "policy", capacity); failure.Failed {
+	var machine kernel.Kernel
+	if failure := machine.Initialize(kernel.Controller, "e1", "policy", capacity); failure.Failed {
 		t.Fatal(reason(failure))
 	}
-	return &kernel
+	return &machine
 }
 
 func needs() []values.Need {
 	return []values.Need{{Target: "demo#Echo", Action: "Say"}, {Target: "demo#Echo", Action: "Shout"}, {Target: "demo#Screen", Action: "Show"}}
 }
 
-func (kernel *Kernel) current() *Epoch {
-	return &kernel.epoch
+func current(machine *kernel.Kernel) *kernel.Epoch {
+	epoch, _ := machine.Epoch()
+	return epoch
 }
 
-func spawn(t *testing.T, kernel *Kernel, platform Platform) string {
+func spawn(t *testing.T, machine *kernel.Kernel, platform kernel.Platform) string {
 	t.Helper()
 	staged := values.Staged{Module: "module", Profile: "browser-component", Image: []byte("image"), Limits: limits(), Needs: needs()}
-	expect(t, kernel.current().Stage(Loader, staged), "ok")
-	process, failure := kernel.current().Spawn(Loader, staged.Module, platform)
+	expect(t, current(machine).Stage(kernel.Loader, staged), "ok")
+	process, failure := current(machine).Spawn(kernel.Loader, staged.Module, platform)
 	if failure.Failed {
 		t.Fatal(reason(failure))
 	}
@@ -144,13 +146,13 @@ func echo() values.Contract {
 	return values.Contract{Service: "demo#Echo", Version: "1", Pin: "sha256:0"}
 }
 
-func linked(t *testing.T, kernel *Kernel, platform Platform) (string, string, string) {
+func linked(t *testing.T, machine *kernel.Kernel, platform kernel.Platform) (string, string, string) {
 	t.Helper()
-	consumer, provider := spawn(t, kernel, platform), spawn(t, kernel, platform)
-	grant, _ := kernel.current().Grant(Loader, values.Right{Subject: consumer, Target: "demo#Echo", Action: "Say"})
-	expect(t, kernel.current().Link(Loader, consumer, provider, "echo", echo()), "ok")
+	consumer, provider := spawn(t, machine, platform), spawn(t, machine, platform)
+	grant, _ := current(machine).Grant(kernel.Loader, values.Right{Subject: consumer, Target: "demo#Echo", Action: "Say"})
+	expect(t, current(machine).Link(kernel.Loader, consumer, provider, "echo", echo()), "ok")
 	for _, process := range []string{consumer, provider} {
-		expect(t, kernel.current().Resume(Loader, process), "ok")
+		expect(t, current(machine).Resume(kernel.Loader, process), "ok")
 	}
 	return consumer, provider, grant
 }
@@ -162,15 +164,15 @@ func expect(t *testing.T, failure values.Failure, want string) {
 	}
 }
 
-func drain(kernel *Kernel, platform Platform) {
+func drain(machine *kernel.Kernel, platform kernel.Platform) {
 	for {
-		turn, failure := kernel.current().Turn(platform)
+		turn, failure := current(machine).Turn(platform)
 		if failure.Failed || turn.Idle {
 			return
 		}
 	}
 }
 
-func (kernel *Kernel) initial(process string) string {
-	return kernel.current().Processes[process].Threads[0]
+func initial(machine *kernel.Kernel, process string) string {
+	return current(machine).Processes[process].Threads[0]
 }
