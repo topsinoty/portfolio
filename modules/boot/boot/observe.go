@@ -3,7 +3,6 @@ package boot
 import (
 	"encoding/json"
 
-	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/contracts/values"
 )
 
@@ -108,15 +107,6 @@ func (boot *Controller) openDesktop(system System) values.Failure {
 	return failure
 }
 
-func (boot *Controller) report(system System) {
-	faults := boot.faults
-	boot.faults = []string{}
-
-	for _, fault := range faults {
-		boot.observe("program", fault, system)
-	}
-}
-
 func (boot *Controller) Deliver(operation string, input []byte, system System) ([]byte, values.Failure) {
 	if boot.epoch == "" {
 		return []byte{}, values.Rejected(values.Closed)
@@ -131,55 +121,4 @@ func (boot *Controller) Deliver(operation string, input []byte, system System) (
 	}
 
 	return boot.call(boot.desktop, operation, input, system)
-}
-
-func (boot *Controller) Advance(budget uint64, system System) (bool, values.Failure) {
-	_, _ = boot.call(boot.supervisor, "Investigate", empty, system)
-
-	boot.report(system)
-	more, failure := boot.run(budget, system)
-	boot.finish(system)
-
-	return more, failure
-}
-
-type programResult struct {
-	Process string  `json:"process"`
-	Code    *int32  `json:"code,omitempty"`
-	Reason  *string `json:"reason,omitempty"`
-	Outcome *string `json:"outcome,omitempty"`
-}
-
-func resulting(ended loader.Launched) programResult {
-	var decoded struct {
-		Ok struct {
-			Code *int32 `json:"code"`
-		} `json:"ok"`
-	}
-
-	result := programResult{Process: ended.Process}
-	_, failure := values.Decode(ended.Outcome)
-
-	text := failure.String()
-
-	switch {
-	case failure.Interrupted:
-		result.Outcome = &text
-	case failure.Failed:
-		result.Reason = &text
-	case json.Unmarshal(ended.Outcome, &decoded) == nil:
-		result.Code = decoded.Ok.Code
-	}
-
-	return result
-}
-
-func (boot *Controller) finish(system System) {
-	finished := boot.finished
-
-	boot.finished = []loader.Launched{}
-
-	for _, found := range finished {
-		_, _ = boot.call(boot.desktop, "Finish", values.Encode(resulting(found)), system)
-	}
 }

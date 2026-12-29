@@ -37,6 +37,54 @@ type Controller struct {
 	attempts    uint64
 }
 
+func (boot *Controller) Start(given Settings, requested Plan, system System) (string, values.Failure) {
+	if boot.epoch != "" {
+		return "", values.Rejected(values.Conflict)
+	}
+
+	if boot.quarantined {
+		return "", values.Rejected(values.Denied)
+	}
+
+	if failure := boot.configure(given); failure.Failed {
+		return "", failure
+	}
+
+	if failure := boot.validate(requested, system); failure.Failed {
+		return "", failure
+	}
+
+	boot.attempts++
+
+	now, failure := system.Now()
+
+	if failure.Failed {
+		return "", failure
+	}
+
+	epoch := "epoch-" + strconv.FormatUint(now, 10) + "-" + strconv.FormatUint(boot.attempts, 10)
+
+	if failure := system.Initialize(epoch, requested.Policy, boot.profile.capacity()); failure.Failed {
+		return "", failure
+	}
+
+	boot.epoch = epoch
+	boot.desktop = role(requested, displayManager)
+	boot.supervisor = role(requested, supervisorRole)
+	boot.journal = role(requested, journalRole)
+	boot.loader.Epoch = epoch
+
+	if failure := boot.bringUp(requested, system); failure.Failed {
+		boot.unwind(system)
+
+		return "", failure
+	}
+
+	boot.observe("boot", "epoch "+epoch+" operational", system)
+
+	return epoch, values.Failure{}
+}
+
 func (boot *Controller) configure(given Settings) values.Failure {
 	declared, loading, failure := open(given)
 
@@ -95,54 +143,6 @@ func (boot *Controller) validate(requested Plan, system System) values.Failure {
 	}
 
 	return values.Failure{}
-}
-
-func (boot *Controller) Start(given Settings, requested Plan, system System) (string, values.Failure) {
-	if boot.epoch != "" {
-		return "", values.Rejected(values.Conflict)
-	}
-
-	if boot.quarantined {
-		return "", values.Rejected(values.Denied)
-	}
-
-	if failure := boot.configure(given); failure.Failed {
-		return "", failure
-	}
-
-	if failure := boot.validate(requested, system); failure.Failed {
-		return "", failure
-	}
-
-	boot.attempts++
-
-	now, failure := system.Now()
-
-	if failure.Failed {
-		return "", failure
-	}
-
-	epoch := "epoch-" + strconv.FormatUint(now, 10) + "-" + strconv.FormatUint(boot.attempts, 10)
-
-	if failure := system.Initialize(epoch, requested.Policy, boot.profile.capacity()); failure.Failed {
-		return "", failure
-	}
-
-	boot.epoch = epoch
-	boot.desktop = role(requested, displayManager)
-	boot.supervisor = role(requested, supervisorRole)
-	boot.journal = role(requested, journalRole)
-	boot.loader.Epoch = epoch
-
-	if failure := boot.bringUp(requested, system); failure.Failed {
-		boot.unwind(system)
-
-		return "", failure
-	}
-
-	boot.observe("boot", "epoch "+epoch+" operational", system)
-
-	return epoch, values.Failure{}
 }
 
 func (boot *Controller) bringUp(requested Plan, system System) values.Failure {
