@@ -2,12 +2,13 @@
 
 import hashlib
 import json
-import shutil
 import subprocess
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import bindings
+import folder
 import wit
 
 OUT = Path("os/share/contracts")
@@ -83,11 +84,11 @@ def main():
     pin(catalog)
     files["catalog.json"] = json.dumps(catalog, indent=2).encode() + b"\n"
     files["wit/worlds.wit"] = bindings.worlds(catalog).encode()
-    shutil.rmtree(OUT, ignore_errors=True)
-    for path, data in files.items():
-        (OUT / path).parent.mkdir(parents=True, exist_ok=True)
-        (OUT / path).write_bytes(data)
-    bindings.write(OUT)
+    with TemporaryDirectory() as scratch:
+        built = Path(scratch)
+        folder.match(built, files)
+        bindings.write(built)
+        folder.match(OUT, folder.read(built))
 
 
 if __name__ == "__main__":
