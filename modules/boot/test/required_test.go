@@ -90,7 +90,7 @@ func Test_every_operation_refuses_an_absent_argument_itself(t *testing.T) {
 	platform := &fake{traps: traps}
 	seed := artifact(t, asked, 0)
 
-	started(t, &boot.Controller{}, trapSettings(t, string(policy)), seeded(t, seed), platform)
+	started(t, boot.New(platform.system()), trapSettings(t, string(policy)), seeded(t, seed))
 
 	if len(platform.answers) != len(operations) {
 		t.Fatal(len(platform.answers), len(operations))

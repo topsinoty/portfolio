@@ -78,10 +78,10 @@ func Test_f01_every_built_service_crosses_components_only_through_catalog_contra
 		}
 
 		artifact, _ := os.ReadFile(filepath.Join(base, "build/artifact.wasm"))
-		_, manifest, _, refused := admission.Inspect(artifact)
+		stage, refused := admission.Inspect(artifact)
 		test.Expect(t, refused, "ok")
 
-		admitted = append(admitted, manifest.Name)
+		admitted = append(admitted, stage.Manifest.Name)
 	}
 
 	slices.Sort(admitted)
@@ -100,10 +100,10 @@ func Test_f03_the_journal_built_by_cargo_and_by_componentize_js_is_admitted_alik
 
 	for _, path := range []string{"modules/journal/build/artifact.wasm", "docs/examples/journal/ts/build/artifact.wasm"} {
 		artifact, _ := os.ReadFile(filepath.Join(root, path))
-		_, manifest, _, refused := admission.Inspect(artifact)
+		stage, refused := admission.Inspect(artifact)
 		test.Expect(t, refused, "ok")
 
-		manifests = append(manifests, manifest)
+		manifests = append(manifests, stage.Manifest)
 	}
 
 	first, second := manifests[0], manifests[1]

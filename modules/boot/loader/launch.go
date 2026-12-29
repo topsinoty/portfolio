@@ -3,7 +3,6 @@ package loader
 import (
 	"encoding/json"
 	"errors"
-	"maps"
 	"slices"
 
 	"topsinoty.com/modules/contracts/values"
@@ -24,13 +23,11 @@ func (manifest Manifest) runs() bool {
 	})
 }
 
-func (loader *Loader) named(name string) (string, error) {
+func (staging *Staging) named(name string) (string, error) {
 	var matching []string
 
-	for _, id := range slices.Sorted(maps.Keys(loader.Staged)) {
-		manifest := loader.Staged[id].Manifest
-
-		if manifest.Name == name && manifest.runs() {
+	for id, stage := range ordered(staging.Staged) {
+		if stage.Manifest.Name == name && stage.Manifest.runs() {
 			matching = append(matching, id)
 		}
 	}
@@ -38,7 +35,7 @@ func (loader *Loader) named(name string) (string, error) {
 	return only(matching)
 }
 
-func (loader *Loader) invocation(payload []byte, kernel Kernel) (Instance, error) {
+func (loader *Loader) invocation(payload []byte) (Instance, error) {
 	var given struct {
 		Program string `json:"program"`
 	}
@@ -53,18 +50,18 @@ func (loader *Loader) invocation(payload []byte, kernel Kernel) (Instance, error
 		return Instance{}, err
 	}
 
-	return loader.build(module, map[string]bool{}, kernel)
+	return loader.build(module, map[string]bool{})
 }
 
-func (loader *Loader) Run(asked values.Asked, kernel Kernel) error {
-	program, err := loader.invocation(asked.Payload, kernel)
+func (loader *Loader) Run(asked values.Asked) error {
+	program, err := loader.invocation(asked.Payload)
 
 	if err != nil {
 		return err
 	}
 
-	if err := kernel.Forward(asked.Call, program.Process); err != nil {
-		return errors.Join(kernel.Kill(program.Process), err)
+	if err := loader.kernel.Forward(asked.Call, program.Process); err != nil {
+		return errors.Join(loader.kernel.Kill(program.Process), err)
 	}
 
 	loader.Invocations[program.Process] = program.Module
@@ -72,14 +69,14 @@ func (loader *Loader) Run(asked values.Asked, kernel Kernel) error {
 	return nil
 }
 
-func (loader *Loader) Launch(payload []byte, kernel Kernel) (string, error) {
-	program, err := loader.invocation(payload, kernel)
+func (loader *Loader) Launch(payload []byte) (string, error) {
+	program, err := loader.invocation(payload)
 
 	if err != nil {
 		return "", err
 	}
 
-	call, err := kernel.Invoke(
+	call, err := loader.kernel.Invoke(
 		program.Process,
 		values.Request{
 			Service:   Program,
@@ -89,7 +86,7 @@ func (loader *Loader) Launch(payload []byte, kernel Kernel) (string, error) {
 	)
 
 	if err != nil {
-		return "", errors.Join(kernel.Kill(program.Process), err)
+		return "", errors.Join(loader.kernel.Kill(program.Process), err)
 	}
 
 	loader.Invocations[program.Process] = program.Module
@@ -102,28 +99,28 @@ func (loader *Loader) Launch(payload []byte, kernel Kernel) (string, error) {
 	return program.Process, nil
 }
 
-func (loader *Loader) Cancel(process string, kernel Kernel) (string, error) {
+func (loader *Loader) Cancel(process string) (string, error) {
 	at := slices.IndexFunc(loader.Launches, func(found Launched) bool { return found.Process == process })
 
 	if at < 0 {
 		return "", values.Missing
 	}
 
-	if _, over := ended(process, kernel); over {
+	if _, over := loader.ended(process); over {
 		return "", values.Missing
 	}
 
-	return loader.Launches[at].Module, kernel.Kill(process)
+	return loader.Launches[at].Module, loader.kernel.Kill(process)
 }
 
-func (loader *Loader) Finished(kernel Kernel) ([]Launched, error) {
+func (loader *Loader) Finished() ([]Launched, error) {
 	var (
 		finished, running []Launched
 		refused           error
 	)
 
 	for _, found := range loader.Launches {
-		outcome, taken, err := kernel.Take(found.call)
+		outcome, taken, err := loader.kernel.Take(found.call)
 
 		refused = errors.Join(refused, err)
 
@@ -136,7 +133,7 @@ func (loader *Loader) Finished(kernel Kernel) ([]Launched, error) {
 		found.Outcome = outcome
 		finished = append(finished, found)
 
-		refused = errors.Join(refused, stop(found.Process, kernel))
+		refused = errors.Join(refused, loader.stop(found.Process))
 	}
 
 	loader.Launches = running
@@ -144,18 +141,18 @@ func (loader *Loader) Finished(kernel Kernel) ([]Launched, error) {
 	return finished, refused
 }
 
-func (loader *Loader) Faulted(kernel Kernel) []string {
+func (loader *Loader) Faulted() []string {
 	var faulted []string
 
-	for _, process := range slices.Sorted(maps.Keys(loader.Invocations)) {
-		found, over := ended(process, kernel)
+	for process, module := range ordered(loader.Invocations) {
+		found, over := loader.ended(process)
 
 		if !over {
 			continue
 		}
 
 		if found.End == values.Faulted {
-			faulted = append(faulted, loader.Invocations[process])
+			faulted = append(faulted, module)
 		}
 
 		delete(loader.Invocations, process)

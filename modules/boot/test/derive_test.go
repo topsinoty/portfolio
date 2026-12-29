@@ -128,7 +128,7 @@ func Test_f06_every_value_the_profile_states_is_read(t *testing.T) {
 		stated++
 
 		given.Profile = bytes.Join(slices.Delete(slices.Clone(lines), index, index+1), []byte("\n"))
-		_, err := (&boot.Controller{}).Start(given, emptyPlan(), (&fake{}).system())
+		_, err := boot.New((&fake{}).system()).Start(given, emptyPlan())
 
 		if !errors.Is(err, values.Unsupported) {
 			t.Fatal(string(line), err)

@@ -18,11 +18,11 @@ var (
 func bound(t *testing.T) (*loader.Loader, *kernel.Kernel, *fake, string, string) {
 	t.Helper()
 
-	loading, booted, platform := fresh(), epoch(t), &fake{}
+	loading, booted, platform := assembled(t)
 	stage(t, loading, single)
 	stage(t, loading, consumerSpec)
 
-	_, err := loading.Require(contract("B"), system(booted, platform))
+	_, err := loading.Require(contract("B"))
 	test.Expect(t, err, "ok")
 
 	provider, consumer := "", ""
@@ -61,10 +61,10 @@ func Test_l08_replace_is_busy_under_an_exclusive_lease_and_a_failed_candidate_ke
 	old, _ := loading.Locate(provider)
 	lease, _ := live(booted).Reserve(kernel.Loader, old, "display", 1)
 	alive := inventory(live(booted))[0]
-	test.Expect(t, loading.Replace(provider, artifact(successorSpec), "", 100, system(booted, platform)), "ok")
+	test.Expect(t, loading.Replace(provider, artifact(successorSpec), "", 100), "ok")
 	run(booted, platform)
 
-	refused, _ := loading.Settle(1, system(booted, platform))
+	refused, _ := loading.Settle(1)
 
 	if len(refused) != 1 || !errors.Is(refused[0].Err, values.Busy) || route(live(booted), consumer) != old ||
 		inventory(live(booted))[0] != alive {
@@ -74,10 +74,10 @@ func Test_l08_replace_is_busy_under_an_exclusive_lease_and_a_failed_candidate_ke
 	test.Expect(t, live(booted).ReleaseLease(kernel.Loader, lease), "ok")
 
 	other := spec{name: "a3", exports: []string{"A", "B"}, threads: 1}
-	test.Expect(t, loading.Replace(provider, artifact(other), "", 100, system(booted, platform)), "INVALID")
-	test.Expect(t, loading.Replace(provider, artifact(successorSpec), "", 100, system(booted, platform)), "ok")
+	test.Expect(t, loading.Replace(provider, artifact(other), "", 100), "INVALID")
+	test.Expect(t, loading.Replace(provider, artifact(successorSpec), "", 100), "ok")
 
-	settled, _ := loading.Settle(101, system(booted, platform))
+	settled, _ := loading.Settle(101)
 
 	if len(settled) != 1 || !errors.Is(settled[0].Err, values.Timeout) {
 		t.Fatal(settled)
@@ -89,14 +89,14 @@ func Test_l08_replace_is_busy_under_an_exclusive_lease_and_a_failed_candidate_ke
 		t.Fatal(located, loading.Choices)
 	}
 
-	test.Expect(t, loading.Replace(provider, artifact(successorSpec), "", 100, system(booted, platform)), "ok")
+	test.Expect(t, loading.Replace(provider, artifact(successorSpec), "", 100), "ok")
 
 	if route(live(booted), consumer) != old {
 		t.Fatal("moved early")
 	}
 
 	run(booted, platform)
-	settled, _ = loading.Settle(1, system(booted, platform))
+	settled, _ = loading.Settle(1)
 	successor := ""
 
 	for _, found := range settled {
@@ -142,13 +142,13 @@ func Test_l09_a_delivered_call_drains_on_the_retired_provider_while_new_calls_ro
 	live(booted).Calls["held"] = &kernel.Call{Consumer: consumer, Provider: old, Delivered: true}
 	test.Expect(
 		t,
-		loading.Replace(provider, artifact(successorSpec), "waiter", 100, system(booted, platform)),
+		loading.Replace(provider, artifact(successorSpec), "waiter", 100),
 		"ok",
 	)
 
 	run(booted, platform)
 
-	settled, _ := loading.Settle(1, system(booted, platform))
+	settled, _ := loading.Settle(1)
 
 	if len(settled) != 1 || settled[0].Waiter != "waiter" {
 		t.Fatal(settled)
@@ -163,7 +163,7 @@ func Test_l09_a_delivered_call_drains_on_the_retired_provider_while_new_calls_ro
 	delete(live(booted).Calls, "held")
 	run(booted, platform)
 
-	if again, err := loading.Settle(2, system(booted, platform)); err != nil || len(again) > 0 {
+	if again, err := loading.Settle(2); err != nil || len(again) > 0 {
 		t.Fatal(again)
 	}
 
@@ -177,10 +177,10 @@ func Test_b06_b07_draining_stops_consumers_before_providers_after_any_number_of_
 		loading, booted, platform, provider, _ := bound(t)
 
 		for range replacements {
-			test.Expect(t, loading.Replace(provider, artifact(successorSpec), "", 100, system(booted, platform)), "ok")
+			test.Expect(t, loading.Replace(provider, artifact(successorSpec), "", 100), "ok")
 			run(booted, platform)
 
-			settled, err := loading.Settle(1, system(booted, platform))
+			settled, err := loading.Settle(1)
 			test.Expect(t, err, "ok")
 
 			provider = settled[0].Replacement
@@ -188,7 +188,7 @@ func Test_b06_b07_draining_stops_consumers_before_providers_after_any_number_of_
 			run(booted, platform)
 		}
 
-		if err := loading.Drain(system(booted, platform)); err != nil || inventory(live(booted))[0] > 0 {
+		if err := loading.Drain(); err != nil || inventory(live(booted))[0] > 0 {
 			t.Error(replacements, err, loading.Instances)
 		}
 	}

@@ -8,18 +8,18 @@ import (
 	"topsinoty.com/modules/contracts/values"
 )
 
-func (boot *Controller) Advance(budget uint64, system System) (bool, error) {
-	_, _ = boot.call(boot.supervisor, "Investigate", empty, system)
+func (live *epoch) advance(budget uint64) (bool, error) {
+	_, _ = live.call(live.supervisor, "Investigate", empty)
 
-	boot.report(system)
-	more, err := boot.run(budget, system)
-	boot.finish(system)
+	live.report()
+	more, err := live.run(budget)
+	live.finish()
 
 	return more, err
 }
 
-func (boot *Controller) run(budget uint64, system System) (bool, error) {
-	now, err := system.Now()
+func (live *epoch) run(budget uint64) (bool, error) {
+	now, err := live.system.Now()
 
 	if err != nil {
 		return false, err
@@ -28,54 +28,54 @@ func (boot *Controller) run(budget uint64, system System) (bool, error) {
 	deadline := values.Saturating(now, budget)
 
 	for {
-		ready, err := system.Run(budget)
+		ready, err := live.system.Run(budget)
 
 		if err != nil {
 			return false, err
 		}
 
-		served, err := boot.serveAll(system)
+		served, err := live.serveAll()
 
 		if err != nil {
 			return false, err
 		}
 
-		moved, err := boot.settle(now, system)
+		moved, err := live.settle(now)
 
 		if err != nil || !ready && !served && !moved {
 			return false, err
 		}
 
-		if now, err = system.Now(); err != nil || now >= deadline {
+		if now, err = live.system.Now(); err != nil || now >= deadline {
 			return true, err
 		}
 	}
 }
 
-func (boot *Controller) settle(now uint64, system System) (bool, error) {
-	if err := boot.loader.Sweep(system); err != nil {
+func (live *epoch) settle(now uint64) (bool, error) {
+	if err := live.loader.Sweep(); err != nil {
 		return false, err
 	}
 
-	for _, module := range boot.loader.Faulted(system) {
-		boot.faults = append(boot.faults, module+" faulted and was stopped")
+	for _, module := range live.loader.Faulted() {
+		live.faults = append(live.faults, module+" faulted and was stopped")
 	}
 
-	finished, err := boot.loader.Finished(system)
-	boot.finished = append(boot.finished, finished...)
+	finished, err := live.loader.Finished()
+	live.finished = append(live.finished, finished...)
 
 	if err != nil {
 		return false, err
 	}
 
-	settled, err := boot.loader.Settle(now, system)
+	settled, err := live.loader.Settle(now)
 
 	for _, found := range settled {
 		if found.Waiter == "" {
 			continue
 		}
 
-		err = errors.Join(err, reply(found.Waiter, replacement(found), found.Err, system))
+		err = errors.Join(err, live.reply(found.Waiter, replacement(found), found.Err))
 	}
 
 	return len(settled) > 0 || len(finished) > 0, err
@@ -85,12 +85,12 @@ func replacement(settled loader.Settled) map[string]string {
 	return map[string]string{"replacement": settled.Replacement}
 }
 
-func (boot *Controller) report(system System) {
-	faults := boot.faults
-	boot.faults = []string{}
+func (live *epoch) report() {
+	faults := live.faults
+	live.faults = []string{}
 
 	for _, fault := range faults {
-		boot.observe("program", fault, system)
+		live.observe("program", fault)
 	}
 }
 
@@ -122,41 +122,12 @@ func resulting(ended loader.Launched) programResult {
 	return result
 }
 
-func (boot *Controller) finish(system System) {
-	finished := boot.finished
+func (live *epoch) finish() {
+	finished := live.finished
 
-	boot.finished = []loader.Launched{}
+	live.finished = []loader.Launched{}
 
 	for _, found := range finished {
-		_, _ = boot.call(boot.desktop, "Finish", values.Encode(resulting(found)), system)
+		_, _ = live.call(live.desktop, "Finish", values.Encode(resulting(found)))
 	}
-}
-
-func (boot *Controller) Shutdown(epoch string, system System) error {
-	if boot.epoch == "" || boot.epoch != epoch {
-		return values.Closed
-	}
-
-	boot.unwind(system)
-
-	if boot.quarantined {
-		return values.Busy
-	}
-
-	return nil
-}
-
-func (boot *Controller) unwind(system System) {
-	drained := boot.loader.Drain(system)
-
-	boot.desktop = values.Contract{}
-	boot.supervisor = values.Contract{}
-	boot.journal = values.Contract{}
-
-	boot.faults = []string{}
-	boot.finished = []loader.Launched{}
-
-	halted := system.Halt(boot.epoch)
-	boot.quarantined = boot.quarantined || drained != nil || halted != nil
-	boot.epoch = ""
 }

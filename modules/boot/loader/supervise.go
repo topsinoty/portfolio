@@ -8,11 +8,11 @@ import (
 	"topsinoty.com/modules/contracts/values"
 )
 
-func (loader *Loader) Sweep(kernel Kernel) error {
+func (loader *Loader) Sweep() error {
 	var gone []string
 
-	for _, id := range slices.Sorted(maps.Keys(loader.Instances)) {
-		if _, over := ended(loader.Instances[id].Process, kernel); over {
+	for id, instance := range ordered(loader.Instances) {
+		if _, over := loader.ended(instance.Process); over {
 			gone = append(gone, id)
 		}
 	}
@@ -21,8 +21,7 @@ func (loader *Loader) Sweep(kernel Kernel) error {
 		delete(loader.Instances, id)
 	}
 
-	for _, id := range slices.Sorted(maps.Keys(loader.Instances)) {
-		instance := loader.Instances[id]
+	for _, instance := range ordered(loader.Instances) {
 		stranded := slices.ContainsFunc(instance.Required, func(provider string) bool {
 			return slices.Contains(gone, provider)
 		})
@@ -31,7 +30,7 @@ func (loader *Loader) Sweep(kernel Kernel) error {
 			continue
 		}
 
-		if err := kernel.Suspend(instance.Process); err != nil {
+		if err := loader.kernel.Suspend(instance.Process); err != nil {
 			return err
 		}
 	}
@@ -39,10 +38,10 @@ func (loader *Loader) Sweep(kernel Kernel) error {
 	return nil
 }
 
-func (loader *Loader) Ready(instance string, kernel Kernel) bool {
+func (loader *Loader) Ready(instance string) bool {
 	found, known := loader.Instances[instance]
 
-	return known && serving(found.Thread, kernel)
+	return known && loader.serving(found.Thread)
 }
 
 func (loader *Loader) consumed(instance string) bool {
@@ -65,7 +64,7 @@ func (loader *Loader) required(instance string) bool {
 	return false
 }
 
-func (loader *Loader) Deactivate(instance string, kernel Kernel) error {
+func (loader *Loader) Deactivate(instance string) error {
 	found, known := loader.Instances[instance]
 
 	if !known {
@@ -76,7 +75,7 @@ func (loader *Loader) Deactivate(instance string, kernel Kernel) error {
 		return values.Busy
 	}
 
-	if err := kernel.Retarget(found.Process, values.AbsentProvider); err != nil {
+	if err := loader.kernel.Retarget(found.Process, values.AbsentProvider); err != nil {
 		return err
 	}
 
@@ -85,7 +84,7 @@ func (loader *Loader) Deactivate(instance string, kernel Kernel) error {
 	return nil
 }
 
-func (loader *Loader) Drain(kernel Kernel) error {
+func (loader *Loader) Drain() error {
 	var refused error
 
 	for len(loader.Instances) > 0 {
@@ -96,7 +95,7 @@ func (loader *Loader) Drain(kernel Kernel) error {
 		}
 
 		for _, instance := range free {
-			refused = errors.Join(refused, stop(loader.Instances[instance].Process, kernel))
+			refused = errors.Join(refused, loader.stop(loader.Instances[instance].Process))
 
 			delete(loader.Instances, instance)
 		}

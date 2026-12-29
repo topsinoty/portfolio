@@ -137,6 +137,12 @@ func (platform *fake) Access(string, string, []byte) ([]byte, error) {
 	return []byte(`{"ok":{}}`), nil
 }
 
+func powered() (*boot.Controller, *fake) {
+	platform := &fake{}
+
+	return boot.New(platform.system()), platform
+}
+
 func shipped(t *testing.T, path string) []byte {
 	t.Helper()
 
@@ -189,10 +195,10 @@ func release(t *testing.T, service string) loader.Release {
 	return releases[at]
 }
 
-func admitting(t *testing.T) *loader.Loader {
+func admitting(t *testing.T) *loader.Staging {
 	t.Helper()
 
-	return loader.New("browser-component", trusted(t), 32<<20)
+	return loader.NewStaging("browser-component", trusted(t), 32<<20)
 }
 
 func desktopSettings(t *testing.T) boot.Settings {
@@ -229,11 +235,10 @@ func started(
 	controller *boot.Controller,
 	given boot.Settings,
 	requested boot.Plan,
-	platform *fake,
 ) string {
 	t.Helper()
 
-	epoch, err := controller.Start(given, requested, platform.system())
+	epoch, err := controller.Start(given, requested)
 	test.Expect(t, err, "ok")
 
 	return epoch

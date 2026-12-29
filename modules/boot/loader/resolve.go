@@ -1,7 +1,6 @@
 package loader
 
 import (
-	"maps"
 	"slices"
 
 	"topsinoty.com/modules/contracts/values"
@@ -16,106 +15,7 @@ type Instance struct {
 	Required  []string
 }
 
-func only[T any](matching []T) (T, error) {
-	var none T
-
-	switch len(matching) {
-	case 0:
-		return none, values.Missing
-	case 1:
-		return matching[0], nil
-	}
-
-	return none, values.Conflict
-}
-
-func (loader *Loader) bound(module, role string) bool {
-	for _, release := range loader.Catalog {
-		if release.Contract.Service != role {
-			continue
-		}
-
-		if chosen, err := loader.candidate(release.Contract); err == nil && chosen == module {
-			return true
-		}
-	}
-
-	return false
-}
-
-func (loader *Loader) facility(service, module string) (string, error) {
-	named := false
-
-	for _, facility := range loader.Facilities {
-		if facility.Service != service {
-			continue
-		}
-
-		named = true
-
-		if loader.bound(module, facility.Role) {
-			return values.PlatformProvider, nil
-		}
-	}
-
-	if named {
-		return "", values.Denied
-	}
-
-	return "", nil
-}
-
-func (loader *Loader) roles(module string, manifest Manifest) []string {
-	var held []string
-
-	for _, exported := range manifest.Exports {
-		if loader.bound(module, exported.Service) {
-			held = append(held, exported.Service)
-		}
-	}
-
-	return held
-}
-
-func (loader *Loader) published(role values.Contract) string {
-	for _, id := range slices.Sorted(maps.Keys(loader.Instances)) {
-		if slices.Contains(loader.Instances[id].Exports, role) {
-			return id
-		}
-	}
-
-	return ""
-}
-
-func (loader *Loader) candidate(role values.Contract) (string, error) {
-	if chosen, found := loader.Choices[role]; found {
-		return chosen, nil
-	}
-
-	var matching []string
-
-	for _, id := range slices.Sorted(maps.Keys(loader.Staged)) {
-		if slices.Contains(loader.Staged[id].Manifest.Exports, role) {
-			matching = append(matching, id)
-		}
-	}
-
-	return only(matching)
-}
-
-func (loader *Loader) Choose(role values.Contract, module string) error {
-	stage, staged := loader.Staged[module]
-
-	if !staged || !slices.Contains(stage.Manifest.Exports, role) {
-		return values.Invalid
-	}
-
-	loader.Choices[role] = module
-
-	return nil
-}
-
-func (loader *Loader) Require(role values.Contract, kernel Kernel) (string, error) {
+func (loader *Loader) Require(role values.Contract) (string, error) {
 	if live := loader.published(role); live != "" {
 		return live, nil
 	}
@@ -126,20 +26,19 @@ func (loader *Loader) Require(role values.Contract, kernel Kernel) (string, erro
 		return "", err
 	}
 
-	return loader.Activate(module, kernel)
+	return loader.Activate(module)
 }
 
-func (loader *Loader) Activate(module string, kernel Kernel) (string, error) {
-	return loader.activateWithin(module, map[string]bool{}, kernel)
+func (loader *Loader) Activate(module string) (string, error) {
+	return loader.activateWithin(module, map[string]bool{})
 }
 
 func (loader *Loader) activateWithin(
 	module string,
 	path map[string]bool,
-	kernel Kernel,
 ) (string, error) {
-	for _, id := range slices.Sorted(maps.Keys(loader.Instances)) {
-		if loader.Instances[id].Module == module {
+	for id, instance := range ordered(loader.Instances) {
+		if instance.Module == module {
 			return id, nil
 		}
 	}
@@ -152,7 +51,7 @@ func (loader *Loader) activateWithin(
 
 	defer delete(path, module)
 
-	instance, err := loader.build(module, path, kernel)
+	instance, err := loader.build(module, path)
 
 	if err != nil {
 		return "", err
@@ -162,4 +61,81 @@ func (loader *Loader) activateWithin(
 	loader.Instances[id] = &instance
 
 	return id, nil
+}
+
+func (loader *Loader) published(role values.Contract) string {
+	for id, instance := range ordered(loader.Instances) {
+		if slices.Contains(instance.Exports, role) {
+			return id
+		}
+	}
+
+	return ""
+}
+
+func (staging *Staging) Choose(role values.Contract, module string) error {
+	stage, staged := staging.Staged[module]
+
+	if !staged || !slices.Contains(stage.Manifest.Exports, role) {
+		return values.Invalid
+	}
+
+	staging.Choices[role] = module
+
+	return nil
+}
+
+func (staging *Staging) candidate(role values.Contract) (string, error) {
+	if chosen, found := staging.Choices[role]; found {
+		return chosen, nil
+	}
+
+	var matching []string
+
+	for id, stage := range ordered(staging.Staged) {
+		if slices.Contains(stage.Manifest.Exports, role) {
+			matching = append(matching, id)
+		}
+	}
+
+	return only(matching)
+}
+
+func (staging *Staging) bound(module, role string) bool {
+	for _, release := range staging.Catalog {
+		if release.Contract.Service != role {
+			continue
+		}
+
+		if chosen, err := staging.candidate(release.Contract); err == nil && chosen == module {
+			return true
+		}
+	}
+
+	return false
+}
+
+func (staging *Staging) roles(module string, manifest Manifest) []string {
+	var held []string
+
+	for _, exported := range manifest.Exports {
+		if staging.bound(module, exported.Service) {
+			held = append(held, exported.Service)
+		}
+	}
+
+	return held
+}
+
+func only[T any](matching []T) (T, error) {
+	var none T
+
+	switch len(matching) {
+	case 0:
+		return none, values.Missing
+	case 1:
+		return matching[0], nil
+	}
+
+	return none, values.Conflict
 }

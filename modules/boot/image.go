@@ -19,7 +19,7 @@ type (
 )
 
 var (
-	booted boot.Controller
+	booted = boot.New(host{})
 	busy   bool
 )
 
@@ -34,7 +34,7 @@ func with[T any](act func(*boot.Controller) (T, error)) (T, error) {
 
 	defer func() { busy = false }()
 
-	return act(&booted)
+	return act(booted)
 }
 
 func blobs(given types.Artifacts) [][]byte {
@@ -67,7 +67,7 @@ func start(
 	}
 
 	epoch, err := with(func(live *boot.Controller) (string, error) {
-		return live.Start(declared, converted(given), host{})
+		return live.Start(declared, converted(given))
 	})
 
 	return wire.Identified(epoch, err)
@@ -101,7 +101,7 @@ func derivation(
 
 func shutdown(epoch types.ID) wire.Unit {
 	_, err := with(func(live *boot.Controller) (struct{}, error) {
-		return struct{}{}, live.Shutdown(string(epoch), host{})
+		return struct{}{}, live.Shutdown(string(epoch))
 	})
 
 	return wire.Done(err)
@@ -109,7 +109,7 @@ func shutdown(epoch types.ID) wire.Unit {
 
 func deliver(input cm.List[uint8], operation types.ID) wire.Blob {
 	output, err := with(func(live *boot.Controller) ([]byte, error) {
-		return live.Deliver(string(operation), input.Slice(), host{})
+		return live.Deliver(string(operation), input.Slice())
 	})
 
 	return wire.Answer[wire.Blob](cm.ToList(output), err)
@@ -117,7 +117,7 @@ func deliver(input cm.List[uint8], operation types.ID) wire.Blob {
 
 func run(budget types.Amount) progress {
 	more, err := with(func(live *boot.Controller) (bool, error) {
-		return live.Advance(uint64(budget), host{})
+		return live.Advance(uint64(budget))
 	})
 
 	return wire.Answer[progress](more, err)

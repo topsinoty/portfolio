@@ -86,26 +86,39 @@ func iface(service string) string {
 
 var ceiling = values.Limits{MemoryBytes: 1000, Threads: 4, OutstandingCalls: 4}
 
-func fresh() *loader.Loader {
-	var catalog []loader.Release
+func catalog() []loader.Release {
+	var releases []loader.Release
 
 	for _, service := range []string{"A", "B", "C", "D", "F", "Program"} {
-		catalog = append(catalog, loader.Release{Contract: contract(service), Interface: iface(service)})
+		releases = append(releases, loader.Release{Contract: contract(service), Interface: iface(service)})
 	}
 
-	loading := loader.New("browser-component", catalog, 1<<20)
-	loading.Epoch, loading.Ceiling = "e1", ceiling
+	return releases
+}
+
+func fresh(service loader.Kernel) *loader.Loader {
+	approved := libauthpol.Policy{}
 
 	for _, role := range []string{"A", "B", "C", "D", "F"} {
 		for _, target := range []string{"demo#A", "demo#B", "demo#C"} {
-			loading.Approved[libauthpol.Rule{Role: "demo#" + role, Target: target, Action: "Call"}] = true
+			approved[libauthpol.Rule{Role: "demo#" + role, Target: target, Action: "Call"}] = true
 		}
 	}
 
-	return loading
+	staging := loader.NewStaging("browser-component", catalog(), 1<<20)
+
+	return loader.New("e1", staging, loader.Policy{Ceiling: ceiling, Approved: approved}, service)
 }
 
-func stage(t *testing.T, loading *loader.Loader, described spec) {
+func assembled(t *testing.T) (*loader.Loader, *kernel.Kernel, *fake) {
+	t.Helper()
+
+	booted, platform := epoch(t), &fake{}
+
+	return fresh(system(booted, platform)), booted, platform
+}
+
+func stage(t *testing.T, loading interface{ Load([]byte) (string, error) }, described spec) {
 	t.Helper()
 
 	_, err := loading.Load(artifact(described))

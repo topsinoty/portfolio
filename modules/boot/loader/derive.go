@@ -1,18 +1,17 @@
 package loader
 
 import (
-	"maps"
 	"slices"
 
 	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/libauthpol"
 )
 
-func (loader *Loader) exporting(service string) []values.Contract {
+func (staging *Staging) exporting(service string) []values.Contract {
 	var found []values.Contract
 
-	for _, module := range slices.Sorted(maps.Keys(loader.Staged)) {
-		for _, exported := range loader.Staged[module].Manifest.Exports {
+	for _, stage := range ordered(staging.Staged) {
+		for _, exported := range stage.Manifest.Exports {
 			if exported.Service == service && !slices.Contains(found, exported) {
 				found = append(found, exported)
 			}
@@ -22,18 +21,18 @@ func (loader *Loader) exporting(service string) []values.Contract {
 	return found
 }
 
-func (loader *Loader) Offered(service string) (values.Contract, error) {
-	return only(loader.exporting(service))
+func (staging *Staging) Offered(service string) (values.Contract, error) {
+	return only(staging.exporting(service))
 }
 
-func (loader *Loader) Derive(modules []string) ([]libauthpol.Rule, []Facility) {
+func (staging *Staging) Derive(modules []string) ([]libauthpol.Rule, []Facility) {
 	approved := []libauthpol.Rule{}
 	facilities := []Facility{}
 
 	for _, module := range modules {
-		manifest := loader.Staged[module].Manifest
+		manifest := staging.Staged[module].Manifest
 
-		for _, role := range loader.roles(module, manifest) {
+		for _, role := range staging.roles(module, manifest) {
 			for _, need := range manifest.Needs {
 				approved = append(approved, libauthpol.Rule{
 					Role:   role,
@@ -45,7 +44,7 @@ func (loader *Loader) Derive(modules []string) ([]libauthpol.Rule, []Facility) {
 			for _, wanted := range manifest.Imports {
 				service := wanted.Contract.Service
 
-				if local(service) == "" && len(loader.exporting(service)) == 0 {
+				if local(service) == "" && len(staging.exporting(service)) == 0 {
 					facilities = append(facilities, Facility{Service: service, Role: role})
 				}
 			}

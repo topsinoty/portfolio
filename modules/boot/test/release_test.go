@@ -82,7 +82,7 @@ func Test_s01_the_loader_returns_the_exact_bytes_of_each_release_it_lists_and_no
 
 	platform := &fake{traps: traps}
 	seed := artifact(t, []imported{{loaderRole, []string{"ListReleases", "GetRelease"}}}, 0)
-	started(t, &boot.Controller{}, trapSettings(t, policy), seeded(t, seed), platform)
+	started(t, boot.New(platform.system()), trapSettings(t, policy), seeded(t, seed))
 
 	if len(platform.answers) != 1+len(held)+len(refused) {
 		t.Fatal(len(platform.answers))

@@ -35,22 +35,22 @@ func local(service string) string {
 	return ""
 }
 
-func serving(thread string, kernel Kernel) bool {
-	state, err := kernel.Inspect(thread)
+func (loader *Loader) serving(thread string) bool {
+	state, err := loader.kernel.Inspect(thread)
 
 	return err == nil && state == values.Waiting
 }
 
-func stop(process string, kernel Kernel) error {
-	if _, over := ended(process, kernel); over {
+func (loader *Loader) stop(process string) error {
+	if _, over := loader.ended(process); over {
 		return nil
 	}
 
-	return kernel.Kill(process)
+	return loader.kernel.Kill(process)
 }
 
-func ended(process string, kernel Kernel) (values.Ended, bool) {
-	found, err := kernel.Wait(process)
+func (loader *Loader) ended(process string) (values.Ended, bool) {
+	found, err := loader.kernel.Wait(process)
 
 	return found, !errors.Is(err, values.Busy)
 }

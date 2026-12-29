@@ -14,6 +14,12 @@ type Settings struct {
 	Bundles [][]byte
 }
 
+type clock struct {
+	TicksPerSecond  uint64 `toml:"ticks-per-second" validate:"gt=0"`
+	InterruptTicks  uint64 `toml:"interrupt-ticks"  validate:"gt=0"`
+	TransitionTicks uint64 `toml:"transition-ticks" validate:"gt=0"`
+}
+
 type profile struct {
 	ID string `toml:"id" validate:"required"`
 
@@ -26,12 +32,7 @@ type profile struct {
 		MaxPayloadBytes int `toml:"max-payload-bytes" validate:"gt=0"`
 	} `toml:"transport"`
 
-	Clock struct {
-		TicksPerSecond  uint64 `toml:"ticks-per-second"  validate:"gt=0"`
-		InterruptTicks  uint64 `toml:"interrupt-ticks"   validate:"gt=0"`
-		TransitionTicks uint64 `toml:"transition-ticks"  validate:"gt=0"`
-	} `toml:"clock"`
-
+	Clock  clock         `toml:"clock"`
 	Limits values.Limits `toml:"limits"`
 
 	Capacity struct {
@@ -82,7 +83,7 @@ func (declared profile) met(bounds values.Bounds) bool {
 		bounds.Limits.OutstandingCalls >= limits.OutstandingCalls
 }
 
-func open(given Settings) (profile, *loader.Loader, error) {
+func open(given Settings) (profile, *loader.Staging, error) {
 	declared, err := input.TOML[profile](given.Profile, values.Unsupported)
 
 	if err != nil {
@@ -91,7 +92,7 @@ func open(given Settings) (profile, *loader.Loader, error) {
 
 	catalog, err := parseCatalog(given.Catalog, given.Bundles)
 
-	return declared, loader.New(declared.ID, catalog, declared.Artifact.MaxArtifactBytes), err
+	return declared, loader.NewStaging(declared.ID, catalog, declared.Artifact.MaxArtifactBytes), err
 }
 
 func parseCatalog(source []byte, bundles [][]byte) ([]loader.Release, error) {

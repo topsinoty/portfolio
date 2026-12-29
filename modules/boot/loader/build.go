@@ -11,7 +11,7 @@ type binding struct {
 	provider string
 }
 
-func (loader *Loader) build(module string, path map[string]bool, kernel Kernel) (Instance, error) {
+func (loader *Loader) build(module string, path map[string]bool) (Instance, error) {
 	stage, known := loader.Staged[module]
 
 	if !known {
@@ -19,7 +19,7 @@ func (loader *Loader) build(module string, path map[string]bool, kernel Kernel) 
 	}
 
 	manifest := stage.Manifest
-	bindings, err := loader.bind(module, manifest.Imports, path, kernel)
+	bindings, err := loader.bind(module, manifest.Imports, path)
 
 	if err != nil {
 		return Instance{}, err
@@ -34,18 +34,18 @@ func (loader *Loader) build(module string, path map[string]bool, kernel Kernel) 
 		Roles:   loader.roles(module, manifest),
 	}
 
-	if err := kernel.Stage(staged); err != nil {
+	if err := loader.kernel.Stage(staged); err != nil {
 		return Instance{}, err
 	}
 
-	process, thread, err := kernel.Spawn(module)
+	process, thread, err := loader.kernel.Spawn(module)
 
 	if err != nil {
 		return Instance{}, err
 	}
 
-	if err := loader.admit(process, staged, bindings, kernel); err != nil {
-		return Instance{}, errors.Join(kernel.Kill(process), err)
+	if err := loader.admit(process, staged, bindings); err != nil {
+		return Instance{}, errors.Join(loader.kernel.Kill(process), err)
 	}
 
 	instance := Instance{
@@ -64,7 +64,6 @@ func (loader *Loader) bind(
 	module string,
 	imports []Import,
 	path map[string]bool,
-	kernel Kernel,
 ) ([]binding, error) {
 	var bindings []binding
 
@@ -75,7 +74,7 @@ func (loader *Loader) bind(
 			return bindings, err
 		}
 
-		provider, err := loader.provider(found, facility, path, kernel)
+		provider, err := loader.provider(found, facility, path)
 
 		if err != nil && !*found.Optional {
 			return bindings, err
@@ -91,11 +90,32 @@ func (loader *Loader) bind(
 	return bindings, nil
 }
 
+func (loader *Loader) facility(service, module string) (string, error) {
+	named := false
+
+	for _, facility := range loader.Facilities {
+		if facility.Service != service {
+			continue
+		}
+
+		named = true
+
+		if loader.bound(module, facility.Role) {
+			return values.PlatformProvider, nil
+		}
+	}
+
+	if named {
+		return "", values.Denied
+	}
+
+	return "", nil
+}
+
 func (loader *Loader) provider(
 	found Import,
 	facility string,
 	path map[string]bool,
-	kernel Kernel,
 ) (string, error) {
 	for _, live := range []string{local(found.Contract.Service), facility, loader.published(found.Contract)} {
 		if live != "" {
@@ -109,7 +129,7 @@ func (loader *Loader) provider(
 		return "", err
 	}
 
-	return loader.activateWithin(candidate, path, kernel)
+	return loader.activateWithin(candidate, path)
 }
 
 func (loader *Loader) limits(asked values.Limits) values.Limits {
@@ -124,20 +144,19 @@ func (loader *Loader) admit(
 	process string,
 	staged values.Staged,
 	bindings []binding,
-	kernel Kernel,
 ) error {
-	if err := loader.grant(process, staged, kernel); err != nil {
+	if err := loader.grant(process, staged); err != nil {
 		return err
 	}
 
-	if err := loader.link(process, bindings, kernel); err != nil {
+	if err := loader.link(process, bindings); err != nil {
 		return err
 	}
 
-	return kernel.Resume(process)
+	return loader.kernel.Resume(process)
 }
 
-func (loader *Loader) grant(process string, staged values.Staged, kernel Kernel) error {
+func (loader *Loader) grant(process string, staged values.Staged) error {
 	for _, need := range staged.Needs {
 		if !loader.Approved.Allows(staged.Roles, need.Target, need.Action) {
 			continue
@@ -149,7 +168,7 @@ func (loader *Loader) grant(process string, staged values.Staged, kernel Kernel)
 			Action:  need.Action,
 		}
 
-		if _, err := kernel.Grant(right); err != nil {
+		if _, err := loader.kernel.Grant(right); err != nil {
 			return err
 		}
 	}
@@ -157,7 +176,7 @@ func (loader *Loader) grant(process string, staged values.Staged, kernel Kernel)
 	return nil
 }
 
-func (loader *Loader) link(process string, bindings []binding, kernel Kernel) error {
+func (loader *Loader) link(process string, bindings []binding) error {
 	for _, bound := range bindings {
 		target := bound.provider
 
@@ -171,7 +190,7 @@ func (loader *Loader) link(process string, bindings []binding, kernel Kernel) er
 			target = located
 		}
 
-		if err := kernel.Link(process, target, bound.Alias, bound.Contract); err != nil {
+		if err := loader.kernel.Link(process, target, bound.Alias, bound.Contract); err != nil {
 			return err
 		}
 	}

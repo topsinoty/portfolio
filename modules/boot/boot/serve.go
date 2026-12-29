@@ -18,11 +18,11 @@ type arguments struct {
 	Contract values.Contract `json:"contract"`
 }
 
-func (boot *Controller) serveAll(system System) (bool, error) {
+func (live *epoch) serveAll() (bool, error) {
 	served := false
 
 	for {
-		asked, waiting, err := system.Receive()
+		asked, waiting, err := live.system.Receive()
 
 		if err != nil || !waiting {
 			return served, err
@@ -30,109 +30,109 @@ func (boot *Controller) serveAll(system System) (bool, error) {
 
 		served = true
 
-		if err := boot.serve(asked, system); err != nil {
+		if err := live.serve(asked); err != nil {
 			return served, err
 		}
 	}
 }
 
-func (boot *Controller) serve(asked values.Asked, system System) error {
+func (live *epoch) serve(asked values.Asked) error {
 	var given arguments
 
 	if json.Unmarshal(asked.Payload, &given) != nil {
-		return reply(asked.Call, nil, values.Invalid, system)
+		return live.reply(asked.Call, nil, values.Invalid)
 	}
 
 	var err error
 
 	switch {
 	case asked.Service == loader.Program:
-		err = boot.loader.Run(asked, system)
+		err = live.loader.Run(asked)
 	case asked.Operation == "Replace":
-		err = boot.replace(asked.Call, given, system)
+		err = live.replace(asked.Call, given)
 	default:
-		value, err := boot.answer(asked, given, system)
+		value, err := live.answer(asked, given)
 
-		return reply(asked.Call, value, err, system)
+		return live.reply(asked.Call, value, err)
 	}
 
 	if err != nil {
-		return reply(asked.Call, nil, err, system)
+		return live.reply(asked.Call, nil, err)
 	}
 
-	return err
+	return nil
 }
 
-func (boot *Controller) answer(asked values.Asked, given arguments, system System) (any, error) {
+func (live *epoch) answer(asked values.Asked, given arguments) (any, error) {
 	switch asked.Operation {
 	case "Require":
-		instance, err := boot.loader.Require(given.Role, system)
+		instance, err := live.loader.Require(given.Role)
 		return output{"instance": instance}, err
 
 	case "ListReleases":
-		return output{"contracts": boot.loader.Releases()}, nil
+		return output{"contracts": live.loader.Releases()}, nil
 
 	case "GetRelease":
-		bundle, err := boot.loader.Bundle(given.Contract)
+		bundle, err := live.loader.Bundle(given.Contract)
 		return output{"bundle": bundle}, err
 
 	case "Locate":
-		process, err := boot.loader.Locate(given.Instance)
+		process, err := live.loader.Locate(given.Instance)
 		return output{"process": process}, err
 
 	case "Deactivate":
-		return output{}, boot.loader.Deactivate(given.Instance, system)
+		return output{}, live.loader.Deactivate(given.Instance)
 
 	case "Cancel":
-		module, err := boot.loader.Cancel(given.Process, system)
+		module, err := live.loader.Cancel(given.Process)
 
 		if err == nil {
-			boot.faults = append(boot.faults, module+" was stopped before it ended")
+			live.faults = append(live.faults, module+" was stopped before it ended")
 		}
 
 		return output{}, err
 
 	case "Activate":
-		instance, err := boot.loader.Activate(given.Module, system)
+		instance, err := live.loader.Activate(given.Module)
 		return output{"instance": instance}, err
 
 	case "Unload":
-		return output{}, boot.loader.Unload(given.Module)
+		return output{}, live.loader.Unload(given.Module)
 
 	case "Inspect":
-		module, manifest, _, err := boot.loader.Inspect(given.Artifact)
-		return output{"module": module, "manifest": manifest}, err
+		stage, err := live.loader.Inspect(given.Artifact)
+		return output{"module": stage.Module, "manifest": stage.Manifest}, err
 
 	case "Launch":
-		process, err := boot.loader.Launch(asked.Payload, system)
+		process, err := live.loader.Launch(asked.Payload)
 		return output{"process": process}, err
 
 	case "Load":
-		module, err := boot.loader.Load(given.Artifact)
+		module, err := live.loader.Load(given.Artifact)
 		return output{"module": module}, err
 	}
 
 	return output{}, values.Denied
 }
 
-func reply(call string, value any, err error, system System) error {
+func (live *epoch) reply(call string, value any, err error) error {
 	payload := values.Encoded(err)
 
 	if err == nil {
 		payload = values.Encode(map[string]any{"ok": value})
 	}
 
-	return system.Answer(call, payload)
+	return live.system.Answer(call, payload)
 }
 
-func (boot *Controller) replace(waiter string, given arguments, system System) error {
-	now, err := system.Now()
+func (live *epoch) replace(waiter string, given arguments) error {
+	now, err := live.system.Now()
 
 	if err != nil {
 		return err
 	}
 
-	deadline := values.Saturating(now, boot.profile.Clock.TransitionTicks)
+	deadline := values.Saturating(now, live.clock.TransitionTicks)
 
-	return boot.loader.Replace(given.Instance, given.Artifact, waiter, deadline, system)
+	return live.loader.Replace(given.Instance, given.Artifact, waiter, deadline)
 }

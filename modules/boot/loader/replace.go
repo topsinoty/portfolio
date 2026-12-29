@@ -27,22 +27,11 @@ type Settled struct {
 	Err         error
 }
 
-func exportSet(contracts []values.Contract) map[values.Contract]bool {
-	set := map[values.Contract]bool{}
-
-	for _, contract := range contracts {
-		set[contract] = true
-	}
-
-	return set
-}
-
 func (loader *Loader) Replace(
 	instance string,
 	artifact []byte,
 	waiter string,
 	deadline uint64,
-	kernel Kernel,
 ) error {
 	old, known := loader.Instances[instance]
 
@@ -60,9 +49,9 @@ func (loader *Loader) Replace(
 		return err
 	}
 
-	exports := exportSet(loader.Staged[module].Manifest.Exports)
+	exports := set(loader.Staged[module].Manifest.Exports)
 
-	if !maps.Equal(exports, exportSet(old.Exports)) {
+	if !maps.Equal(exports, set(old.Exports)) {
 		return values.Invalid
 	}
 
@@ -73,7 +62,7 @@ func (loader *Loader) Replace(
 		loader.Choices[role] = module
 	}
 
-	candidate, err := loader.build(module, map[string]bool{}, kernel)
+	candidate, err := loader.build(module, map[string]bool{})
 
 	if err != nil {
 		loader.restore(choices)
@@ -102,7 +91,7 @@ func (loader *Loader) restore(choices []choice) {
 	}
 }
 
-func (loader *Loader) Settle(now uint64, kernel Kernel) ([]Settled, error) {
+func (loader *Loader) Settle(now uint64) ([]Settled, error) {
 	var (
 		settled []Settled
 		refused error
@@ -113,15 +102,15 @@ func (loader *Loader) Settle(now uint64, kernel Kernel) ([]Settled, error) {
 
 	for _, waiting := range pending {
 		process := waiting.Candidate.Process
-		_, over := ended(process, kernel)
+		_, over := loader.ended(process)
 
 		result := Settled{Waiter: waiting.Waiter}
 
 		switch {
 		case over:
 			result.Err = values.Failed
-		case serving(waiting.Candidate.Thread, kernel):
-			result.Replacement, result.Err = loader.cutOver(waiting.Old, waiting.Candidate, kernel)
+		case loader.serving(waiting.Candidate.Thread):
+			result.Replacement, result.Err = loader.cutOver(waiting.Old, waiting.Candidate)
 		case now > waiting.Deadline:
 			result.Err = values.Timeout
 		default:
@@ -133,7 +122,7 @@ func (loader *Loader) Settle(now uint64, kernel Kernel) ([]Settled, error) {
 		if result.Err != nil {
 			loader.restore(waiting.choices)
 
-			refused = errors.Join(refused, stop(process, kernel))
+			refused = errors.Join(refused, loader.stop(process))
 		}
 
 		settled = append(settled, result)
@@ -142,14 +131,14 @@ func (loader *Loader) Settle(now uint64, kernel Kernel) ([]Settled, error) {
 	return settled, refused
 }
 
-func (loader *Loader) cutOver(old string, candidate Instance, kernel Kernel) (string, error) {
+func (loader *Loader) cutOver(old string, candidate Instance) (string, error) {
 	previous, known := loader.Instances[old]
 
 	if !known {
 		return "", values.Missing
 	}
 
-	if err := kernel.Retarget(previous.Process, candidate.Process); err != nil {
+	if err := loader.kernel.Retarget(previous.Process, candidate.Process); err != nil {
 		return "", err
 	}
 

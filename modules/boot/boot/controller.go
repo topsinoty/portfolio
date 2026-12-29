@@ -1,6 +1,7 @@
 package boot
 
 import (
+	"encoding/json"
 	"slices"
 	"strconv"
 
@@ -24,21 +25,18 @@ type Plan struct {
 }
 
 type Controller struct {
-	profile     profile
-	policy      policy
-	loader      *loader.Loader
-	epoch       string
-	desktop     values.Contract
-	supervisor  values.Contract
-	journal     values.Contract
-	faults      []string
-	finished    []loader.Launched
-	quarantined bool
+	system      System
+	live        *epoch
 	attempts    uint64
+	quarantined bool
 }
 
-func (boot *Controller) Start(given Settings, requested Plan, system System) (string, error) {
-	if boot.epoch != "" {
+func New(system System) *Controller {
+	return &Controller{system: system}
+}
+
+func (boot *Controller) Start(given Settings, requested Plan) (string, error) {
+	if boot.live != nil {
 		return "", values.Conflict
 	}
 
@@ -46,77 +44,65 @@ func (boot *Controller) Start(given Settings, requested Plan, system System) (st
 		return "", values.Denied
 	}
 
-	if err := boot.configure(given); err != nil {
-		return "", err
-	}
-
-	if err := boot.validate(requested, system); err != nil {
-		return "", err
-	}
-
-	boot.attempts++
-
-	now, err := system.Now()
+	declared, staging, err := open(given)
 
 	if err != nil {
 		return "", err
-	}
-
-	epoch := "epoch-" + strconv.FormatUint(now, 10) + "-" + strconv.FormatUint(boot.attempts, 10)
-
-	if err := system.Initialize(epoch, requested.Policy, boot.profile.capacity()); err != nil {
-		return "", err
-	}
-
-	boot.epoch = epoch
-	boot.desktop = role(requested, displayManager)
-	boot.supervisor = role(requested, supervisorRole)
-	boot.journal = role(requested, journalRole)
-	boot.loader.Epoch = epoch
-
-	if err := boot.bringUp(requested, system); err != nil {
-		boot.unwind(system)
-
-		return "", err
-	}
-
-	boot.observe("boot", "epoch "+epoch+" operational", system)
-
-	return epoch, nil
-}
-
-func (boot *Controller) configure(given Settings) error {
-	declared, loading, err := open(given)
-
-	if err != nil {
-		return err
 	}
 
 	decided, err := input.JSON[policy](given.Policy, "required")
 
 	if err != nil {
-		return err
+		return "", err
 	}
 
-	loading.Ceiling = declared.Limits
-	loading.Approved = libauthpol.New(decided.Approve)
-	loading.Facilities = decided.Facilities
+	if err := boot.validate(requested, declared, decided); err != nil {
+		return "", err
+	}
 
-	boot.profile = declared
-	boot.policy = decided
-	boot.loader = loading
+	id, err := boot.initialize(declared, decided)
 
-	return nil
+	if err != nil {
+		return "", err
+	}
+
+	allowed := loader.Policy{
+		Ceiling:    declared.Limits,
+		Approved:   libauthpol.New(decided.Approve),
+		Facilities: decided.Facilities,
+	}
+
+	live := &epoch{
+		id:         id,
+		system:     boot.system,
+		loader:     loader.New(id, staging, allowed, boot.system),
+		clock:      declared.Clock,
+		desktop:    role(requested, displayManager),
+		supervisor: role(requested, supervisorRole),
+		journal:    role(requested, journalRole),
+	}
+
+	if err := live.bringUp(requested); err != nil {
+		boot.end(live)
+
+		return "", err
+	}
+
+	boot.live = live
+
+	live.observe("boot", "epoch "+id+" operational")
+
+	return id, nil
 }
 
-func (boot *Controller) validate(requested Plan, system System) error {
-	probed, err := system.Probe()
+func (boot *Controller) validate(requested Plan, declared profile, decided policy) error {
+	probed, err := boot.system.Probe()
 
 	if err != nil {
 		return err
 	}
 
-	for _, facility := range boot.policy.Facilities {
+	for _, facility := range decided.Facilities {
 		if !slices.Contains(probed.Facilities, facility.Service) {
 			return values.Unsupported
 		}
@@ -124,11 +110,11 @@ func (boot *Controller) validate(requested Plan, system System) error {
 
 	offered := slices.Contains(probed.Profiles, requested.Profile)
 
-	if requested.Profile != boot.profile.ID || !offered || !boot.profile.met(probed.Bounds) {
+	if requested.Profile != declared.ID || !offered || !declared.met(probed.Bounds) {
 		return values.Unsupported
 	}
 
-	if requested.Policy != boot.policy.ID {
+	if requested.Policy != decided.ID {
 		return values.Invalid
 	}
 
@@ -145,84 +131,61 @@ func (boot *Controller) validate(requested Plan, system System) error {
 	return nil
 }
 
-func (boot *Controller) bringUp(requested Plan, system System) error {
-	if err := boot.stage(requested); err != nil {
-		return err
-	}
+func (boot *Controller) initialize(declared profile, decided policy) (string, error) {
+	boot.attempts++
 
-	started, err := boot.require(requested.Roles, system)
+	now, err := boot.system.Now()
 
 	if err != nil {
-		return err
+		return "", err
 	}
 
-	if err := boot.await(started, system); err != nil {
-		return err
-	}
+	id := "epoch-" + strconv.FormatUint(now, 10) + "-" + strconv.FormatUint(boot.attempts, 10)
 
-	return boot.openDesktop(system)
+	return id, boot.system.Initialize(id, decided.ID, declared.capacity())
 }
 
-func (boot *Controller) stage(requested Plan) error {
-	for _, seed := range requested.Seeds {
-		if _, err := boot.loader.Load(seed); err != nil {
-			return err
-		}
+func (boot *Controller) Deliver(operation string, given []byte) ([]byte, error) {
+	if boot.live == nil {
+		return []byte{}, values.Closed
 	}
 
-	for _, chosen := range requested.Choices {
-		if err := boot.loader.Choose(chosen.Role, chosen.Artifact); err != nil {
-			return err
-		}
+	var fields map[string]json.RawMessage
+
+	reserved := operation == "OpenDesktop" || operation == "Finish"
+
+	if json.Unmarshal(given, &fields) != nil || fields == nil || reserved {
+		return []byte{}, values.Invalid
+	}
+
+	return boot.live.call(boot.live.desktop, operation, given)
+}
+
+func (boot *Controller) Advance(budget uint64) (bool, error) {
+	if boot.live == nil {
+		return false, values.Closed
+	}
+
+	return boot.live.advance(budget)
+}
+
+func (boot *Controller) Shutdown(id string) error {
+	if boot.live == nil || boot.live.id != id {
+		return values.Closed
+	}
+
+	boot.end(boot.live)
+	boot.live = nil
+
+	if boot.quarantined {
+		return values.Busy
 	}
 
 	return nil
 }
 
-func (boot *Controller) require(roles []values.Contract, system System) ([]string, error) {
-	var started []string
-
-	for _, required := range roles {
-		instance, err := boot.loader.Require(required, system)
-
-		if err != nil {
-			return started, err
-		}
-
-		started = append(started, instance)
-	}
-
-	return started, nil
-}
-
-func (boot *Controller) await(started []string, system System) error {
-	now, err := system.Now()
-
-	if err != nil {
-		return err
-	}
-
-	deadline := values.Saturating(now, boot.profile.Clock.TransitionTicks)
-
-	starting := func(instance string) bool {
-		return !boot.loader.Ready(instance, system)
-	}
-
-	for slices.ContainsFunc(started, starting) {
-		now, err := system.Now()
-
-		if err != nil {
-			return err
-		}
-
-		if now >= deadline {
-			return values.Timeout
-		}
-
-		if _, err := boot.run(boot.profile.Clock.InterruptTicks, system); err != nil {
-			return err
-		}
-	}
-
-	return nil
+func (boot *Controller) end(live *epoch) {
+	drained := live.loader.Drain()
+	halted := boot.system.Halt(live.id)
+	boot.quarantined = drained != nil || halted != nil
 }

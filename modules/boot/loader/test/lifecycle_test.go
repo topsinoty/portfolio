@@ -29,7 +29,7 @@ func inventory(epoch *kernel.Epoch) [4]int {
 }
 
 func Test_l03_an_absent_optional_provider_is_observable_and_does_not_block_activation(t *testing.T) {
-	loading, booted, platform := fresh(), epoch(t), &fake{}
+	loading, booted, platform := assembled(t)
 	stage(t, loading, single)
 	stage(t, loading, spec{
 		name:    "b",
@@ -39,7 +39,7 @@ func Test_l03_an_absent_optional_provider_is_observable_and_does_not_block_activ
 		threads: 1,
 	})
 
-	instance, err := loading.Require(contract("B"), system(booted, platform))
+	instance, err := loading.Require(contract("B"))
 	test.Expect(t, err, "ok")
 	test.Expect(
 		t,
@@ -55,13 +55,13 @@ func Test_l03_an_absent_optional_provider_is_observable_and_does_not_block_activ
 }
 
 func Test_l05_repeated_activation_returns_the_one_published_instance(t *testing.T) {
-	loading, booted, platform := fresh(), epoch(t), &fake{}
+	loading, booted, platform := assembled(t)
 	module, _ := loading.Load(artifact(single))
-	first, _ := loading.Activate(module, system(booted, platform))
+	first, _ := loading.Activate(module)
 	after := inventory(live(booted))
-	again, _ := loading.Activate(module, system(booted, platform))
+	again, _ := loading.Activate(module)
 
-	required, _ := loading.Require(contract("A"), system(booted, platform))
+	required, _ := loading.Require(contract("A"))
 
 	if again != first || required != first || inventory(live(booted)) != after ||
 		len(loading.Instances) != 1 ||
@@ -71,9 +71,9 @@ func Test_l05_repeated_activation_returns_the_one_published_instance(t *testing.
 }
 
 func Test_l06_a_failed_activation_leaves_no_trace_and_earlier_services_stand(t *testing.T) {
-	loading, booted, platform := fresh(), epoch(t), &fake{}
+	loading, booted, platform := assembled(t)
 	stage(t, loading, single)
-	provider, _ := loading.Require(contract("A"), system(booted, platform))
+	provider, _ := loading.Require(contract("A"))
 	stage(t, loading, spec{
 		name:    "b",
 		imports: []imported{{service: "A"}},
@@ -85,7 +85,7 @@ func Test_l06_a_failed_activation_leaves_no_trace_and_earlier_services_stand(t *
 	before := inventory(live(booted))
 	limit := platform.domains
 	platform.refuse = &limit
-	_, err := loading.Require(contract("B"), system(booted, platform))
+	_, err := loading.Require(contract("B"))
 	test.Expect(t, err, "EXHAUSTED")
 
 	if inventory(live(booted)) != before || len(loading.Instances) != 1 ||
@@ -101,7 +101,7 @@ func Test_l06_a_failed_activation_leaves_no_trace_and_earlier_services_stand(t *
 }
 
 func Test_m05_staging_implies_no_process_or_authority_and_a_missing_provider_is_reported(t *testing.T) {
-	loading, booted, platform := fresh(), epoch(t), &fake{}
+	loading, booted, platform := assembled(t)
 	_, err := loading.Load(artifact(spec{
 		name:    "b",
 		imports: []imported{{service: "A"}},
@@ -116,7 +116,7 @@ func Test_m05_staging_implies_no_process_or_authority_and_a_missing_provider_is_
 		t.Fatal(inventory(live(booted)))
 	}
 
-	_, err = loading.Require(contract("B"), system(booted, platform))
+	_, err = loading.Require(contract("B"))
 	test.Expect(t, err, "MISSING")
 
 	if inventory(live(booted)) != [4]int{} || platform.domains != 0 || len(loading.Staged) != 1 {
@@ -125,7 +125,7 @@ func Test_m05_staging_implies_no_process_or_authority_and_a_missing_provider_is_
 }
 
 func Test_m03_m04_a_service_a_command_and_a_driver_are_admitted_from_bytes_alone_by_one_path(t *testing.T) {
-	loading, booted, platform := fresh(), epoch(t), &fake{}
+	loading, _, _ := assembled(t)
 	loading.Facilities = append(loading.Facilities, loader.Facility{Service: "demo#F", Role: "demo#C"})
 
 	specs := []spec{
@@ -140,7 +140,7 @@ func Test_m03_m04_a_service_a_command_and_a_driver_are_admitted_from_bytes_alone
 	}
 
 	for _, role := range []string{"A", "B", "D", "C"} {
-		_, err := loading.Require(contract(role), system(booted, platform))
+		_, err := loading.Require(contract(role))
 		test.Expect(t, err, "ok")
 	}
 
@@ -150,7 +150,7 @@ func Test_m03_m04_a_service_a_command_and_a_driver_are_admitted_from_bytes_alone
 }
 
 func Test_c06_changing_any_one_field_of_a_contract_reference_is_refused_never_substituted(t *testing.T) {
-	loading := fresh()
+	loading := loader.NewStaging("browser-component", catalog(), 1<<20)
 	image := component.Image([]string{}, []string{iface("A")}, 0)
 	exact := manifest(single, image)
 	test.Expect(t, inspected(loading, loader.Pack(image, []byte(exact), [][]byte{bundle("A")})), "ok")
@@ -176,7 +176,7 @@ func Test_c06_changing_any_one_field_of_a_contract_reference_is_refused_never_su
 func Test_l10_a_dead_provider_is_withdrawn_its_mandatory_consumers_wait_and_optional_ones_progress(
 	t *testing.T,
 ) {
-	loading, booted, platform := fresh(), epoch(t), &fake{}
+	loading, booted, platform := assembled(t)
 	stage(t, loading, single)
 	stage(t, loading, spec{name: "b", imports: []imported{{service: "A"}}, exports: []string{"B"}, threads: 1})
 
@@ -188,15 +188,15 @@ func Test_l10_a_dead_provider_is_withdrawn_its_mandatory_consumers_wait_and_opti
 		threads: 1,
 	})
 
-	b, _ := loading.Require(contract("B"), system(booted, platform))
-	c, _ := loading.Require(contract("C"), system(booted, platform))
-	a, _ := loading.Require(contract("A"), system(booted, platform))
+	b, _ := loading.Require(contract("B"))
+	c, _ := loading.Require(contract("C"))
+	a, _ := loading.Require(contract("A"))
 	provider, _ := loading.Locate(a)
 	waiting, _ := loading.Locate(b)
 	independent, _ := loading.Locate(c)
 
 	test.Expect(t, live(booted).End(provider, values.Faulted, platform), "ok")
-	test.Expect(t, loading.Sweep(system(booted, &fake{})), "ok")
+	test.Expect(t, loading.Sweep(), "ok")
 
 	if !live(booted).Processes[waiting].Suspended || live(booted).Processes[independent].Suspended {
 		t.Fatal("suspension")
@@ -229,7 +229,7 @@ func Test_l10_a_dead_provider_is_withdrawn_its_mandatory_consumers_wait_and_opti
 		t.Fatal(ended)
 	}
 
-	successor, _ := loading.Require(contract("A"), system(booted, platform))
+	successor, _ := loading.Require(contract("A"))
 
 	process, _ := loading.Locate(successor)
 

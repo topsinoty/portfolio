@@ -8,8 +8,7 @@ import (
 )
 
 func Test_l07_deactivate_refuses_a_required_provider_but_not_an_optional_one(t *testing.T) {
-	loading, booted, platform := fresh(), epoch(t), &fake{}
-	service := system(booted, platform)
+	loading, booted, platform := assembled(t)
 	stage(t, loading, single)
 	stage(t, loading, spec{
 		name:    "b",
@@ -18,12 +17,12 @@ func Test_l07_deactivate_refuses_a_required_provider_but_not_an_optional_one(t *
 		threads: 1,
 	})
 
-	_, err := loading.Require(contract("B"), service)
+	_, err := loading.Require(contract("B"))
 	test.Expect(t, err, "ok")
 
-	provider, _ := loading.Require(contract("A"), service)
+	provider, _ := loading.Require(contract("A"))
 	process, _ := loading.Locate(provider)
-	test.Expect(t, loading.Deactivate(provider, service), "ok")
+	test.Expect(t, loading.Deactivate(provider), "ok")
 
 	_, err = loading.Locate(provider)
 	test.Expect(t, err, "MISSING")
@@ -36,14 +35,13 @@ func Test_l07_deactivate_refuses_a_required_provider_but_not_an_optional_one(t *
 }
 
 func Test_l07_deactivate_lets_an_admitted_call_finish_before_the_process_ends(t *testing.T) {
-	loading, booted, platform := fresh(), epoch(t), &fake{}
-	service := system(booted, platform)
+	loading, booted, platform := assembled(t)
 	stage(t, loading, single)
 
-	provider, _ := loading.Require(contract("A"), service)
+	provider, _ := loading.Require(contract("A"))
 	process, _ := loading.Locate(provider)
 	live(booted).Calls["held"] = &kernel.Call{Consumer: "other", Provider: process, Delivered: true}
-	test.Expect(t, loading.Deactivate(provider, service), "ok")
+	test.Expect(t, loading.Deactivate(provider), "ok")
 	run(booted, platform)
 
 	if live(booted).Processes[process].End != nil {

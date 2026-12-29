@@ -10,14 +10,14 @@ import (
 	"topsinoty.com/modules/contracts/values"
 )
 
-func inspected(loading *loader.Loader, bytes []byte) error {
-	_, _, _, err := loading.Inspect(bytes)
+func inspected(loading *loader.Staging, bytes []byte) error {
+	_, err := loading.Inspect(bytes)
 
 	return err
 }
 
 func Test_l01_inspect_keeps_nothing_and_load_stages_once(t *testing.T) {
-	loading := fresh()
+	loading := loader.NewStaging("browser-component", catalog(), 1<<20)
 	bytes := artifact(specA)
 	test.Expect(t, inspected(loading, bytes), "ok")
 
@@ -35,7 +35,7 @@ func Test_l01_inspect_keeps_nothing_and_load_stages_once(t *testing.T) {
 }
 
 func Test_m01_duplicate_aliases_and_zero_limits_are_invalid(t *testing.T) {
-	loading := fresh()
+	loading := loader.NewStaging("browser-component", catalog(), 1<<20)
 	duplicate := spec{name: "x", imports: []imported{{service: "A"}, {service: "A"}}, threads: 1}
 	test.Expect(t, inspected(loading, artifact(duplicate)), "INVALID")
 
@@ -45,7 +45,7 @@ func Test_m01_duplicate_aliases_and_zero_limits_are_invalid(t *testing.T) {
 }
 
 func Test_m01_a_manifest_missing_or_blanking_any_stated_field_is_invalid(t *testing.T) {
-	loading := fresh()
+	loading := loader.NewStaging("browser-component", catalog(), 1<<20)
 	image := component.Image([]string{iface("B")}, []string{iface("A")}, 0)
 	stated := spec{
 		name:    "whole",
@@ -96,7 +96,7 @@ func Test_m01_a_manifest_missing_or_blanking_any_stated_field_is_invalid(t *test
 }
 
 func Test_m02_c04_a_missing_or_self_pinned_bundle_is_invalid(t *testing.T) {
-	loading := fresh()
+	loading := loader.NewStaging("browser-component", catalog(), 1<<20)
 	image := component.Image([]string{}, []string{iface("A")}, 0)
 	text := manifest(specA, image)
 	test.Expect(t, inspected(loading, loader.Pack(image, []byte(text), [][]byte{})), "INVALID")
@@ -106,7 +106,7 @@ func Test_m02_c04_a_missing_or_self_pinned_bundle_is_invalid(t *testing.T) {
 }
 
 func Test_c03_an_extra_export_or_another_profile_is_refused(t *testing.T) {
-	loading := fresh()
+	loading := loader.NewStaging("browser-component", catalog(), 1<<20)
 	image := component.Image([]string{}, []string{iface("A"), iface("B")}, 0)
 	test.Expect(
 		t,
@@ -119,16 +119,16 @@ func Test_c03_an_extra_export_or_another_profile_is_refused(t *testing.T) {
 }
 
 func Test_l02_two_candidates_conflict_until_a_choice_selects_one(t *testing.T) {
-	loading, booted, platform := fresh(), epoch(t), &fake{}
+	loading, _, _ := assembled(t)
 	stage(t, loading, specA)
 	renamed := specA
 	renamed.name = "a2"
 	second, _ := loading.Load(artifact(renamed))
-	_, err := loading.Require(contract("A"), system(booted, platform))
+	_, err := loading.Require(contract("A"))
 	test.Expect(t, err, "CONFLICT")
 
 	loading.Choices[contract("A")] = second
-	instance, err := loading.Require(contract("A"), system(booted, platform))
+	instance, err := loading.Require(contract("A"))
 	test.Expect(t, err, "ok")
 
 	if loading.Instances[instance].Module != second {
@@ -137,19 +137,19 @@ func Test_l02_two_candidates_conflict_until_a_choice_selects_one(t *testing.T) {
 }
 
 func Test_l04_a_cycle_conflicts_and_a_shared_provider_starts_once(t *testing.T) {
-	loading, booted, platform := fresh(), epoch(t), &fake{}
+	loading, _, platform := assembled(t)
 	stage(t, loading, spec{name: "b", imports: []imported{{service: "C"}}, exports: []string{"B"}, threads: 1})
 
 	stage(t, loading, spec{name: "c", imports: []imported{{service: "B"}}, exports: []string{"C"}, threads: 1})
 
-	_, err := loading.Require(contract("B"), system(booted, platform))
+	_, err := loading.Require(contract("B"))
 	test.Expect(t, err, "CONFLICT")
 
 	if platform.domains != 0 {
 		t.Fatal(platform.domains)
 	}
 
-	loading, booted, platform = fresh(), epoch(t), &fake{}
+	loading, _, platform = assembled(t)
 	calls := func(services ...string) []values.Need {
 		var needs []values.Need
 
@@ -185,7 +185,7 @@ func Test_l04_a_cycle_conflicts_and_a_shared_provider_starts_once(t *testing.T) 
 		threads: 1,
 	})
 
-	_, err = loading.Require(contract("D"), system(booted, platform))
+	_, err = loading.Require(contract("D"))
 	test.Expect(t, err, "ok")
 
 	providers := 0
@@ -202,7 +202,7 @@ func Test_l04_a_cycle_conflicts_and_a_shared_provider_starts_once(t *testing.T) 
 }
 
 func Test_l07_a_required_provider_is_busy_and_i01_an_unapproved_need_starts_without_a_grant(t *testing.T) {
-	loading, booted, platform := fresh(), epoch(t), &fake{}
+	loading, booted, _ := assembled(t)
 	stage(t, loading, specA)
 	stage(t, loading, spec{
 		name:    "b",
@@ -212,11 +212,11 @@ func Test_l07_a_required_provider_is_busy_and_i01_an_unapproved_need_starts_with
 		threads: 1,
 	})
 
-	consumer, _ := loading.Require(contract("B"), system(booted, platform))
-	provider, _ := loading.Require(contract("A"), system(booted, platform))
-	test.Expect(t, loading.Deactivate(provider, system(booted, platform)), "BUSY")
-	test.Expect(t, loading.Deactivate(consumer, system(booted, platform)), "ok")
-	test.Expect(t, loading.Deactivate(provider, system(booted, platform)), "ok")
+	consumer, _ := loading.Require(contract("B"))
+	provider, _ := loading.Require(contract("A"))
+	test.Expect(t, loading.Deactivate(provider), "BUSY")
+	test.Expect(t, loading.Deactivate(consumer), "ok")
+	test.Expect(t, loading.Deactivate(provider), "ok")
 	stage(t, loading, spec{
 		name:    "e",
 		exports: []string{"C"},
@@ -224,7 +224,7 @@ func Test_l07_a_required_provider_is_busy_and_i01_an_unapproved_need_starts_with
 		threads: 1,
 	})
 
-	started, err := loading.Require(contract("C"), system(booted, platform))
+	started, err := loading.Require(contract("C"))
 	test.Expect(t, err, "ok")
 
 	process, _ := loading.Locate(started)

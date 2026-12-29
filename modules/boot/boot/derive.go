@@ -28,7 +28,7 @@ type Derived struct {
 	Policy  []byte
 }
 
-func (written writtenPlan) load(seeds [][]byte, loading *loader.Loader) ([]string, error) {
+func (written writtenPlan) load(seeds [][]byte, staging *loader.Staging) ([]string, error) {
 	var modules []string
 
 	if len(seeds) != len(written.Seeds) {
@@ -36,13 +36,13 @@ func (written writtenPlan) load(seeds [][]byte, loading *loader.Loader) ([]strin
 	}
 
 	for index, seed := range seeds {
-		module, err := loading.Load(seed)
+		module, err := staging.Load(seed)
 
 		if err != nil {
 			return modules, err
 		}
 
-		if loading.Staged[module].Manifest.Name != written.Seeds[index] {
+		if staging.Staged[module].Manifest.Name != written.Seeds[index] {
 			return modules, values.Invalid
 		}
 
@@ -52,11 +52,11 @@ func (written writtenPlan) load(seeds [][]byte, loading *loader.Loader) ([]strin
 	return modules, nil
 }
 
-func (written writtenPlan) choose(modules []string, loading *loader.Loader) ([]Choice, error) {
+func (written writtenPlan) choose(modules []string, staging *loader.Staging) ([]Choice, error) {
 	var choices []Choice
 
 	for _, chosen := range written.Choices {
-		role, err := loading.Offered(chosen.Role)
+		role, err := staging.Offered(chosen.Role)
 
 		if err != nil {
 			return choices, err
@@ -68,7 +68,7 @@ func (written writtenPlan) choose(modules []string, loading *loader.Loader) ([]C
 			return choices, values.Invalid
 		}
 
-		if err := loading.Choose(role, modules[seed]); err != nil {
+		if err := staging.Choose(role, modules[seed]); err != nil {
 			return choices, err
 		}
 
@@ -78,11 +78,11 @@ func (written writtenPlan) choose(modules []string, loading *loader.Loader) ([]C
 	return choices, nil
 }
 
-func (written writtenPlan) resolve(loading *loader.Loader) ([]values.Contract, error) {
+func (written writtenPlan) resolve(staging *loader.Staging) ([]values.Contract, error) {
 	var roles []values.Contract
 
 	for _, service := range written.Roles {
-		role, err := loading.Offered(service)
+		role, err := staging.Offered(service)
 
 		if err != nil {
 			return roles, err
@@ -91,7 +91,7 @@ func (written writtenPlan) resolve(loading *loader.Loader) ([]values.Contract, e
 		roles = append(roles, role)
 	}
 
-	_, err := loading.Offered(written.Terminal)
+	_, err := staging.Offered(written.Terminal)
 
 	return roles, err
 }
@@ -103,7 +103,7 @@ func Derive(source []byte, seeds [][]byte, given Settings) (Derived, error) {
 		return Derived{}, err
 	}
 
-	declared, loading, err := open(given)
+	declared, staging, err := open(given)
 
 	if err != nil {
 		return Derived{}, err
@@ -113,25 +113,25 @@ func Derive(source []byte, seeds [][]byte, given Settings) (Derived, error) {
 		return Derived{}, values.Unsupported
 	}
 
-	modules, err := written.load(seeds, loading)
+	modules, err := written.load(seeds, staging)
 
 	if err != nil {
 		return Derived{}, err
 	}
 
-	choices, err := written.choose(modules, loading)
+	choices, err := written.choose(modules, staging)
 
 	if err != nil {
 		return Derived{}, err
 	}
 
-	roles, err := written.resolve(loading)
+	roles, err := written.resolve(staging)
 
 	if err != nil {
 		return Derived{}, err
 	}
 
-	approved, facilities := loading.Derive(modules)
+	approved, facilities := staging.Derive(modules)
 	decided := policy{ID: written.Policy, Approve: approved, Facilities: facilities}
 	text, _ := json.MarshalIndent(decided, "", "  ")
 
