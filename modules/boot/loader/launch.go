@@ -124,13 +124,16 @@ func (loader *Loader) Cancel(process string, kernel Kernel) (string, values.Fail
 }
 
 func (loader *Loader) Finished(kernel Kernel) ([]Launched, values.Failure) {
-	var finished, running []Launched
+	var (
+		finished, running []Launched
+		refused           values.Failure
+	)
 
 	for _, found := range loader.Launches {
 		outcome, taken, failure := kernel.Take(found.call)
 
 		if failure.Failed {
-			return finished, failure
+			refused = failure
 		}
 
 		if !taken {
@@ -139,19 +142,17 @@ func (loader *Loader) Finished(kernel Kernel) ([]Launched, values.Failure) {
 			continue
 		}
 
-		if _, over := ended(found.Process, kernel); !over {
-			if failure := kernel.Kill(found.Process); failure.Failed {
-				return finished, failure
-			}
-		}
-
 		found.Outcome = outcome
 		finished = append(finished, found)
+
+		if failure := stop(found.Process, kernel); failure.Failed {
+			refused = failure
+		}
 	}
 
 	loader.Launches = running
 
-	return finished, values.Failure{}
+	return finished, refused
 }
 
 func (loader *Loader) Faulted(kernel Kernel) []string {

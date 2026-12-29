@@ -102,7 +102,10 @@ func (loader *Loader) restore(choices []choice) {
 }
 
 func (loader *Loader) Settle(now uint64, kernel Kernel) ([]Settled, values.Failure) {
-	var settled []Settled
+	var (
+		settled []Settled
+		refused values.Failure
+	)
 
 	pending := loader.Replacing
 	loader.Replacing = []Replacement{}
@@ -127,19 +130,17 @@ func (loader *Loader) Settle(now uint64, kernel Kernel) ([]Settled, values.Failu
 		}
 
 		if result.Failure.Failed {
-			if !over {
-				if failure := kernel.Kill(process); failure.Failed {
-					return settled, failure
-				}
-			}
-
 			loader.restore(waiting.choices)
+
+			if failure := stop(process, kernel); failure.Failed {
+				refused = failure
+			}
 		}
 
 		settled = append(settled, result)
 	}
 
-	return settled, values.Failure{}
+	return settled, refused
 }
 
 func (loader *Loader) cutOver(old string, candidate Instance, kernel Kernel) (string, values.Failure) {

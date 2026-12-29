@@ -150,6 +150,8 @@ func (loader *Loader) activateWithin(
 
 	path[module] = true
 
+	defer delete(path, module)
+
 	instance, failure := loader.build(module, path, kernel)
 
 	if failure.Failed {

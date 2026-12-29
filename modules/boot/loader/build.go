@@ -21,8 +21,6 @@ func (loader *Loader) build(module string, path map[string]bool, kernel Kernel) 
 		return Instance{}, failure
 	}
 
-	delete(path, module)
-
 	staged := values.Staged{
 		Module:  module,
 		Profile: loader.Profile,

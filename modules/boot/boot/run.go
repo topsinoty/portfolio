@@ -69,21 +69,17 @@ func (boot *Controller) settle(now uint64, system System) (bool, values.Failure)
 
 	settled, failure := boot.loader.Settle(now, system)
 
-	if failure.Failed {
-		return false, failure
-	}
-
 	for _, found := range settled {
 		if found.Waiter == "" {
 			continue
 		}
 
-		if failure := reply(found.Waiter, replacement(found), found.Failure, system); failure.Failed {
-			return false, failure
+		if refused := reply(found.Waiter, replacement(found), found.Failure, system); refused.Failed {
+			failure = refused
 		}
 	}
 
-	return len(settled) > 0 || len(finished) > 0, values.Failure{}
+	return len(settled) > 0 || len(finished) > 0, failure
 }
 
 func replacement(settled loader.Settled) map[string]string {

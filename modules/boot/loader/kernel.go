@@ -37,6 +37,14 @@ func serving(thread string, kernel Kernel) bool {
 	return !failure.Failed && state == values.Waiting
 }
 
+func stop(process string, kernel Kernel) values.Failure {
+	if _, over := ended(process, kernel); over {
+		return values.Failure{}
+	}
+
+	return kernel.Kill(process)
+}
+
 func ended(process string, kernel Kernel) (values.Ended, bool) {
 	found, failure := kernel.Wait(process)
 
