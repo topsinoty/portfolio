@@ -1,18 +1,7 @@
 go 1.27.5
 
 use (
-	./lib/go
 	./modules/boot
-	./modules/display-manager
-	./modules/display-server
-	./modules/fs
-	./modules/journal
-	./modules/kernel
-	./modules/libauthpol
-	./modules/pkgm
-	./modules/reset
-	./modules/supervisor
-	./modules/terminal
 	./os/share/go
 	./tools/pack
 )

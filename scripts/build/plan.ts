@@ -38,7 +38,7 @@ export async function derivedPlan() {
   );
   const host = {
     profile: "",
-    kernel: await image(`modules/${chosen.kernel}/build/index.js`),
+    kernel: await image(`build/modules/${chosen.kernel}/index.js`),
     settings: {
       profile: await bytes("os/etc/profile.toml"),
       policy: { id: "", approve: [], facilities: [] },
@@ -52,7 +52,7 @@ export async function derivedPlan() {
   };
   const system = await startKernel(host, await image("modules/boot/build/index.js"));
   const seeds = await Promise.all(
-    chosen.seeds.map(async (seed) => bytes(`modules/${seed}/build/artifact.wasm`)),
+    chosen.seeds.map(async (seed) => bytes(`build/modules/${seed}/artifact.wasm`)),
   );
   const { policy, ...pinned } = await system.derive(source, seeds);
 

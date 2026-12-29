@@ -43,6 +43,12 @@ def run(command, name=None):
     return results
 
 
+def released():
+    for path in sorted(Path("build/modules").glob("*/tests.tap")):
+        for line in path.read_text().splitlines():
+            yield from outcomes(line, "tap")
+
+
 def injected(results):
     passed = {name for name, ok in results if ok}
     components = tomllib.loads(Path("test/failures.toml").read_text()).values()
@@ -68,6 +74,7 @@ def main():
     results = run(["python3", "scripts/contracts/contracts.py"], CONTRACTS)
     for command in [["pnpm", "build"], *MODULES, BROWSER]:
         results += run(command)
+    results += released()
     results.append(("V02: each component in test/failures.toml has failure-injection tests that passed", injected(results)))
     proven = recorded(results)
     proven.pop(next(rule for rule, record in proven.items() if record["status"] == "PASS"))

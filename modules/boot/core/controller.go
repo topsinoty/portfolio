@@ -3,7 +3,7 @@ package core
 import (
 	"strconv"
 
-	"topsinoty.com/lib/go/values"
+	"github.com/topsinoty/topsi-lib/go/values"
 )
 
 type Controller struct {

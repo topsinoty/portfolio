@@ -19,21 +19,25 @@ only in CI and on a developer's machine.
 The portable core is Platform, Boot, Kernel with Process, and Loader. Everything else is a
 service selected by role in the boot plan ([Service rules](rules/services.md)).
 
-| Part                    | Owner                                                       | Runs in                     |
-| ----------------------- | ----------------------------------------------------------- | --------------------------- |
-| Platform                | `os/boot/platform`, mechanisms only                         | Kernel Worker               |
-| Browser host            | `os/boot/host`: Workers, storage, frames                    | Kernel Worker               |
-| Presentation adapter    | `os/boot/display`, the only code on the page                | Main thread                 |
-| Boot controller, Loader | `modules/boot`, which `os/boot` only hosts                  | Kernel Worker               |
-| Kernel and Process      | `modules/kernel`, or another kernel the plan names          | Kernel Worker               |
-| Files                   | `modules/fs`                                                | Own Worker                  |
-| Display, Session        | `modules/display-server`                                    | Own Worker                  |
-| DisplayManager          | `modules/display-manager`, or another module the plan seeds | Own Worker                  |
-| Applications            | `modules/terminal`, and installed applications              | Own Workers, one per window |
-| Packages, Catalog       | `modules/pkgm`, also the program that installs              | Own Worker                  |
-| Journal                 | `modules/journal`                                           | Own Worker                  |
-| Supervisor              | `modules/supervisor`                                        | Own Worker                  |
-| Programs                | `modules/pkgm`, `modules/reset` and installed programs      | Own Workers                 |
+| Part                    | Owner                                                     | Runs in                     |
+| ----------------------- | --------------------------------------------------------- | --------------------------- |
+| Platform                | `os/boot/platform`, mechanisms only                       | Kernel Worker               |
+| Browser host            | `os/boot/host`: Workers, storage, frames                  | Kernel Worker               |
+| Presentation adapter    | `os/boot/display`, the only code on the page              | Main thread                 |
+| Boot controller, Loader | `modules/boot`, which `os/boot` only hosts                | Kernel Worker               |
+| Kernel and Process      | `topsi-kernel`, or another kernel the plan names          | Kernel Worker               |
+| Files                   | `topsi-fs`                                                | Own Worker                  |
+| Display, Session        | `topsi-display-server`                                    | Own Worker                  |
+| DisplayManager          | `topsi-display-manager`, or another module the plan seeds | Own Worker                  |
+| Applications            | `topsi-terminal`, and installed applications              | Own Workers, one per window |
+| Packages, Catalog       | `topsi-pkgm`, also the program that installs              | Own Worker                  |
+| Journal                 | `topsi-journal`                                           | Own Worker                  |
+| Supervisor              | `topsi-supervisor`                                        | Own Worker                  |
+| Programs                | `topsi-pkgm`, `topsi-reset` and installed programs        | Own Workers                 |
+
+An owner named `topsi-<id>` is a repository of its own, `topsinoty/topsi-<id>`. Its release holds the built component,
+what it declares, its contracts and the outcome of its tests, and `os/etc/modules.toml` pins it by its SHA-256. The
+build takes nothing else from a module, so it cannot tell which language one is written in (F03).
 
 Each process is one Worker, its domain (P06). Processes reach each other only through granted links to contracts
 (I01–I07), so holding a link is the permission.
@@ -63,6 +67,7 @@ starts the kernel the plan names and connects it to the bootloader (B09).
 | Public pages: content, schemas, templates, styles | `os/srv/site`                                        |
 | The bounds, or what starts at boot                | `os/etc/*.toml`                                      |
 | What a module may do                              | Its manifest                                         |
+| Which release of a module is built in             | `os/etc/modules.toml`                                |
 | The CV page builder's pinned artifact             | `scripts/build/site.toml`                            |
 | Build tooling                                     | `scripts/`                                           |
 
@@ -119,7 +124,7 @@ fixed.
 ### Code
 
 - `Bounds` in `os/boot/platform/platform.ts` restates a shape the contracts already declare.
-- `scripts/build/wasm.ts` picks a build by the language it finds. It goes when each module is built in its own repository.
+- No check compares the shared types in `topsi-lib` with the ones here. A change to them needs a release of `topsi-lib` and of the modules that use them.
 - TypeScript is the only language besides Go that an example proves, with `docs/examples/journal/ts`.
 
 ## See also

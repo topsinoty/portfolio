@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"topsinoty.com/lib/go/test"
-	"topsinoty.com/lib/go/values"
+	"github.com/topsinoty/topsi-lib/go/test"
+	"github.com/topsinoty/topsi-lib/go/values"
 	"topsinoty.com/modules/boot/adapters"
 	"topsinoty.com/modules/boot/core"
 	"topsinoty.com/modules/boot/loader"

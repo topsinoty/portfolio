@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"topsinoty.com/lib/go/test"
+	"github.com/topsinoty/topsi-lib/go/test"
 	"topsinoty.com/modules/boot/loader"
 )
 
@@ -43,7 +43,7 @@ func Test_f05_v01_the_trusted_base_lists_each_privilege_owner_and_enforcement_an
 	}
 
 	privileged := []string{
-		"modules/kernel",
+		"build/modules/kernel",
 		"modules/boot/loader",
 		"modules/boot",
 		"tools/transpile",
@@ -62,7 +62,7 @@ func Test_f05_v01_the_trusted_base_lists_each_privilege_owner_and_enforcement_an
 func Test_f01_every_built_service_crosses_components_only_through_catalog_contracts(t *testing.T) {
 	admission := admitting(t)
 
-	folders, err := os.ReadDir("../..")
+	folders, err := os.ReadDir(filepath.Join(root, "build/modules"))
 
 	if err != nil {
 		t.Fatal(err)
@@ -71,13 +71,13 @@ func Test_f01_every_built_service_crosses_components_only_through_catalog_contra
 	var admitted, want []string
 
 	for _, folder := range folders {
-		base := filepath.Join("../..", folder.Name())
+		base := filepath.Join(root, "build/modules", folder.Name())
 
 		if _, missing := os.Stat(filepath.Join(base, "manifest.toml")); missing != nil {
 			continue
 		}
 
-		artifact, _ := os.ReadFile(filepath.Join(base, "build/artifact.wasm"))
+		artifact, _ := os.ReadFile(filepath.Join(base, "artifact.wasm"))
 		stage, refused := admission.Load(artifact)
 		test.Expect(t, refused, "ok")
 
@@ -95,7 +95,7 @@ func Test_f03_the_journal_built_by_cargo_and_by_componentize_js_is_admitted_alik
 
 	var manifests []loader.Manifest
 
-	for _, path := range []string{"modules/journal/build/artifact.wasm", "docs/examples/journal/ts/build/artifact.wasm"} {
+	for _, path := range []string{"build/modules/journal/artifact.wasm", "docs/examples/journal/ts/build/artifact.wasm"} {
 		artifact, _ := os.ReadFile(filepath.Join(root, path))
 		stage, refused := admission.Load(artifact)
 		test.Expect(t, refused, "ok")

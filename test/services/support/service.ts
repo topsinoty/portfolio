@@ -120,7 +120,7 @@ export async function contract(
   }
 
   const builds = [
-    { name: title, path: `modules/${module}/build/artifact.wasm` },
+    { name: title, path: `build/modules/${module}/artifact.wasm` },
     ...twins.map((folder) => ({
       name: `${title} (${paths.basename(folder)})`,
       path: `${folder}/build/artifact.wasm`,

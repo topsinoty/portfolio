@@ -45,7 +45,7 @@ await test("B10: a running system derives the policy it runs on from its own see
   const { seeds: names } = plan.parse(parse(new TextDecoder().decode(written)));
   const seeds = await Promise.all(
     names.map(
-      async (name) => new Uint8Array(await readFile(`modules/${name}/build/artifact.wasm`)),
+      async (name) => new Uint8Array(await readFile(`build/modules/${name}/artifact.wasm`)),
     ),
   );
   const host = await nodeHost();
@@ -66,7 +66,7 @@ await test("B09: one plan reaches readiness on two different kernels with the sa
     JSON.parse(await readFile("os/share/contracts/catalog.json", "utf8")),
   );
   const roles = trusted.filter(({ service }) => service === "os.journal#Journal");
-  const journal = new Uint8Array(await readFile("modules/journal/build/artifact.wasm"));
+  const journal = new Uint8Array(await readFile("build/modules/journal/artifact.wasm"));
   const requested = { ...empty, roles, seeds: [journal] };
   const shipped = await nodeHost();
   const digests = [];

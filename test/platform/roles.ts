@@ -15,7 +15,7 @@ await test("P09 S12: display and files start with what policy approves for their
     ["os.display#Display", "os.files#Files"].includes(entry.service),
   );
   const seeds = await Promise.all(
-    ["display-server", "fs"].map(async (name) => readFile(`modules/${name}/build/artifact.wasm`)),
+    ["display-server", "fs"].map(async (name) => readFile(`build/modules/${name}/artifact.wasm`)),
   );
 
   assert.equal(roles.length, 2);

@@ -1,6 +1,6 @@
 package loader
 
-import "topsinoty.com/lib/go/values"
+import "github.com/topsinoty/topsi-lib/go/values"
 
 const (
 	AbsentProvider   = "absent"

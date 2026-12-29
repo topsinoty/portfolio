@@ -17,7 +17,7 @@ function packages(stored: ReadonlyMap<string, string>) {
 }
 
 await test("D05 S05: installation is an ordinary program a terminal runs, and Packages retains what it installs", async () => {
-  const artifact = new Uint8Array(await readFile("modules/journal/build/artifact.wasm"));
+  const artifact = new Uint8Array(await readFile("build/modules/journal/artifact.wasm"));
   const stored = new Map([["files/tree", tree(artifact)]]);
   const machine = await boot(stored, ["pkgm", "reset"], reset);
 
@@ -40,7 +40,7 @@ await test("D05 S05: installation is an ordinary program a terminal runs, and Pa
 await test("S02: two installations at the same moment both remain", async () => {
   const files = await Promise.all(
     ["journal", "reset"].map(async (name) => {
-      const file = await readFile(`modules/${name}/build/artifact.wasm`);
+      const file = await readFile(`build/modules/${name}/artifact.wasm`);
 
       return `"/home/${name}.wasm":"${file.toString("base64")}"`;
     }),

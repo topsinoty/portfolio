@@ -3,7 +3,7 @@ package boot_test
 import (
 	"testing"
 
-	"topsinoty.com/lib/go/test"
+	"github.com/topsinoty/topsi-lib/go/test"
 	"topsinoty.com/modules/boot/adapters"
 	"topsinoty.com/modules/boot/core"
 )

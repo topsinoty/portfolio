@@ -8,8 +8,7 @@ from pathlib import Path
 
 import evidence
 
-GO_FOLDERS = ("lib", "modules", "tools")
-LIMITS = {"scripts/**/*.py": 100, "tools/*/src/**/*.rs": 300, **{f"{folder}/**/*.go": 300 for folder in GO_FOLDERS}}
+LIMITS = {"scripts/**/*.py": 100, "tools/*/src/**/*.rs": 300, "modules/**/*.go": 300, "tools/**/*.go": 300}
 GO = "config/golangci.yaml"
 DOCS = ["uv", "run", "--no-project", "--with-requirements", "scripts/docs/requirements.txt", "--"]
 

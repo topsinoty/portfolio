@@ -4,7 +4,7 @@ import (
 	"errors"
 	"slices"
 
-	"topsinoty.com/lib/go/values"
+	"github.com/topsinoty/topsi-lib/go/values"
 )
 
 type replacement struct {

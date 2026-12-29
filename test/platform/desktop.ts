@@ -21,7 +21,7 @@ async function boot(stored: Map<string, string>) {
     services.some((service) => entry.service.startsWith(`os.${service}#`)),
   );
   const seeds = await Promise.all(
-    modules.map(async (name) => readFile(`modules/${name}/build/artifact.wasm`)),
+    modules.map(async (name) => readFile(`build/modules/${name}/artifact.wasm`)),
   );
   const host = await nodeHost(stored);
   const image: unknown = await import(

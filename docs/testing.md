@@ -18,14 +18,15 @@ Run every check through `mise exec node@26.15.1 pnpm@12.28.0 python@3.12 --`.
 
 ### Setup
 
-- A fresh clone needs the network once. Run `mise install`, then `pnpm install`. Its `postinstall` generates the
-  Go bindings of every contract, builds every component in `modules/` and `tools/`, and
+- A fresh clone needs the network once. Run `mise install`, then `pnpm install`. Its `postinstall` generates everything Git does not hold: it fetches the pinned modules, generates the bindings of the bootloader, builds it and `tools/`, and
   derives the policy. The first `pnpm check` also downloads the Python packages of the docs and the CV page builder.
   After that, the checks run offline.
 - `pnpm install` generates nothing when the dependencies are already current. After pulling changes, run
   `pnpm generate`.
-- A Go module is built with TinyGo, a Rust crate with Cargo. `tools/pack` packs a module with a `manifest.toml` into
-  `build/artifact.wasm`; the bootloader and the kernel, which have none, are transpiled to `build/index.js`.
+- `tools/pack` packs each fetched module with a `manifest.toml` into an `artifact.wasm`. The bootloader and the kernel,
+  which have none, are transpiled to an `index.js`.
+- The unit tests of a module run in its own repository. Its release holds their outcome, and `pnpm evidence` files it
+  under the rules with the rest.
 - Each twin in `docs/examples/<name>/<language>/` has its own `manifest.toml` declaring the contract it serves. The
   build makes it with componentize-js and packs it with that manifest, so the platform and service tests run the same
   cases on both (F03).

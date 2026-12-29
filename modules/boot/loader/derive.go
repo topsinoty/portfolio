@@ -3,7 +3,7 @@ package loader
 import (
 	"slices"
 
-	"topsinoty.com/lib/go/values"
+	"github.com/topsinoty/topsi-lib/go/values"
 )
 
 func (staging *Staging) Offered(service string) (values.Contract, error) {

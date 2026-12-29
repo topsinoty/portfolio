@@ -61,7 +61,7 @@ follow RFC 2119. Lint enforces what it can (`config/eslint.ts`, `config/boundari
   lives once, in the function that owns the rule, and the caller passes the failure on. An id that names nothing is
   `MISSING` from the lookup, not `INVALID` from a check before it.
 - **A failure is an `error`.** A contract's reasons, such as `values.Missing`, are Go errors: return them, check them
-  with `errors.Is` and combine them with `errors.Join`. Only `lib/go/wire` turns one into the contract's
+  with `errors.Is` and combine them with `errors.Join`. Only `wire` in `topsi-lib` turns one into the contract's
   type, so a module in another language sees the contract and never Go.
 - **No failure that cannot happen.** Encoding our own structs cannot fail, so its error is not handled.
 
@@ -80,7 +80,7 @@ each boundary keeps apart.
   steps an operation needs, in that order, in one function. New state MUST be published only after it is persisted.
 - **A name says what happens.** `open`, `locate`, `live` or `handle` alone does not. Name the thing and the effect.
 
-A module with state and rules of its own has this shape, with `modules/fs` as the example:
+A module with state and rules of its own has this shape, with `topsi-fs` as the example:
 
 | Place                | Holds                                                                                    | MUST NOT                                                       |
 | -------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
@@ -90,14 +90,14 @@ A module with state and rules of its own has this shape, with `modules/fs` as th
 | `test/`              | The Go tests of the core, with its ports faked                                           | Need a name exported for the test alone                        |
 | `modules/<x>/` files | The manifest, the contracts and the authority rules                                      |                                                                |
 
-- A module that only passes calls on, or whose state is one value, such as `reset`, `journal` or `terminal`, stays one
+- A module that only passes calls on, or whose state is one value, such as `topsi-reset`, `topsi-journal` or `topsi-terminal`, stays one
   package: `main.go` and a file for each concern. It gets a `core/` when it gets rules worth testing alone.
 - `modules/boot/loader` is a second core inside the bootloader, and follows the rules for `core/`.
-- `lib/go` holds the Go code that every Go module needs: failures, the conversion to and from the bindings, and the
+- `topsinoty/topsi-lib` holds the Go code that a Go module needs: failures, the conversion to and from the bindings, and the
   check of outside data. A module in another language never needs it. A type that one or two modules use MUST stay in
   them.
 - No module may import another, or know which language it is written in. What modules share is a contract. A provider
-  that holds nothing, such as `modules/libauthpol`, MAY be joined into the component that calls it: the caller names its
+  that holds nothing, such as `topsi-libauthpol`, MAY be joined into the component that calls it: the caller names its
   contract under `libraries` in its manifest, and the build joins them.
 
 `pnpm check` enforces the import direction with `depguard` (`config/golangci.yaml`) and `scripts/check/check.py`. Review
@@ -136,10 +136,10 @@ where it removes hand-written code. A new library MUST be widely used, maintaine
 install scripts. There MUST NOT be a second library for something an existing one does.
 
 Go code MUST check outside data with `validator` tags on the struct it is read into, not with a condition per field.
-`lib/go/input` holds the one validator, with `input.TOML` and `input.JSON`, which read, refuse unknown keys
+`input` in `topsi-lib` holds the one validator, with `input.TOML` and `input.JSON`, which read, refuse unknown keys
 and check in one call. The struct that is read SHOULD be the one the code uses, not one copied into it.
 
-Contract results are turned into Go values and back only by `lib/go/wire`. A handler returns its value and an
+Contract results are turned into Go values and back only by `wire` in `topsi-lib`. A handler returns its value and an
 `error`. `wire.Take` opens a result that was received, and `wire.Answer` or `wire.Done` makes the one to return.
 
 ## Scripts
@@ -148,7 +148,7 @@ TypeScript is a host adapter only and MUST NOT own package logic. Tooling is wri
 Python, and otherwise as a TypeScript script run on its own. No Python script only starts TypeScript. `scripts/` has one folder per job:
 
 - `contracts/` generates everything built from the Smithy files.
-- `build/` builds each package in `modules/` and `tools/`, the policy and `dist/`.
+- `build/` fetches the pinned modules, builds the bootloader and `tools/`, the policy and `dist/`.
 - `check/` holds the gate and the evidence report, which run the same test commands.
 - `docs/` holds the MkDocs hook and what it draws.
 

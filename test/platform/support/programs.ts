@@ -14,7 +14,7 @@ const entries = catalog.parse(
   JSON.parse(await readFile("os/share/contracts/catalog.json", "utf8")),
 );
 const command = entries.find((entry) => entry.service === "os.program#Program");
-export const reset = await readFile("modules/reset/build/artifact.id", "utf8");
+export const reset = await readFile("build/modules/reset/artifact.id", "utf8");
 const window = z.object({ key: z.string() });
 const surface = z.object({ text: z.string() });
 const view = z.object({ window, surface: z.nullish(surface) });
@@ -64,7 +64,7 @@ export async function boot(
   );
   const seeds = await Promise.all(
     [...base, ...extra].map(
-      async (name) => new Uint8Array(await readFile(`modules/${name}/build/artifact.wasm`)),
+      async (name) => new Uint8Array(await readFile(`build/modules/${name}/artifact.wasm`)),
     ),
   );
   const host = await nodeHost(stored);

@@ -6,3 +6,4 @@ golangci-lint = '2.16.0'
 uv = '0.14.0'
 lychee = '0.24.2'
 'github:bytecodealliance/wac' = { version = '0.12.1', rename_exe = 'wac' }
+'go:go.bytecodealliance.org/cmd/wit-bindgen-go' = '0.7.0'

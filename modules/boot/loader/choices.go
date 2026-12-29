@@ -6,7 +6,7 @@ import (
 	"maps"
 	"slices"
 
-	"topsinoty.com/lib/go/values"
+	"github.com/topsinoty/topsi-lib/go/values"
 )
 
 type choices map[values.Contract]string

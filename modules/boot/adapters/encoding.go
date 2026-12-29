@@ -3,7 +3,7 @@ package adapters
 import (
 	"encoding/json"
 
-	"topsinoty.com/lib/go/values"
+	"github.com/topsinoty/topsi-lib/go/values"
 	"topsinoty.com/modules/boot/loader"
 )
 

@@ -24,7 +24,7 @@ await test("S09: each platform Run asks the plan's Supervisor to investigate, wi
     ["os.journal#Journal", "os.supervisor#Supervisor"].includes(entry.service),
   );
   const seeds = await Promise.all(
-    ["journal", "supervisor"].map(async (name) => readFile(`modules/${name}/build/artifact.wasm`)),
+    ["journal", "supervisor"].map(async (name) => readFile(`build/modules/${name}/artifact.wasm`)),
   );
 
   assert.equal(roles.length, 2);

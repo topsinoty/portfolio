@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"topsinoty.com/lib/go/values"
+	"github.com/topsinoty/topsi-lib/go/values"
 )
 
 type releaseAnswer struct {

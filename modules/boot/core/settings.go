@@ -3,8 +3,8 @@ package core
 import (
 	"slices"
 
-	"topsinoty.com/lib/go/input"
-	"topsinoty.com/lib/go/values"
+	"github.com/topsinoty/topsi-lib/go/input"
+	"github.com/topsinoty/topsi-lib/go/values"
 	"topsinoty.com/modules/boot/loader"
 )
 

@@ -9,8 +9,8 @@ import (
 
 	"github.com/BurntSushi/toml"
 
-	"topsinoty.com/lib/go/test"
-	"topsinoty.com/lib/go/values"
+	"github.com/topsinoty/topsi-lib/go/test"
+	"github.com/topsinoty/topsi-lib/go/values"
 	"topsinoty.com/modules/boot/core"
 )
 
@@ -29,7 +29,7 @@ func shippedSeeds(t *testing.T) ([]byte, [][]byte) {
 	var seeds [][]byte
 
 	for _, name := range written.Seeds {
-		seeds = append(seeds, shipped(t, "modules/"+name+"/build/artifact.wasm"))
+		seeds = append(seeds, shipped(t, "build/modules/"+name+"/artifact.wasm"))
 	}
 
 	return source, seeds

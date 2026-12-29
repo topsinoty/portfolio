@@ -34,7 +34,7 @@ export async function nodeHost(
   );
   const transpile = await transpiler(glue);
   const kernel: unknown = await import(
-    new URL("../../../modules/kernel/build/index.js", import.meta.url).href
+    new URL("../../../build/modules/kernel/index.js", import.meta.url).href
   );
   const profile = await read("os/etc/profile.toml");
   const approved = Policy.parse(JSON.parse(await readFile("os/etc/policy.json", "utf8")));

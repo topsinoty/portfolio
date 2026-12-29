@@ -1,0 +1,41 @@
+# The release of each module the system is built from. Take a new one by changing its pin.
+
+[kernel]
+url = 'https://github.com/topsinoty/topsi-kernel/releases/download/v0.1.0/module.tar.gz'
+sha256 = '7d81eb95b7c082ec19168696b1de3ae518d50d9d4e2550d40c22e48d04504329'
+
+[libauthpol]
+url = 'https://github.com/topsinoty/topsi-libauthpol/releases/download/v0.1.0/module.tar.gz'
+sha256 = '19e6516654eb4a14fef0e4f11fa0c5cc28531f74d23c1f603c537c51269018c7'
+
+[journal]
+url = 'https://github.com/topsinoty/topsi-journal/releases/download/v0.1.0/module.tar.gz'
+sha256 = '87d958f91c3c12764d0952e3afa1b1b8d0e5774d167881fa16c07fb0856878f9'
+
+[supervisor]
+url = 'https://github.com/topsinoty/topsi-supervisor/releases/download/v0.1.0/module.tar.gz'
+sha256 = '50cc7143d734b9e25396dfcf0f07c90b95523a665fb971dc6d7b739a80802f79'
+
+[fs]
+url = 'https://github.com/topsinoty/topsi-fs/releases/download/v0.1.0/module.tar.gz'
+sha256 = '8ce83ca049acc685fd0cc8e91c010876cf50d9fc25be1dcdb6a5c285ff116068'
+
+[display-server]
+url = 'https://github.com/topsinoty/topsi-display-server/releases/download/v0.1.0/module.tar.gz'
+sha256 = '0f8794fcba2bef992ef9d241c141dc6fb20011e8acefd5d7be0dc747f3181f78'
+
+[display-manager]
+url = 'https://github.com/topsinoty/topsi-display-manager/releases/download/v0.1.0/module.tar.gz'
+sha256 = 'a59318ea174103cc1f6534c16621efdbdffcc0cdc68a639867e8ae1326311f17'
+
+[terminal]
+url = 'https://github.com/topsinoty/topsi-terminal/releases/download/v0.1.0/module.tar.gz'
+sha256 = 'dde58be006144b3c8a60a90c3a42e83310bc5c3ac06aa9456ff783e6b4eb2458'
+
+[pkgm]
+url = 'https://github.com/topsinoty/topsi-pkgm/releases/download/v0.1.0/module.tar.gz'
+sha256 = 'ad6cb8da78defb4ba2b71f479f035a0057f1ce8293679f9895db9f150432af70'
+
+[reset]
+url = 'https://github.com/topsinoty/topsi-reset/releases/download/v0.1.0/module.tar.gz'
+sha256 = 'a225f8c6a4ef385df08777c89e7b7d6412b13c69cb71bfb38ddb9b133b913829'

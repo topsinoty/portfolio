@@ -77,14 +77,14 @@ async function boot() {
       `${system}system.json`,
       json({ bounds, kernel: image, plan: { profile: declared, policy, roles, choices, seeds } }),
     ],
-    [`${system}${image}`, await readFile(`modules/${kernel}/build/index.js`)],
+    [`${system}${image}`, await readFile(`build/modules/${kernel}/index.js`)],
     [`${system}profile.toml`, await readFile("os/etc/profile.toml")],
     [`${system}policy.json`, await readFile("os/etc/policy.json")],
     [`${system}desktop.json`, json({ application })],
     ...(await Promise.all(
       names.map(async (seed): Promise<[string, Uint8Array]> => [
         `${system}seeds/${seed}.wasm`,
-        await readFile(`modules/${seed}/build/artifact.wasm`),
+        await readFile(`build/modules/${seed}/artifact.wasm`),
       ]),
     )),
   ] satisfies Array<[string, Uint8Array]>;

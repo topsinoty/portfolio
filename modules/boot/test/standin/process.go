@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"topsinoty.com/lib/go/values"
+	"github.com/topsinoty/topsi-lib/go/values"
 	"topsinoty.com/modules/boot/loader"
 )
 

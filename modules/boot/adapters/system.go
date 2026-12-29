@@ -3,15 +3,15 @@ package adapters
 import (
 	"go.bytecodealliance.org/cm"
 
-	"topsinoty.com/lib/go/values"
-	"topsinoty.com/lib/go/wire"
+	"github.com/topsinoty/topsi-lib/go/types"
+	"github.com/topsinoty/topsi-lib/go/values"
+	"github.com/topsinoty/topsi-lib/go/wire"
 	"topsinoty.com/modules/boot/core"
 	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/os/share/contracts/call/kernel"
 	"topsinoty.com/os/share/contracts/call/platform"
 	"topsinoty.com/os/share/contracts/call/policy"
 	"topsinoty.com/os/share/contracts/call/process"
-	"topsinoty.com/os/share/contracts/types"
 )
 
 type System struct{}

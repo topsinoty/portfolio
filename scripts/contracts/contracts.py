@@ -9,12 +9,12 @@ from tempfile import TemporaryDirectory
 
 import bindings
 import folder
+import pins
 import schemas
 import wit
 
 OUT = Path("os/share")
 SCHEMAS = Path("build/contracts")
-PINS = Path("scripts/contracts/pins.json")
 
 
 def model():
@@ -56,15 +56,6 @@ def names(shapes):
     return {"operations": found["operation"], "members": found["enum"] | found["structure"]}
 
 
-def pin(catalog):
-    known = json.loads(PINS.read_text())
-    found = {f"{entry['service']}@{entry['version']}": entry["pin"] for entry in catalog}
-    changed = [name for name in found if known.get(name, found[name]) != found[name]]
-    if changed:
-        sys.exit(f"Changed without a new version: {', '.join(changed)}. If it was never released, delete its line in {PINS}.")
-    PINS.write_text(json.dumps(known | found, indent=2, sort_keys=True) + "\n")
-
-
 def generate(shapes):
     shared = {key: shape for key, shape in shapes.items() if wit.namespace(key) == "os.types"}
     types = wit.package("os.types", "types", wit.TYPES, shared)
@@ -84,7 +75,8 @@ def generate(shapes):
 def main():
     shapes = model()
     files, catalog = generate(shapes)
-    pin(catalog)
+    pins.keep(catalog)
+    pins.match(files)
     files["catalog.json"] = json.dumps(catalog, indent=2).encode() + b"\n"
     files["wit/worlds.wit"] = bindings.worlds(catalog).encode()
     with TemporaryDirectory() as scratch:

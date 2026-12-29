@@ -13,7 +13,7 @@ await test("I01 S12: packages starts as a role linked to the loader, files and s
   );
   const roles = entries.filter((entry) => entry.service === "os.packages#Packages");
   const seeds = await Promise.all(
-    ["pkgm", "fs"].map(async (name) => readFile(`modules/${name}/build/artifact.wasm`)),
+    ["pkgm", "fs"].map(async (name) => readFile(`build/modules/${name}/artifact.wasm`)),
   );
 
   assert.equal(roles.length, 1);

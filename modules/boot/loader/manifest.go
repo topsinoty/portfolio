@@ -5,8 +5,8 @@ import (
 	"slices"
 	"unicode/utf8"
 
-	"topsinoty.com/lib/go/input"
-	"topsinoty.com/lib/go/values"
+	"github.com/topsinoty/topsi-lib/go/input"
+	"github.com/topsinoty/topsi-lib/go/values"
 )
 
 type Import struct {

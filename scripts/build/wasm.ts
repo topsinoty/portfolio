@@ -1,6 +1,5 @@
 import { spawn, type SpawnOptions } from "node:child_process";
 import { once } from "node:events";
-import { existsSync } from "node:fs";
 import { glob, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import paths from "node:path";
@@ -11,18 +10,11 @@ import { parse } from "smol-toml";
 import * as z from "zod/mini";
 
 const target = "wasm32-unknown-unknown";
-const members = z.object({ members: z.array(z.string()) });
-const workspace = z.object({ workspace: members });
-const kinds = z.array(z.string());
-const library = z.object({ "crate-type": z.optional(kinds) });
-const named = z.object({ name: z.string() });
-const crate = z.object({ package: named, lib: z.optional(library) });
+const chosen = z.object({ kernel: z.string() });
 
 const examples = "docs/examples";
+const modules = "build/modules";
 const witPath = paths.resolve("os/share/contracts/wit");
-const authority = "modules/libauthpol";
-const names = z.array(z.string());
-const declared = z.object({ libraries: z.optional(names) });
 const separator = "\u{1F}";
 const transpile = [
   "run",
@@ -44,15 +36,6 @@ async function run(command: string, parameters: ReadonlyArray<string>, options: 
   if (child.exitCode !== 0) {
     throw new Error(`${command} ${parameters.join(" ")} exited with ${String(child.exitCode)}`);
   }
-}
-
-async function workspaceMembers() {
-  const crates = workspace.parse(parse(await readFile("Cargo.toml", "utf8"))).workspace.members;
-  const work = await readFile("go.work", "utf8");
-  const lines = work.split("\n").map((line) => line.trim());
-  const modules = lines.filter((line) => line.startsWith("./")).map((line) => line.slice(2));
-
-  return [...new Set([...crates, ...modules])];
 }
 
 export async function pack(component: string, manifest: string, artifact: string) {
@@ -90,26 +73,34 @@ async function buildExample(manifest: string) {
   await pack(`${folder}/build/package.wasm`, manifest, `${folder}/build/artifact.wasm`);
 }
 
-async function buildRust(
-  folder: string,
-  name: string,
-  flags: ReadonlyArray<string>,
-  output: string,
-) {
-  await run("cargo", ["build", "--locked", "--target", target, "--release", "-p", name], {
+async function buildTranspiler() {
+  const registry = process.env["CARGO_HOME"] ?? `${homedir()}/.cargo`;
+  const flags = [
+    `--remap-path-prefix=${registry}=/cargo`,
+    `--remap-path-prefix=${process.cwd()}=/src`,
+  ];
+
+  await run("cargo", ["build", "--locked", "--target", target, "--release", "-p", "os-transpile"], {
     env: { ...process.env, CARGO_ENCODED_RUSTFLAGS: flags.join(separator) },
   });
 
-  const compiled = `${output}/${name.replaceAll("-", "_")}.wasm`;
+  const output = `${process.env["CARGO_TARGET_DIR"] ?? "target"}/${target}/release`;
+  const component = await componentNew(await readFile(`${output}/os_transpile.wasm`));
 
-  await finish(folder, await componentNew(await readFile(compiled)));
+  await mkdir("tools/transpile/build", { recursive: true });
+  await writeFile("tools/transpile/build/package.wasm", component);
+  await transpiled("tools/transpile/build/package.wasm", "tools/transpile/build/index.js");
 }
 
-async function buildGo(folder: string) {
-  const world = `module:worlds/${paths.basename(folder)}`;
-  const core = `${folder}/build/core.wasm`;
+async function transpiled(component: string, image: string) {
+  await run("cargo", [...transpile, component, image]);
+}
 
-  await mkdir(`${folder}/build`, { recursive: true });
+async function buildBoot() {
+  const build = "modules/boot/build";
+  const library = `${modules}/libauthpol/package.wasm`;
+
+  await mkdir(build, { recursive: true });
   await run("tinygo", [
     "build",
     "-target=wasm-unknown",
@@ -117,93 +108,51 @@ async function buildGo(folder: string) {
     "-no-debug",
     "-opt=z",
     "-o",
-    core,
-    `./${folder}`,
+    `${build}/core.wasm`,
+    "./modules/boot",
   ]);
-  const binary = await readFile(core);
+
+  const binary = await readFile(`${build}/core.wasm`);
+  const world = "module:worlds/boot";
   const component = await componentNew(await componentEmbed({ binary, witPath, world }));
 
-  await finish(folder, (await hasLibraries(folder)) ? await joined(folder, component) : component);
+  await writeFile(`${build}/alone.wasm`, component);
+  await run("wac", [
+    "plug",
+    `${build}/alone.wasm`,
+    "--plug",
+    library,
+    "-o",
+    `${build}/package.wasm`,
+  ]);
+  await transpiled(`${build}/package.wasm`, `${build}/index.js`);
 }
 
-async function hasLibraries(folder: string) {
-  const name = existsSync(`${folder}/manifest.toml`) ? "manifest.toml" : "world.toml";
+async function packModule(manifest: string) {
+  const folder = paths.dirname(manifest);
 
-  const { libraries } = declared.parse(parse(await readFile(`${folder}/${name}`, "utf8")));
-
-  return Boolean(libraries);
+  await pack(`${folder}/package.wasm`, manifest, `${folder}/artifact.wasm`);
 }
 
-async function joined(folder: string, component: Uint8Array) {
-  const alone = `${folder}/build/alone.wasm`;
-  const whole = `${folder}/build/whole.wasm`;
+async function kernelImage() {
+  const { kernel } = chosen.parse(parse(await readFile("os/etc/plan.toml", "utf8")));
 
-  await writeFile(alone, component);
-  await run("wac", ["plug", alone, "--plug", `${authority}/build/package.wasm`, "-o", whole]);
-
-  return readFile(whole);
+  await transpiled(`${modules}/${kernel}/package.wasm`, `${modules}/${kernel}/index.js`);
 }
 
-async function finish(folder: string, component: Uint8Array) {
-  const isService = existsSync(`${folder}/manifest.toml`);
-
-  await mkdir(`${folder}/build`, { recursive: true });
-  await writeFile(`${folder}/build/package.wasm`, component);
-
-  if (!isService) {
-    await run("cargo", [...transpile, `${folder}/build/package.wasm`, `${folder}/build/index.js`]);
-
-    return;
-  }
-
-  await pack(
-    `${folder}/build/package.wasm`,
-    `${folder}/manifest.toml`,
-    `${folder}/build/artifact.wasm`,
-  );
-}
-
-async function buildWasm(folders: ReadonlyArray<string>) {
-  const registry = process.env["CARGO_HOME"] ?? `${homedir()}/.cargo`;
-  const flags = [
-    `--remap-path-prefix=${registry}=/cargo`,
-    `--remap-path-prefix=${process.cwd()}=/src`,
-  ];
-  const output = `${process.env["CARGO_TARGET_DIR"] ?? "target"}/${target}/release`;
-
-  await buildGo(authority);
-
-  const others = folders.filter((folder) => folder !== authority);
-  const builds = others.map(async (folder) => {
-    const isGo = existsSync(`${folder}/go.mod`);
-    const isDeclared = ["manifest.toml", "world.toml"].some((name) =>
-      existsSync(`${folder}/${name}`),
-    );
-
-    if (isGo && isDeclared) {
-      await buildGo(folder);
-    }
-
-    await buildCrate(folder, flags, output);
-  });
+async function buildWasm() {
   const manifests = await exampleManifests();
+  const fetched = await Array.fromAsync(glob(`${modules}/*/manifest.toml`));
 
-  await Promise.all([...builds, ...manifests.map(async (manifest) => buildExample(manifest))]);
-}
-
-async function buildCrate(folder: string, flags: ReadonlyArray<string>, output: string) {
-  if (!existsSync(`${folder}/Cargo.toml`)) {
-    return;
-  }
-
-  const manifest = crate.parse(parse(await readFile(`${folder}/Cargo.toml`, "utf8")));
-  const isComponent = manifest.lib?.["crate-type"]?.includes("cdylib") ?? false;
-
-  if (isComponent) {
-    await buildRust(folder, manifest.package.name, flags, output);
-  }
+  await Promise.all([
+    buildTranspiler(),
+    buildBoot(),
+    kernelImage(),
+    ...fetched.map(async (manifest) => packModule(manifest)),
+    ...manifests.map(async (manifest) => buildExample(manifest)),
+  ]);
 }
 
 if (import.meta.main) {
-  await buildWasm(await workspaceMembers());
+  await buildWasm();
 }

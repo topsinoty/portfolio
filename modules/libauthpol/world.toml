@@ -1,2 +1,0 @@
-imports = []
-exports = ['os.policy#Policy@0.5.0']

@@ -3,7 +3,7 @@ package core
 import (
 	"errors"
 
-	"topsinoty.com/lib/go/values"
+	"github.com/topsinoty/topsi-lib/go/values"
 )
 
 func (live *epoch) shutdown() (unconfirmed error) {
