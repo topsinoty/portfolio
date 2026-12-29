@@ -47,6 +47,8 @@ follow RFC 2119. Lint enforces what it can (`config/eslint.ts`, `config/boundari
 
 - **One step, one paragraph.** A blank line separates the steps of a function. One comes before every `if`, `for`,
   `switch` and `return` that follows another statement, and after every statement that spans several lines.
+- **One case, one paragraph.** In a `switch` that answers operations, a blank line separates the cases, and a case
+  that only makes a call and returns its result keeps those two lines together.
 - **One field, one line.** A literal with three or more fields MUST be written one field per line, and so MUST a call
   that does not fit in 110 columns.
 - **One name, one line.** Unrelated values MUST NOT share an assignment, as in `a, b := x, y`.
@@ -55,6 +57,10 @@ follow RFC 2119. Lint enforces what it can (`config/eslint.ts`, `config/boundari
   `profile.met()`.
 - **Named constants.** Paths, limits and messages used by a tool SHOULD be constants at the top of the file.
 - **A search is a function.** It returns what it found and whether it found it.
+- **Call, then handle the failure.** A caller MUST NOT check first what the function it calls refuses anyway. The check
+  lives once, in the function that owns the rule, and the caller passes the failure on. An id that names nothing is
+  `MISSING` from the lookup, not `INVALID` from a check before it.
+- **No failure that cannot happen.** Encoding our own structs cannot fail, so its error is not handled.
 
 ## Shape of a module
 
@@ -113,7 +119,6 @@ and check in one call. The struct that is read SHOULD be the one the code uses, 
 
 Contract results are turned into Go values and back only by `modules/contracts/wire`. A handler returns its value and a
 `*types.Error`. `wire.Take` opens a result that was received, and `wire.Answer` or `wire.Done` makes the one to return.
-`StructPartial` checks a nested struct only when the call names each of its fields.
 
 ## Scripts
 

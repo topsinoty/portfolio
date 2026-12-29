@@ -89,12 +89,6 @@ func (loader *Loader) published(role values.Contract) string {
 
 func (loader *Loader) candidate(role values.Contract) (string, values.Failure) {
 	if chosen, found := loader.Choices[role]; found {
-		stage, staged := loader.Staged[chosen]
-
-		if !staged || !slices.Contains(stage.Manifest.Exports, role) {
-			return "", values.Rejected(values.Missing)
-		}
-
 		return chosen, values.Failure{}
 	}
 

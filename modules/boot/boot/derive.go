@@ -133,11 +133,7 @@ func Derive(source []byte, seeds [][]byte, given Settings) (Derived, values.Fail
 
 	approved, facilities := loading.Derive(modules)
 	decided := policy{ID: written.Policy, Approve: approved, Facilities: facilities}
-	text, malformed := json.MarshalIndent(decided, "", "  ")
-
-	if malformed != nil {
-		return Derived{}, values.Rejected(values.Invalid)
-	}
+	text, _ := json.MarshalIndent(decided, "", "  ")
 
 	return Derived{Roles: roles, Choices: choices, Policy: append(text, '\n')}, values.Failure{}
 }

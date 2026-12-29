@@ -72,8 +72,8 @@ func Test_s01_the_loader_returns_the_exact_bytes_of_each_release_it_lists_and_no
 			),
 			"MISSING",
 		},
-		{getting(map[string]string{"service": first.Service, "version": first.Version}), "INVALID"},
-		{asking("GetRelease", "{}"), "INVALID"},
+		{getting(map[string]string{"service": first.Service, "version": first.Version}), "MISSING"},
+		{asking("GetRelease", "{}"), "MISSING"},
 	}
 
 	for _, asked := range refused {

@@ -5,7 +5,6 @@ import (
 	"maps"
 	"slices"
 
-	"topsinoty.com/modules/contracts/input"
 	"topsinoty.com/modules/contracts/values"
 )
 
@@ -73,10 +72,10 @@ func (loader *Loader) named(name string) (string, values.Failure) {
 
 func (loader *Loader) invocation(payload []byte, kernel Kernel) (Instance, values.Failure) {
 	var given struct {
-		Program string `json:"program" validate:"required"`
+		Program string `json:"program"`
 	}
 
-	if json.Unmarshal(payload, &given) != nil || input.Validate.Struct(given) != nil {
+	if json.Unmarshal(payload, &given) != nil {
 		return Instance{}, values.Rejected(values.Invalid)
 	}
 

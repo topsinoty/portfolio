@@ -82,7 +82,7 @@ func Test_r04_kill_completes_with_every_ordinary_quota_exhausted(t *testing.T) {
 
 		ended, _ := current(machine).Wait(kernel.Loader, process)
 
-		if ended == nil || ended.End != values.Killed || ended.Code != nil {
+		if ended.End != values.Killed || ended.Code != nil {
 			t.Fatal(ended)
 		}
 	}

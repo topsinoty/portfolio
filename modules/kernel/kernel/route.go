@@ -177,12 +177,7 @@ func (epoch *Epoch) failCallsTo(provider string, platform Platform) values.Failu
 }
 
 func (epoch *Epoch) closeLink(route Route, platform Platform) values.Failure {
-	link, known := epoch.Links[route]
-
-	if !known {
-		return values.Failure{}
-	}
-
+	link := epoch.Links[route]
 	delete(epoch.Links, route)
 
 	for _, id := range slices.Sorted(maps.Keys(epoch.Calls)) {

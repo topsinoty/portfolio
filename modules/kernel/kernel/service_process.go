@@ -30,17 +30,7 @@ func (service *Service) Inspect(target string) (values.State, values.Failure) {
 
 func (service *Service) Wait(process string) (values.Ended, values.Failure) {
 	return within(service, func(epoch *Epoch) (values.Ended, values.Failure) {
-		found, failure := epoch.Wait(Loader, process)
-
-		if failure.Failed {
-			return values.Ended{}, failure
-		}
-
-		if found == nil {
-			return values.Ended{}, values.Rejected(values.Busy)
-		}
-
-		return *found, failure
+		return epoch.Wait(Loader, process)
 	})
 }
 

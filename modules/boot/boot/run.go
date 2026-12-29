@@ -15,11 +15,8 @@ func (boot *Controller) unwind(system System) {
 	boot.faults = []string{}
 	boot.finished = []loader.Launched{}
 
-	if boot.epoch != "" {
-		epoch := boot.epoch
-		boot.epoch = ""
-		boot.quarantined = system.Halt(epoch).Failed || boot.quarantined
-	}
+	boot.quarantined = system.Halt(boot.epoch).Failed || boot.quarantined
+	boot.epoch = ""
 }
 
 func (boot *Controller) Shutdown(epoch string, system System) values.Failure {
@@ -58,7 +55,7 @@ func (boot *Controller) run(budget uint64, system System) (bool, values.Failure)
 			return false, failure
 		}
 
-		moved, failure := boot.settle(system)
+		moved, failure := boot.settle(now, system)
 
 		if failure.Failed || !ready && !served && !moved {
 			return false, failure
@@ -70,13 +67,7 @@ func (boot *Controller) run(budget uint64, system System) (bool, values.Failure)
 	}
 }
 
-func (boot *Controller) settle(system System) (bool, values.Failure) {
-	now, failure := system.Now()
-
-	if failure.Failed {
-		return false, failure
-	}
-
+func (boot *Controller) settle(now uint64, system System) (bool, values.Failure) {
 	if failure := boot.loader.Sweep(system); failure.Failed {
 		return false, failure
 	}

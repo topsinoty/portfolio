@@ -16,22 +16,17 @@ type Record struct {
 	Windows       types.Windows   `json:"windows"`
 }
 
-func pin(kept Record) (string, error) {
+func pin(kept Record) string {
 	kept.Revision = ""
-	body, failure := json.Marshal(kept)
 
-	return values.Pin(body), failure
+	return values.Pin(values.Encode(kept))
 }
 
 func Commit(kept Record, filesRevision string) (string, []byte, bool) {
 	kept.FilesRevision = filesRevision
-	revision, failure := pin(kept)
-	kept.Revision = revision
-	body, broken := json.Marshal(kept)
+	kept.Revision = pin(kept)
 
-	encoded := failure == nil && broken == nil
-
-	return revision, body, encoded && Complete(kept.Windows, kept.Terminals, kept.Focused)
+	return kept.Revision, values.Encode(kept), Complete(kept.Windows, kept.Terminals, kept.Focused)
 }
 
 func Read(data []byte) (Record, bool) {
@@ -41,11 +36,7 @@ func Read(data []byte) (Record, bool) {
 		return kept, false
 	}
 
-	canonical, failure := json.Marshal(kept)
-	revision, unpinned := pin(kept)
+	unchanged := bytes.Equal(values.Encode(kept), data) && pin(kept) == kept.Revision
 
-	encoded := failure == nil && unpinned == nil
-	unchanged := bytes.Equal(canonical, data) && revision == kept.Revision
-
-	return kept, encoded && unchanged && Complete(kept.Windows, kept.Terminals, kept.Focused)
+	return kept, unchanged && Complete(kept.Windows, kept.Terminals, kept.Focused)
 }

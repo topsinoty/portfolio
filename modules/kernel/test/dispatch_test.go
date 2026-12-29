@@ -39,14 +39,13 @@ func Test_p04_each_dispatch_cause_is_honoured_and_only_exit_may_carry_a_code(t *
 		t.Fatal(code)
 	}
 
-	if ended, _ := current(machine).Wait(kernel.Loader, processes[0]); ended != nil {
-		t.Fatal(ended)
-	}
+	_, failure := current(machine).Wait(kernel.Loader, processes[0])
+	test.Expect(t, failure, "BUSY")
 
 	for _, process := range processes[1:] {
 		ended, _ := current(machine).Wait(kernel.Loader, process)
 
-		if ended == nil || ended.End != values.Faulted || ended.Code != nil {
+		if ended.End != values.Faulted || ended.Code != nil {
 			t.Fatal(process, ended)
 		}
 	}

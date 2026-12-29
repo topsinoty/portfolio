@@ -227,7 +227,7 @@ func Test_l10_a_dead_provider_is_withdrawn_its_mandatory_consumers_wait_and_opti
 
 	ended, _ := live(booted).Wait(kernel.Loader, provider)
 
-	if ended == nil || ended.End != values.Faulted || ended.Code != nil {
+	if ended.End != values.Faulted || ended.Code != nil {
 		t.Fatal(ended)
 	}
 

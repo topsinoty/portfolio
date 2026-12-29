@@ -10,7 +10,7 @@ import (
 	"topsinoty.com/modules/kernel/kernel"
 )
 
-func say(t *testing.T, handler values.Dispatched, result string) ([]string, *values.Ended) {
+func say(t *testing.T, handler values.Dispatched, result string) ([]string, values.Ended) {
 	t.Helper()
 	machine, platform := booted(t), scripted()
 	consumer, provider, _ := linked(t, machine, platform)
@@ -31,7 +31,7 @@ func Test_q05_f08_a_modeled_error_malformed_output_and_provider_death_are_three_
 	modeled := `{"err":{"rejected":{"reason":"DENIED"}}}`
 	received, ended := say(t, values.Dispatched{Cause: values.Exit, Code: coded(0)}, modeled)
 
-	if !slices.Equal(received, []string{modeled}) || ended != nil {
+	if !slices.Equal(received, []string{modeled}) || ended != (values.Ended{}) {
 		t.Fatal(received, ended)
 	}
 
@@ -51,7 +51,7 @@ func Test_q05_f08_a_modeled_error_malformed_output_and_provider_death_are_three_
 	for _, found := range cases {
 		received, ended := say(t, found.handler, found.result)
 
-		if !slices.Equal(received, []string{found.want}) || ended == nil || ended.End != values.Faulted ||
+		if !slices.Equal(received, []string{found.want}) || ended.End != values.Faulted ||
 			ended.Code != nil {
 			t.Fatal(received, ended)
 		}

@@ -81,6 +81,10 @@ func (epoch *Epoch) ForkThread(
 		return "", values.Rejected(values.Denied)
 	}
 
+	if entry == "" {
+		return "", values.Rejected(values.Invalid)
+	}
+
 	owner, found := epoch.Processes[process]
 
 	if !found {
@@ -183,22 +187,26 @@ func (epoch *Epoch) mark(caller Caller, target, action string, suspended bool) v
 	return values.Failure{}
 }
 
-func (epoch *Epoch) Wait(caller Caller, process string) (*values.Ended, values.Failure) {
+func (epoch *Epoch) Wait(caller Caller, process string) (values.Ended, values.Failure) {
 	if caller.is(process) {
-		return &values.Ended{}, values.Rejected(values.Conflict)
+		return values.Ended{}, values.Rejected(values.Conflict)
 	}
 
 	if !epoch.controls(caller, "Wait") {
-		return &values.Ended{}, values.Rejected(values.Denied)
+		return values.Ended{}, values.Rejected(values.Denied)
 	}
 
 	found, known := epoch.Processes[process]
 
 	if !known {
-		return &values.Ended{}, values.Rejected(values.Missing)
+		return values.Ended{}, values.Rejected(values.Missing)
 	}
 
-	return found.End, values.Failure{}
+	if found.End == nil {
+		return values.Ended{}, values.Rejected(values.Busy)
+	}
+
+	return *found.End, values.Failure{}
 }
 
 func (epoch *Epoch) Kill(caller Caller, process string, platform Platform) values.Failure {

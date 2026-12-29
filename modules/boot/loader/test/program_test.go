@@ -117,7 +117,7 @@ func Test_s05_a_name_no_program_or_several_programs_carry_is_refused_without_a_p
 
 	caller, _ := live(booted).ForkThread(kernel.Loader, consumer, "shell#main", []byte("{}"), platform)
 
-	for name, want := range map[string]string{"absent": "MISSING", "service": "MISSING", "twin": "CONFLICT", "": "INVALID"} {
+	for name, want := range map[string]string{"absent": "MISSING", "service": "MISSING", "twin": "CONFLICT", "": "MISSING"} {
 		live(
 			booted,
 		).Route(consumer, caller, iface("Program"), "Run", []byte(`{"arguments":[],"program":"`+name+`"}`), platform)

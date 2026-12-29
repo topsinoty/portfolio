@@ -1,7 +1,6 @@
 package kernel
 
 import (
-	"topsinoty.com/modules/contracts/input"
 	"topsinoty.com/modules/contracts/values"
 )
 
@@ -34,8 +33,6 @@ func (epoch *Epoch) Grant(caller Caller, right values.Right) (string, values.Fai
 	switch {
 	case !caller.trusted() && (!delegating || overreaching):
 		return "", values.Rejected(values.Denied)
-	case input.Validate.Struct(right) != nil:
-		return "", values.Rejected(values.Invalid)
 	case !epoch.live(right.Subject):
 		return "", values.Rejected(values.Missing)
 	case !epoch.Processes[right.Subject].Needs[need]:

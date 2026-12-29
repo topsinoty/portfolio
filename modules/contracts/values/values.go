@@ -132,9 +132,9 @@ type Contract struct {
 }
 
 type Right struct {
-	Subject string `json:"subject" validate:"required"`
-	Target  string `json:"target" validate:"required"`
-	Action  string `json:"action" validate:"required"`
+	Subject string `json:"subject"`
+	Target  string `json:"target"`
+	Action  string `json:"action"`
 }
 
 type Need struct {

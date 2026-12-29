@@ -4,17 +4,16 @@ import (
 	"encoding/json"
 
 	"topsinoty.com/modules/boot/loader"
-	"topsinoty.com/modules/contracts/input"
 	"topsinoty.com/modules/contracts/values"
 )
 
 type arguments struct {
-	Instance string           `json:"instance" validate:"required"`
-	Module   string           `json:"module" validate:"required"`
-	Process  string           `json:"process" validate:"required"`
-	Artifact *[]byte          `json:"artifact" validate:"required"`
-	Role     *values.Contract `json:"role" validate:"required"`
-	Contract *values.Contract `json:"contract" validate:"required"`
+	Instance string          `json:"instance"`
+	Module   string          `json:"module"`
+	Process  string          `json:"process"`
+	Artifact []byte          `json:"artifact"`
+	Role     values.Contract `json:"role"`
+	Contract values.Contract `json:"contract"`
 }
 
 func (boot *Controller) serveAll(system System) (bool, values.Failure) {
@@ -38,29 +37,28 @@ func (boot *Controller) serveAll(system System) (bool, values.Failure) {
 func (boot *Controller) serve(asked values.Asked, system System) values.Failure {
 	var given arguments
 
-	_ = json.Unmarshal(asked.Payload, &given)
+	if json.Unmarshal(asked.Payload, &given) != nil {
+		return reply(asked.Call, nil, values.Rejected(values.Invalid), system)
+	}
 
-	var (
-		value   any
-		failure values.Failure
-	)
+	var failure values.Failure
 
 	switch {
 	case asked.Service == loader.Program:
-		if failure = boot.loader.Run(asked, system); !failure.Failed {
-			return failure
-		}
-	case asked.Operation == "Launch":
-		value, failure = keyed("process")(boot.loader.Launch(asked.Payload, system))
+		failure = boot.loader.Run(asked, system)
 	case asked.Operation == "Replace":
-		if failure = boot.replace(asked.Call, given, system); !failure.Failed {
-			return failure
-		}
+		failure = boot.replace(asked.Call, given, system)
 	default:
-		value, failure = boot.answer(asked.Operation, given, system)
+		value, failure := boot.answer(asked, given, system)
+
+		return reply(asked.Call, value, failure, system)
 	}
 
-	return reply(asked.Call, value, failure, system)
+	if failure.Failed {
+		return reply(asked.Call, nil, failure, system)
+	}
+
+	return failure
 }
 
 func reply(call string, value any, failure values.Failure, system System) values.Failure {
@@ -82,9 +80,5 @@ func (boot *Controller) replace(waiter string, given arguments, system System) v
 
 	deadline := values.Saturating(now, boot.profile.Clock.TransitionTicks)
 
-	if input.Validate.StructPartial(given, "Instance", "Artifact") != nil {
-		return values.Rejected(values.Invalid)
-	}
-
-	return boot.loader.Replace(given.Instance, *given.Artifact, waiter, deadline, system)
+	return boot.loader.Replace(given.Instance, given.Artifact, waiter, deadline, system)
 }

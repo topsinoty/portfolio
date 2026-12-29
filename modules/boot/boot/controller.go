@@ -140,7 +140,7 @@ func (boot *Controller) Start(given Settings, requested Plan, system System) (st
 		return "", failure
 	}
 
-	_ = boot.observe("boot", "epoch "+epoch+" operational", system)
+	boot.observe("boot", "epoch "+epoch+" operational", system)
 
 	return epoch, values.Failure{}
 }

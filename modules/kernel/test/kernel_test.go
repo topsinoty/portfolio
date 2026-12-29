@@ -75,7 +75,7 @@ func Test_k05_k06_k07_wait_reports_one_retained_outcome_and_a_killed_target_is_c
 	for range 2 {
 		ended, failure := current(machine).Wait(kernel.Loader, process)
 
-		if failure.Failed || ended == nil || ended.End != values.Killed || ended.Code != nil {
+		if failure.Failed || ended.End != values.Killed || ended.Code != nil {
 			t.Fatal(ended, failure.String())
 		}
 	}
@@ -187,7 +187,7 @@ func Test_q06_calls_to_a_faulted_provider_end_unknown_after_delivery(t *testing.
 
 	ended, _ := current(machine).Wait(kernel.Loader, provider)
 
-	if ended == nil || ended.End != values.Faulted || ended.Code != nil {
+	if ended.End != values.Faulted || ended.Code != nil {
 		t.Fatal(ended)
 	}
 

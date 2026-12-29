@@ -57,7 +57,7 @@ func write(data cm.List[uint8], relative types.ID) *types.Error {
 		return failure
 	}
 
-	if target == "/" || nodes.IsDirectory(target) {
+	if nodes.IsDirectory(target) {
 		return wire.Rejected(types.ReasonConflict)
 	}
 

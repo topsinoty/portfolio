@@ -92,15 +92,10 @@ type entry struct {
 	Detail   string `json:"detail"`
 }
 
-func (boot *Controller) observe(category, detail string, system System) values.Failure {
-	if boot.journal.Service == "" {
-		return values.Failure{}
-	}
-
+func (boot *Controller) observe(category, detail string, system System) {
 	recorded := values.Encode(entry{Category: category, Detail: detail})
-	_, failure := boot.call(boot.journal, "Record", recorded, system)
 
-	return failure
+	_, _ = boot.call(boot.journal, "Record", recorded, system)
 }
 
 func (boot *Controller) openDesktop(system System) values.Failure {
@@ -113,22 +108,12 @@ func (boot *Controller) openDesktop(system System) values.Failure {
 	return failure
 }
 
-func (boot *Controller) investigate(system System) values.Failure {
-	if boot.supervisor.Service == "" {
-		return values.Failure{}
-	}
-
-	_, failure := boot.call(boot.supervisor, "Investigate", empty, system)
-
-	return failure
-}
-
 func (boot *Controller) report(system System) {
 	faults := boot.faults
 	boot.faults = []string{}
 
 	for _, fault := range faults {
-		_ = boot.observe("program", fault, system)
+		boot.observe("program", fault, system)
 	}
 }
 
@@ -145,15 +130,12 @@ func (boot *Controller) Deliver(operation string, input []byte, system System) (
 		return []byte{}, values.Rejected(values.Invalid)
 	}
 
-	if boot.desktop.Service == "" {
-		return []byte{}, values.Rejected(values.Missing)
-	}
-
 	return boot.call(boot.desktop, operation, input, system)
 }
 
 func (boot *Controller) Advance(budget uint64, system System) (bool, values.Failure) {
-	_ = boot.investigate(system)
+	_, _ = boot.call(boot.supervisor, "Investigate", empty, system)
+
 	boot.report(system)
 	more, failure := boot.run(budget, system)
 	boot.finish(system)
@@ -196,10 +178,6 @@ func (boot *Controller) finish(system System) {
 	finished := boot.finished
 
 	boot.finished = []loader.Launched{}
-
-	if boot.desktop.Service == "" {
-		return
-	}
 
 	for _, found := range finished {
 		_, _ = boot.call(boot.desktop, "Finish", values.Encode(resulting(found)), system)
