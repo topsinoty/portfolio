@@ -165,10 +165,15 @@ async function kernelImage() {
   await transpiled(`${modules}/${kernel}/package.wasm`, `${modules}/${kernel}/index.js`);
 }
 
+async function installToolchain() {
+  await run("cargo", ["--version"]);
+}
+
 async function buildWasm() {
   const manifests = await exampleManifests();
   const fetched = await Array.fromAsync(glob(`${modules}/*/manifest.toml`));
 
+  await installToolchain();
   await composeModule(`${modules}/libauthpol/world.toml`);
   await Promise.all([
     buildTranspiler(),
