@@ -8,7 +8,7 @@ use os.types#Rejected
 
 /// One system log for failures and lifecycle observations.
 service Journal {
-    version: "0.4.0"
+    version: "0.5.0"
     operations: [
         Record
     ]

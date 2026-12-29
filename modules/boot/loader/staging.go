@@ -11,7 +11,7 @@ import (
 
 type Release struct {
 	Contract  values.Contract
-	Interface string
+	Interface string `validate:"required"`
 	Bundle    []byte
 }
 

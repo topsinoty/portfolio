@@ -9,7 +9,7 @@ use os.types#Rejected
 
 /// Read-only contract distribution through an ordinary service.
 service Catalog {
-    version: "0.4.0"
+    version: "0.5.0"
     operations: [
         List
         Get
@@ -21,6 +21,7 @@ service Catalog {
 }
 
 /// List visible releases independently of running providers.
+@readonly
 operation List {
     output := {
         @required
@@ -28,7 +29,8 @@ operation List {
     }
 }
 
-/// Return the exact bytes matching the trusted pin.
+/// Return the exact bytes matching the trusted pin. Refused with MISSING for a contract the loader does not trust.
+@readonly
 operation Get {
     input := {
         @required

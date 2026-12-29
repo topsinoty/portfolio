@@ -16,7 +16,7 @@ import (
 )
 
 type (
-	idsOutcome      = cm.Result[types.Ids, types.Ids, types.Error]
+	idsOutcome      = cm.Result[types.ModuleIds, types.ModuleIds, types.Error]
 	manifestOutcome = cm.Result[packages.ManifestShape, types.Manifest, types.Error]
 )
 
@@ -36,8 +36,8 @@ func guarded[T any](action string, act func() (T, error)) (T, error) {
 }
 
 func init() {
-	packages.Exports.Install = contracts.Serve1(func(artifact cm.List[uint8]) wire.Named {
-		return wire.Answer[wire.Named](guarded("Install", func() (types.ID, error) {
+	packages.Exports.Install = contracts.Serve1(func(artifact cm.List[uint8]) wire.Named[types.ModuleID] {
+		return wire.Answer[wire.Named[types.ModuleID]](guarded("Install", func() (types.ModuleID, error) {
 			return install(artifact)
 		}))
 	})
@@ -46,19 +46,19 @@ func init() {
 		return wire.Answer[idsOutcome](guarded("ListInstalled", listInstalled))
 	})
 
-	packages.Exports.Describe = contracts.Serve1(func(module types.ID) manifestOutcome {
+	packages.Exports.Describe = contracts.Serve1(func(module types.ModuleID) manifestOutcome {
 		return wire.Answer[manifestOutcome](guarded("Describe", func() (types.Manifest, error) {
 			return describe(module)
 		}))
 	})
 
-	packages.Exports.Start = contracts.Serve1(func(module types.ID) wire.Named {
-		return wire.Answer[wire.Named](guarded("Start", func() (types.ID, error) {
+	packages.Exports.Start = contracts.Serve1(func(module types.ModuleID) wire.Named[types.InstanceID] {
+		return wire.Answer[wire.Named[types.InstanceID]](guarded("Start", func() (types.InstanceID, error) {
 			return start(module)
 		}))
 	})
 
-	packages.Exports.Remove = contracts.Serve1(func(module types.ID) wire.Unit {
+	packages.Exports.Remove = contracts.Serve1(func(module types.ModuleID) wire.Unit {
 		if err := caller.Allowed(policy, "os.packages#Packages", "Remove"); err != nil {
 			return wire.Done(err)
 		}

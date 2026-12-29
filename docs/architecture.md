@@ -44,12 +44,12 @@ the kernel, the seeds, the roles to start and the choices. What else this deploy
 [This deployment](deployment.md).
 
 The rest comes from the manifests of the seeds. The bootloader's Derive operation (B10) returns the exact contract of
-each role, the module of each choice, and the policy. `scripts/build/plan.ts` only starts the bootloader and calls it, and the
+each role, the module of each choice, and the policy as typed data. `scripts/build/plan.ts` only starts the bootloader and calls it, and the
 running system can call the same operation. It writes the policy to `os/etc/policy.json` each time the system is
 installed, checked or built. What a module may do is therefore reviewed in its manifest.
 
-The build puts the plan in `dist/assets/system/`, beside the seeds, the profile, the policy and the contract catalog. The
-browser host reads them and passes their contents to Boot Start, so the boot image holds none of them (B02). It also
+The build puts the plan in `dist/assets/system/`, beside the seeds, the profile, the policy and the contract
+releases. The browser host reads them and passes them to Boot Start, so the boot image holds none of them (B02). It also
 starts the kernel the plan names and connects it to the bootloader (B09).
 
 ## Where a change goes

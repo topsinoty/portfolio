@@ -16,7 +16,7 @@ import (
 	"topsinoty.com/os/share/contracts/types"
 )
 
-var running = map[types.ID]types.ID{}
+var running = map[types.ProcessID]types.ID{}
 
 func write(key types.ID, text string, submitted bool) error {
 	return change(func(next *displaymanager.Desk) error {
@@ -99,7 +99,7 @@ func submit(key types.ID) wire.Unit {
 func finish(
 	code cm.Option[int32],
 	outcome cm.Option[types.Outcome],
-	process types.ID,
+	process types.ProcessID,
 	reason cm.Option[types.Reason],
 ) wire.Unit {
 	key, known := running[process]

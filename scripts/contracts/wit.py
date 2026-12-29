@@ -6,8 +6,9 @@ KEYWORDS = {"list", "type", "result", "option", "string", "stream", "future", "o
             "include", "record", "enum", "flags", "variant", "interface", "world", "package", "export", "import", "static",
             "constructor", "bool", "char", "tuple", "as", "from", "async"}
 SCALARS = {"smithy.api#Blob": "list<u8>", "smithy.api#Boolean": "bool", "smithy.api#Integer": "s32", "smithy.api#String": "string"}
-TYPES = "0.4.0"
+TYPES = "0.5.0"
 DOCUMENTATION = "smithy.api#documentation"
+REPEATABLE = {"smithy.api#readonly": "Read-only.", "smithy.api#idempotent": "Idempotent."}
 PRIMITIVE = {"string": "string", "long": "u64", "integer": "s32", "boolean": "bool", "blob": "list<u8>"}
 
 
@@ -31,13 +32,11 @@ def namespace(target):
 
 def docs(shape, indent):
     traits = shape.get("traits", {})
-    lines = [traits[DOCUMENTATION]] if DOCUMENTATION in traits else []
+    lines = [traits.get(DOCUMENTATION), *map(REPEATABLE.get, traits)]
     for name in ("range", "length"):
-        bounds = traits.get(f"smithy.api#{name}")
-        if bounds:
-            limits = ", ".join(f"{bound} {limit}" for bound, limit in bounds.items())
-            lines.append(f"Constraint: {name} {limits}.")
-    return [f"{indent}/// {line}" for line in lines]
+        limits = ", ".join(f"{bound} {limit}" for bound, limit in traits.get(f"smithy.api#{name}", {}).items())
+        lines.append(limits and f"Constraint: {name} {limits}.")
+    return [f"{indent}/// {line}" for line in lines if line]
 
 
 def reference(target):

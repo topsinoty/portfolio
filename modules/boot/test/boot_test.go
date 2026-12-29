@@ -2,16 +2,17 @@ package boot_test
 
 import (
 	"bytes"
-	"slices"
 	"strings"
 	"testing"
 
 	"github.com/BurntSushi/toml"
 
 	"topsinoty.com/modules/boot/boot"
+	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/contracts/test"
 	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/kernel/kernel"
+	"topsinoty.com/modules/libauthpol"
 )
 
 func Test_f02_the_core_boots_and_shuts_down_with_no_seeds_and_no_roles(t *testing.T) {
@@ -41,100 +42,36 @@ func Test_f06_a_profile_missing_a_mandatory_bound_fails_closed(t *testing.T) {
 
 func Test_b02_v02_a_malformed_setting_prevents_startup_and_never_touches_a_live_epoch(t *testing.T) {
 	sound := desktopSettings(t)
-	first := bytes.Index(sound.Catalog, []byte("{"))
-	twice := slices.Concat(
-		sound.Catalog[:first],
-		sound.Catalog[first:bytes.IndexByte(sound.Catalog, '}')+1],
-		[]byte(","),
-		sound.Catalog[first:],
-	)
 
 	cases := []struct {
-		given boot.Settings
-		want  string
+		breaking func(*boot.Settings)
+		want     string
 	}{
-		{boot.Settings{Policy: sound.Policy, Catalog: sound.Catalog, Bundles: sound.Bundles}, "UNSUPPORTED"},
-		{
-			boot.Settings{
-				Profile: append(slices.Clone(sound.Profile), "unread = 1\n"...),
-				Policy:  sound.Policy,
-				Catalog: sound.Catalog,
-				Bundles: sound.Bundles,
-			},
-			"UNSUPPORTED",
-		},
-		{
-			boot.Settings{
-				Profile: []byte("id = ["),
-				Policy:  sound.Policy,
-				Catalog: sound.Catalog,
-				Bundles: sound.Bundles,
-			},
-			"UNSUPPORTED",
-		},
-		{boot.Settings{Profile: sound.Profile, Catalog: sound.Catalog, Bundles: sound.Bundles}, "INVALID"},
-		{
-			boot.Settings{
-				Profile: sound.Profile,
-				Policy:  bytes.Replace(sound.Policy, []byte("{"), []byte(`{"permit": [],`), 1),
-				Catalog: sound.Catalog,
-				Bundles: sound.Bundles,
-			},
-			"INVALID",
-		},
-		{
-			boot.Settings{
-				Profile: sound.Profile,
-				Policy:  bytes.Replace(sound.Policy, []byte(`"id": "desktop"`), []byte(`"id": "other"`), 1),
-				Catalog: sound.Catalog,
-				Bundles: sound.Bundles,
-			},
-			"INVALID",
-		},
-		{
-			boot.Settings{
-				Profile: sound.Profile,
-				Policy:  append(slices.Clone(sound.Policy), '}'),
-				Catalog: sound.Catalog,
-				Bundles: sound.Bundles,
-			},
-			"INVALID",
-		},
-		{boot.Settings{Profile: sound.Profile, Policy: sound.Policy, Bundles: sound.Bundles}, "INVALID"},
-		{
-			boot.Settings{Profile: sound.Profile, Policy: sound.Policy, Catalog: []byte(`[{"service":"a"}]`)},
-			"INVALID",
-		},
-		{
-			boot.Settings{
-				Profile: sound.Profile,
-				Policy:  sound.Policy,
-				Catalog: twice,
-				Bundles: append(slices.Clone(sound.Bundles), sound.Bundles[0]),
-			},
-			"INVALID",
-		},
-	}
-
-	damaged := slices.Clone(sound.Bundles)
-
-	damaged[0] = append(slices.Clone(damaged[0]), ' ')
-
-	for _, bundles := range [][][]byte{{}, sound.Bundles[1:], damaged, append(slices.Clone(sound.Bundles), []byte("extra"))} {
-		given := sound
-		given.Bundles = bundles
-		_, err := boot.New((&fake{}).system()).Start(given, emptyPlan())
-		test.Expect(t, err, "INVALID")
+		{func(given *boot.Settings) { given.Profile = nil }, "UNSUPPORTED"},
+		{func(given *boot.Settings) { given.Profile = append(given.Profile, "unread = 1\n"...) }, "UNSUPPORTED"},
+		{func(given *boot.Settings) { given.Profile = []byte("id = [") }, "UNSUPPORTED"},
+		{func(given *boot.Settings) { given.Policy = boot.Policy{} }, "INVALID"},
+		{func(given *boot.Settings) { given.Policy.ID = "other" }, "INVALID"},
+		{func(given *boot.Settings) { given.Policy.Approve = []libauthpol.Rule{{Role: "a", Target: "b"}} }, "INVALID"},
+		{func(given *boot.Settings) { given.Policy.Facilities = []loader.Facility{{Service: "a"}} }, "INVALID"},
+		{func(given *boot.Settings) { given.Releases = append(given.Releases, given.Releases[0]) }, "INVALID"},
+		{func(given *boot.Settings) { given.Releases[0].Interface = "" }, "INVALID"},
+		{func(given *boot.Settings) { given.Releases[0].Contract.Version = "" }, "INVALID"},
+		{func(given *boot.Settings) { given.Releases[0].Bundle = nil }, "INVALID"},
+		{func(given *boot.Settings) { given.Releases[0].Bundle = append(given.Releases[0].Bundle, ' ') }, "INVALID"},
 	}
 
 	live, platform := powered()
 	epoch := started(t, live, sound, emptyPlan())
 
 	for _, broken := range cases {
+		given := desktopSettings(t)
+		broken.breaking(&given)
+
 		refusedStart := boot.New(platform.system())
-		_, err := refusedStart.Start(broken.given, emptyPlan())
+		_, err := refusedStart.Start(given, emptyPlan())
 		test.Expect(t, err, broken.want)
-		_, err = live.Start(broken.given, emptyPlan())
+		_, err = live.Start(given, emptyPlan())
 		test.Expect(t, err, "CONFLICT")
 		_, err = refusedStart.Deliver("Focus", []byte("{}"))
 		test.Expect(t, err, "CLOSED")
@@ -162,10 +99,10 @@ func Test_b01_b07_a_second_start_conflicts_and_a_stale_epoch_is_closed(t *testin
 
 func Test_b02_b06_an_unrelated_choice_prevents_startup_and_leaves_nothing_running(t *testing.T) {
 	controller, platform := powered()
-	files := values.Contract{Service: "os.files#Files", Version: "0.4.0", Pin: "sha256:none"}
+	files := values.Contract{Service: "os.files#Files", Version: "0.5.0", Pin: "sha256:none"}
 	requested := emptyPlan()
 	requested.Roles = []values.Contract{files}
-	requested.Choices = []boot.Choice{{Role: files, Artifact: "sha256:unrelated"}}
+	requested.Choices = []boot.Choice{{Role: files, Module: "sha256:unrelated"}}
 	_, err := controller.Start(desktopSettings(t), requested)
 	test.Expect(t, err, "INVALID")
 

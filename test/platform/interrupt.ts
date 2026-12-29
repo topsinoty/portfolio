@@ -22,8 +22,8 @@ const image = await parse(`(component
   (func $count (type $number) (canon lift (core func $i "count")))
   (instance $journal (export "record" (func $spin)))
   (instance $files (export "checkpoint" (func $count)))
-  (export "os:journal/journal@0.4.0" (instance $journal))
-  (export "os:files/files@0.4.0" (instance $files)))`);
+  (export "os:journal/journal@0.5.0" (instance $journal))
+  (export "os:files/files@0.5.0" (instance $files)))`);
 
 const prepared = z.object({ tag: z.literal("ok"), val: z.string() });
 const event = z.object({ tag: z.literal("ok"), val: z.object({ cause: z.string() }) });

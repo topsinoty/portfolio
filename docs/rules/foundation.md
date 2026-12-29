@@ -69,6 +69,21 @@ A **rejection** is refusal before the requested effect. An **interruption** ends
 | F07 | Check public shape, caller authority, then protected state and capacity. Failure MUST NOT reveal a protected target's existence to an unauthorized caller.                | Compare a well-formed unauthorized request for an existing target with one for an absent target. Both return DENIED. |
 | F08 | Each call MUST have one terminal outcome. A known committed result wins over subsequent loss. An uncertain effect MUST return UNKNOWN and MUST NOT be retried implicitly. | Drop a response after dispatch while hiding its commit status. Observe UNKNOWN and a single invocation.              |
 
+Each operation's documentation names the reasons it adds. Any call can also end with one that its route gives:
+
+| Result              | The route gives it when                                                                       |
+| ------------------- | --------------------------------------------------------------------------------------------- |
+| Rejected.INVALID    | An argument breaks its declared type                                                          |
+| Rejected.DENIED     | The caller has no link to the contract, or policy does not approve its need for the operation |
+| Rejected.MISSING    | An optional import has no provider, or its provider ended                                     |
+| Rejected.EXHAUSTED  | The arguments exceed the payload limit, or no thread is left to serve the call                |
+| Rejected.BUSY       | The provider's queue or the caller's limit of outstanding calls is full                       |
+| Rejected.CLOSED     | The route or its provider ended before the call was delivered                                 |
+| Interrupted.UNKNOWN | The provider ended after the call was delivered                                               |
+
+After UNKNOWN, a caller may repeat an operation that its contract marks read-only or idempotent. It repeats any other only
+after it has checked what the first call did (F08).
+
 ## How to apply the rules
 
 For every change identify the owning component, affected operation and applicable rule IDs. Run each associated acceptance check using the exact candidate build and declared profile. Record the observed results, including the absence of forbidden effects. Review both control flow and results when an external observation cannot establish an isolation property.

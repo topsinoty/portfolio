@@ -1,17 +1,24 @@
 package boot
 
 import (
+	"slices"
+
 	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/contracts/input"
 	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/libauthpol"
 )
 
+type Policy struct {
+	ID         string            `validate:"required"`
+	Approve    []libauthpol.Rule `validate:"dive"`
+	Facilities []loader.Facility `validate:"dive"`
+}
+
 type Settings struct {
-	Profile []byte
-	Policy  []byte
-	Catalog []byte
-	Bundles [][]byte
+	Profile  []byte
+	Policy   Policy
+	Releases []loader.Release
 }
 
 type clock struct {
@@ -42,18 +49,6 @@ type profile struct {
 		Leases                int    `toml:"leases"                  validate:"gt=0"`
 		ControlReserveThreads int    `toml:"control-reserve-threads" validate:"gt=0"`
 	} `toml:"capacity"`
-}
-
-type policy struct {
-	ID         string            `json:"id"         validate:"required"`
-	Approve    []libauthpol.Rule `json:"approve"    validate:"required,dive"`
-	Facilities []loader.Facility `json:"facilities" validate:"required,dive"`
-}
-
-type catalogEntry struct {
-	values.Contract
-
-	Interface string `json:"interface" validate:"required"`
 }
 
 func (declared profile) capacity() values.Capacity {
@@ -90,39 +85,14 @@ func open(given Settings) (profile, *loader.Staging, error) {
 		return declared, nil, err
 	}
 
-	catalog, err := parseCatalog(given.Catalog, given.Bundles)
-
-	return declared, loader.NewStaging(declared.ID, catalog, declared.Artifact.MaxArtifactBytes), err
-}
-
-func parseCatalog(source []byte, bundles [][]byte) ([]loader.Release, error) {
-	var releases []loader.Release
-
-	entries, err := input.JSON[[]catalogEntry](source, "unique=Interface,dive")
-
-	if err != nil || len(bundles) != len(entries) {
-		return releases, values.Invalid
+	altered := func(release loader.Release) bool {
+		return values.Pin(release.Bundle) != release.Contract.Pin
 	}
 
-	carried := make(map[string][]byte, len(bundles))
-
-	for _, bundle := range bundles {
-		carried[values.Pin(bundle)] = bundle
+	if input.Validate.Var(given.Releases, "unique=Interface,dive") != nil ||
+		slices.ContainsFunc(given.Releases, altered) {
+		return declared, nil, values.Invalid
 	}
 
-	for _, entry := range entries {
-		bundle, held := carried[entry.Pin]
-
-		if !held {
-			return releases, values.Invalid
-		}
-
-		releases = append(releases, loader.Release{
-			Contract:  entry.Contract,
-			Interface: entry.Interface,
-			Bundle:    bundle,
-		})
-	}
-
-	return releases, nil
+	return declared, loader.NewStaging(declared.ID, given.Releases, declared.Artifact.MaxArtifactBytes), nil
 }

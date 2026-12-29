@@ -16,7 +16,7 @@ func (host) Stage(staged values.Staged) error {
 	return wire.Ended(kernel.Stage(
 		cm.ToList(staged.Image),
 		wire.ToLimits(staged.Limits),
-		types.ID(staged.Module),
+		types.ModuleID(staged.Module),
 		wire.ToNeeds(staged.Needs),
 		types.ID(staged.Profile),
 		wire.Ids(staged.Roles),
@@ -24,7 +24,7 @@ func (host) Stage(staged values.Staged) error {
 }
 
 func (host) Spawn(module string) (started, thread string, err error) {
-	spawned, err := wire.Take(process.Spawn(types.ID(module)))
+	spawned, err := wire.Take(process.Spawn(types.ModuleID(module)))
 
 	return string(spawned.Process), string(spawned.Thread), err
 }
@@ -32,23 +32,23 @@ func (host) Spawn(module string) (started, thread string, err error) {
 func (host) Grant(right values.Right) (string, error) {
 	return wire.ID(kernel.Grant(types.Right{
 		Action:  types.ID(right.Action),
-		Subject: types.ID(right.Subject),
+		Subject: types.ProcessID(right.Subject),
 		Target:  types.ID(right.Target),
 	}))
 }
 
 func (host) Link(consumer, provider, alias string, contract values.Contract) error {
 	return wire.Ended(
-		kernel.Link(types.ID(alias), types.ID(consumer), wire.ToContract(contract), types.ID(provider)),
+		kernel.Link(types.ID(alias), types.ProcessID(consumer), wire.ToContract(contract), types.ID(provider)),
 	)
 }
 
 func (host) Retarget(from, to string) error {
-	return wire.Ended(kernel.Retarget(types.ID(from), types.ID(to)))
+	return wire.Ended(kernel.Retarget(types.ProcessID(from), types.ID(to)))
 }
 
 func (host) Forward(call, target string) error {
-	return wire.Ended(kernel.Forward(types.ID(call), types.ID(target)))
+	return wire.Ended(kernel.Forward(types.ID(call), types.ProcessID(target)))
 }
 
 func (host) Resume(target string) error {
@@ -60,7 +60,7 @@ func (host) Suspend(target string) error {
 }
 
 func (host) Kill(target string) error {
-	return wire.Ended(process.Kill(types.ID(target)))
+	return wire.Ended(process.Kill(types.ProcessID(target)))
 }
 
 func (host) Inspect(target string) (values.State, error) {
@@ -74,7 +74,7 @@ func (host) Inspect(target string) (values.State, error) {
 }
 
 func (host) Wait(target string) (values.Ended, error) {
-	waited, err := wire.Take(process.Wait(types.ID(target)))
+	waited, err := wire.Take(process.Wait(types.ProcessID(target)))
 
 	return values.Ended{End: values.End(waited.End), Code: waited.Code.Some()}, err
 }

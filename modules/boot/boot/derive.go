@@ -1,7 +1,6 @@
 package boot
 
 import (
-	"encoding/json"
 	"slices"
 
 	"topsinoty.com/modules/boot/loader"
@@ -25,7 +24,7 @@ type writtenPlan struct {
 type Derived struct {
 	Roles   []values.Contract
 	Choices []Choice
-	Policy  []byte
+	Policy  Policy
 }
 
 func (written writtenPlan) load(seeds [][]byte, staging *loader.Staging) ([]string, error) {
@@ -72,7 +71,7 @@ func (written writtenPlan) choose(modules []string, staging *loader.Staging) ([]
 			return choices, err
 		}
 
-		choices = append(choices, Choice{Role: role, Artifact: modules[seed]})
+		choices = append(choices, Choice{Role: role, Module: modules[seed]})
 	}
 
 	return choices, nil
@@ -132,8 +131,10 @@ func Derive(source []byte, seeds [][]byte, given Settings) (Derived, error) {
 	}
 
 	approved, facilities := staging.Derive(modules)
-	decided := policy{ID: written.Policy, Approve: approved, Facilities: facilities}
-	text, _ := json.MarshalIndent(decided, "", "  ")
 
-	return Derived{Roles: roles, Choices: choices, Policy: append(text, '\n')}, nil
+	return Derived{
+		Roles:   roles,
+		Choices: choices,
+		Policy:  Policy{ID: written.Policy, Approve: approved, Facilities: facilities},
+	}, nil
 }

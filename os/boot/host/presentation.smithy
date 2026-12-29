@@ -10,7 +10,7 @@ use os.types#Windows
 
 /// The presentation facility. The platform provides it, and policy names the roles that may use it.
 service Presentation {
-    version: "0.4.1"
+    version: "0.5.0"
     operations: [
         Show
     ]
@@ -21,6 +21,7 @@ service Presentation {
 }
 
 /// Replace what the user sees with one complete frame, in supplied back-to-front order.
+@idempotent
 operation Show {
     input := {
         @required

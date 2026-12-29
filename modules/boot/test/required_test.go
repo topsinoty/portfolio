@@ -1,11 +1,9 @@
 package boot_test
 
 import (
-	"encoding/json"
 	"testing"
 
 	"topsinoty.com/modules/boot/boot"
-	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/libauthpol"
 )
 
@@ -35,9 +33,8 @@ func Test_every_operation_refuses_an_absent_argument_itself(t *testing.T) {
 		"os.loader#Loader Load":         "INVALID",
 	}
 
-	approve := []libauthpol.Rule{}
-
 	var (
+		approve    []libauthpol.Rule
 		traps      []scriptedTrap
 		operations []string
 		wants      []string
@@ -77,20 +74,12 @@ func Test_every_operation_refuses_an_absent_argument_itself(t *testing.T) {
 		}
 	}
 
-	policy, broken := json.Marshal(map[string]any{
-		"id":         "desktop",
-		"approve":    approve,
-		"facilities": []loader.Facility{},
-	})
-
-	if broken != nil {
-		t.Fatal(broken)
-	}
-
+	given := desktopSettings(t)
+	given.Policy = boot.Policy{ID: "desktop", Approve: approve}
 	platform := &fake{traps: traps}
 	seed := artifact(t, asked, 0)
 
-	started(t, boot.New(platform.system()), trapSettings(t, string(policy)), seeded(t, seed))
+	started(t, boot.New(platform.system()), given, seeded(t, seed))
 
 	if len(platform.answers) != len(operations) {
 		t.Fatal(len(platform.answers), len(operations))

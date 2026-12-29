@@ -1,17 +1,12 @@
 import * as z from "zod/mini";
 import { type Host, createPlatform } from "~/boot/platform/platform";
+import { plan, policy } from "~/boot/platform/settings";
 
 const call = z.custom<(...values: ReadonlyArray<unknown>) => Promise<unknown>>(
   (value) => typeof value === "function",
 );
 const boot = z.object({ start: call, shutdown: call, deliver: call, run: call, derive: call });
-const contract = z.object({ service: z.string(), version: z.string(), pin: z.string() });
-const choice = z.object({ role: contract, artifact: z.string() });
-const derived = z.object({
-  roles: z.array(contract),
-  choices: z.array(choice),
-  policy: z.instanceof(Uint8Array),
-});
+const derived = z.extend(z.pick(plan, { roles: true, choices: true }), { policy });
 const exported = z.object({ boot });
 const operations = z.record(z.string(), call);
 const kernels = z.object({ kernel: operations, process: operations });
@@ -19,17 +14,6 @@ const refusal = z.object({ payload: z.unknown() });
 const image = z.object({
   start: z.custom<(imports: unknown) => Promise<unknown>>((value) => typeof value === "function"),
 });
-
-export interface Plan {
-  profile: string;
-  policy: string;
-  roles: ReadonlyArray<{ service: string; version: string; pin: string }>;
-  choices: ReadonlyArray<{
-    role: { service: string; version: string; pin: string };
-    artifact: string;
-  }>;
-  seeds: ReadonlyArray<Uint8Array>;
-}
 
 function linked(service: z.infer<typeof operations>) {
   const wrapped = Object.entries(service).map(([name, operation]) => {
@@ -54,6 +38,8 @@ function linked(service: z.infer<typeof operations>) {
 }
 
 export async function startKernel(host: Host, module: unknown) {
+  type Plan = z.infer<typeof plan> & { seeds: ReadonlyArray<Uint8Array> };
+
   const platform = { "os:platform/platform": createPlatform(host) };
   const kernel = kernels.parse(await image.parse(host.kernel).start(platform));
   const imports = {
@@ -62,7 +48,7 @@ export async function startKernel(host: Host, module: unknown) {
     "os:process/process": linked(kernel.process),
   };
   const root = exported.parse(await image.parse(module).start(imports));
-  const { bundles, catalog, policy, profile } = host.settings;
+  const { settings } = host;
   const lane = { last: Promise.resolve() };
 
   async function serial<T>(act: () => Promise<T>) {
@@ -83,13 +69,17 @@ export async function startKernel(host: Host, module: unknown) {
   }
 
   return {
-    start: async (plan: Plan) =>
+    start: async (requested: Plan) =>
       serial(async () =>
-        z.string().parse(await root.boot.start(bundles, catalog, plan, policy, profile)),
+        z
+          .string()
+          .parse(
+            await root.boot.start(requested, settings.policy, settings.profile, settings.releases),
+          ),
       ),
-    derive: async (plan: Uint8Array, seeds: ReadonlyArray<Uint8Array>) =>
+    derive: async (source: Uint8Array, seeds: ReadonlyArray<Uint8Array>) =>
       serial(async () =>
-        derived.parse(await root.boot.derive(bundles, catalog, plan, profile, seeds)),
+        derived.parse(await root.boot.derive(settings.profile, settings.releases, seeds, source)),
       ),
     shutdown: async (epoch: string) =>
       serial(async () => {

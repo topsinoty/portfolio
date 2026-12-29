@@ -38,7 +38,7 @@ func initialize(capacity control.Capacity, epoch, policy types.ID) wire.Unit {
 func stage(
 	image cm.List[uint8],
 	limits types.Limits,
-	module types.ID,
+	module types.ModuleID,
 	needs types.Needs,
 	profile types.ID,
 	roles types.Ids,
@@ -49,16 +49,16 @@ func stage(
 	}))
 }
 
-func grant(right types.Right) wire.Named {
-	return wire.Identified(service.Grant(values.Right{
+func grant(right types.Right) wire.Named[types.ID] {
+	return wire.Identified[types.ID](service.Grant(values.Right{
 		Action:  string(right.Action),
 		Subject: string(right.Subject),
 		Target:  string(right.Target),
 	}))
 }
 
-func invoke(operation types.ID, payload cm.List[uint8], provider, called types.ID) wire.Named {
-	return wire.Identified(service.Invoke(
+func invoke(operation types.ID, payload cm.List[uint8], provider types.ProcessID, called types.ID) wire.Named[types.ID] {
+	return wire.Identified[types.ID](service.Invoke(
 		string(provider),
 		values.Request{
 			Service:   string(called),
@@ -103,7 +103,7 @@ func receive() received {
 	return wire.Answer[received](found, err)
 }
 
-func link(alias, consumer types.ID, contract types.Contract, provider types.ID) wire.Unit {
+func link(alias types.ID, consumer types.ProcessID, contract types.Contract, provider types.ID) wire.Unit {
 	return wire.Done(
 		service.Link(string(consumer), string(provider), string(alias), wire.FromContract(contract)),
 	)
@@ -123,8 +123,8 @@ func init() {
 	})
 
 	control.Exports.Reserve = contracts.Serve3(
-		func(amount types.Amount, process, resource types.ID) wire.Named {
-			return wire.Identified(service.Reserve(string(process), string(resource), uint64(amount)))
+		func(amount types.Amount, process types.ProcessID, resource types.ID) wire.Named[types.ID] {
+			return wire.Identified[types.ID](service.Reserve(string(process), string(resource), uint64(amount)))
 		},
 	)
 
@@ -133,11 +133,11 @@ func init() {
 	})
 
 	control.Exports.Link = contracts.Serve4(link)
-	control.Exports.Unlink = contracts.Serve2(func(alias, consumer types.ID) wire.Unit {
+	control.Exports.Unlink = contracts.Serve2(func(alias types.ID, consumer types.ProcessID) wire.Unit {
 		return wire.Done(service.Unlink(string(consumer), string(alias)))
 	})
 
-	control.Exports.Retarget = contracts.Serve2(func(from, to types.ID) wire.Unit {
+	control.Exports.Retarget = contracts.Serve2(func(from types.ProcessID, to types.ID) wire.Unit {
 		return wire.Done(service.Retarget(string(from), string(to)))
 	})
 
@@ -152,7 +152,7 @@ func init() {
 		return wire.Done(service.Answer(string(call), outcome.Slice()))
 	})
 
-	control.Exports.Forward = contracts.Serve2(func(call, target types.ID) wire.Unit {
+	control.Exports.Forward = contracts.Serve2(func(call types.ID, target types.ProcessID) wire.Unit {
 		return wire.Done(service.Forward(string(call), string(target)))
 	})
 }

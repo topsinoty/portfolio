@@ -8,7 +8,7 @@ use os.types#Rejected
 
 /// The durable storage facility. The platform provides it, and policy names the roles that may use it.
 service Storage {
-    version: "0.4.1"
+    version: "0.5.0"
     operations: [
         Get
         Put
@@ -20,6 +20,7 @@ service Storage {
 }
 
 /// Return the bytes last put under a key, or nothing if none were.
+@readonly
 operation Get {
     input := {
         @required
@@ -32,6 +33,7 @@ operation Get {
 }
 
 /// Durably replace the bytes under a key. A reload observes all of them or the previous bytes.
+@idempotent
 operation Put {
     input := {
         @required

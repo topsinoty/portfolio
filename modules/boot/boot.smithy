@@ -9,11 +9,13 @@ use os.types#Contracts
 use os.types#Id
 use os.types#Interrupted
 use os.types#Plan
+use os.types#Policy
 use os.types#Rejected
+use os.types#Releases
 
-/// Controller retained for orderly shutdown and recovery.
+/// Controller retained for orderly shutdown and recovery. Refused with BUSY while another operation of Boot runs.
 service Boot {
-    version: "0.4.2"
+    version: "0.5.0"
     operations: [
         Start
         Shutdown
@@ -27,7 +29,7 @@ service Boot {
     ]
 }
 
-/// Return only after every required role has exactly one ready provider. The deployment supplies the exact bytes of the profile and policy the plan names, of the catalog of trusted contract releases, and of the bundle of every release in it.
+/// Return only after every required role has exactly one ready provider. The deployment supplies the exact bytes of the profile the plan names, the policy it names, and every contract release the epoch trusts. Refused with CONFLICT while an epoch is live or for a role chosen twice, DENIED after a cleanup that could not be confirmed, UNSUPPORTED when the platform cannot meet the profile, INVALID for contents that do not match the plan or a pin, TIMEOUT when a role is not ready in time, and as Loader.Load and Loader.Require are.
 operation Start {
     input := {
         @required
@@ -37,13 +39,10 @@ operation Start {
         profile: Blob
 
         @required
-        policy: Blob
+        policy: Policy
 
         @required
-        catalog: Blob
-
-        @required
-        bundles: Artifacts
+        releases: Releases
     }
 
     output := {
@@ -52,7 +51,7 @@ operation Start {
     }
 }
 
-/// Stop consumers before providers and release the epoch.
+/// Stop consumers before providers and release the epoch. Refused with CLOSED for any other epoch and BUSY when the cleanup could not be confirmed.
 operation Shutdown {
     input := {
         @required
@@ -60,7 +59,7 @@ operation Shutdown {
     }
 }
 
-/// Hand one user action from the presentation adapter to the DisplayManager role, as one of its operations and that operation's encoded input, and return the operation's encoded output.
+/// Hand one user action from the presentation adapter to the DisplayManager role, as one of its operations and that operation's encoded input, and return the operation's encoded output. Refused with INVALID for OpenDesktop, Finish and an input that is not one encoded record, and CLOSED without a live epoch.
 operation Deliver {
     input := {
         @required
@@ -76,7 +75,7 @@ operation Deliver {
     }
 }
 
-/// Advance the live epoch for up to budget ticks. The platform calls it whenever an event may make a thread eligible, and the result says whether work is left.
+/// Advance the live epoch for up to budget ticks. The platform calls it whenever an event may make a thread eligible, and the result says whether work is left. Refused with CLOSED without a live epoch.
 operation Run {
     input := {
         @required
@@ -89,20 +88,18 @@ operation Run {
     }
 }
 
-/// Derive what a plan leaves to its seeds: the exact contract of each role, the module of each choice, and the policy that approves what each seed declares for the roles it fills. It changes nothing and is allowed with or without a live epoch.
+/// Derive what a written plan leaves to its seeds: the exact contract of each role, the module of each choice, and the policy that approves what each seed declares for the roles it fills. It is allowed with or without a live epoch. Refused with INVALID for a malformed plan or seeds other than the ones it names, UNSUPPORTED for a plan of another profile, MISSING for a role no seed supplies and CONFLICT for one that several releases supply.
+@readonly
 operation Derive {
     input := {
         @required
-        plan: Blob
+        source: Blob
 
         @required
         profile: Blob
 
         @required
-        catalog: Blob
-
-        @required
-        bundles: Artifacts
+        releases: Releases
 
         @required
         seeds: Artifacts
@@ -116,6 +113,6 @@ operation Derive {
         choices: Choices
 
         @required
-        policy: Blob
+        policy: Policy
     }
 }

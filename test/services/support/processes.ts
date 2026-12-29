@@ -4,7 +4,7 @@ import { ok, refused } from "./service.ts";
 const targeted = z.object({ target: z.string() });
 const process = z.object({ process: z.string() });
 
-export const role = { service: "os.files#Files", version: "0.4.0", pin: "sha256:files" };
+export const role = { service: "os.files#Files", version: "0.5.0", pin: "sha256:files" };
 
 export function processes(caller: string, state = "ACTIVE") {
   const origin = { process: caller, tick: 0, roles: [] };

@@ -201,27 +201,32 @@ func admitting(t *testing.T) *loader.Staging {
 	return loader.NewStaging("browser-component", trusted(t), 32<<20)
 }
 
+func decided(t *testing.T, text []byte) boot.Policy {
+	t.Helper()
+
+	var policy boot.Policy
+
+	if err := json.Unmarshal(text, &policy); err != nil {
+		t.Fatal(err)
+	}
+
+	return policy
+}
+
 func desktopSettings(t *testing.T) boot.Settings {
 	t.Helper()
 
-	var bundles [][]byte
-
-	for _, found := range trusted(t) {
-		bundles = append(bundles, found.Bundle)
-	}
-
 	return boot.Settings{
-		Profile: shipped(t, "os/etc/profile.toml"),
-		Policy:  shipped(t, "os/etc/policy.json"),
-		Catalog: shipped(t, "os/share/contracts/catalog.json"),
-		Bundles: bundles,
+		Profile:  shipped(t, "os/etc/profile.toml"),
+		Policy:   decided(t, shipped(t, "os/etc/policy.json")),
+		Releases: trusted(t),
 	}
 }
 
 func trapSettings(t *testing.T, policyText string) boot.Settings {
 	t.Helper()
 	given := desktopSettings(t)
-	given.Policy = []byte(policyText)
+	given.Policy = decided(t, []byte(policyText))
 
 	return given
 }

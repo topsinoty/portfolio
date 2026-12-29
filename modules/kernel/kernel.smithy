@@ -8,13 +8,15 @@ use os.types#Id
 use os.types#Ids
 use os.types#Interrupted
 use os.types#Limits
+use os.types#ModuleId
 use os.types#Needs
+use os.types#ProcessId
 use os.types#Rejected
 use os.types#Right
 
-/// Privileged mechanisms for isolation, authority, communication and accounting.
+/// Privileged mechanisms for isolation, authority, communication and accounting. Every operation but Initialize is refused with CLOSED without a live epoch.
 service Kernel {
-    version: "0.4.4"
+    version: "0.5.0"
     operations: [
         Initialize
         Reserve
@@ -40,7 +42,7 @@ service Kernel {
     ]
 }
 
-/// Establish epoch state, the trusted loader context and the capacity the profile declares.
+/// Establish epoch state, the trusted loader context and the capacity the profile declares. Refused with CONFLICT while an epoch is live.
 operation Initialize {
     input := {
         @required
@@ -54,11 +56,11 @@ operation Initialize {
     }
 }
 
-/// Reserve capacity atomically within the process limit.
+/// Reserve capacity atomically within the process limit. Refused with MISSING for an unknown process, CLOSED for an ended one, DENIED for another process's account, INVALID for more than one of a resource other than memory, EXHAUSTED above a limit and BUSY while another process holds that resource.
 operation Reserve {
     input := {
         @required
-        process: Id
+        process: ProcessId
 
         @required
         resource: Id
@@ -73,7 +75,7 @@ operation Reserve {
     }
 }
 
-/// Invalidate the lease and restore capacity.
+/// Invalidate the lease and restore capacity. Refused with CLOSED for a lease that is not held and DENIED for another process's lease.
 operation Release {
     input := {
         @required
@@ -81,7 +83,7 @@ operation Release {
     }
 }
 
-/// Apply a policy-approved right to the exact subject in this epoch.
+/// Apply a policy-approved right to the exact subject in this epoch. Refused with MISSING for a subject that is not live, and DENIED for a right its manifest does not declare as a need, for a caller that grants to itself and for a caller that grants the kernel.
 operation Grant {
     input := {
         @required
@@ -94,7 +96,7 @@ operation Grant {
     }
 }
 
-/// Invalidate the grant and dependent bindings before returning.
+/// Invalidate the grant and dependent bindings before returning. Refused with MISSING for an unknown grant and DENIED for a caller that revokes its own.
 operation Revoke {
     input := {
         @required
@@ -102,11 +104,11 @@ operation Revoke {
     }
 }
 
-/// Connect an authorized typed import to the matching export. The provider is a process, or one of kernel, loader, platform, programs and absent. The kernel serves kernel itself, hands loader and programs to the loader through Receive, forwards platform to the facility, and answers an authorized call to absent with MISSING. When a provider process ends, the links of its surviving consumers become absent.
+/// Connect an authorized typed import to the matching export. The provider is a process, or one of kernel, loader, platform, programs and absent. The kernel serves kernel itself, hands loader and programs to the loader through Receive, forwards platform to the facility, and answers an authorized call to absent with MISSING. When a provider process ends, the links of its surviving consumers become absent. Refused with MISSING when the consumer or the provider is not live and CONFLICT for an alias that is already linked.
 operation Link {
     input := {
         @required
-        consumer: Id
+        consumer: ProcessId
 
         @required
         provider: Id
@@ -119,18 +121,18 @@ operation Link {
     }
 }
 
-/// Close that route and resolve outstanding calls.
+/// Close that route and resolve outstanding calls. Refused with MISSING for a route that does not exist.
 operation Unlink {
     input := {
         @required
-        consumer: Id
+        consumer: ProcessId
 
         @required
         alias: Id
     }
 }
 
-/// Reclaim all remaining kernel state.
+/// Reclaim all remaining kernel state. Refused with CLOSED for any other epoch.
 operation Halt {
     input := {
         @required
@@ -197,10 +199,11 @@ structure Asked {
 }
 
 /// Hold a verified image, its limits, needs and roles, so that Process.Spawn can start it. A module staged again replaces the earlier entry.
+@idempotent
 operation Stage {
     input := {
         @required
-        module: Id
+        module: ModuleId
 
         @required
         profile: Id
@@ -219,11 +222,11 @@ operation Stage {
     }
 }
 
-/// Queue one of the bootloader's own calls to a provider process.
+/// Queue one of the bootloader's own calls to a provider process. Refused with MISSING for an unknown provider, CLOSED for an ended one and EXHAUSTED for a payload above the limit or without a thread left to serve it.
 operation Invoke {
     input := {
         @required
-        provider: Id
+        provider: ProcessId
 
         @required
         service: Id
@@ -268,7 +271,7 @@ operation Receive {
     }
 }
 
-/// Complete a call from Receive with an encoded outcome.
+/// Complete a call from Receive with an encoded outcome. Refused with MISSING for a call that does not wait.
 operation Answer {
     input := {
         @required
@@ -279,22 +282,22 @@ operation Answer {
     }
 }
 
-/// Pass a call to the Program role on to a fresh process, which ends with the call.
+/// Pass a call to the Program role on to a fresh process, which ends with the call. Refused with MISSING for a call that does not wait or an unknown process, and CLOSED for an ended process.
 operation Forward {
     input := {
         @required
         call: Id
 
         @required
-        process: Id
+        process: ProcessId
     }
 }
 
-/// Move every link from one provider to its successor, or to absent when it has none, so that new calls answer MISSING. BUSY while the old one holds an exclusive lease that a successor would need. The old one ends once its calls have drained.
+/// Move every link from one provider to its successor, or to absent when it has none, so that new calls answer MISSING. The old one ends once its calls have drained. Refused with MISSING when either process is not live and BUSY while the old one holds an exclusive resource that a successor would need.
 operation Retarget {
     input := {
         @required
-        from: Id
+        from: ProcessId
 
         @required
         to: Id

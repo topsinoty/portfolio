@@ -37,66 +37,38 @@ func with[T any](act func(*boot.Controller) (T, error)) (T, error) {
 	return act(booted)
 }
 
-func blobs(given types.Artifacts) [][]byte {
-	return wire.Each(given.Slice(), func(blob cm.List[uint8]) []byte { return blob.Slice() })
-}
-
-func converted(given types.Plan) boot.Plan {
-	return boot.Plan{
-		Profile: string(given.Profile),
-		Policy:  string(given.Policy),
-		Roles:   wire.Each(given.Roles.Slice(), wire.FromContract),
-		Choices: wire.Each(given.Choices.Slice(), func(chosen types.Choice) boot.Choice {
-			return boot.Choice{Role: wire.FromContract(chosen.Role), Artifact: string(chosen.Artifact)}
-		}),
-		Seeds: blobs(given.Seeds),
-	}
-}
-
 func start(
-	bundles types.Artifacts,
-	catalog cm.List[uint8],
 	given types.Plan,
-	policy, profile cm.List[uint8],
-) wire.Named {
+	policy types.Policy,
+	profile cm.List[uint8],
+	releases types.Releases,
+) wire.Named[types.ID] {
 	declared := boot.Settings{
-		Profile: profile.Slice(),
-		Policy:  policy.Slice(),
-		Catalog: catalog.Slice(),
-		Bundles: blobs(bundles),
+		Profile:  profile.Slice(),
+		Policy:   policyFrom(policy),
+		Releases: releasesFrom(releases),
 	}
 
 	epoch, err := with(func(live *boot.Controller) (string, error) {
-		return live.Start(declared, converted(given))
+		return live.Start(declared, planFrom(given))
 	})
 
-	return wire.Identified(epoch, err)
+	return wire.Identified[types.ID](epoch, err)
 }
 
 func derivation(
-	bundles types.Artifacts,
-	catalog, written, profile cm.List[uint8],
+	profile cm.List[uint8],
+	releases types.Releases,
 	seeds types.Artifacts,
+	source cm.List[uint8],
 ) derivedResult {
-	given := boot.Settings{
-		Profile: profile.Slice(),
-		Catalog: catalog.Slice(),
-		Bundles: blobs(bundles),
-	}
+	given := boot.Settings{Profile: profile.Slice(), Releases: releasesFrom(releases)}
 
 	found, err := with(func(*boot.Controller) (boot.Derived, error) {
-		return boot.Derive(written.Slice(), blobs(seeds), given)
+		return boot.Derive(source.Slice(), seedsFrom(seeds), given)
 	})
 
-	choices := wire.Each(found.Choices, func(chosen boot.Choice) types.Choice {
-		return types.Choice{Role: wire.ToContract(chosen.Role), Artifact: types.ID(chosen.Artifact)}
-	})
-
-	return wire.Answer[derivedResult](service.DeriveOutput{
-		Roles:   types.Contracts(cm.ToList(wire.Each(found.Roles, wire.ToContract))),
-		Choices: types.Choices(cm.ToList(choices)),
-		Policy:  cm.ToList(found.Policy),
-	}, err)
+	return wire.Answer[derivedResult](derivedTo(found), err)
 }
 
 func shutdown(epoch types.ID) wire.Unit {
@@ -124,9 +96,9 @@ func run(budget types.Amount) progress {
 }
 
 func init() {
-	service.Exports.Start = contracts.Serve5(start)
+	service.Exports.Start = contracts.Serve4(start)
 	service.Exports.Shutdown = contracts.Serve1(shutdown)
 	service.Exports.Deliver = contracts.Serve2(deliver)
-	service.Exports.Derive = contracts.Serve5(derivation)
+	service.Exports.Derive = contracts.Serve4(derivation)
 	service.Exports.Run = contracts.Serve1(run)
 }

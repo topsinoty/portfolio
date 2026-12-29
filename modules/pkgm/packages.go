@@ -45,7 +45,7 @@ func commit(kept records) error {
 	return err
 }
 
-func retained(module types.ID) (cm.List[uint8], error) {
+func retained(module types.ModuleID) (cm.List[uint8], error) {
 	kept, err := stored()
 
 	if err != nil {
@@ -61,7 +61,7 @@ func retained(module types.ID) (cm.List[uint8], error) {
 	return cm.ToList(bytes), nil
 }
 
-func install(artifact cm.List[uint8]) (types.ID, error) {
+func install(artifact cm.List[uint8]) (types.ModuleID, error) {
 	inspected, err := wire.Take(loader.Inspect(artifact))
 
 	if err != nil {
@@ -85,13 +85,17 @@ func install(artifact cm.List[uint8]) (types.ID, error) {
 	return module, commit(kept)
 }
 
-func listInstalled() (types.Ids, error) {
+func listInstalled() (types.ModuleIds, error) {
 	kept, err := stored()
 
-	return wire.Ids(slices.Sorted(maps.Keys(kept))), err
+	modules := wire.Each(slices.Sorted(maps.Keys(kept)), func(module string) types.ModuleID {
+		return types.ModuleID(module)
+	})
+
+	return types.ModuleIds(cm.ToList(modules)), err
 }
 
-func describe(module types.ID) (types.Manifest, error) {
+func describe(module types.ModuleID) (types.Manifest, error) {
 	artifact, err := retained(module)
 
 	if err != nil {
@@ -111,7 +115,7 @@ func describe(module types.ID) (types.Manifest, error) {
 	return inspected.Manifest, nil
 }
 
-func start(module types.ID) (types.ID, error) {
+func start(module types.ModuleID) (types.InstanceID, error) {
 	artifact, err := retained(module)
 
 	if err != nil {
@@ -131,7 +135,7 @@ func start(module types.ID) (types.ID, error) {
 	return wire.Take(loader.Activate(module))
 }
 
-func remove(module types.ID) error {
+func remove(module types.ModuleID) error {
 	kept, err := stored()
 
 	if err != nil {

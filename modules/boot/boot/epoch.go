@@ -45,7 +45,7 @@ func (live *epoch) stage(requested Plan) error {
 	}
 
 	for _, chosen := range requested.Choices {
-		if err := live.loader.Choose(chosen.Role, chosen.Artifact); err != nil {
+		if err := live.loader.Choose(chosen.Role, chosen.Module); err != nil {
 			return err
 		}
 	}

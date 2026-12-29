@@ -11,6 +11,7 @@ import (
 	"topsinoty.com/modules/contracts/test"
 	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/contracts/wire"
+	"topsinoty.com/os/share/contracts/types"
 )
 
 func Test_a_failure_crosses_a_contract_and_back_unchanged(t *testing.T) {
@@ -29,7 +30,7 @@ func Test_a_failure_crosses_a_contract_and_back_unchanged(t *testing.T) {
 			t.Error(err)
 		}
 
-		id, found := wire.ID(wire.Identified("a", err))
+		id, found := wire.ID(wire.Identified[types.ID]("a", err))
 
 		if found != err || (err != nil) != (id == "") {
 			t.Error(id, err)

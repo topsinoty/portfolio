@@ -48,9 +48,9 @@ func restart(role cm.Option[types.Contract]) string {
 }
 
 func examine(found supervisor.Watch) string {
-	target := types.ID(found.Target)
+	target := types.ProcessID(found.Target)
 
-	state, err := wire.Take(process.Inspect(target))
+	state, err := wire.Take(process.Inspect(types.ID(target)))
 
 	if err != nil {
 		return fmt.Sprintf(
@@ -87,15 +87,15 @@ func examine(found supervisor.Watch) string {
 	)
 }
 
-func halted(target types.ID) bool {
-	if wire.Ended(process.Suspend(target)) != nil {
+func halted(target types.ProcessID) bool {
+	if wire.Ended(process.Suspend(types.ID(target))) != nil {
 		return false
 	}
 
 	return wire.Ended(process.Kill(target)) == nil
 }
 
-func fills(caller types.ID, role types.Contract) error {
+func fills(caller types.ProcessID, role types.Contract) error {
 	instance, err := wire.Take(loader.Require(role))
 
 	if err != nil {
@@ -115,14 +115,14 @@ func fills(caller types.ID, role types.Contract) error {
 	return nil
 }
 
-func watch(interval types.Amount, target types.ID, role cm.Option[types.Contract]) (types.ID, error) {
+func watch(interval types.Amount, target types.ProcessID, role cm.Option[types.Contract]) (types.ID, error) {
 	origin, err := wire.Take(process.Origin())
 
 	if err != nil {
 		return "", err
 	}
 
-	if origin.Process != target {
+	if string(origin.Process) != string(target) {
 		return "", values.Denied
 	}
 
@@ -209,8 +209,8 @@ func investigate() error {
 
 func init() {
 	service.Exports.Watch = contracts.Serve3(
-		func(interval types.Amount, target types.ID, role cm.Option[types.Contract]) wire.Named {
-			return wire.Answer[wire.Named](watch(interval, target, role))
+		func(interval types.Amount, target types.ProcessID, role cm.Option[types.Contract]) wire.Named[types.ID] {
+			return wire.Answer[wire.Named[types.ID]](watch(interval, target, role))
 		},
 	)
 

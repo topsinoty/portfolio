@@ -19,11 +19,11 @@ type (
 	origin    = cm.Result[process.OriginOutputShape, process.OriginOutput, types.Error]
 )
 
-func spawn(module types.ID) spawned {
+func spawn(module types.ModuleID) spawned {
 	started, thread, err := service.Spawn(string(module))
 
 	return wire.Answer[spawned](
-		process.SpawnOutput{Process: types.ID(started), Thread: types.ID(thread)},
+		process.SpawnOutput{Process: types.ProcessID(started), Thread: types.ThreadID(thread)},
 		err,
 	)
 }
@@ -34,7 +34,7 @@ func inspect(target types.ID) inspected {
 	return wire.Answer[inspected](types.State(state), err)
 }
 
-func wait(target types.ID) waited {
+func wait(target types.ProcessID) waited {
 	ended, err := service.Wait(string(target))
 
 	return wire.Answer[waited](
@@ -47,8 +47,8 @@ func init() {
 	process.Exports.Spawn = contracts.Serve1(spawn)
 	process.Exports.Inspect = contracts.Serve1(inspect)
 	process.Exports.Wait = contracts.Serve1(wait)
-	process.Exports.ForkThread = contracts.Serve2(func(entry, target types.ID) wire.Named {
-		return wire.Identified(service.ForkThread(string(target), string(entry)))
+	process.Exports.ForkThread = contracts.Serve2(func(entry types.ID, target types.ProcessID) wire.Named[types.ThreadID] {
+		return wire.Identified[types.ThreadID](service.ForkThread(string(target), string(entry)))
 	})
 
 	process.Exports.Resume = contracts.Serve1(func(target types.ID) wire.Unit {
@@ -59,7 +59,7 @@ func init() {
 		return wire.Done(service.Suspend(string(target)))
 	})
 
-	process.Exports.Kill = contracts.Serve1(func(target types.ID) wire.Unit {
+	process.Exports.Kill = contracts.Serve1(func(target types.ProcessID) wire.Unit {
 		return wire.Done(service.Kill(string(target)))
 	})
 

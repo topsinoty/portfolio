@@ -1,12 +1,12 @@
 name = 'pkgm'
 version = '0.1.0'
 imports = [
-  'os.files#Files@0.4.0',
-  'os.loader#Loader@0.4.1',
-  'os.process#Process@0.4.2',
-  'os.storage#Storage@0.4.1'
+  'os.files#Files@0.5.0',
+  'os.loader#Loader@0.5.0',
+  'os.process#Process@0.5.0',
+  'os.storage#Storage@0.5.0'
 ]
-exports = ['os.catalog#Catalog@0.4.0', 'os.packages#Packages@0.4.0', 'os.program#Program@0.4.1']
+exports = ['os.catalog#Catalog@0.5.0', 'os.packages#Packages@0.5.0', 'os.program#Program@0.5.0']
 needs = [
   { target = 'os.process#Process', action = 'Origin' },
   { target = 'os.files#Files', action = 'Read' },

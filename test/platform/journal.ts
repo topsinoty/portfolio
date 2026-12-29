@@ -47,7 +47,7 @@ for (const { language, path } of builds) {
           return (
             found.success &&
             found.data.value.operation === "Origin" &&
-            found.data.value.alias === "os:process/process@0.4.2"
+            found.data.value.alias === "os:process/process@0.5.0"
           );
         }),
       );

@@ -18,13 +18,13 @@ func (host) Prepare(profile string, image []byte) (string, error) {
 }
 
 func (host) Dispatch(domain, thread string, budget uint64) (values.Dispatched, error) {
-	found, err := wire.Take(platform.Dispatch(types.Amount(budget), types.ID(domain), types.ID(thread)))
+	found, err := wire.Take(platform.Dispatch(types.Amount(budget), types.ID(domain), types.ThreadID(thread)))
 
 	return values.Dispatched{Cause: values.Cause(found.Cause), Code: found.ExitCode.Some()}, err
 }
 
 func (host) Receive(domain, thread string) (values.Received, error) {
-	found, err := wire.Take(platform.Receive(types.ID(domain), types.ID(thread)))
+	found, err := wire.Take(platform.Receive(types.ID(domain), types.ThreadID(thread)))
 
 	return values.Received{
 		Alias:     string(found.Alias.Value()),
@@ -40,7 +40,7 @@ func (host) Transfer(domain, thread, entry string, payload []byte) error {
 		named = cm.Some(types.ID(entry))
 	}
 
-	return wire.Ended(platform.Transfer(types.ID(domain), named, cm.ToList(payload), types.ID(thread)))
+	return wire.Ended(platform.Transfer(types.ID(domain), named, cm.ToList(payload), types.ThreadID(thread)))
 }
 
 func (host) Interrupt(domain string) error {

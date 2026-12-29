@@ -26,8 +26,10 @@ func (staging *Staging) Offered(service string) (values.Contract, error) {
 }
 
 func (staging *Staging) Derive(modules []string) ([]libauthpol.Rule, []Facility) {
-	approved := []libauthpol.Rule{}
-	facilities := []Facility{}
+	var (
+		approved   []libauthpol.Rule
+		facilities []Facility
+	)
 
 	for _, module := range modules {
 		manifest := staging.Staged[module].Manifest

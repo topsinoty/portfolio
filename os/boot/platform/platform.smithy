@@ -7,11 +7,12 @@ use os.types#Id
 use os.types#Ids
 use os.types#Interrupted
 use os.types#Rejected
+use os.types#ThreadId
 use os.types#Tick
 
-/// Host facilities used by trusted system components only.
+/// Host facilities used by trusted system components only. An operation on a domain is refused with MISSING when the domain is unknown, UNSUPPORTED when it cannot do what is asked, and CLOSED when it does not answer within the transition bound, which stops it.
 service Platform {
-    version: "0.4.1"
+    version: "0.5.0"
     operations: [
         Probe
         Now
@@ -30,6 +31,7 @@ service Platform {
 }
 
 /// Report supported execution profiles and named facilities.
+@readonly
 operation Probe {
     output := {
         @required
@@ -44,6 +46,7 @@ operation Probe {
 }
 
 /// Read monotonic time in profile units.
+@readonly
 operation Now {
     output := {
         @required
@@ -51,7 +54,7 @@ operation Now {
     }
 }
 
-/// Reserve a stopped private domain for one process.
+/// Reserve a stopped private domain for one process. Refused with UNSUPPORTED for another execution profile or an image the platform cannot load.
 operation Prepare {
     input := {
         @required
@@ -74,7 +77,7 @@ operation Dispatch {
         domain: Id
 
         @required
-        thread: Id
+        thread: ThreadId
 
         @required
         budget: Amount
@@ -89,13 +92,14 @@ operation Dispatch {
 }
 
 /// Read what a thread left at its last return: after TRAP the invocation it submitted, after EXIT its encoded result.
+@readonly
 operation Receive {
     input := {
         @required
         domain: Id
 
         @required
-        thread: Id
+        thread: ThreadId
     }
 
     output := {
@@ -115,7 +119,7 @@ operation Transfer {
         domain: Id
 
         @required
-        thread: Id
+        thread: ThreadId
 
         entry: Id
 
@@ -132,7 +136,8 @@ operation Interrupt {
     }
 }
 
-/// Reclaim the stopped domain and its leases.
+/// Reclaim the stopped domain and its leases. A domain that is already gone changes nothing.
+@idempotent
 operation Discard {
     input := {
         @required
@@ -140,7 +145,7 @@ operation Discard {
     }
 }
 
-/// Perform one operation of a facility for the kernel and return its encoded outcome. Only the kernel calls it, for a process whose link names the facility.
+/// Perform one operation of a facility for the kernel and return its encoded outcome. Only the kernel calls it, for a process whose link names the facility. Refused with CLOSED for a facility the platform does not have. UNKNOWN when the facility fails or does not answer within the transition bound.
 operation Access {
     input := {
         @required

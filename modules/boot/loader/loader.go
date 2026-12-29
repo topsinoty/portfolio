@@ -8,8 +8,8 @@ import (
 )
 
 type Facility struct {
-	Service string `json:"service" validate:"required"`
-	Role    string `json:"role" validate:"required"`
+	Service string `validate:"required"`
+	Role    string `validate:"required"`
 }
 
 type Policy struct {

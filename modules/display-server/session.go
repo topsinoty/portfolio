@@ -111,8 +111,8 @@ func restore() (kept, error) {
 }
 
 func init() {
-	session.Exports.Save = contracts.Serve1(func(snapshot types.Snapshot) wire.Named {
-		return wire.Answer[wire.Named](save(snapshot))
+	session.Exports.Save = contracts.Serve1(func(snapshot types.Snapshot) wire.Named[types.ID] {
+		return wire.Answer[wire.Named[types.ID]](save(snapshot))
 	})
 
 	session.Exports.Restore = contracts.Serve0(func() restored {

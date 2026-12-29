@@ -6,13 +6,16 @@ use os.types#Arguments
 use os.types#Contract
 use os.types#Contracts
 use os.types#Id
+use os.types#InstanceId
 use os.types#Interrupted
 use os.types#Manifest
+use os.types#ModuleId
+use os.types#ProcessId
 use os.types#Rejected
 
 /// Admit executable bytes, resolve roles and manage live bindings.
 service Loader {
-    version: "0.4.1"
+    version: "0.5.0"
     operations: [
         Inspect
         Load
@@ -33,7 +36,8 @@ service Loader {
     ]
 }
 
-/// Validate the supplied bytes without retaining or running them.
+/// Validate the supplied bytes without retaining or running them. Refused with INVALID for contents that do not match each other or a trusted release, UNSUPPORTED for another execution profile and EXHAUSTED above the profile's artifact limit.
+@readonly
 operation Inspect {
     input := {
         @required
@@ -42,14 +46,15 @@ operation Inspect {
 
     output := {
         @required
-        module: Id
+        module: ModuleId
 
         @required
         manifest: Manifest
     }
 }
 
-/// Stage verified bytes for this epoch without execution or grants.
+/// Stage verified bytes for this epoch without execution or grants. The same bytes always give the same module. Refused as Inspect is.
+@idempotent
 operation Load {
     input := {
         @required
@@ -58,24 +63,26 @@ operation Load {
 
     output := {
         @required
-        module: Id
+        module: ModuleId
     }
 }
 
-/// Start one module and atomically publish its declared ready exports.
+/// Start one module and atomically publish its declared ready exports. An active module returns the instance it already has. Refused with MISSING for an unstaged module or a required import that nothing provides, CONFLICT for an ambiguous provider or an import cycle, and DENIED for a facility the policy does not name its role for.
+@idempotent
 operation Activate {
     input := {
         @required
-        module: Id
+        module: ModuleId
     }
 
     output := {
         @required
-        instance: Id
+        instance: InstanceId
     }
 }
 
-/// Select or start a provider of this exact role.
+/// Select or start a provider of this exact role. Refused with MISSING when no staged module supplies the role, CONFLICT when several do and the plan chooses none, and as Activate is.
+@idempotent
 operation Require {
     input := {
         @required
@@ -84,31 +91,31 @@ operation Require {
 
     output := {
         @required
-        instance: Id
+        instance: InstanceId
     }
 }
 
-/// Withdraw, drain and stop when no required users remain.
+/// Withdraw, drain and stop when no required users remain. Refused with MISSING for an unknown instance and BUSY while another instance requires it.
 operation Deactivate {
     input := {
         @required
-        instance: Id
+        instance: InstanceId
     }
 }
 
-/// Release inactive staged bytes.
+/// Release inactive staged bytes. Refused with MISSING for a module that is not staged and BUSY while an instance of it is active.
 operation Unload {
     input := {
         @required
-        module: Id
+        module: ModuleId
     }
 }
 
-/// Switch compatible providers at one publication boundary.
+/// Switch compatible providers at one publication boundary. Refused with MISSING for an unknown instance, INVALID when the exports differ, BUSY while it is already being replaced or holds an exclusive resource, TIMEOUT when the successor is not ready in time, and as Load and Activate are. FAILED when the successor ends first. The old provider keeps serving unless the call succeeds.
 operation Replace {
     input := {
         @required
-        instance: Id
+        instance: InstanceId
 
         @required
         artifact: Blob
@@ -116,24 +123,26 @@ operation Replace {
 
     output := {
         @required
-        replacement: Id
+        replacement: InstanceId
     }
 }
 
-/// Resolve a live loader instance to its process for authorized supervision.
+/// Resolve a live loader instance to its process for authorized supervision. Refused with MISSING for an unknown instance.
+@readonly
 operation Locate {
     input := {
         @required
-        instance: Id
+        instance: InstanceId
     }
 
     output := {
         @required
-        process: Id
+        process: ProcessId
     }
 }
 
 /// List the contract releases this loader trusts. It admits an artifact only against these.
+@readonly
 operation ListReleases {
     output := {
         @required
@@ -142,6 +151,7 @@ operation ListReleases {
 }
 
 /// Return the exact bundle bytes of one trusted release, or MISSING for any other contract.
+@readonly
 operation GetRelease {
     input := {
         @required
@@ -154,7 +164,7 @@ operation GetRelease {
     }
 }
 
-/// Start the program with this manifest name in a fresh process, hand it the arguments through Program Run and return before it ends. The bootloader reports its result once to the DisplayManager role.
+/// Start the program with this manifest name in a fresh process, hand it the arguments through Program Run and return before it ends. The bootloader reports its result once to the DisplayManager role. Refused with MISSING when no staged program has the name, CONFLICT when several do, and as Activate is.
 operation Launch {
     input := {
         @required
@@ -166,7 +176,7 @@ operation Launch {
 
     output := {
         @required
-        process: Id
+        process: ProcessId
     }
 }
 
@@ -174,6 +184,6 @@ operation Launch {
 operation Cancel {
     input := {
         @required
-        process: Id
+        process: ProcessId
     }
 }

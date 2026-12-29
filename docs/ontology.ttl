@@ -29,6 +29,11 @@
     skos:hiddenLabel "content hash"@en ;
     skos:definition "One published version of the site, named by its version and kept forever."@en .
 
+:ContractRelease a owl:Class ;
+    rdfs:subClassOf dul:InformationObject ;
+    skos:prefLabel "Contract release"@en ;
+    skos:definition "One version of a contract with the exact bytes of its bundle, which its pin identifies (C04). The loader trusts only the releases that the deployment gives to Boot Start."@en .
+
 :Distro a owl:Class ;
     rdfs:subClassOf dul:InformationObject ;
     skos:prefLabel "Distro"@en ;

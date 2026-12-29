@@ -62,7 +62,7 @@ func (host) Invoke(provider string, request values.Request) (string, error) {
 	return wire.ID(kernel.Invoke(
 		types.ID(request.Operation),
 		cm.ToList(request.Payload),
-		types.ID(provider),
+		types.ProcessID(provider),
 		types.ID(request.Service),
 	))
 }

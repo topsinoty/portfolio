@@ -6,11 +6,12 @@ use os.types#Amount
 use os.types#Contract
 use os.types#Id
 use os.types#Interrupted
+use os.types#ProcessId
 use os.types#Rejected
 
 /// Ordinary service that observes progress and requests controlled recovery.
 service Supervisor {
-    version: "0.4.1"
+    version: "0.5.0"
     operations: [
         Watch
         Progress
@@ -23,11 +24,11 @@ service Supervisor {
     ]
 }
 
-/// Begin monitoring the authorized target. The deadline is interval ticks after the kernel accepted the call. A role the target serves is required again after the target is stopped and cleaned up.
+/// Begin monitoring the authorized target. The deadline is interval ticks after the kernel accepted the call. A role the target serves is required again after the target is stopped and cleaned up. Refused with DENIED for a process other than the caller or a role it does not fill, and INVALID for a deadline past the last tick.
 operation Watch {
     input := {
         @required
-        process: Id
+        process: ProcessId
 
         @required
         interval: Amount
@@ -41,7 +42,7 @@ operation Watch {
     }
 }
 
-/// Renew the calling target’s progress deadline.
+/// Renew the calling target’s progress deadline. Refused with MISSING for an unknown watch, DENIED for another process's and INVALID for a deadline past the last tick.
 operation Progress {
     input := {
         @required
@@ -49,7 +50,7 @@ operation Progress {
     }
 }
 
-/// End observation.
+/// End observation. Refused with MISSING for an unknown watch and DENIED for another process's.
 operation Unwatch {
     input := {
         @required

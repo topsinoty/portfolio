@@ -34,9 +34,9 @@ export async function program(name: string, body: string) {
     (func $run (type $run)
       (canon lift (core func $i "run") (memory (core memory $i "memory")) (realloc (core func $i "realloc"))))
     (instance $program (export "run" (func $run)))
-    (export "os:program/program@0.4.1" (instance $program)))`);
+    (export "os:program/program@0.5.0" (instance $program)))`);
   const folder = await mkdtemp(path.join(tmpdir(), `${name}-`));
-  const manifest = `name = '${name}'\nversion = '0.1.0'\nimports = []\nexports = ['os.program#Program@0.4.1']\nneeds = []\n\n[limits]\nmemory-bytes = 1048576\nthreads = 2\noutstanding-calls = 2\n`;
+  const manifest = `name = '${name}'\nversion = '0.1.0'\nimports = []\nexports = ['os.program#Program@0.5.0']\nneeds = []\n\n[limits]\nmemory-bytes = 1048576\nthreads = 2\noutstanding-calls = 2\n`;
 
   await writeFile(path.join(folder, "image.wasm"), image);
   await writeFile(path.join(folder, "manifest.toml"), manifest);
@@ -71,7 +71,7 @@ export async function boot(
     new URL("../../../modules/boot/build/index.js", import.meta.url).href
   );
   const kernel = await startKernel(host, image);
-  const choices = choice && shell ? [{ role: shell, artifact: choice }] : [];
+  const choices = choice && shell ? [{ role: shell, module: choice }] : [];
   const epoch = await kernel.start({
     profile: "browser-component",
     policy: "desktop",

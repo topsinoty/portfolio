@@ -201,12 +201,12 @@ func init() {
 		return wire.Answer[listOutcome](list(path))
 	})
 
-	files.Exports.Chdir = contracts.Serve1(func(path types.ID) wire.Named {
-		return wire.Answer[wire.Named](chdir(path))
+	files.Exports.Chdir = contracts.Serve1(func(path types.ID) wire.Named[types.ID] {
+		return wire.Answer[wire.Named[types.ID]](chdir(path))
 	})
 
-	files.Exports.Checkpoint = contracts.Serve0(func() wire.Named {
-		return wire.Answer[wire.Named](checkpoint())
+	files.Exports.Checkpoint = contracts.Serve0(func() wire.Named[types.ID] {
+		return wire.Answer[wire.Named[types.ID]](checkpoint())
 	})
 
 	files.Exports.Restore = contracts.Serve1(func(id types.ID) wire.Unit {

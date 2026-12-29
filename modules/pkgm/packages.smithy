@@ -2,15 +2,16 @@ $version: "2"
 
 namespace os.packages
 
-use os.types#Id
-use os.types#Ids
+use os.types#InstanceId
 use os.types#Interrupted
 use os.types#Manifest
+use os.types#ModuleId
+use os.types#ModuleIds
 use os.types#Rejected
 
-/// Optional package manager implemented as an ordinary module.
+/// Optional package manager implemented as an ordinary module. Every operation is refused with DENIED for a caller that policy does not allow.
 service Packages {
-    version: "0.4.0"
+    version: "0.5.0"
     operations: [
         Install
         ListInstalled
@@ -24,7 +25,8 @@ service Packages {
     ]
 }
 
-/// Retain a verified complete artifact without execution.
+/// Retain a verified complete artifact without execution. Refused as Loader.Inspect is.
+@idempotent
 operation Install {
     input := {
         @required
@@ -33,23 +35,25 @@ operation Install {
 
     output := {
         @required
-        module: Id
+        module: ModuleId
     }
 }
 
 /// Return installed IDs in lexical order.
+@readonly
 operation ListInstalled {
     output := {
         @required
-        modules: Ids
+        modules: ModuleIds
     }
 }
 
-/// Read an installed manifest.
+/// Read an installed manifest. Refused with MISSING for a module that is not installed and INVALID when its retained bytes are damaged.
+@readonly
 operation Describe {
     input := {
         @required
-        module: Id
+        module: ModuleId
     }
 
     output := {
@@ -58,23 +62,24 @@ operation Describe {
     }
 }
 
-/// Stage from retained bytes and request activation.
+/// Stage from retained bytes and request activation. Refused with MISSING for a module that is not installed, INVALID when its retained bytes are damaged, and as Loader.Load and Loader.Activate are.
+@idempotent
 operation Start {
     input := {
         @required
-        module: Id
+        module: ModuleId
     }
 
     output := {
         @required
-        instance: Id
+        instance: InstanceId
     }
 }
 
-/// Release the inactive installation and unreferenced contents.
+/// Release the inactive installation and unreferenced contents. Refused with MISSING for a module that is not installed and BUSY while an instance of it is active.
 operation Remove {
     input := {
         @required
-        module: Id
+        module: ModuleId
     }
 }

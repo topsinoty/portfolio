@@ -19,8 +19,8 @@ func Test_b05_a_provider_calls_the_kernel_and_the_loader_before_it_is_ready(t *t
 	)
 
 	platform := &fake{traps: []scriptedTrap{
-		{"os:process/process@0.4.2", "Inspect", `{"target":"$thread"}`},
-		{"os:loader/loader@0.4.1", "Load", carrying(artifact(t, []imported{}, 4<<20))},
+		{"os:process/process@0.5.0", "Inspect", `{"target":"$thread"}`},
+		{"os:loader/loader@0.5.0", "Load", carrying(artifact(t, []imported{}, 4<<20))},
 	}}
 
 	started(t, boot.New(platform.system()), trapSettings(t, trapPolicy), seeded(t, seed))
@@ -51,7 +51,7 @@ func Test_b04_two_candidates_without_a_choice_conflict_and_a_choice_starts_only_
 	chosen, err := admitting(t).Inspect(requested.Seeds[1])
 	test.Expect(t, err, "ok")
 
-	requested.Choices = []boot.Choice{{Role: requested.Roles[0], Artifact: chosen.Module}}
+	requested.Choices = []boot.Choice{{Role: requested.Roles[0], Module: chosen.Module}}
 	started(t, controller, trapSettings(t, trapPolicy), requested)
 
 	if len(platform.images) != 1 || values.Pin(platform.images[0]) != chosen.Manifest.ImagePin {
@@ -112,8 +112,8 @@ func inspected(t *testing.T, policyText string) []answer {
 	damaged := slices.Clone(seed)
 	damaged[len(seed)/4] ^= 1
 	platform := &fake{traps: []scriptedTrap{
-		{"os:loader/loader@0.4.1", "Inspect", carrying(seed)},
-		{"os:loader/loader@0.4.1", "Inspect", carrying(damaged)},
+		{"os:loader/loader@0.5.0", "Inspect", carrying(seed)},
+		{"os:loader/loader@0.5.0", "Inspect", carrying(damaged)},
 	}}
 
 	started(t, boot.New(platform.system()), trapSettings(t, policyText), seeded(t, seed))
@@ -163,7 +163,7 @@ func Test_s02_a_process_inspects_through_the_loader_only_with_an_approved_need_a
 		strings.HasPrefix(found.Module, "sha256:"),
 		found.Manifest.Name == "files",
 		strings.HasPrefix(manifest.ImagePin, "sha256:"),
-		len(manifest.Imports) == 1 && manifest.Imports[0].Alias == "os:loader/loader@0.4.1",
+		len(manifest.Imports) == 1 && manifest.Imports[0].Alias == "os:loader/loader@0.5.0",
 		len(manifest.Imports) == 1 && manifest.Imports[0].Optional != nil && !*manifest.Imports[0].Optional,
 		len(manifest.Exports) == 1 && manifest.Exports[0].Service == "os.files#Files",
 		len(manifest.Needs) == 2 && manifest.Needs[1].Action == "Inspect",

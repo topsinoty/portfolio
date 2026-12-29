@@ -62,7 +62,7 @@ await test("B10: a running system derives the policy it runs on from its own see
   const running = host.workers.length;
   const { policy } = await machine.derive(written, seeds);
 
-  assert.deepEqual(Buffer.from(policy), await readFile("os/etc/policy.json"));
+  assert.deepEqual(policy, JSON.parse(await readFile("os/etc/policy.json", "utf8")));
   assert.equal(host.workers.length, running);
   await machine.shutdown(epoch);
 });

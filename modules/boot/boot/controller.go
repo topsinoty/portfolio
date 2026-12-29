@@ -12,8 +12,8 @@ import (
 )
 
 type Choice struct {
-	Role     values.Contract
-	Artifact string
+	Role   values.Contract
+	Module string
 }
 
 type Plan struct {
@@ -50,17 +50,15 @@ func (boot *Controller) Start(given Settings, requested Plan) (string, error) {
 		return "", err
 	}
 
-	decided, err := input.JSON[policy](given.Policy, "required")
+	if input.Validate.Struct(given.Policy) != nil {
+		return "", values.Invalid
+	}
 
-	if err != nil {
+	if err := boot.validate(requested, declared, given.Policy); err != nil {
 		return "", err
 	}
 
-	if err := boot.validate(requested, declared, decided); err != nil {
-		return "", err
-	}
-
-	id, err := boot.initialize(declared, decided)
+	id, err := boot.initialize(declared, given.Policy.ID)
 
 	if err != nil {
 		return "", err
@@ -68,8 +66,8 @@ func (boot *Controller) Start(given Settings, requested Plan) (string, error) {
 
 	allowed := loader.Policy{
 		Ceiling:    declared.Limits,
-		Approved:   libauthpol.New(decided.Approve),
-		Facilities: decided.Facilities,
+		Approved:   libauthpol.New(given.Policy.Approve),
+		Facilities: given.Policy.Facilities,
 	}
 
 	live := &epoch{
@@ -95,7 +93,7 @@ func (boot *Controller) Start(given Settings, requested Plan) (string, error) {
 	return id, nil
 }
 
-func (boot *Controller) validate(requested Plan, declared profile, decided policy) error {
+func (boot *Controller) validate(requested Plan, declared profile, decided Policy) error {
 	probed, err := boot.system.Probe()
 
 	if err != nil {
@@ -131,7 +129,7 @@ func (boot *Controller) validate(requested Plan, declared profile, decided polic
 	return nil
 }
 
-func (boot *Controller) initialize(declared profile, decided policy) (string, error) {
+func (boot *Controller) initialize(declared profile, policy string) (string, error) {
 	boot.attempts++
 
 	now, err := boot.system.Now()
@@ -142,7 +140,7 @@ func (boot *Controller) initialize(declared profile, decided policy) (string, er
 
 	id := "epoch-" + strconv.FormatUint(now, 10) + "-" + strconv.FormatUint(boot.attempts, 10)
 
-	return id, boot.system.Initialize(id, decided.ID, declared.capacity())
+	return id, boot.system.Initialize(id, policy, declared.capacity())
 }
 
 func (boot *Controller) Deliver(operation string, given []byte) ([]byte, error) {

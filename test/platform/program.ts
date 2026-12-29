@@ -32,7 +32,7 @@ const image = await parse(`(component
   (func $run (type $run)
     (canon lift (core func $i "run") (memory (core memory $i "memory")) (realloc (core func $i "realloc"))))
   (instance $program (export "run" (func $run)))
-  (export "os:program/program@0.4.1" (instance $program)))`);
+  (export "os:program/program@0.5.0" (instance $program)))`);
 
 const prepared = z.object({ tag: z.literal("ok"), val: z.string() });
 const event = z.object({ tag: z.literal("ok"), val: z.object({ cause: z.string() }) });

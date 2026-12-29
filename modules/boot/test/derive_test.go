@@ -2,8 +2,8 @@ package boot_test
 
 import (
 	"bytes"
-	"encoding/json"
 	"errors"
+	"reflect"
 	"slices"
 	"testing"
 
@@ -12,7 +12,6 @@ import (
 	"topsinoty.com/modules/boot/boot"
 	"topsinoty.com/modules/contracts/test"
 	"topsinoty.com/modules/contracts/values"
-	"topsinoty.com/modules/libauthpol"
 )
 
 func shippedSeeds(t *testing.T) ([]byte, [][]byte) {
@@ -41,20 +40,12 @@ func Test_b10_the_built_policy_is_what_the_shipped_seeds_declare_for_the_roles_t
 	found, err := boot.Derive(source, seeds, desktopSettings(t))
 	test.Expect(t, err, "ok")
 
-	if !bytes.Equal(found.Policy, shipped(t, "os/etc/policy.json")) || len(found.Roles) != 6 ||
-		len(found.Choices) != 1 {
-		t.Fatal(string(found.Policy))
+	if !reflect.DeepEqual(found.Policy, decided(t, shipped(t, "os/etc/policy.json"))) ||
+		len(found.Roles) != 6 || len(found.Choices) != 1 {
+		t.Fatal(found)
 	}
 
-	var declared struct {
-		Approve []libauthpol.Rule `json:"approve"`
-	}
-
-	if err := json.Unmarshal(found.Policy, &declared); err != nil {
-		t.Fatal(err)
-	}
-
-	for _, rule := range declared.Approve {
+	for _, rule := range found.Policy.Approve {
 		if rule.Role == "os.program#Program" && rule.Target != "os.session#Session" {
 			t.Fatal(rule)
 		}
@@ -101,7 +92,7 @@ func Test_b10_v02_a_plan_its_seeds_do_not_match_derives_nothing(t *testing.T) {
 
 		test.Expect(t, err, asked.want)
 
-		if len(found.Policy) > 0 {
+		if !reflect.DeepEqual(found, boot.Derived{}) {
 			t.Fatal(index)
 		}
 	}

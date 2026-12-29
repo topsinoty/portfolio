@@ -8,9 +8,9 @@ use os.types#Id
 use os.types#Interrupted
 use os.types#Rejected
 
-/// The single file interface shared by every consumer.
+/// The single file interface shared by every consumer. A path is resolved from the caller's working directory. Every operation is refused with DENIED above the root and where policy does not allow the caller.
 service Files {
-    version: "0.4.0"
+    version: "0.5.0"
     operations: [
         Read
         Write
@@ -26,7 +26,8 @@ service Files {
     ]
 }
 
-/// Return a snapshot of the file contents.
+/// Return a snapshot of the file contents. Refused with MISSING for a path that does not exist and INVALID for a directory.
+@readonly
 operation Read {
     input := {
         @required
@@ -39,7 +40,8 @@ operation Read {
     }
 }
 
-/// Atomically create or replace a file in an existing directory.
+/// Atomically create or replace a file in an existing directory. Refused with CONFLICT when the path is a directory, MISSING when its parent does not exist and INVALID when its parent is a file.
+@idempotent
 operation Write {
     input := {
         @required
@@ -50,7 +52,8 @@ operation Write {
     }
 }
 
-/// Inspect type and byte length. Directories report zero.
+/// Inspect type and byte length. Directories report zero. Refused with MISSING for a path that does not exist.
+@readonly
 operation Stat {
     input := {
         @required
@@ -66,7 +69,8 @@ operation Stat {
     }
 }
 
-/// List immediate children sorted by name.
+/// List immediate children sorted by name. Refused with MISSING for a path that does not exist and INVALID for a file.
+@readonly
 operation List {
     input := {
         @required
@@ -79,7 +83,7 @@ operation List {
     }
 }
 
-/// Set and return the canonical working directory of the caller.
+/// Set and return the canonical working directory of the caller. Refused with MISSING for a path that does not exist and INVALID for a file.
 operation Chdir {
     input := {
         @required
@@ -92,7 +96,8 @@ operation Chdir {
     }
 }
 
-/// Retain a stable filesystem revision for a session commit.
+/// Retain a stable filesystem revision for a session commit. The same files always give the same revision.
+@idempotent
 operation Checkpoint {
     output := {
         @required
@@ -100,7 +105,8 @@ operation Checkpoint {
     }
 }
 
-/// Restore a complete revision before releasing session clients.
+/// Restore a complete revision before releasing session clients. Refused with MISSING for an unknown revision and INVALID for a damaged one.
+@idempotent
 operation Restore {
     input := {
         @required

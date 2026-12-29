@@ -1,6 +1,7 @@
 import * as z from "zod/mini";
 import type { Bundle, Names } from "~/boot/platform/codec";
 import { type Port, connect } from "~/boot/platform/port";
+import type { Settings } from "~/boot/platform/settings";
 
 export interface Domain extends Port {
   terminate(): void;
@@ -17,12 +18,7 @@ export interface Bounds {
 export interface Host {
   profile: string;
   kernel: unknown;
-  settings: {
-    profile: Uint8Array;
-    policy: Uint8Array;
-    catalog: Uint8Array;
-    bundles: ReadonlyArray<Uint8Array>;
-  };
+  settings: Settings;
   bounds: Bounds;
   bundles: Record<string, Bundle>;
   names: Names;

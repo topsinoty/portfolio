@@ -28,13 +28,17 @@ async function image(path: string): Promise<unknown> {
 export async function derivedPlan() {
   const source = await bytes("os/etc/plan.toml");
   const chosen = written.parse(parse(new TextDecoder().decode(source)));
-  const { trusted, ...typed } = await contracts(async (path) =>
+  const { releases, ...typed } = await contracts(async (path) =>
     bytes(`os/share/contracts/${path}`),
   );
   const host = {
     profile: "",
     kernel: await image(`modules/${chosen.kernel}/build/index.js`),
-    settings: { profile: await bytes("os/etc/profile.toml"), policy: new Uint8Array(), ...trusted },
+    settings: {
+      profile: await bytes("os/etc/profile.toml"),
+      policy: { id: "", approve: [], facilities: [] },
+      releases,
+    },
     bounds,
     ...typed,
     facilities: {},
@@ -47,7 +51,7 @@ export async function derivedPlan() {
   );
   const { policy, ...pinned } = await system.derive(source, seeds);
 
-  await writeFile("os/etc/policy.json", policy);
+  await writeFile("os/etc/policy.json", `${JSON.stringify(policy, undefined, 2)}\n`);
 
   return { ...chosen, ...pinned };
 }

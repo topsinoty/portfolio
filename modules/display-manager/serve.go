@@ -10,7 +10,7 @@ import (
 	"topsinoty.com/os/share/contracts/types"
 )
 
-func open(role types.Contract, terminal bool) wire.Named {
+func open(role types.Contract, terminal bool) wire.Named[types.ID] {
 	var key types.ID
 
 	err := change(func(next *displaymanager.Desk) error {
@@ -19,7 +19,7 @@ func open(role types.Contract, terminal bool) wire.Named {
 		return nil
 	})
 
-	return wire.Answer[wire.Named](key, err)
+	return wire.Answer[wire.Named[types.ID]](key, err)
 }
 
 func place(height types.Amount, key types.ID, width types.Amount, x, y int32) wire.Unit {

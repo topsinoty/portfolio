@@ -7,10 +7,10 @@ import (
 )
 
 type (
-	Unit  = cm.Result[types.Error, struct{}, types.Error]
-	Named = cm.Result[string, types.ID, types.Error]
-	Blob  = cm.Result[cm.List[uint8], cm.List[uint8], types.Error]
-	Code  = cm.Result[int32, int32, types.Error]
+	Unit             = cm.Result[types.Error, struct{}, types.Error]
+	Named[T ~string] = cm.Result[string, T, types.Error]
+	Blob             = cm.Result[cm.List[uint8], cm.List[uint8], types.Error]
+	Code             = cm.Result[int32, int32, types.Error]
 )
 
 const (
@@ -33,7 +33,7 @@ func Ended(result Unit) error {
 	return received(result.Err())
 }
 
-func ID(result Named) (string, error) {
+func ID[T ~string](result Named[T]) (string, error) {
 	id, err := Take(result)
 
 	return string(id), err
@@ -51,6 +51,6 @@ func Done(err error) Unit {
 	return Answer[Unit](struct{}{}, err)
 }
 
-func Identified(id string, err error) Named {
-	return Answer[Named](types.ID(id), err)
+func Identified[T ~string](id string, err error) Named[T] {
+	return Answer[Named[T]](T(id), err)
 }
