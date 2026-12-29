@@ -28,6 +28,14 @@ type session struct{ *system }
 
 type applications struct{ *system }
 
+type journal struct{ *system }
+
+func (system journal) RecordUnopened(window core.Window, refusal error) error {
+	system.log = append(system.log, "Record "+window.Key+" "+refusal.Error())
+
+	return nil
+}
+
 func (system session) Restore() (core.Desk, error) {
 	system.log = append(system.log, "Restore")
 	restored := system.committed
@@ -151,7 +159,7 @@ func closed(windows ...core.Window) (*core.Manager, *system) {
 		system.replace(core.Desk{Windows: windows})
 	}
 
-	return core.New(session{system}, applications{system}), system
+	return core.New(session{system}, applications{system}, journal{system}), system
 }
 
 func opened(t *testing.T, windows ...core.Window) (*core.Manager, *system) {

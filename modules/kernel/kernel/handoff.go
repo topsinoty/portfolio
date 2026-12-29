@@ -2,40 +2,52 @@ package kernel
 
 import "topsinoty.com/modules/contracts/values"
 
+func (epoch *Epoch) queueForLoader(call Call, platform Platform) (string, error) {
+	tick, err := platform.Now()
+
+	if err != nil {
+		return "", err
+	}
+
+	id := epoch.fresh("call")
+	call.Tick = tick
+	epoch.Calls[id] = &call
+	epoch.forLoader = append(epoch.forLoader, id)
+
+	return id, nil
+}
+
 func (epoch *Epoch) Receive() (values.Asked, bool) {
-	for len(epoch.asked) > 0 {
-		next := epoch.asked[0]
+	for len(epoch.forLoader) > 0 {
+		id := epoch.forLoader[0]
+		epoch.forLoader = epoch.forLoader[1:]
+		call, known := epoch.Calls[id]
 
-		epoch.asked = epoch.asked[1:]
-
-		if _, parked := epoch.unbound[next.Call]; parked || epoch.awaiting[next.Call] {
-			return next, true
+		if !known {
+			continue
 		}
+
+		asked := values.Asked{Call: id, Caller: call.Consumer, Request: call.Request}
+
+		if call.Provider == values.LoaderProvider {
+			call.Delivered = true
+			call.Request.Payload = nil
+		}
+
+		return asked, true
 	}
 
 	return values.Asked{}, false
 }
 
 func (epoch *Epoch) Answer(call string, outcome []byte, platform Platform) error {
-	if epoch.awaiting[call] {
-		delete(epoch.awaiting, call)
+	record, known := epoch.Calls[call]
 
-		return epoch.wake(call, outcome, platform)
-	}
-
-	if _, parked := epoch.unbound[call]; !parked {
+	if !known || record.Handler != "" {
 		return values.Missing
 	}
 
-	delete(epoch.unbound, call)
-
-	record, known := epoch.Calls[call]
-
-	if !known {
-		return nil
-	}
-
-	delete(epoch.Calls, call)
+	epoch.closeCall(call)
 
 	return epoch.reply(call, record, outcome, platform)
 }
@@ -45,29 +57,25 @@ func (epoch *Epoch) Forward(caller Caller, call, process string, platform Platfo
 		return values.Denied
 	}
 
-	waiting, parked := epoch.unbound[call]
+	record, known := epoch.Calls[call]
 
-	if !parked {
+	if !known || record.Provider != values.Programs {
 		return values.Missing
 	}
 
-	thread, err := epoch.ForkThread(Loader, process, entry(waiting), waiting.Payload, platform)
+	handler, err := epoch.forkHandler(process, record.Request, platform)
 
 	if err != nil {
 		return err
 	}
 
-	delete(epoch.unbound, call)
-	epoch.Threads[thread].Call = call
+	record.Provider = process
+	record.Handler = handler
+	record.Request.Payload = nil
+	record.Forwarded = true
+	epoch.Threads[handler].Call = call
 
-	epoch.forwarded[call] = process
-
-	if record, recorded := epoch.Calls[call]; recorded {
-		record.Provider = process
-		record.Handler = thread
-	}
-
-	epoch.settle()
+	epoch.updateReadiness()
 
 	return nil
 }

@@ -22,6 +22,8 @@ type epoch struct {
 	supervisor values.Contract
 	journal    values.Contract
 	faults     []string
+	refusals   int
+	closing    bool
 }
 
 func role(requested Plan, service string) values.Contract {
@@ -98,6 +100,10 @@ func (live *epoch) await(started []string) error {
 	}
 
 	for slices.ContainsFunc(started, starting) {
+		if slices.ContainsFunc(started, live.loader.Lost) {
+			return values.Failed
+		}
+
 		now, err := live.system.Now()
 
 		if err != nil {

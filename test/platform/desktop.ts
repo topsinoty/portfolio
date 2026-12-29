@@ -10,8 +10,8 @@ import { settle } from "./support/programs.ts";
 const catalog = z.array(z.object({ service: z.string(), version: z.string(), pin: z.string() }));
 const opened = z.object({ key: z.string() });
 const record = z.looseObject({ windows: z.array(z.unknown()) });
-const services = ["display", "files", "session", "displaymanager"];
-const modules = ["display-server", "fs", "display-manager", "terminal"];
+const services = ["journal", "display", "files", "session", "displaymanager"];
+const modules = ["journal", "display-server", "fs", "display-manager", "terminal"];
 
 async function boot(stored: Map<string, string>) {
   const entries = catalog.parse(

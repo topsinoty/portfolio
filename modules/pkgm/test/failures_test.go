@@ -22,11 +22,11 @@ func Test_v02_every_refusal_of_storage_or_the_loader_reaches_the_caller(t *testi
 		operation string
 		steps     []string
 	}{
-		{"Install", []string{"Inspect", "Load", "Save"}},
-		{"ListInstalled", []string{"Load"}},
-		{"Describe", []string{"Load", "Inspect"}},
-		{"Start", []string{"Load", "Stage", "Activate"}},
-		{"Remove", []string{"Load", "Unstage", "Save"}},
+		{"Install", []string{"Inspect", "Retain"}},
+		{"ListInstalled", []string{"Installed"}},
+		{"Describe", []string{"Artifact", "Inspect"}},
+		{"Start", []string{"Artifact", "Stage", "Activate"}},
+		{"Remove", []string{"Artifact", "Unstage", "Release"}},
 	} {
 		for _, step := range asked.steps {
 			packages, system := opened()
@@ -63,7 +63,7 @@ func Test_v02_every_refusal_of_storage_or_the_loader_reaches_the_caller(t *testi
 func Test_s02_v02_after_an_uncertain_install_storage_decides_and_a_retry_completes(t *testing.T) {
 	for _, lands := range []bool{false, true} {
 		packages, system := opened()
-		system.refused["Save"] = values.Unknown
+		system.refused["Retain"] = values.Unknown
 		system.lands = lands
 
 		_, err := packages.Install([]byte("app bytes"))
@@ -75,7 +75,7 @@ func Test_s02_v02_after_an_uncertain_install_storage_decides_and_a_retry_complet
 			lists(t, packages)
 		}
 
-		delete(system.refused, "Save")
+		delete(system.refused, "Retain")
 		install(t, packages, "app bytes", "app")
 		lists(t, packages, "app")
 	}
@@ -85,12 +85,12 @@ func Test_s03_v02_after_an_uncertain_remove_storage_decides_and_a_retry_never_br
 	for lands, retried := range map[bool]string{false: "ok", true: "MISSING"} {
 		packages, system := opened()
 		install(t, packages, "app bytes", "app")
-		system.refused["Save"] = values.Unknown
+		system.refused["Release"] = values.Unknown
 		system.lands = lands
 
 		test.Expect(t, packages.Remove("app"), "UNKNOWN")
 
-		delete(system.refused, "Save")
+		delete(system.refused, "Release")
 		test.Expect(t, packages.Remove("app"), retried)
 		lists(t, packages)
 	}

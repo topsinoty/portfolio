@@ -41,10 +41,6 @@ func (host) Transfer(domain, thread, entry string, payload []byte) error {
 	return wire.Ended(platform.Transfer(types.ID(domain), named, cm.ToList(payload), types.ThreadID(thread)))
 }
 
-func (host) Interrupt(domain string) error {
-	return wire.Ended(platform.Interrupt(types.ID(domain)))
-}
-
 func (host) Discard(domain string) error {
 	return wire.Ended(platform.Discard(types.ID(domain)))
 }

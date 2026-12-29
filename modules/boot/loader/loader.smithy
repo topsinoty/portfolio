@@ -98,7 +98,7 @@ operation Require {
     }
 }
 
-/// Withdraw, drain and stop when no required users remain. Refused with MISSING for an unknown instance and BUSY while another instance requires it.
+/// Withdraw, drain and stop when no required users remain. Refused with MISSING for an unknown instance and BUSY while another instance, an open application or a running program requires it.
 operation Deactivate {
     input := {
         @required
@@ -106,7 +106,7 @@ operation Deactivate {
     }
 }
 
-/// Release inactive staged bytes. Refused with MISSING for a module that is not staged and BUSY while an instance of it is active.
+/// Release inactive staged bytes. Refused with MISSING for a module that is not staged and BUSY while an instance, an open application or a running program uses it, or a withdrawn instance has not drained.
 operation Unload {
     input := {
         @required

@@ -1,21 +1,54 @@
 import * as z from "zod/mini";
 
-const request = z.object({ key: z.string(), data: z.optional(z.string()) });
+const named = z.object({ key: z.string() });
+const entry = z.object({ key: z.string(), data: z.string() });
+const listed = z.object({ prefix: z.string() });
 
 export interface Store {
   get(key: string): Promise<string | undefined> | string | undefined;
   put(key: string, data: string): unknown;
+  list(): Promise<ReadonlyArray<string>> | ReadonlyArray<string>;
+  delete(key: string): unknown;
 }
 
 export function storage(store: Store) {
-  return async (operation: string, payload: Uint8Array) => {
-    const { key, data } = request.parse(JSON.parse(new TextDecoder().decode(payload)));
+  async function serve(operation: string, input: unknown) {
+    switch (operation) {
+      case "Get": {
+        const data = await store.get(named.parse(input).key);
 
-    if (operation === "Put" && data !== undefined) {
-      await store.put(key, data);
+        return data === undefined ? {} : { data };
+      }
+      case "Put": {
+        const { key, data } = entry.parse(input);
+
+        await store.put(key, data);
+
+        return {};
+      }
+      case "List": {
+        const { prefix } = listed.parse(input);
+        const keys = await store.list();
+
+        return {
+          keys: keys
+            .filter((key) => key.startsWith(prefix))
+            .toSorted((first, second) => first.localeCompare(second)),
+        };
+      }
+      case "Delete": {
+        await store.delete(named.parse(input).key);
+
+        return {};
+      }
+      default: {
+        throw new Error(`Storage does not offer ${operation}`);
+      }
     }
-    const found = await store.get(key);
-    const output = operation === "Get" && found !== undefined ? { data: found } : {};
+  }
+
+  return async (operation: string, payload: Uint8Array) => {
+    const output = await serve(operation, JSON.parse(new TextDecoder().decode(payload)));
 
     return new TextEncoder().encode(JSON.stringify({ ok: output }));
   };

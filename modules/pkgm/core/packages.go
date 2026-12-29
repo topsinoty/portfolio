@@ -1,7 +1,6 @@
 package core
 
 import (
-	"bytes"
 	"errors"
 
 	"topsinoty.com/modules/contracts/values"
@@ -40,17 +39,7 @@ func (packages *Packages[Manifest]) VerifyAndRetain(artifact []byte) (string, er
 		return "", err
 	}
 
-	installed, err := packages.storage.Load()
-
-	if err != nil {
-		return "", err
-	}
-
-	if bytes.Equal(installed[verified.Module], artifact) {
-		return verified.Module, nil
-	}
-
-	return verified.Module, packages.storage.Save(installed.with(verified.Module, artifact))
+	return verified.Module, packages.storage.Retain(verified.Module, artifact)
 }
 
 func (packages *Packages[Manifest]) ListInstalled() ([]string, error) {
@@ -58,9 +47,7 @@ func (packages *Packages[Manifest]) ListInstalled() ([]string, error) {
 		return nil, err
 	}
 
-	installed, err := packages.storage.Load()
-
-	return installed.modules(), err
+	return packages.storage.Installed()
 }
 
 func (packages *Packages[Manifest]) Describe(module string) (Manifest, error) {
@@ -70,13 +57,7 @@ func (packages *Packages[Manifest]) Describe(module string) (Manifest, error) {
 		return none, err
 	}
 
-	installed, err := packages.storage.Load()
-
-	if err != nil {
-		return none, err
-	}
-
-	artifact, err := installed.artifact(module)
+	artifact, err := packages.storage.Artifact(module)
 
 	if err != nil {
 		return none, err
@@ -100,13 +81,7 @@ func (packages *Packages[Manifest]) Start(module string) (string, error) {
 		return "", err
 	}
 
-	installed, err := packages.storage.Load()
-
-	if err != nil {
-		return "", err
-	}
-
-	artifact, err := installed.artifact(module)
+	artifact, err := packages.storage.Artifact(module)
 
 	if err != nil {
 		return "", err
@@ -130,13 +105,7 @@ func (packages *Packages[Manifest]) Remove(module string) error {
 		return err
 	}
 
-	installed, err := packages.storage.Load()
-
-	if err != nil {
-		return err
-	}
-
-	if _, err := installed.artifact(module); err != nil {
+	if _, err := packages.storage.Artifact(module); err != nil {
 		return err
 	}
 
@@ -144,5 +113,5 @@ func (packages *Packages[Manifest]) Remove(module string) error {
 		return err
 	}
 
-	return packages.storage.Save(installed.without(module))
+	return packages.storage.Release(module)
 }

@@ -17,6 +17,7 @@ const (
 	applicationRole = "os.application#Application"
 	programRole     = "os.program#Program"
 	journalRole     = "os.journal#Journal"
+	processRole     = "os.process#Process"
 )
 
 type handled struct {
@@ -37,6 +38,9 @@ type actors struct {
 	handled   []handled
 	released  []string
 	untaken   map[string]bool
+	refusing  bool
+	crashing  bool
+	stuck     string
 }
 
 func (stage *actors) Prepare(profile string, image []byte) (string, error) {
@@ -47,6 +51,10 @@ func (stage *actors) Prepare(profile string, image []byte) (string, error) {
 }
 
 func (stage *actors) Discard(domain string) error {
+	if domain == stage.stuck {
+		return values.Failed
+	}
+
 	stage.discarded = append(stage.discarded, domain)
 
 	return nil
@@ -85,6 +93,14 @@ func (stage *actors) Transfer(domain, thread, entry string, payload []byte) erro
 		stage.steps[thread] = nil
 	}
 
+	if operation == "Record" && stage.crashing {
+		stage.steps[thread] = []string{"crash"}
+	}
+
+	if operation == "Record" && stage.refusing {
+		stage.result[thread] = `{"err":{"rejected":{"reason":"BUSY"}}}`
+	}
+
 	return nil
 }
 
@@ -100,12 +116,18 @@ func (stage *actors) Dispatch(_, thread string, _ uint64) (values.Dispatched, er
 	operation, payload, asks := strings.Cut(steps[0], ":")
 
 	switch {
-	case steps[0] == "crash":
+	case strings.HasPrefix(steps[0], "crash"):
 		return values.Dispatched{Cause: values.Fault}, nil
 
 	case asks:
+		alias := "os:loader/loader@0.5.0"
+
+		if operation == "Kill" {
+			alias = "os:process/process@0.5.0"
+		}
+
 		stage.trapped[thread] = values.Received{
-			Alias:     "os:loader/loader@0.5.0",
+			Alias:     alias,
 			Operation: operation,
 			Payload:   []byte(payload),
 		}
@@ -161,6 +183,14 @@ func (found counting) Take(call string) ([]byte, bool, error) {
 func acted(t *testing.T) (*boot.Controller, *actors) {
 	t.Helper()
 
+	controller, stage, _ := operating(t)
+
+	return controller, stage
+}
+
+func operating(t *testing.T) (*boot.Controller, *actors, string) {
+	t.Helper()
+
 	stage := &actors{
 		fake:    &fake{},
 		images:  map[string]string{},
@@ -174,7 +204,11 @@ func acted(t *testing.T) (*boot.Controller, *actors) {
 
 	stage.service = &kernel.Service{Kernel: &kernel.Kernel{}, Platform: stage}
 
-	asking := []imported{{loaderRole, []string{"Open", "Show", "Input", "Launch", "Cancel"}}}
+	asking := []imported{
+		{loaderRole, []string{"Open", "Show", "Input", "Launch", "Cancel", "Require"}},
+		{processRole, []string{"Kill"}},
+	}
+
 	app := packed(t, "app", applicationRole, asking, 2)
 
 	requested := emptyPlan()
@@ -203,14 +237,16 @@ func acted(t *testing.T) (*boot.Controller, *actors) {
 	given.Policy = boot.Policy{ID: "desktop"}
 
 	for _, role := range []string{desktopRole, applicationRole, programRole} {
-		for _, action := range asking[0].actions {
-			rule := libauthpol.Rule{Role: role, Target: loaderRole, Action: action}
-			given.Policy.Approve = append(given.Policy.Approve, rule)
+		for _, wanted := range asking {
+			for _, action := range wanted.actions {
+				rule := libauthpol.Rule{Role: role, Target: wanted.service, Action: action}
+				given.Policy.Approve = append(given.Policy.Approve, rule)
+			}
 		}
 	}
 
 	controller := boot.New(counting{machine: stage.system(), stage: stage})
-	started(t, controller, given, requested)
+	epoch := started(t, controller, given, requested)
 
-	return controller, stage
+	return controller, stage, epoch
 }

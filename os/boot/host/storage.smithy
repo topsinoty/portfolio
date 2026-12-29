@@ -3,6 +3,7 @@ $version: "2"
 namespace os.storage
 
 use os.types#Id
+use os.types#Ids
 use os.types#Interrupted
 use os.types#Rejected
 
@@ -12,6 +13,8 @@ service Storage {
     operations: [
         Get
         Put
+        List
+        Delete
     ]
     errors: [
         Rejected
@@ -41,5 +44,28 @@ operation Put {
 
         @required
         data: Blob
+    }
+}
+
+/// Return every key that starts with the prefix, in order.
+@readonly
+operation List {
+    input := {
+        @required
+        prefix: Id
+    }
+
+    output := {
+        @required
+        keys: Ids
+    }
+}
+
+/// Durably remove a key with its bytes. A key that holds nothing changes nothing.
+@idempotent
+operation Delete {
+    input := {
+        @required
+        key: Id
     }
 }

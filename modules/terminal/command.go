@@ -15,6 +15,10 @@ import (
 var running types.ProcessID
 
 func input(entered bool, text string) wire.Unit {
+	if err := recall(); err != nil {
+		return wire.Done(err)
+	}
+
 	if !entered || running != "" {
 		return wire.Done(hold(text))
 	}
@@ -31,8 +35,13 @@ func run(line string) error {
 		return err
 	}
 
-	name, arguments := read(line)
-	process, err := wire.Take(loader.Launch(arguments, name))
+	words := strings.Fields(line)
+
+	if len(words) == 0 {
+		return nil
+	}
+
+	process, err := wire.Take(loader.Launch(types.Arguments(cm.ToList(words[1:])), types.ID(words[0])))
 
 	if err != nil {
 		return write(wire.Described(err) + "\n")
@@ -41,16 +50,6 @@ func run(line string) error {
 	running = process
 
 	return nil
-}
-
-func read(line string) (types.ID, types.Arguments) {
-	words := strings.Fields(line)
-
-	if len(words) == 0 {
-		return "", types.Arguments{}
-	}
-
-	return types.ID(words[0]), types.Arguments(cm.ToList(words[1:]))
 }
 
 func finish(

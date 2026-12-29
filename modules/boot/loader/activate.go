@@ -68,7 +68,7 @@ func (loader *Loader) activateWithin(
 	}
 
 	id := loader.fresh()
-	loader.Instances[id] = &instance
+	loader.Instances[id] = instance
 
 	return id, nil
 }

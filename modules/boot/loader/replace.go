@@ -15,7 +15,7 @@ type choice struct {
 
 type Replacement struct {
 	Old       string
-	Candidate Instance
+	Candidate *Instance
 	Waiter    string
 	Deadline  uint64
 	choices   []choice
@@ -94,13 +94,11 @@ func (loader *Loader) restore(choices []choice) {
 func (loader *Loader) Settle(now uint64) ([]Settled, error) {
 	var (
 		settled []Settled
+		pending []Replacement
 		refused error
 	)
 
-	pending := loader.Replacing
-	loader.Replacing = []Replacement{}
-
-	for _, waiting := range pending {
+	for _, waiting := range loader.Replacing {
 		process := waiting.Candidate.Process
 		_, over := loader.ended(process)
 
@@ -114,7 +112,7 @@ func (loader *Loader) Settle(now uint64) ([]Settled, error) {
 		case now > waiting.Deadline:
 			result.Err = values.Timeout
 		default:
-			loader.Replacing = append(loader.Replacing, waiting)
+			pending = append(pending, waiting)
 
 			continue
 		}
@@ -128,10 +126,12 @@ func (loader *Loader) Settle(now uint64) ([]Settled, error) {
 		settled = append(settled, result)
 	}
 
+	loader.Replacing = pending
+
 	return settled, refused
 }
 
-func (loader *Loader) cutOver(old string, candidate Instance) (string, error) {
+func (loader *Loader) cutOver(old string, candidate *Instance) (string, error) {
 	previous, known := loader.Instances[old]
 
 	if !known {
@@ -142,12 +142,16 @@ func (loader *Loader) cutOver(old string, candidate Instance) (string, error) {
 		return "", err
 	}
 
-	delete(loader.Instances, old)
+	loader.unpublish(old)
 
 	id := loader.fresh()
 
-	for _, instance := range loader.Instances {
-		for _, providers := range [][]string{instance.Providers, instance.Required} {
+	for user := range loader.running() {
+		if user == candidate {
+			continue
+		}
+
+		for _, providers := range [][]string{user.Providers, user.Required} {
 			for index, provider := range providers {
 				if provider == old {
 					providers[index] = id
@@ -156,7 +160,7 @@ func (loader *Loader) cutOver(old string, candidate Instance) (string, error) {
 		}
 	}
 
-	loader.Instances[id] = &candidate
+	loader.Instances[id] = candidate
 
 	return id, nil
 }

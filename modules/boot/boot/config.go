@@ -51,7 +51,7 @@ type profile struct {
 	} `toml:"capacity"`
 }
 
-func open(given Settings) (profile, *loader.Staging, error) {
+func readSettings(given Settings) (profile, *loader.Staging, error) {
 	declared, err := input.TOML[profile](given.Profile, values.Unsupported)
 
 	if err != nil {

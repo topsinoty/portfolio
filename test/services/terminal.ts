@@ -64,14 +64,11 @@ await contract(
     assert.deepEqual(await terminal.call("Input", { text: "nothing", entered: true }), ok());
     assert.deepEqual(terminal.calls.at(-1), draw("$ nothing\nrefused MISSING\n"));
     assert.deepEqual(await terminal.call("Input", { text: "", entered: true }), ok());
-    assert.deepEqual(terminal.calls.at(-2), {
-      operation: "Launch",
-      input: { program: "", arguments: [] },
-    });
 
-    const before = "$ nothing\nrefused MISSING\n$ \nrefused MISSING\n";
+    const before = "$ nothing\nrefused MISSING\n$ \n";
 
     assert.deepEqual(terminal.calls.at(-1), draw(before));
+    assert.equal(terminal.calls.filter(({ operation }) => operation === "Launch").length, 1);
     loader.launch = imports.Launch;
     await terminal.call("Input", { text: "a", entered: true });
     await terminal.call("Finish", { process: "p1", reason: "DENIED" });
@@ -117,5 +114,25 @@ await contract(
       draw("$ old\n$ a\n$ b\n"),
       { operation: "Launch", input: { program: "b", arguments: [] } },
     ]);
+  },
+);
+
+await contract(
+  "terminal",
+  "os.application",
+  "D03 V02: a terminal that could not recall what its window held draws nothing over it",
+  async (open) => {
+    const display = { recall: () => refused("EXHAUSTED") };
+    const terminal = await open({ ...imports, Recall: () => display.recall() });
+
+    assert.deepEqual(await terminal.call("Show"), refused("EXHAUSTED"));
+    assert.deepEqual(
+      await terminal.call("Input", { text: "a", entered: false }),
+      refused("EXHAUSTED"),
+    );
+    assert.ok(terminal.calls.every(({ operation }) => operation === "Recall"));
+    display.recall = () => ok({ surface: screen("$ old\n") });
+    assert.deepEqual(await terminal.call("Input", { text: "a", entered: false }), ok());
+    assert.deepEqual(terminal.calls.at(-1), draw("$ old\n", "a"));
   },
 );

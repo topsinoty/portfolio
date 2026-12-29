@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import * as z from "zod/mini";
-import { window } from "./support/desktop.ts";
+import { save, system, window } from "./support/desktop.ts";
 import { contract, ok, refused } from "./support/service.ts";
 
 const demo = { application: "demo" };
@@ -17,48 +17,8 @@ const snapshot = z.object({
 });
 const shown = z.object({ snapshot });
 
-type Answer = (input: Record<string, unknown>) => unknown;
-
-const save: Answer = () => ok({ revision: "r1" });
-
 function key(answer: unknown) {
   return opened.parse(answer).ok;
-}
-
-function system() {
-  const started = { count: 0 };
-
-  function start() {
-    started.count += 1;
-
-    return ok({ process: `p${String(started.count)}` });
-  }
-
-  const answers: Record<"restore" | "save" | "open" | "input" | "cancel", Answer> = {
-    restore: () => ok(),
-    save,
-    open: ({ application }) => (application === "gone" ? refused("MISSING") : start()),
-    input: () => ok(),
-    cancel: () => ok(),
-  };
-  const imports: Record<string, Answer> = {
-    Restore: (input) => answers.restore(input),
-    Save: (input) => answers.save(input),
-    Open: (input) => answers.open(input),
-    Show: () => ok(),
-    Input: (input) => answers.input(input),
-    Cancel: (input) => answers.cancel(input),
-  };
-
-  function conflict() {
-    answers.save = () => {
-      answers.save = save;
-
-      return refused("CONFLICT");
-    };
-  }
-
-  return { answers, imports, conflict };
 }
 
 type Calls = ReadonlyArray<{ operation: string; input: unknown }>;
@@ -199,7 +159,7 @@ await contract(
 await contract(
   "display-manager",
   "os.displaymanager",
-  "D04 S12: OpenDesktop opens every application once and keeps the window of a missing one",
+  "D04 S12: OpenDesktop opens every application once and keeps and reports the window of a missing one",
   async (open) => {
     const { answers, imports } = system();
     const windows = [{ ...window("w1"), application: "gone" }, window("w2")];
@@ -208,7 +168,10 @@ await contract(
     const manager = await open(imports);
 
     assert.deepEqual(await manager.call("OpenDesktop"), ok());
-    assert.equal(names(manager.calls), "Restore Open Open Save Show");
+    assert.equal(names(manager.calls), "Restore Open Record Open Save Show");
+    assert.deepEqual(inputs(manager.calls, "Record"), [
+      { category: "desktop", detail: "gone of window w1 was not opened: refused MISSING" },
+    ]);
     assert.deepEqual(saved(manager.calls), {
       revision: "r7",
       windows: [windows[0], { ...windows[1], process: "p1" }],
@@ -216,9 +179,9 @@ await contract(
     });
     assert.deepEqual(inputs(manager.calls, "Show"), [{ process: "p1" }]);
     assert.deepEqual(await manager.call("OpenDesktop"), ok());
-    assert.equal(manager.calls.length, 5);
+    assert.equal(manager.calls.length, 6);
     await manager.call("Input", { key: "w1", text: "a", entered: false });
-    assert.equal(names(manager.calls.slice(5)), "Open");
+    assert.equal(names(manager.calls.slice(6)), "Open");
   },
 );
 

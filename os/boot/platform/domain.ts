@@ -38,8 +38,6 @@ interface Thread {
   result?: Uint8Array;
 }
 
-const hopMilliseconds = 10;
-
 async function settle(event: Promise<Event>, done: (event: Event) => void) {
   done(await event);
 }
@@ -54,17 +52,7 @@ export function serveDomain(port: Port) {
     current: string;
     stray: boolean;
     deadline: number;
-    hop: number;
-    interrupted: boolean;
-  } = {
-    root: {},
-    settle: () => undefined,
-    current: "",
-    stray: false,
-    deadline: 0,
-    hop: 0,
-    interrupted: false,
-  };
+  } = { root: {}, settle: () => undefined, current: "", stray: false, deadline: 0 };
   const loaded = Promise.withResolvers<z.infer<typeof glue>["start"]>();
 
   async function expire() {
@@ -80,26 +68,8 @@ export function serveDomain(port: Port) {
     await resumed.promise;
   }
 
-  async function hop() {
-    const turned = Promise.withResolvers<undefined>();
-
-    setTimeout(turned.resolve, 0);
-    await turned.promise;
-    state.hop = performance.now() + hopMilliseconds;
-
-    if (state.interrupted) {
-      await expire();
-    }
-  }
-
   function pause() {
-    const now = performance.now();
-
-    if (now >= state.deadline) {
-      return expire();
-    }
-
-    return now < state.hop ? undefined : hop();
+    return performance.now() < state.deadline ? undefined : expire();
   }
 
   function trap(alias: string, model: Model, id: string) {
@@ -209,8 +179,6 @@ export function serveDomain(port: Port) {
     state.current = id;
     state.settle = event.resolve;
     state.deadline = performance.now() + budget;
-    state.hop = performance.now() + hopMilliseconds;
-    state.interrupted = false;
 
     if (!thread.started) {
       thread.started = true;
@@ -260,9 +228,6 @@ export function serveDomain(port: Port) {
       }
 
       return { payload: thread?.result ?? new Uint8Array() };
-    },
-    interrupt: () => {
-      state.interrupted = true;
     },
     transfer: (message) => {
       const thread = threads.get(message.thread);

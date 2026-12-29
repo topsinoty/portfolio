@@ -90,16 +90,13 @@ fixed.
 - A file written after the last commit is lost on reload, because Session Restore returns to the committed checkpoint.
 - Files does not hold other clients off while it restores (S08).
 - Files is not told that a process ended, so it keeps that process's working directory until it restarts itself (S07).
-- Two processes that change the package store at the same moment can lose one change, because each writes the whole
-  record. Two `install` commands lost one with 800 KB already stored.
 - A commit that cannot be shown is reported nowhere, and the page stays as it was until the next commit.
 
 ### Limits
 
 - `memoryBytes` reaches the platform but is not applied, so a module that leaks grows until the browser stops it.
 - Payloads in flight are bounded per call and by queue length, not in total (Q03).
-- Files keeps the whole tree in one record, and Packages every artifact in one record, so each is bounded by the
-  payload limit. Every key typed in a terminal saves the whole tree again.
+- Files keeps the whole tree in one record, so it is bounded by the payload limit. Every key typed in a terminal saves the whole tree again.
 - A domain keeps every thread it was given until it is discarded.
 - Every checkpoint of changed files keeps a whole tree in storage, and nothing releases one.
 

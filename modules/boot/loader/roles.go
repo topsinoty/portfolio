@@ -10,15 +10,19 @@ import (
 )
 
 func (staging *Staging) Choose(role values.Contract, module string) error {
-	stage, staged := staging.Staged[module]
-
-	if !staged || !slices.Contains(stage.Manifest.Exports, role) {
+	if !staging.Supplies(module, role) {
 		return values.Invalid
 	}
 
 	staging.Choices[role] = module
 
 	return nil
+}
+
+func (staging *Staging) Supplies(module string, role values.Contract) bool {
+	stage, staged := staging.Staged[module]
+
+	return staged && slices.Contains(stage.Manifest.Exports, role)
 }
 
 func (staging *Staging) candidate(role values.Contract) (string, error) {

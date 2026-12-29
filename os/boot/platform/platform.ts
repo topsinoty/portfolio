@@ -60,7 +60,6 @@ async function attempt(act: () => Promise<unknown>) {
 
 export function createPlatform(host: Host) {
   const domains = new Map<string, { domain: Domain; send: ReturnType<typeof connect> }>();
-  const running = new Map<string, Promise<unknown>>();
   const counter = { next: 0 };
 
   async function bounded<T>(work: Promise<T>) {
@@ -79,7 +78,6 @@ export function createPlatform(host: Host) {
   function stop(id: string) {
     domains.get(id)?.domain.terminate();
     domains.delete(id);
-    running.delete(id);
 
     return Promise.resolve({ tag: "ok", val: undefined });
   }
@@ -141,11 +139,8 @@ export function createPlatform(host: Host) {
     dispatch: async (budget: bigint, domain: string, thread: string) =>
       on(domain, async (send) => {
         const milliseconds = Number((budget * 1000n) / host.bounds.ticksPerSecond);
-        const returned = send("dispatch", { thread, budget: milliseconds });
 
-        running.set(domain, returned);
-
-        return event.parse(await returned);
+        return event.parse(await send("dispatch", { thread, budget: milliseconds }));
       }),
     receive: async (domain: string, thread: string) =>
       on(domain, async (send) => received.parse(await send("receive", { thread }))),
@@ -173,11 +168,6 @@ export function createPlatform(host: Host) {
         return unknown;
       }
     },
-    interrupt: async (domain: string) =>
-      on(domain, async (send) => {
-        void send("interrupt", {});
-        await running.get(domain);
-      }),
     discard: stop,
     now: () => ({ tag: "ok", val: BigInt(Math.floor(performance.timeOrigin + performance.now())) }),
   };

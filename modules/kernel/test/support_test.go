@@ -84,10 +84,6 @@ func (platform *fake) Transfer(_, thread, entry string, payload []byte) error {
 	return nil
 }
 
-func (platform *fake) Interrupt(string) error {
-	return nil
-}
-
 func (platform *fake) Discard(domain string) error {
 	platform.discarded = append(platform.discarded, domain)
 

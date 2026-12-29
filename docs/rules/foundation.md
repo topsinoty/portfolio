@@ -28,7 +28,7 @@ observable behaviour. A conflict between them blocks release until corrected.
 | ----------------------------------------------- | ---------------------------- | ----------------------------------------------------------------------- |
 | Deployment owner                                | Boot                         | Start and shut down the selected epoch                                  |
 | Boot controller                                 | Platform, Kernel, Loader     | Verify facilities, initialize, stage seeds, require roles and unwind    |
-| Kernel                                          | Platform                     | Prepare, dispatch, interrupt and discard isolated domains               |
+| Kernel                                          | Platform                     | Prepare, dispatch and discard isolated domains                          |
 | Loader                                          | Kernel and Process           | Establish approved grants through policy, reserve, spawn, link and stop |
 | Authorized decision maker                       | Kernel                       | Grant or revoke bounded rights                                          |
 | Authorized computation                          | Process and declared imports | Use permitted operations only in its scope                              |

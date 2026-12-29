@@ -1,6 +1,7 @@
 package kernel
 
 import (
+	"errors"
 	"maps"
 	"slices"
 	"strings"
@@ -16,8 +17,15 @@ type Call struct {
 	CallerThread string
 	Provider     string
 	Handler      string
-	Delivered    bool
+	Request      values.Request
 	Tick         uint64
+	Delivered    bool
+	Forwarded    bool
+	Abandoned    bool
+}
+
+func (epoch *Epoch) callsInOrder() []string {
+	return slices.SortedFunc(maps.Keys(epoch.Calls), inOrder)
 }
 
 func (epoch *Epoch) Invoke(
@@ -30,63 +38,78 @@ func (epoch *Epoch) Invoke(
 		return "", values.Denied
 	}
 
+	if provider == values.LoaderProvider {
+		return "", values.Missing
+	}
+
 	if len(request.Payload) > epoch.Capacity.MaxPayloadBytes {
 		return "", values.Exhausted
 	}
 
-	return epoch.deliver(Call{Consumer: controllerConsumer, Provider: provider}, request, platform)
+	call := Call{Consumer: controllerConsumer, Provider: provider, Request: request}
+
+	return epoch.queue(call, platform)
 }
 
-func (epoch *Epoch) deliver(record Call, request values.Request, platform Platform) (string, error) {
+func (epoch *Epoch) queue(call Call, platform Platform) (string, error) {
+	if call.Provider == values.LoaderProvider || call.Provider == values.Programs {
+		return epoch.queueForLoader(call, platform)
+	}
+
+	return epoch.queueForProcess(call, platform)
+}
+
+func (epoch *Epoch) queueForProcess(call Call, platform Platform) (string, error) {
 	tick, err := platform.Now()
 
 	if err != nil {
 		return "", err
 	}
 
-	record.Tick = tick
+	handler, err := epoch.forkHandler(call.Provider, call.Request, platform)
 
-	if record.Provider != values.Programs {
-		record.Handler, err = epoch.ForkThread(
-			Loader,
-			record.Provider,
-			entry(request),
-			request.Payload,
-			platform,
-		)
-
-		if err != nil {
-			return "", err
-		}
+	if err != nil {
+		return "", err
 	}
 
-	call := epoch.fresh("call")
+	id := epoch.fresh("call")
+	call.Tick = tick
+	call.Handler = handler
+	call.Request.Payload = nil
+	epoch.Calls[id] = &call
+	epoch.Threads[handler].Call = id
 
-	if record.Provider == values.Programs {
-		epoch.unbound[call] = request
-		epoch.asked = append(epoch.asked, values.Asked{
-			Call:    call,
-			Caller:  record.Consumer,
-			Request: request,
-		})
-	} else {
-		epoch.Threads[record.Handler].Call = call
-	}
+	epoch.updateReadiness()
 
-	epoch.Calls[call] = &record
-
-	epoch.settle()
-
-	return call, nil
+	return id, nil
 }
 
-func entry(request values.Request) string {
-	prefix, _, _ := strings.Cut(request.Service, "#")
+func (epoch *Epoch) forkHandler(
+	process string,
+	request values.Request,
+	platform Platform,
+) (string, error) {
+	namespace, _, _ := strings.Cut(request.Service, "#")
+	entry := namespace + "#" + request.Operation
 
-	return prefix + "#" + request.Operation
+	return epoch.ForkThread(Loader, process, entry, request.Payload, platform)
+}
+
+func (epoch *Epoch) closeCall(id string) {
+	call := epoch.Calls[id]
+	delete(epoch.Calls, id)
+	epoch.forgetThread(call.Handler)
+
+	if call.Forwarded {
+		epoch.retiring[call.Provider] = true
+	}
 }
 
 func (epoch *Epoch) reply(call string, record *Call, payload []byte, platform Platform) error {
+	if record.Abandoned {
+		return nil
+	}
+
 	if record.Consumer == controllerConsumer {
 		epoch.results[call] = payload
 
@@ -109,7 +132,7 @@ func (epoch *Epoch) wake(thread string, payload []byte, platform Platform) error
 		return epoch.End(found.Process, values.Faulted, platform)
 	}
 
-	epoch.settle()
+	epoch.updateReadiness()
 
 	return nil
 }
@@ -126,65 +149,80 @@ func (epoch *Epoch) Abandon(call string) error {
 
 	record, known := epoch.Calls[call]
 
-	if !known {
+	if !known || record.Abandoned {
 		return values.Timeout
 	}
 
-	if record.Delivered {
-		delete(epoch.Calls, call)
+	if record.Delivered && !record.Forwarded {
+		record.Abandoned = true
 
 		return values.Unknown
 	}
 
-	epoch.withdraw(call, record)
-	epoch.settle()
+	epoch.closeCall(call)
+	epoch.updateReadiness()
+
+	if record.Delivered {
+		return values.Unknown
+	}
 
 	return values.Cancelled
 }
 
-func (epoch *Epoch) withdraw(id string, call *Call) {
-	delete(epoch.Calls, id)
-	delete(epoch.unbound, id)
+func (epoch *Epoch) closeQueuedCalls(matching func(*Call) bool, platform Platform) error {
+	var refused error
 
-	if handler, found := epoch.Threads[call.Handler]; found {
-		handler.State = values.Terminated
+	for _, id := range epoch.callsInOrder() {
+		call, known := epoch.Calls[id]
+
+		if !known || call.Delivered || !matching(call) {
+			continue
+		}
+
+		epoch.closeCall(id)
+
+		refused = errors.Join(
+			refused,
+			epoch.wake(call.CallerThread, values.Encoded(values.Closed), platform),
+		)
 	}
+
+	epoch.updateReadiness()
+
+	return refused
 }
 
 func (epoch *Epoch) withdrawCallsOf(consumer string, platform Platform) error {
-	for _, id := range slices.Sorted(maps.Keys(epoch.Calls)) {
-		call, live := epoch.Calls[id]
+	var refused error
 
-		if !live || call.Consumer != consumer {
+	for _, id := range epoch.callsInOrder() {
+		call, known := epoch.Calls[id]
+
+		if !known || call.Consumer != consumer || call.Delivered && !call.Forwarded {
 			continue
 		}
 
-		program, started := epoch.forwarded[id]
+		epoch.closeCall(id)
 
-		if call.Delivered && !started {
-			continue
-		}
-
-		epoch.withdraw(id, call)
-		delete(epoch.forwarded, id)
-
-		if err := epoch.finish(program, platform); err != nil {
-			return err
+		if call.Forwarded {
+			refused = errors.Join(refused, epoch.killIfLive(call.Provider, platform))
 		}
 	}
 
-	return nil
+	return refused
 }
 
 func (epoch *Epoch) failCallsTo(provider string, platform Platform) error {
-	for _, id := range slices.Sorted(maps.Keys(epoch.Calls)) {
+	var refused error
+
+	for _, id := range epoch.callsInOrder() {
 		call, known := epoch.Calls[id]
 
 		if !known || call.Provider != provider {
 			continue
 		}
 
-		delete(epoch.Calls, id)
+		epoch.closeCall(id)
 
 		var reason error = values.Closed
 
@@ -192,12 +230,10 @@ func (epoch *Epoch) failCallsTo(provider string, platform Platform) error {
 			reason = values.Unknown
 		}
 
-		if err := epoch.reply(id, call, values.Encoded(reason), platform); err != nil {
-			return err
-		}
+		refused = errors.Join(refused, epoch.reply(id, call, values.Encoded(reason), platform))
 	}
 
-	return nil
+	return refused
 }
 
 type Stamp struct {
@@ -207,21 +243,18 @@ type Stamp struct {
 }
 
 func (epoch *Epoch) Origin(thread string) (Stamp, error) {
-	for _, id := range slices.Sorted(maps.Keys(epoch.Calls)) {
-		if call := epoch.Calls[id]; call.Handler == thread {
-			found := Stamp{
-				Process: call.Consumer,
-				Tick:    call.Tick,
-				Roles:   []string{},
-			}
+	handler, known := epoch.Threads[thread]
 
-			if caller, known := epoch.Processes[call.Consumer]; known {
-				found.Roles = append(found.Roles, caller.Roles...)
-			}
-
-			return found, nil
-		}
+	if !known || handler.Call == "" {
+		return Stamp{}, values.Missing
 	}
 
-	return Stamp{}, values.Missing
+	call := epoch.Calls[handler.Call]
+	found := Stamp{Process: call.Consumer, Tick: call.Tick, Roles: []string{}}
+
+	if caller, known := epoch.Processes[call.Consumer]; known {
+		found.Roles = append(found.Roles, caller.Roles...)
+	}
+
+	return found, nil
 }

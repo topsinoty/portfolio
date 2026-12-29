@@ -33,7 +33,7 @@ func Derive(source []byte, seeds [][]byte, given Settings) (Derived, error) {
 		return Derived{}, err
 	}
 
-	declared, staging, err := open(given)
+	declared, staging, err := readSettings(given)
 
 	if err != nil {
 		return Derived{}, err

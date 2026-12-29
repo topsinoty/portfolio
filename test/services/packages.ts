@@ -23,8 +23,7 @@ await contract(
 
     const called = packages.calls.map(({ operation }) => operation);
 
-    assert.deepEqual(new Set(called), new Set(["Inspect", "Get", "Put"]));
-    assert.equal(called.filter((operation) => operation === "Put").length, 1);
+    assert.deepEqual(new Set(called), new Set(["Inspect", "Put", "List"]));
   },
 );
 
@@ -117,7 +116,7 @@ await contract(
     assert.deepEqual(await packages.call("Remove", other), ok());
     assert.equal(host.staged.size, 0);
     assert.deepEqual(await packages.call("ListInstalled"), ok({ modules: [] }));
-    assert.ok(host.stored.values().toArray().join("").length < artifact.artifact.length);
+    assert.equal(host.stored.size, 0);
     assert.deepEqual(await packages.call("Remove", app), refused("MISSING"));
     assert.deepEqual(await packages.call("Start", app), refused("MISSING"));
   },

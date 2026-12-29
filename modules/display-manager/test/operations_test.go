@@ -25,7 +25,7 @@ func Test_d04_the_desktop_opens_every_application_then_saves_then_shows(t *testi
 	manager, system := closed(missing, window("w2"))
 
 	test.Expect(t, manager.OpenDesktop(), "ok")
-	system.logged(t, "Restore", "Open gone", "Open demo", "Save", "Show p1")
+	system.logged(t, "Restore", "Open gone", "Record w1 MISSING", "Open demo", "Save", "Show p1")
 	system.holds(t, "w1:", "w2:p1")
 
 	test.Expect(t, manager.OpenDesktop(), "ok")

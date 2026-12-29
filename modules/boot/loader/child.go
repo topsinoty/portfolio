@@ -7,7 +7,7 @@ import (
 )
 
 type child struct {
-	Instance
+	*Instance
 	owner   string
 	role    string
 	calls   []string
@@ -16,7 +16,7 @@ type child struct {
 
 func (loader *Loader) adopt(started *child) {
 	loader.children = append(loader.children, started)
-	loader.Invocations[started.Process] = started.Module
+	loader.Unpublished[started.Process] = started.Instance
 }
 
 func (loader *Loader) owned(caller, process string) (*child, error) {

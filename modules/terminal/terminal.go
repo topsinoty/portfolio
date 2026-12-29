@@ -8,27 +8,44 @@ import (
 	"topsinoty.com/os/share/contracts/types"
 )
 
-var shown = types.Surface{
-	Field: field(""),
-	Title: "Terminal",
-}
+var (
+	shown = types.Surface{
+		Field: field(""),
+		Title: "Terminal",
+	}
+	recalled bool
+)
 
 func field(line string) cm.Option[types.Field] {
 	return cm.Some(types.Field{Label: "Command line in /home", Text: line})
 }
 
 func show() wire.Unit {
-	recalled, err := wire.Take(display.Recall())
-
-	if err != nil {
+	if err := recall(); err != nil {
 		return wire.Done(err)
 	}
 
-	if held := recalled.Some(); held != nil {
-		shown = *held
+	return wire.Done(draw(shown))
+}
+
+func recall() error {
+	if recalled {
+		return nil
 	}
 
-	return wire.Done(draw(shown))
+	held, err := wire.Take(display.Recall())
+
+	if err != nil {
+		return err
+	}
+
+	if surface := held.Some(); surface != nil {
+		shown = *surface
+	}
+
+	recalled = true
+
+	return nil
 }
 
 func draw(next types.Surface) error {

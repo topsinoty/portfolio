@@ -28,7 +28,7 @@ func (epoch *Epoch) Link(
 		return values.Denied
 	}
 
-	if !epoch.live(consumer) || !epoch.live(provider) && !values.Served(provider) {
+	if !epoch.isLive(consumer) || !epoch.isLive(provider) && !values.Served(provider) {
 		return values.Missing
 	}
 
@@ -64,11 +64,11 @@ func (epoch *Epoch) Retarget(caller Caller, from, to string) error {
 
 	succeeded := to != values.AbsentProvider
 
-	if !epoch.live(from) || succeeded && !epoch.live(to) {
+	if !epoch.isLive(from) || succeeded && !epoch.isLive(to) {
 		return values.Missing
 	}
 
-	if succeeded && epoch.exclusive(from) {
+	if succeeded && epoch.holdsExclusive(from) {
 		return values.Busy
 	}
 
@@ -83,7 +83,7 @@ func (epoch *Epoch) Retarget(caller Caller, from, to string) error {
 	return nil
 }
 
-func (epoch *Epoch) exclusive(process string) bool {
+func (epoch *Epoch) holdsExclusive(process string) bool {
 	for _, lease := range epoch.Leases {
 		if lease.Process == process && lease.Resource != values.Memory {
 			return true
@@ -96,26 +96,12 @@ func (epoch *Epoch) exclusive(process string) bool {
 func (epoch *Epoch) closeLink(route Route, platform Platform) error {
 	delete(epoch.Links, route)
 
-	for _, id := range slices.Sorted(maps.Keys(epoch.Calls)) {
-		call, live := epoch.Calls[id]
-
-		if !live || call.Delivered || call.Consumer != route.Consumer || call.Alias != route.Alias {
-			continue
-		}
-
-		epoch.withdraw(id, call)
-
-		closed := values.Encoded(values.Closed)
-
-		if err := epoch.wake(call.CallerThread, closed, platform); err != nil {
-			return err
-		}
-	}
-
-	return nil
+	return epoch.closeQueuedCalls(func(call *Call) bool {
+		return call.Consumer == route.Consumer && call.Alias == route.Alias
+	}, platform)
 }
 
-func (epoch *Epoch) detach(process string) {
+func (epoch *Epoch) closeLinksOf(process string) {
 	for route, link := range epoch.Links {
 		switch process {
 		case route.Consumer:

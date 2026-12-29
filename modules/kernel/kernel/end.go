@@ -1,6 +1,7 @@
 package kernel
 
 import (
+	"errors"
 	"maps"
 	"slices"
 
@@ -44,51 +45,38 @@ func (epoch *Epoch) End(process string, end values.End, platform Platform) error
 		return right.Subject == process
 	})
 
-	epoch.detach(process)
+	epoch.closeLinksOf(process)
 
-	if err := epoch.withdrawCallsOf(process, platform); err != nil {
-		return err
-	}
+	refused := errors.Join(
+		epoch.withdrawCallsOf(process, platform),
+		epoch.failCallsTo(process, platform),
+		platform.Discard(found.Domain),
+	)
 
-	if err := epoch.failCallsTo(process, platform); err != nil {
-		return err
-	}
+	epoch.updateReadiness()
 
-	return platform.Discard(found.Domain)
+	return refused
 }
 
-func (epoch *Epoch) reap(platform Platform) error {
-	for _, call := range slices.Sorted(maps.Keys(epoch.forwarded)) {
-		if _, live := epoch.Calls[call]; live {
-			continue
-		}
+func (epoch *Epoch) endRetired(platform Platform) error {
+	var refused error
 
-		process := epoch.forwarded[call]
-		delete(epoch.forwarded, call)
-
-		if err := epoch.finish(process, platform); err != nil {
-			return err
-		}
-	}
-
-	for _, process := range slices.Sorted(maps.Keys(epoch.retiring)) {
-		if epoch.called(process) {
+	for _, process := range slices.SortedFunc(maps.Keys(epoch.retiring), inOrder) {
+		if epoch.owesAnswer(process) {
 			continue
 		}
 
 		delete(epoch.retiring, process)
 
-		if err := epoch.finish(process, platform); err != nil {
-			return err
-		}
+		refused = errors.Join(refused, epoch.killIfLive(process, platform))
 	}
 
-	return nil
+	return refused
 }
 
-func (epoch *Epoch) called(process string) bool {
+func (epoch *Epoch) owesAnswer(process string) bool {
 	for _, call := range epoch.Calls {
-		if call.Provider == process {
+		if call.Provider == process && !call.Abandoned {
 			return true
 		}
 	}
@@ -96,8 +84,8 @@ func (epoch *Epoch) called(process string) bool {
 	return false
 }
 
-func (epoch *Epoch) finish(process string, platform Platform) error {
-	if !epoch.live(process) {
+func (epoch *Epoch) killIfLive(process string, platform Platform) error {
+	if !epoch.isLive(process) {
 		return nil
 	}
 

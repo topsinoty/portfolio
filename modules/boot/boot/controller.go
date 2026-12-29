@@ -44,7 +44,7 @@ func (boot *Controller) Start(given Settings, requested Plan) (string, error) {
 		return "", values.Denied
 	}
 
-	declared, staging, err := open(given)
+	declared, staging, err := readSettings(given)
 
 	if err != nil {
 		return "", err
@@ -88,7 +88,7 @@ func (boot *Controller) Start(given Settings, requested Plan) (string, error) {
 
 	boot.live = live
 
-	live.observe("boot", "epoch "+id+" operational")
+	_ = live.observe("boot", "epoch "+id+" operational")
 
 	return id, nil
 }
@@ -170,8 +170,11 @@ func (boot *Controller) Shutdown(id string) error {
 		return values.Closed
 	}
 
+	refused := boot.live.drain()
+
 	boot.end(boot.live)
 	boot.live = nil
+	boot.quarantined = boot.quarantined || refused != nil
 
 	if boot.quarantined {
 		return values.Busy

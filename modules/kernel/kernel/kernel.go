@@ -33,15 +33,14 @@ type Platform interface {
 	Dispatch(domain, thread string, budget uint64) (values.Dispatched, error)
 	Receive(domain, thread string) (values.Received, error)
 	Transfer(domain, thread, entry string, payload []byte) error
-	Interrupt(domain string) error
 	Discard(domain string) error
 	Now() (uint64, error)
 	Access(facility, operation string, payload []byte) ([]byte, error)
 }
 
 type Kernel struct {
-	epoch Epoch
-	live  bool
+	epoch   Epoch
+	started bool
 }
 
 func (kernel *Kernel) Initialize(
@@ -53,12 +52,12 @@ func (kernel *Kernel) Initialize(
 		return values.Denied
 	}
 
-	if kernel.live {
+	if kernel.started {
 		return values.Conflict
 	}
 
-	kernel.epoch = opened(epoch, policy, capacity)
-	kernel.live = true
+	kernel.epoch = newEpoch(epoch, policy, capacity)
+	kernel.started = true
 
 	return nil
 }
@@ -68,19 +67,19 @@ func (kernel *Kernel) Halt(caller Caller, epoch string, platform Platform) error
 		return values.Denied
 	}
 
-	if !kernel.live || kernel.epoch.ID != epoch {
+	if !kernel.started || kernel.epoch.ID != epoch {
 		return values.Closed
 	}
 
 	ended := kernel.epoch
 	kernel.epoch = Epoch{}
-	kernel.live = false
+	kernel.started = false
 
-	return ended.reclaim(platform)
+	return ended.discardDomains(platform)
 }
 
 func (kernel *Kernel) Epoch() (*Epoch, error) {
-	if !kernel.live {
+	if !kernel.started {
 		return &kernel.epoch, values.Closed
 	}
 

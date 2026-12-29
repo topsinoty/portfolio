@@ -1,12 +1,19 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { boot, program, records, reset, run, settle } from "./support/programs.ts";
+import { boot, program, records, reset, run, settle, submit } from "./support/programs.ts";
 
 function tree(artifact: Uint8Array) {
   const file = Buffer.from(artifact).toString("base64");
 
   return Buffer.from(`{"/":null,"/home":null,"/home/journal.wasm":"${file}"}`).toString("base64");
+}
+
+function packages(stored: ReadonlyMap<string, string>) {
+  return stored
+    .keys()
+    .filter((key) => key.startsWith("package/"))
+    .toArray();
 }
 
 await test("D05 S05: installation is an ordinary program a terminal runs, and Packages retains what it installs", async () => {
@@ -18,13 +25,35 @@ await test("D05 S05: installation is an ordinary program a terminal runs, and Pa
     const installed = await run(machine, "pkgm install /home/journal.wasm");
 
     assert.equal(installed.transcript, "$ pkgm install /home/journal.wasm\nexit 0\n");
-    assert.ok(stored.has("packages/installed"));
+    assert.equal(packages(stored).length, 1);
     const misused = await run(machine, "pkgm install one two");
 
     assert.equal(misused.transcript, "$ pkgm install one two\nexit 2\n");
     const unknown = await run(machine, "one");
 
     assert.equal(unknown.transcript, "$ one\nrefused MISSING\n");
+  } finally {
+    await machine.kernel.shutdown(machine.epoch);
+  }
+});
+
+await test("S02: two installations at the same moment both remain", async () => {
+  const files = await Promise.all(
+    ["journal", "reset"].map(async (name) => {
+      const file = await readFile(`modules/${name}/build/artifact.wasm`);
+
+      return `"/home/${name}.wasm":"${file.toString("base64")}"`;
+    }),
+  );
+  const home = Buffer.from(`{"/":null,"/home":null,${files.join(",")}}`).toString("base64");
+  const stored = new Map([["files/tree", home]]);
+  const machine = await boot(stored, ["pkgm", "reset"], reset);
+
+  try {
+    await submit(machine, "pkgm install /home/journal.wasm");
+    await submit(machine, "pkgm install /home/reset.wasm");
+    await settle(machine);
+    assert.equal(packages(stored).length, 2);
   } finally {
     await machine.kernel.shutdown(machine.epoch);
   }
@@ -38,7 +67,7 @@ await test("D05: with no Program provider a command is refused, and nothing inst
     const { transcript } = await run(machine, "pkgm install /home/journal.wasm");
 
     assert.equal(transcript, "$ pkgm install /home/journal.wasm\nrefused MISSING\n");
-    assert.equal(stored.has("packages/installed"), false);
+    assert.deepEqual(packages(stored), []);
   } finally {
     await machine.kernel.shutdown(machine.epoch);
   }

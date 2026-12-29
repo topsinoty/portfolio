@@ -20,7 +20,6 @@ service Platform {
         Dispatch
         Receive
         Transfer
-        Interrupt
         Discard
         Access
     ]
@@ -70,7 +69,7 @@ operation Prepare {
     }
 }
 
-/// Run until a trap, yield, exit, fault or budget expiry.
+/// Run until a trap, yield, exit, fault or budget expiry. The budget recovers control from a program that never yields, and the thread keeps its state.
 operation Dispatch {
     input := {
         @required
@@ -125,14 +124,6 @@ operation Transfer {
 
         @required
         payload: Blob
-    }
-}
-
-/// Recover control even if the program refuses to yield.
-operation Interrupt {
-    input := {
-        @required
-        domain: Id
     }
 }
 

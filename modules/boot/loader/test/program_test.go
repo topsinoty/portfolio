@@ -87,8 +87,8 @@ func Test_s05_each_program_invocation_runs_in_a_process_of_its_own_that_ends_wit
 		t.Fatal(faulted)
 	}
 
-	if faulted := loading.Faulted(); len(faulted) > 0 || len(loading.Invocations) > 0 {
-		t.Fatal(faulted, loading.Invocations)
+	if faulted := loading.Faulted(); len(faulted) > 0 || len(loading.Unpublished) > 0 {
+		t.Fatal(faulted, loading.Unpublished)
 	}
 
 	for _, provider := range providers {

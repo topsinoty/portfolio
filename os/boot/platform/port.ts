@@ -16,7 +16,6 @@ const messages = {
     entry: z.optional(z.string()),
     payload: z.instanceof(Uint8Array),
   }),
-  interrupt: z.object({}),
 };
 
 type Kind = keyof typeof messages;
@@ -25,7 +24,7 @@ type Handlers = { [K in Kind]: (message: Message<K>) => unknown };
 
 const envelope = z.object({
   id: z.number(),
-  kind: z.enum(["load", "dispatch", "receive", "transfer", "interrupt"]),
+  kind: z.enum(["load", "dispatch", "receive", "transfer"]),
   body: z.unknown(),
 });
 const reply = z.object({ id: z.number(), ok: z.boolean(), value: z.unknown() });
@@ -43,9 +42,6 @@ function handle(handlers: Handlers, kind: Kind, body: unknown) {
     }
     case "transfer": {
       return handlers.transfer(messages.transfer.parse(body));
-    }
-    case "interrupt": {
-      return handlers.interrupt(messages.interrupt.parse(body));
     }
   }
 }

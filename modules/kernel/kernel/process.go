@@ -14,7 +14,7 @@ type Process struct {
 	Serving   bool
 }
 
-func (epoch *Epoch) live(process string) bool {
+func (epoch *Epoch) isLive(process string) bool {
 	found, known := epoch.Processes[process]
 
 	return known && found.End == nil

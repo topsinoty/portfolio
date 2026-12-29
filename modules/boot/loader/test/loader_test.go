@@ -202,7 +202,7 @@ func Test_l04_a_cycle_conflicts_and_a_shared_provider_starts_once(t *testing.T) 
 }
 
 func Test_l07_a_required_provider_is_busy_and_i01_an_unapproved_need_starts_without_a_grant(t *testing.T) {
-	loading, booted, _ := assembled(t)
+	loading, booted, platform := assembled(t)
 	stage(t, loading, specA)
 	stage(t, loading, spec{
 		name:    "b",
@@ -216,6 +216,8 @@ func Test_l07_a_required_provider_is_busy_and_i01_an_unapproved_need_starts_with
 	provider, _ := loading.Require(contract("A"))
 	test.Expect(t, loading.Deactivate(provider), "BUSY")
 	test.Expect(t, loading.Deactivate(consumer), "ok")
+
+	run(booted, platform)
 	test.Expect(t, loading.Deactivate(provider), "ok")
 	stage(t, loading, spec{
 		name:    "e",

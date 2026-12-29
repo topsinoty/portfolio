@@ -60,16 +60,12 @@ afterEach(async () => {
   opened.clear();
 });
 
-await test("P05: Interrupt recovers an infinite loop within interruptTicks and keeps it, and a peer on the lane progresses", async () => {
+await test("P05: Dispatch recovers an infinite loop within interruptTicks and keeps it, and a peer on the lane progresses", async () => {
   const spinner = await prepare("os.journal#Record", { category: "p05", detail: "spin" }, "spin");
   const peer = await prepare("os.files#Checkpoint", {}, "count");
-  const running = platform.dispatch(bounds.transitionTicks, spinner, "spin");
-
-  await setTimeout(10);
   const started = performance.now();
 
-  await platform.interrupt(spinner);
-  assert.equal(event.parse(await running).val.cause, "expired");
+  assert.equal(await cause(bounds.interruptTicks / 2n, spinner, "spin"), "expired");
   assert.ok(performance.now() - started < Number(bounds.interruptTicks));
 
   const turns = { peer: 0 };

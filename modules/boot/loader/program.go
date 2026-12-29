@@ -20,16 +20,16 @@ func (loader *Loader) Run(call, name string) error {
 		return errors.Join(loader.kernel.Kill(program.Process), err)
 	}
 
-	loader.Invocations[program.Process] = program.Module
+	loader.Unpublished[program.Process] = program
 
 	return nil
 }
 
-func (loader *Loader) start(name, role string) (Instance, error) {
+func (loader *Loader) start(name, role string) (*Instance, error) {
 	module, err := loader.named(name, role)
 
 	if err != nil {
-		return Instance{}, err
+		return nil, err
 	}
 
 	return loader.build(module, map[string]bool{})
@@ -56,7 +56,7 @@ func (manifest Manifest) fills(role string) bool {
 func (loader *Loader) Faulted() []string {
 	var faulted []string
 
-	for process, module := range ordered(loader.Invocations) {
+	for process, invoked := range ordered(loader.Unpublished) {
 		found, over := loader.ended(process)
 
 		if !over {
@@ -64,10 +64,10 @@ func (loader *Loader) Faulted() []string {
 		}
 
 		if found.End == values.Faulted {
-			faulted = append(faulted, module)
+			faulted = append(faulted, invoked.Module)
 		}
 
-		delete(loader.Invocations, process)
+		delete(loader.Unpublished, process)
 	}
 
 	return faulted

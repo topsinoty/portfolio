@@ -14,6 +14,12 @@ func (loader *Loader) Ready(instance string) bool {
 	return known && loader.serving(found.Thread)
 }
 
+func (loader *Loader) Lost(instance string) bool {
+	found, known := loader.Instances[instance]
+
+	return !known || slices.ContainsFunc(found.Required, loader.Lost)
+}
+
 func (loader *Loader) Sweep() error {
 	var gone []string
 
@@ -24,7 +30,7 @@ func (loader *Loader) Sweep() error {
 	}
 
 	for _, id := range gone {
-		delete(loader.Instances, id)
+		loader.unpublish(id)
 	}
 
 	for _, instance := range ordered(loader.Instances) {
@@ -59,14 +65,21 @@ func (loader *Loader) Deactivate(instance string) error {
 		return err
 	}
 
-	delete(loader.Instances, instance)
+	loader.unpublish(instance)
 
 	return nil
 }
 
+func (loader *Loader) unpublish(id string) {
+	instance := loader.Instances[id]
+	loader.Unpublished[instance.Process] = instance
+
+	delete(loader.Instances, id)
+}
+
 func (loader *Loader) required(instance string) bool {
-	for _, other := range loader.Instances {
-		if slices.Contains(other.Required, instance) {
+	for user := range loader.running() {
+		if slices.Contains(user.Required, instance) {
 			return true
 		}
 	}
@@ -74,7 +87,7 @@ func (loader *Loader) required(instance string) bool {
 	return false
 }
 
-func (loader *Loader) Drain() error {
+func (loader *Loader) EndChildren() error {
 	var refused error
 
 	for _, found := range loader.children {
@@ -82,6 +95,12 @@ func (loader *Loader) Drain() error {
 	}
 
 	loader.children = nil
+
+	return refused
+}
+
+func (loader *Loader) Drain() error {
+	refused := loader.EndChildren()
 
 	for len(loader.Instances) > 0 {
 		free := slices.DeleteFunc(slices.Sorted(maps.Keys(loader.Instances)), loader.consumed)

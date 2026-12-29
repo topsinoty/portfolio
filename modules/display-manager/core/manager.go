@@ -9,12 +9,13 @@ import (
 type Manager struct {
 	session      Session
 	applications Applications
+	journal      Journal
 	desk         Desk
 	opened       bool
 }
 
-func New(session Session, applications Applications) *Manager {
-	return &Manager{session: session, applications: applications}
+func New(session Session, applications Applications, journal Journal) *Manager {
+	return &Manager{session: session, applications: applications, journal: journal}
 }
 
 func (manager *Manager) OpenDesktop() error {
@@ -55,9 +56,15 @@ func (manager *Manager) resumeSession() error {
 			continue
 		}
 
-		if process, err := manager.applications.Open(window.Application); err == nil {
-			window.Process = process
+		process, err := manager.applications.Open(window.Application)
+
+		if err != nil {
+			_ = manager.journal.RecordUnopened(*window, err)
+
+			continue
 		}
+
+		window.Process = process
 	}
 
 	return manager.save(manager.desk)

@@ -1,6 +1,10 @@
 package kernel
 
-import "topsinoty.com/modules/contracts/values"
+import (
+	"errors"
+
+	"topsinoty.com/modules/contracts/values"
+)
 
 const (
 	kernelService  = "os.kernel#Kernel"
@@ -29,7 +33,7 @@ func (epoch *Epoch) Grant(caller Caller, right values.Right) (string, error) {
 	switch {
 	case !caller.trusted() && (!delegating || overreaching):
 		return "", values.Denied
-	case !epoch.live(right.Subject):
+	case !epoch.isLive(right.Subject):
 		return "", values.Missing
 	case !epoch.Processes[right.Subject].Needs[need]:
 		return "", values.Denied
@@ -60,9 +64,18 @@ func (epoch *Epoch) Revoke(caller Caller, grant string, platform Platform) error
 
 	delete(epoch.Grants, grant)
 
+	if epoch.Holds(right.Subject, right.Target, right.Action) {
+		return nil
+	}
+
+	refused := epoch.closeQueuedCalls(func(call *Call) bool {
+		return call.Consumer == right.Subject &&
+			call.Request.Service == right.Target && call.Request.Operation == right.Action
+	}, platform)
+
 	for _, other := range epoch.Grants {
 		if other.Subject == right.Subject && other.Target == right.Target {
-			return nil
+			return refused
 		}
 	}
 
@@ -73,10 +86,8 @@ func (epoch *Epoch) Revoke(caller Caller, grant string, platform Platform) error
 			continue
 		}
 
-		if err := epoch.closeLink(route, platform); err != nil {
-			return err
-		}
+		refused = errors.Join(refused, epoch.closeLink(route, platform))
 	}
 
-	return nil
+	return refused
 }

@@ -26,6 +26,10 @@ func (live *epoch) serveAll() (bool, error) {
 	served := false
 
 	for {
+		if err := live.loader.Sweep(); err != nil {
+			return served, err
+		}
+
 		asked, waiting, err := live.system.Receive()
 
 		if err != nil || !waiting {
@@ -41,6 +45,10 @@ func (live *epoch) serveAll() (bool, error) {
 }
 
 func (live *epoch) serve(asked values.Asked) error {
+	if live.closing {
+		return live.reply(asked.Call, nil, values.Closed)
+	}
+
 	var given arguments
 
 	if json.Unmarshal(asked.Payload, &given) != nil {

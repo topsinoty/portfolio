@@ -1,8 +1,10 @@
 package core
 
 type Storage interface {
-	Load() (Installed, error)
-	Save(installed Installed) error
+	Installed() (modules []string, err error)
+	Artifact(module string) ([]byte, error)
+	Retain(module string, artifact []byte) error
+	Release(module string) error
 }
 
 type Loader[Manifest any] interface {

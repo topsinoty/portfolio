@@ -1,6 +1,7 @@
 package core_test
 
 import (
+	"maps"
 	"slices"
 	"testing"
 
@@ -10,7 +11,7 @@ import (
 )
 
 type system struct {
-	installed core.Installed
+	installed map[string][]byte
 	manifests map[string]core.Verified[string]
 	active    map[string]bool
 	staged    map[string]bool
@@ -29,15 +30,39 @@ func (system *system) Authorize(operation string) error {
 	return system.take("Authorize " + operation)
 }
 
-func (system *system) Load() (core.Installed, error) {
-	return system.installed, system.take("Load")
+func (system *system) Installed() ([]string, error) {
+	return slices.Sorted(maps.Keys(system.installed)), system.take("Installed")
 }
 
-func (system *system) Save(installed core.Installed) error {
-	err := system.take("Save")
+func (system *system) Artifact(module string) ([]byte, error) {
+	if err := system.take("Artifact"); err != nil {
+		return nil, err
+	}
+
+	artifact, retained := system.installed[module]
+
+	if !retained {
+		return nil, values.Missing
+	}
+
+	return artifact, nil
+}
+
+func (system *system) Retain(module string, artifact []byte) error {
+	err := system.take("Retain")
 
 	if err == nil || system.lands {
-		system.installed = installed
+		system.installed[module] = artifact
+	}
+
+	return err
+}
+
+func (system *system) Release(module string) error {
+	err := system.take("Release")
+
+	if err == nil || system.lands {
+		delete(system.installed, module)
 	}
 
 	return err
@@ -111,7 +136,7 @@ func (system *system) stepsOf(operation func()) []string {
 
 func opened() (*core.Packages[string], *system) {
 	system := &system{
-		installed: core.Installed{},
+		installed: map[string][]byte{},
 		manifests: map[string]core.Verified[string]{
 			"app bytes":   {Module: "app", Manifest: "app manifest"},
 			"other bytes": {Module: "other", Manifest: "other manifest"},

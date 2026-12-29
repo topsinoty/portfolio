@@ -1,6 +1,7 @@
 package kernel
 
 import (
+	"errors"
 	"slices"
 
 	"topsinoty.com/modules/contracts/input"
@@ -17,7 +18,7 @@ func (epoch *Epoch) run(budget uint64, platform Platform) (bool, error) {
 	now, err := platform.Now()
 	deadline := values.Saturating(now, budget)
 
-	for err == nil && now < deadline && len(epoch.asked) == 0 {
+	for err == nil && now < deadline && len(epoch.forLoader) == 0 {
 		turn, stopped := epoch.Turn(platform)
 
 		if stopped != nil || turn.Idle {
@@ -27,11 +28,11 @@ func (epoch *Epoch) run(budget uint64, platform Platform) (bool, error) {
 		now, err = platform.Now()
 	}
 
-	return len(epoch.Ready) > 0 || len(epoch.asked) > 0, err
+	return len(epoch.Ready) > 0 || len(epoch.forLoader) > 0, err
 }
 
 func (epoch *Epoch) Turn(platform Platform) (Turn, error) {
-	if err := epoch.reap(platform); err != nil {
+	if err := epoch.endRetired(platform); err != nil {
 		return Turn{}, err
 	}
 
@@ -83,12 +84,12 @@ func (epoch *Epoch) Turn(platform Platform) (Turn, error) {
 		}
 
 	case returned.Cause == values.Exit:
-		if err := epoch.exited(thread, returned.Code, platform); err != nil {
+		if err := epoch.completeThread(thread, returned.Code, platform); err != nil {
 			return Turn{}, err
 		}
 	}
 
-	epoch.settle()
+	epoch.updateReadiness()
 
 	return Turn{}, nil
 }
@@ -111,7 +112,7 @@ func (epoch *Epoch) pick() string {
 	return picked
 }
 
-func (epoch *Epoch) exited(thread string, code *int32, platform Platform) error {
+func (epoch *Epoch) completeThread(thread string, code *int32, platform Platform) error {
 	found := epoch.Threads[thread]
 	process := found.Process
 	owner := epoch.Processes[process]
@@ -123,7 +124,7 @@ func (epoch *Epoch) exited(thread string, code *int32, platform Platform) error 
 	if owner.Threads[0] == thread {
 		found.Waiting = true
 		owner.Serving = true
-	} else {
+	} else if found.Call == "" {
 		found.State = values.Terminated
 	}
 
@@ -134,24 +135,20 @@ func (epoch *Epoch) exited(thread string, code *int32, platform Platform) error 
 		return nil
 	}
 
-	delete(epoch.Calls, call)
-
-	received, err := platform.Receive(owner.Domain, thread)
-	result := received.Payload
+	result, err := platform.Receive(owner.Domain, thread)
 
 	if err != nil {
-		result = values.Encoded(err)
-	}
-
-	if _, isOutcome, _ := values.Parse(result); !isOutcome {
-		broken := values.Encoded(values.Failed)
-
-		if err := epoch.reply(call, record, broken, platform); err != nil {
-			return err
-		}
-
 		return epoch.End(process, values.Faulted, platform)
 	}
 
-	return epoch.reply(call, record, result, platform)
+	epoch.closeCall(call)
+
+	if _, isOutcome, _ := values.Parse(result.Payload); !isOutcome {
+		return errors.Join(
+			epoch.reply(call, record, values.Encoded(values.Failed), platform),
+			epoch.End(process, values.Faulted, platform),
+		)
+	}
+
+	return epoch.reply(call, record, result.Payload, platform)
 }

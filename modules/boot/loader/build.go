@@ -11,18 +11,18 @@ type binding struct {
 	provider string
 }
 
-func (loader *Loader) build(module string, path map[string]bool) (Instance, error) {
+func (loader *Loader) build(module string, path map[string]bool) (*Instance, error) {
 	stage, known := loader.Staged[module]
 
 	if !known {
-		return Instance{}, values.Missing
+		return nil, values.Missing
 	}
 
 	manifest := stage.Manifest
 	bindings, err := loader.bind(module, manifest.Imports, path)
 
 	if err != nil {
-		return Instance{}, err
+		return nil, err
 	}
 
 	staged := values.Staged{
@@ -35,20 +35,20 @@ func (loader *Loader) build(module string, path map[string]bool) (Instance, erro
 	}
 
 	if err := loader.kernel.Stage(staged); err != nil {
-		return Instance{}, err
+		return nil, err
 	}
 
 	process, thread, err := loader.kernel.Spawn(module)
 
 	if err != nil {
-		return Instance{}, err
+		return nil, err
 	}
 
 	if err := loader.admit(process, staged, bindings); err != nil {
-		return Instance{}, errors.Join(loader.kernel.Kill(process), err)
+		return nil, errors.Join(loader.kernel.Kill(process), err)
 	}
 
-	instance := Instance{
+	instance := &Instance{
 		Module:  module,
 		Process: process,
 		Thread:  thread,

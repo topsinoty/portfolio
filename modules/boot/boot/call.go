@@ -74,8 +74,10 @@ type entry struct {
 	Detail   string `json:"detail"`
 }
 
-func (live *epoch) observe(category, detail string) {
+func (live *epoch) observe(category, detail string) error {
 	recorded := values.Encode(entry{Category: category, Detail: detail})
 
-	_, _ = live.call(live.journal, "Record", recorded)
+	_, err := live.call(live.journal, "Record", recorded)
+
+	return err
 }

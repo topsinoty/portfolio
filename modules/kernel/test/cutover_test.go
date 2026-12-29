@@ -47,11 +47,12 @@ func Test_l09_a_call_admitted_before_cutover_drains_on_the_old_provider_and_a_la
 	platform.traps[second] = []values.Received{{Alias: "echo", Operation: "Say", Payload: []byte(`{"n":2}`)}}
 	later := admitted(machine, platform, second)
 	platform.results[later] = []byte(`{"ok":{"n":2}}`)
-	drain(machine, platform)
 
 	if current(machine).Threads[held].Process != old || current(machine).Threads[later].Process != successor {
 		t.Fatal(held, later)
 	}
+
+	drain(machine, platform)
 
 	if got := platform.answers(first); !slices.Equal(got, []string{`{"ok":{"n":1}}`}) {
 		t.Fatal(got)

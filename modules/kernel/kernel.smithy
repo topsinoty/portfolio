@@ -259,7 +259,7 @@ operation Take {
     }
 }
 
-/// Give up a call from Invoke. It is CANCELLED if the provider never received it and UNKNOWN if it did.
+/// Give up a call from Invoke. It is CANCELLED if the provider never received it and UNKNOWN if it did. TIMEOUT for a call that is unknown, finished or already given up.
 operation Abandon {
     input := {
         @required

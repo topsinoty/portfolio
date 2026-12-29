@@ -61,6 +61,8 @@ export async function nodeHost(
       "os.storage#Storage": storage({
         get: (key) => stored.get(key),
         put: (key, data) => stored.set(key, data),
+        list: () => stored.keys().toArray(),
+        delete: (key) => stored.delete(key),
       }),
       "os.presentation#Presentation": (operation, payload) => {
         frames.push(`${operation} ${new TextDecoder().decode(payload)}`);

@@ -27,14 +27,14 @@ func (epoch *Epoch) Inspect(target string) (values.State, error) {
 }
 
 func (epoch *Epoch) Suspend(caller Caller, target string) error {
-	return epoch.mark(caller, target, "Suspend", true)
+	return epoch.setSuspended(caller, target, "Suspend", true)
 }
 
 func (epoch *Epoch) Resume(caller Caller, target string) error {
-	return epoch.mark(caller, target, "Resume", false)
+	return epoch.setSuspended(caller, target, "Resume", false)
 }
 
-func (epoch *Epoch) mark(caller Caller, target, action string, suspended bool) error {
+func (epoch *Epoch) setSuspended(caller Caller, target, action string, suspended bool) error {
 	owner := target
 	thread, single := epoch.Threads[target]
 
@@ -62,17 +62,17 @@ func (epoch *Epoch) mark(caller Caller, target, action string, suspended bool) e
 		epoch.Processes[target].Suspended = suspended
 	}
 
-	epoch.settle()
+	epoch.updateReadiness()
 
 	return nil
 }
 
 func (epoch *Epoch) waitOn(thread string) {
 	epoch.Threads[thread].Waiting = true
-	epoch.settle()
+	epoch.updateReadiness()
 }
 
-func (epoch *Epoch) settle() {
+func (epoch *Epoch) updateReadiness() {
 	occupied := map[string]bool{}
 
 	for _, call := range epoch.Calls {
@@ -87,7 +87,17 @@ func (epoch *Epoch) settle() {
 		}
 	}
 
-	for _, id := range slices.Sorted(maps.Keys(epoch.Threads)) {
+	next := map[string]string{}
+
+	for _, id := range epoch.callsInOrder() {
+		provider := epoch.Calls[id].Provider
+
+		if next[provider] == "" && !occupied[provider] {
+			next[provider] = id
+		}
+	}
+
+	for _, id := range slices.SortedFunc(maps.Keys(epoch.Threads), inOrder) {
 		thread := epoch.Threads[id]
 
 		if thread.State == values.Terminated || thread.State == values.Running {
@@ -95,13 +105,13 @@ func (epoch *Epoch) settle() {
 		}
 
 		owner := epoch.Processes[thread.Process]
-		queued, called := epoch.Calls[thread.Call]
+		call, called := epoch.Calls[thread.Call]
 
 		switch {
 		case thread.Suspended || owner.Suspended:
 			thread.State = values.Suspended
 
-		case thread.Waiting || called && !queued.Delivered && occupied[queued.Provider]:
+		case thread.Waiting || called && !call.Delivered && next[call.Provider] != thread.Call:
 			thread.State = values.Waiting
 
 		default:

@@ -29,7 +29,7 @@ service Boot {
     ]
 }
 
-/// Return only after every required role has exactly one ready provider. The deployment supplies the exact bytes of the profile the plan names, the policy it names, and every contract release the epoch trusts. Refused with CONFLICT while an epoch is live or for a role chosen twice, DENIED after a cleanup that could not be confirmed, UNSUPPORTED when the platform cannot meet the profile, INVALID for contents that do not match the plan or a pin, TIMEOUT when a role is not ready in time, and as Loader.Load and Loader.Require are.
+/// Return only after every required role has exactly one ready provider. The deployment supplies the exact bytes of the profile the plan names, the policy it names, and every contract release the epoch trusts. Refused with CONFLICT while an epoch is live or for a role chosen twice, DENIED after a cleanup that could not be confirmed, UNSUPPORTED when the platform cannot meet the profile, INVALID for contents that do not match the plan or a pin, TIMEOUT when a role is not ready in time, FAILED when a module a role needs ends before it is ready, and as Loader.Load and Loader.Require are.
 operation Start {
     input := {
         @required
@@ -51,7 +51,7 @@ operation Start {
     }
 }
 
-/// Stop consumers before providers and release the epoch. Refused with CLOSED for any other epoch and BUSY when the cleanup could not be confirmed.
+/// Refuse new work, let admitted work finish within the transition bound, stop consumers before providers and release the epoch. Refused with CLOSED for any other epoch and BUSY when the cleanup could not be confirmed.
 operation Shutdown {
     input := {
         @required
@@ -59,7 +59,7 @@ operation Shutdown {
     }
 }
 
-/// Hand one user action from the presentation adapter to the DisplayManager role, as one of its operations and that operation's encoded input, and return the operation's encoded output. Refused with INVALID for OpenDesktop, Finish and an input that is not one encoded record, and CLOSED without a live epoch.
+/// Hand one user action from the presentation adapter to the DisplayManager role, as one of its operations and that operation's encoded input, and return the operation's encoded output. Refused with INVALID for OpenDesktop and an input that is not one encoded record, and CLOSED without a live epoch.
 operation Deliver {
     input := {
         @required

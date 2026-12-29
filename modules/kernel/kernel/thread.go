@@ -1,6 +1,10 @@
 package kernel
 
-import "topsinoty.com/modules/contracts/values"
+import (
+	"slices"
+
+	"topsinoty.com/modules/contracts/values"
+)
 
 type Thread struct {
 	Process   string
@@ -61,10 +65,24 @@ func (epoch *Epoch) ForkThread(
 	owner.Threads = append(owner.Threads, thread)
 
 	if !owner.Suspended {
-		epoch.settle()
+		epoch.updateReadiness()
 	}
 
 	return thread, nil
+}
+
+func (epoch *Epoch) forgetThread(id string) {
+	thread, known := epoch.Threads[id]
+
+	if !known {
+		return
+	}
+
+	same := func(other string) bool { return other == id }
+	owner := epoch.Processes[thread.Process]
+	owner.Threads = slices.DeleteFunc(owner.Threads, same)
+	epoch.Ready = slices.DeleteFunc(epoch.Ready, same)
+	delete(epoch.Threads, id)
 }
 
 func (epoch *Epoch) LiveThreads() int {

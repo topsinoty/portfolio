@@ -1,35 +1,54 @@
 package adapters
 
 import (
+	"strings"
+
 	"go.bytecodealliance.org/cm"
 
-	"topsinoty.com/modules/contracts/input"
 	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/contracts/wire"
-	"topsinoty.com/modules/pkgm/core"
 	"topsinoty.com/os/share/contracts/call/storage"
+	"topsinoty.com/os/share/contracts/types"
 )
 
-const installedKey = "packages/installed"
+const packagePrefix = "package/"
 
 type Storage struct{}
 
-func (Storage) Load() (core.Installed, error) {
-	data, err := wire.Take(storage.Get(installedKey))
+func (Storage) Installed() ([]string, error) {
+	keys, err := wire.Take(storage.List(packagePrefix))
+
+	return wire.Each(keys.Slice(), moduleOf), err
+}
+
+func (Storage) Artifact(module string) ([]byte, error) {
+	data, err := wire.Take(storage.Get(keyOf(module)))
 
 	if err != nil {
 		return nil, err
 	}
 
-	encoded := data.Some()
+	artifact := data.Some()
 
-	if encoded == nil {
-		return core.Installed{}, nil
+	if artifact == nil {
+		return nil, values.Missing
 	}
 
-	return input.JSON[core.Installed](encoded.Slice(), "required")
+	return artifact.Slice(), nil
 }
 
-func (Storage) Save(installed core.Installed) error {
-	return wire.Ended(storage.Put(cm.ToList(values.Encode(installed)), installedKey))
+func (Storage) Retain(module string, artifact []byte) error {
+	return wire.Ended(storage.Put(cm.ToList(artifact), keyOf(module)))
+}
+
+func (Storage) Release(module string) error {
+	return wire.Ended(storage.Delete(keyOf(module)))
+}
+
+func keyOf(module string) types.ID {
+	return types.ID(packagePrefix + module)
+}
+
+func moduleOf(key types.ID) string {
+	return strings.TrimPrefix(string(key), packagePrefix)
 }

@@ -1,9 +1,12 @@
 package kernel
 
 import (
+	"cmp"
+	"errors"
 	"maps"
 	"slices"
 	"strconv"
+	"strings"
 
 	"topsinoty.com/modules/contracts/values"
 )
@@ -24,16 +27,12 @@ type Epoch struct {
 	Links  map[Route]*Link
 	Leases map[string]Lease
 
-	Calls   map[string]*Call
-	results map[string][]byte
-
-	asked     []values.Asked
-	awaiting  map[string]bool
-	unbound   map[string]values.Request
-	forwarded map[string]string
+	Calls     map[string]*Call
+	forLoader []string
+	results   map[string][]byte
 }
 
-func opened(id, policy string, capacity values.Capacity) Epoch {
+func newEpoch(id, policy string, capacity values.Capacity) Epoch {
 	return Epoch{
 		ID:        id,
 		Policy:    policy,
@@ -47,9 +46,6 @@ func opened(id, policy string, capacity values.Capacity) Epoch {
 		Leases:    map[string]Lease{},
 		Calls:     map[string]*Call{},
 		results:   map[string][]byte{},
-		awaiting:  map[string]bool{},
-		unbound:   map[string]values.Request{},
-		forwarded: map[string]string{},
 	}
 }
 
@@ -59,18 +55,20 @@ func (epoch *Epoch) fresh(kind string) string {
 	return epoch.ID + ":" + kind + ":" + strconv.FormatUint(epoch.next, 10)
 }
 
-func (epoch *Epoch) reclaim(platform Platform) error {
-	for _, id := range slices.Sorted(maps.Keys(epoch.Processes)) {
+func inOrder(first, second string) int {
+	return cmp.Or(cmp.Compare(len(first), len(second)), strings.Compare(first, second))
+}
+
+func (epoch *Epoch) discardDomains(platform Platform) error {
+	var refused error
+
+	for _, id := range slices.SortedFunc(maps.Keys(epoch.Processes), inOrder) {
 		process := epoch.Processes[id]
 
-		if process.End != nil {
-			continue
-		}
-
-		if err := platform.Discard(process.Domain); err != nil {
-			return err
+		if process.End == nil {
+			refused = errors.Join(refused, platform.Discard(process.Domain))
 		}
 	}
 
-	return nil
+	return refused
 }

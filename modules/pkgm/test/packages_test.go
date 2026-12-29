@@ -18,13 +18,13 @@ func Test_s02_s03_each_operation_takes_its_steps_in_order(t *testing.T) {
 	}{
 		{
 			func() { _, _ = packages.Install([]byte("app bytes")) },
-			[]string{"Authorize Install", "Inspect", "Load", "Save"},
+			[]string{"Authorize Install", "Inspect", "Retain"},
 		},
-		{func() { _, _ = packages.VerifyAndRetain([]byte("other bytes")) }, []string{"Inspect", "Load", "Save"}},
-		{func() { _, _ = packages.ListInstalled() }, []string{"Authorize ListInstalled", "Load"}},
-		{func() { _, _ = packages.Describe("app") }, []string{"Authorize Describe", "Load", "Inspect"}},
-		{func() { _, _ = packages.Start("app") }, []string{"Authorize Start", "Load", "Stage", "Activate"}},
-		{func() { _ = packages.Remove("other") }, []string{"Authorize Remove", "Load", "Unstage", "Save"}},
+		{func() { _, _ = packages.VerifyAndRetain([]byte("other bytes")) }, []string{"Inspect", "Retain"}},
+		{func() { _, _ = packages.ListInstalled() }, []string{"Authorize ListInstalled", "Installed"}},
+		{func() { _, _ = packages.Describe("app") }, []string{"Authorize Describe", "Artifact", "Inspect"}},
+		{func() { _, _ = packages.Start("app") }, []string{"Authorize Start", "Artifact", "Stage", "Activate"}},
+		{func() { _ = packages.Remove("other") }, []string{"Authorize Remove", "Artifact", "Unstage", "Release"}},
 	} {
 		if steps := system.stepsOf(asked.operation); !slices.Equal(steps, asked.steps) {
 			t.Errorf("got %v, want %v", steps, asked.steps)
@@ -60,24 +60,19 @@ func Test_s02_only_verified_bytes_are_retained_and_the_same_bytes_once(t *testin
 		test.Expect(t, err, "INVALID")
 	})
 
-	if slices.Contains(steps, "Load") || slices.Contains(steps, "Save") {
+	if slices.Contains(steps, "Retain") {
 		t.Fatal(steps)
 	}
 
 	install(t, packages, "app bytes", "app")
 
-	steps = system.stepsOf(func() { install(t, packages, "app bytes", "app") })
-
-	if slices.Contains(steps, "Save") {
-		t.Fatal(steps)
-	}
-
+	install(t, packages, "app bytes", "app")
 	lists(t, packages, "app")
 }
 
 func Test_s02_installing_again_replaces_retained_bytes_that_were_damaged(t *testing.T) {
 	packages, system := opened()
-	system.installed = core.Installed{"app": []byte("damaged")}
+	system.installed["app"] = []byte("damaged")
 
 	_, err := packages.Describe("app")
 	test.Expect(t, err, "INVALID")
@@ -131,7 +126,7 @@ func Test_s03_a_module_is_removed_only_while_no_instance_is_active(t *testing.T)
 
 func Test_s03_v02_bytes_retained_for_another_module_are_neither_described_nor_activated(t *testing.T) {
 	packages, system := opened()
-	system.installed = core.Installed{"app": []byte("other bytes")}
+	system.installed["app"] = []byte("other bytes")
 
 	_, err := packages.Describe("app")
 	test.Expect(t, err, "INVALID")

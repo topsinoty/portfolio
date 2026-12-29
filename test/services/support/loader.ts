@@ -23,7 +23,7 @@ export function manifest(name: string, imports: ReadonlyArray<string> = []) {
 }
 
 export function loader() {
-  const { stored, Get, Put } = store();
+  const { stored, ...storage } = store();
   const verified = new Map<string, ReturnType<typeof manifest>>();
   const staged = new Set<string>();
   const live = new Set<string>();
@@ -48,8 +48,7 @@ export function loader() {
     },
     imports: {
       ...called("os.program#Program"),
-      Get,
-      Put,
+      ...storage,
       Inspect: (value: unknown) => {
         const found = find(value);
 

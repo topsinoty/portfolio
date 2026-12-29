@@ -18,6 +18,8 @@ needs = [
   { target = 'os.loader#Loader', action = 'GetRelease' },
   { target = 'os.storage#Storage', action = 'Get' },
   { target = 'os.storage#Storage', action = 'Put' },
+  { target = 'os.storage#Storage', action = 'List' },
+  { target = 'os.storage#Storage', action = 'Delete' },
 ]
 
 [limits]

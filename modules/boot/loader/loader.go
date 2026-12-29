@@ -1,6 +1,9 @@
 package loader
 
 import (
+	"iter"
+	"maps"
+	"slices"
 	"strconv"
 
 	"topsinoty.com/modules/contracts/values"
@@ -23,7 +26,7 @@ type Loader struct {
 	Policy
 	Instances   map[string]*Instance
 	Replacing   []Replacement
-	Invocations map[string]string
+	Unpublished map[string]*Instance
 	children    []*child
 	stopped     []string
 	kernel      Kernel
@@ -36,7 +39,7 @@ func New(epoch string, staging *Staging, policy Policy, kernel Kernel) *Loader {
 		Staging:     staging,
 		Policy:      policy,
 		Instances:   map[string]*Instance{},
-		Invocations: map[string]string{},
+		Unpublished: map[string]*Instance{},
 		kernel:      kernel,
 		epoch:       epoch,
 	}
@@ -47,8 +50,8 @@ func (loader *Loader) Unload(module string) error {
 		return values.Missing
 	}
 
-	for _, instance := range loader.Instances {
-		if instance.Module == module {
+	for user := range loader.running() {
+		if user.Module == module {
 			return values.Busy
 		}
 	}
@@ -56,6 +59,23 @@ func (loader *Loader) Unload(module string) error {
 	delete(loader.Staged, module)
 
 	return nil
+}
+
+func (loader *Loader) running() iter.Seq[*Instance] {
+	return func(yield func(*Instance) bool) {
+		started := slices.Collect(maps.Values(loader.Instances))
+		started = slices.AppendSeq(started, maps.Values(loader.Unpublished))
+
+		for _, waiting := range loader.Replacing {
+			started = append(started, waiting.Candidate)
+		}
+
+		for _, found := range started {
+			if _, over := loader.ended(found.Process); !over && !yield(found) {
+				return
+			}
+		}
+	}
 }
 
 func (loader *Loader) Locate(instance string) (string, error) {

@@ -15,75 +15,75 @@ type (
 	derivedResult = cm.Result[service.DeriveOutputShape, service.DeriveOutput, types.Error]
 )
 
-var (
-	controller = boot.New(system{})
+type operations struct {
+	controller *boot.Controller
 	busy       bool
-)
+}
 
-func exclusively[T any](act func() (T, error)) (T, error) {
-	if busy {
+func exclusively[T any](served *operations, act func() (T, error)) (T, error) {
+	if served.busy {
 		var none T
 
 		return none, values.Busy
 	}
 
-	busy = true
+	served.busy = true
 
-	defer func() { busy = false }()
+	defer func() { served.busy = false }()
 
 	return act()
 }
 
-func start(
+func (served *operations) start(
 	plan types.Plan,
 	policy types.Policy,
 	profile cm.List[uint8],
 	releases types.Releases,
 ) wire.Named[types.ID] {
-	epoch, err := exclusively(func() (string, error) {
+	epoch, err := exclusively(served, func() (string, error) {
 		settings := boot.Settings{
 			Profile:  profile.Slice(),
 			Policy:   fromPolicy(policy),
 			Releases: fromReleases(releases),
 		}
 
-		return controller.Start(settings, fromPlan(plan))
+		return served.controller.Start(settings, fromPlan(plan))
 	})
 
 	return wire.Identified[types.ID](epoch, err)
 }
 
-func shutdown(epoch types.ID) wire.Unit {
-	_, err := exclusively(func() (struct{}, error) {
-		return struct{}{}, controller.Shutdown(string(epoch))
+func (served *operations) shutdown(epoch types.ID) wire.Unit {
+	_, err := exclusively(served, func() (struct{}, error) {
+		return struct{}{}, served.controller.Shutdown(string(epoch))
 	})
 
 	return wire.Done(err)
 }
 
-func deliver(input cm.List[uint8], operation types.ID) wire.Blob {
-	output, err := exclusively(func() ([]byte, error) {
-		return controller.Deliver(string(operation), input.Slice())
+func (served *operations) deliver(input cm.List[uint8], operation types.ID) wire.Blob {
+	output, err := exclusively(served, func() ([]byte, error) {
+		return served.controller.Deliver(string(operation), input.Slice())
 	})
 
 	return wire.Answer[wire.Blob](cm.ToList(output), err)
 }
 
-func run(budget types.Amount) readyResult {
-	ready, err := exclusively(func() (bool, error) {
-		return controller.Advance(uint64(budget))
+func (served *operations) run(budget types.Amount) readyResult {
+	ready, err := exclusively(served, func() (bool, error) {
+		return served.controller.Advance(uint64(budget))
 	})
 
 	return wire.Answer[readyResult](ready, err)
 }
 
-func derive(
+func (served *operations) derive(
 	profile cm.List[uint8],
 	releases types.Releases,
 	seeds types.Artifacts,
 	source cm.List[uint8],
 ) derivedResult {
-	derived, err := exclusively(func() (boot.Derived, error) {
+	derived, err := exclusively(served, func() (boot.Derived, error) {
 		settings := boot.Settings{Profile: profile.Slice(), Releases: fromReleases(releases)}
 
 		return boot.Derive(source.Slice(), fromArtifacts(seeds), settings)

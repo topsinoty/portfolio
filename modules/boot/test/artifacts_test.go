@@ -68,7 +68,7 @@ func Test_f01_every_built_service_crosses_components_only_through_catalog_contra
 		t.Fatal(err)
 	}
 
-	var admitted []string
+	var admitted, want []string
 
 	for _, folder := range folders {
 		base := filepath.Join("../..", folder.Name())
@@ -82,22 +82,10 @@ func Test_f01_every_built_service_crosses_components_only_through_catalog_contra
 		test.Expect(t, refused, "ok")
 
 		admitted = append(admitted, stage.Manifest.Name)
+		want = append(want, folder.Name())
 	}
 
-	slices.Sort(admitted)
-
-	want := []string{
-		"display-manager",
-		"display-server",
-		"fs",
-		"journal",
-		"pkgm",
-		"reset",
-		"supervisor",
-		"terminal",
-	}
-
-	if !slices.Equal(admitted, want) {
+	if len(admitted) == 0 || !slices.Equal(admitted, want) {
 		t.Fatal(admitted)
 	}
 }
