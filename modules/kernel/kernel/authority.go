@@ -74,10 +74,14 @@ func (epoch *Epoch) Revoke(caller Caller, grant string, platform Platform) value
 	}
 
 	for _, route := range epoch.routes() {
-		if route.Consumer == right.Subject && epoch.Links[route].Contract.Service == right.Target {
-			if failure := epoch.closeLink(route, platform); failure.Failed {
-				return failure
-			}
+		link, known := epoch.Links[route]
+
+		if !known || route.Consumer != right.Subject || link.Contract.Service != right.Target {
+			continue
+		}
+
+		if failure := epoch.closeLink(route, platform); failure.Failed {
+			return failure
 		}
 	}
 

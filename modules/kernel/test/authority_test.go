@@ -166,3 +166,35 @@ func calls(machine *kernel.Kernel, platform *fake, consumer string, made []value
 
 	return platform.answers(initial)
 }
+
+type severed struct {
+	*fake
+}
+
+func (severed) Transfer(string, string, string, []byte) values.Failure {
+	return values.Rejected(values.Closed)
+}
+
+func Test_i05_revoking_from_a_process_that_ends_meanwhile_closes_every_link_it_had(t *testing.T) {
+	machine, platform := booted(t), scripted()
+	consumer, provider, grant := linked(t, machine, platform)
+	live := current(machine)
+	test.Expect(t, live.Link(kernel.Loader, consumer, provider, "second", echo()), "ok")
+	live.Calls["queued"] = &kernel.Call{
+		Consumer:     consumer,
+		CallerThread: initial(machine, consumer),
+		Provider:     provider,
+	}
+
+	test.Expect(t, live.Revoke(kernel.Loader, grant, severed{platform}), "ok")
+
+	if len(live.Links) > 0 {
+		t.Fatal(live.Links)
+	}
+
+	ended, _ := live.Wait(kernel.Loader, consumer)
+
+	if ended.End != values.Faulted {
+		t.Fatal(ended)
+	}
+}
