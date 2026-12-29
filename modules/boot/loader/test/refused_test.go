@@ -38,7 +38,7 @@ func refusing(t *testing.T) (*assembly, *stubborn) {
 
 	loading := assembled(t)
 	kernel := &stubborn{Kernel: loading.kernel}
-	loading.Loader = loader.New("e1", loading.staging, approving(), kernel, adapters.Encoding{})
+	loading.Loader = loader.New("e1", loading.staging, approving(), kernel, loading.kernel, adapters.Encoding{})
 
 	return loading, kernel
 }

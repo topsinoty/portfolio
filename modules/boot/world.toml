@@ -1,2 +1,3 @@
 imports = ['os.platform#Platform@0.5.0', 'os.kernel#Kernel@0.5.0', 'os.process#Process@0.5.0']
+libraries = ['os.policy#Policy@0.5.0']
 exports = ['os.boot#Boot@0.5.0']

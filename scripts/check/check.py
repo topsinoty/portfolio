@@ -11,7 +11,6 @@ import evidence
 GO_FOLDERS = ("lib", "modules", "tools")
 LIMITS = {"scripts/**/*.py": 100, "tools/*/src/**/*.rs": 300, **{f"{folder}/**/*.go": 300 for folder in GO_FOLDERS}}
 GO = "config/golangci.yaml"
-LIBRARIES = {"libauthpol"}
 DOCS = ["uv", "run", "--no-project", "--with-requirements", "scripts/docs/requirements.txt", "--"]
 
 
@@ -29,7 +28,7 @@ def layout():
     for path in Path("modules").glob("*/**/*.go"):
         part, source = path.parts[1], path.read_text()
         reached = {line.split('"')[1].split("/")[2] for line in source.splitlines() if '"topsinoty.com/modules/' in line}
-        if "test" not in path.parts and reached - LIBRARIES - {part}:
+        if "test" not in path.parts and reached - {part}:
             yield f"{path} imports another module instead of its contract"
         if "core" in path.parts[2:-1] and ("/adapters" in source or "topsinoty.com/os/share/contracts" in source):
             yield f"{path} reaches out of the core"

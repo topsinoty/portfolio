@@ -170,6 +170,7 @@ func main() {
 	manifest["exports"] = exports
 
 	delete(manifest, "optional")
+	delete(manifest, "libraries")
 
 	text := must(toml.Marshal(manifest))
 	artifact := loader.Pack(image, text, bundles)

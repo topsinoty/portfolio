@@ -7,14 +7,12 @@ import (
 	"topsinoty.com/lib/go/test"
 	"topsinoty.com/lib/go/values"
 	"topsinoty.com/modules/display-server/core"
-	"topsinoty.com/modules/libauthpol"
 )
 
-const policy = "allow = [" +
-	"{ role = 'manager', target = 'os.session#Session', action = 'Save' }," +
-	"{ role = 'manager', target = 'os.session#Session', action = 'Restore' }," +
-	"{ role = 'application', target = 'os.display#Display', action = 'Draw' }," +
-	"{ role = 'application', target = 'os.display#Display', action = 'Recall' }]"
+var allowed = map[string][]string{
+	"manager":     {"os.session#Session Save", "os.session#Session Restore"},
+	"application": {"os.display#Display Draw", "os.display#Display Recall"},
+}
 
 type machine struct {
 	calls        []string
@@ -31,12 +29,10 @@ type machine struct {
 }
 
 func (machine *machine) Caller() (core.Caller, error) {
-	rules := libauthpol.Parse([]byte(policy))
-
 	return core.Caller{
 		Process: machine.process,
 		Authorize: func(service, operation string) error {
-			if rules.Allows([]string{machine.role}, service, operation) {
+			if slices.Contains(allowed[machine.role], service+" "+operation) {
 				return nil
 			}
 

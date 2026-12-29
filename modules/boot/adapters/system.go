@@ -9,6 +9,7 @@ import (
 	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/os/share/contracts/call/kernel"
 	"topsinoty.com/os/share/contracts/call/platform"
+	"topsinoty.com/os/share/contracts/call/policy"
 	"topsinoty.com/os/share/contracts/call/process"
 	"topsinoty.com/os/share/contracts/types"
 )
@@ -68,6 +69,10 @@ func (System) Stage(staged loader.Staged) error {
 		types.ID(staged.Profile),
 		wire.Ids(staged.Roles),
 	))
+}
+
+func (System) Check(rules []loader.Rule, roles []string, target, action string) error {
+	return wire.Ended(policy.Check(types.ID(action), wire.Ids(roles), toRules(rules), types.ID(target)))
 }
 
 func (System) Grant(right loader.Right) (string, error) {

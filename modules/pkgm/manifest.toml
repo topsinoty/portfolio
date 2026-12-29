@@ -6,6 +6,7 @@ imports = [
   'os.process#Process@0.5.0',
   'os.storage#Storage@0.5.0'
 ]
+libraries = ['os.policy#Policy@0.5.0']
 exports = ['os.catalog#Catalog@0.5.0', 'os.packages#Packages@0.5.0', 'os.program#Program@0.5.0']
 needs = [
   { target = 'os.process#Process', action = 'Origin' },

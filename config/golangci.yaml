@@ -14,7 +14,6 @@ linters:
         logic:
           files:
             - '**/modules/*/*/*.go'
-            - '!**/modules/libauthpol/caller/*.go'
             - '!**/modules/*/adapters/*.go'
           deny:
             - pkg: topsinoty.com/os/share/contracts/call

@@ -12,7 +12,6 @@ import (
 	"topsinoty.com/modules/boot/adapters"
 	"topsinoty.com/modules/boot/core"
 	"topsinoty.com/modules/boot/loader"
-	"topsinoty.com/modules/libauthpol"
 )
 
 func Test_f02_the_core_boots_and_shuts_down_with_no_seeds_and_no_roles(t *testing.T) {
@@ -51,7 +50,7 @@ func Test_b02_v02_a_malformed_setting_prevents_startup_and_never_touches_a_live_
 		{func(given *core.Settings) { given.Profile = []byte("id = [") }, "UNSUPPORTED"},
 		{func(given *core.Settings) { given.Policy = core.Policy{} }, "INVALID"},
 		{func(given *core.Settings) { given.Policy.ID = "other" }, "INVALID"},
-		{func(given *core.Settings) { given.Policy.Approve = []libauthpol.Rule{{Role: "a", Target: "b"}} }, "INVALID"},
+		{func(given *core.Settings) { given.Policy.Approve = []loader.Rule{{Role: "a", Target: "b"}} }, "INVALID"},
 		{func(given *core.Settings) { given.Policy.Facilities = []loader.Facility{{Service: "a"}} }, "INVALID"},
 		{func(given *core.Settings) { given.Releases = append(given.Releases, given.Releases[0]) }, "INVALID"},
 		{func(given *core.Settings) { given.Releases[0].Interface = "" }, "INVALID"},

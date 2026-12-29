@@ -6,7 +6,6 @@ import (
 
 	"topsinoty.com/lib/go/test"
 	"topsinoty.com/modules/fs/core"
-	"topsinoty.com/modules/libauthpol"
 )
 
 func Test_s07_a_path_is_resolved_by_its_text_alone_with_slash_as_the_only_separator(t *testing.T) {
@@ -52,7 +51,7 @@ func Test_s07_a_path_is_resolved_by_its_text_alone_with_slash_as_the_only_separa
 
 func Test_s04_authority_covers_whole_names_of_the_canonical_path_and_a_denial_reaches_no_storage(t *testing.T) {
 	files, disk, caller := opened()
-	caller.policy = libauthpol.Parse([]byte("allow = [{ role = 'user', target = '/home', action = 'Stat' }]"))
+	caller.only = "Stat /home"
 
 	for _, given := range []string{"/", "/homely", "/home/../a", "home/..", "/home/../homely"} {
 		_, err := files.Stat(given)

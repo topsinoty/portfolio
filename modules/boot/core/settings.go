@@ -6,12 +6,11 @@ import (
 	"topsinoty.com/lib/go/input"
 	"topsinoty.com/lib/go/values"
 	"topsinoty.com/modules/boot/loader"
-	"topsinoty.com/modules/libauthpol"
 )
 
 type Policy struct {
 	ID         string            `validate:"required"`
-	Approve    []libauthpol.Rule `validate:"dive"`
+	Approve    []loader.Rule     `validate:"dive"`
 	Facilities []loader.Facility `validate:"dive"`
 }
 

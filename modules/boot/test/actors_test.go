@@ -6,7 +6,7 @@ import (
 	"topsinoty.com/lib/go/test"
 	"topsinoty.com/lib/go/values"
 	"topsinoty.com/modules/boot/core"
-	"topsinoty.com/modules/libauthpol"
+	"topsinoty.com/modules/boot/loader"
 )
 
 const (
@@ -72,7 +72,7 @@ func operating(t *testing.T) (*core.Controller, *machine, string) {
 	for _, role := range []string{desktopRole, applicationRole, programRole} {
 		for _, wanted := range wants {
 			for _, action := range wanted.actions {
-				rule := libauthpol.Rule{Role: role, Target: wanted.service, Action: action}
+				rule := loader.Rule{Role: role, Target: wanted.service, Action: action}
 				given.Policy.Approve = append(given.Policy.Approve, rule)
 			}
 		}

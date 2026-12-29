@@ -1,56 +1,58 @@
-package libauthpol_test
+package core_test
 
 import (
 	"testing"
 
-	"topsinoty.com/modules/libauthpol"
+	"topsinoty.com/lib/go/test"
+	"topsinoty.com/modules/libauthpol/core"
 )
 
-const declared = "allow = [{ role = 'reader', target = '/home', action = 'Read' }, { role = 'owner', target = 'os.demo#Demo', action = 'Save' }]"
+func declared() []core.Rule {
+	return []core.Rule{
+		{Role: "reader", Target: "/home", Action: "Read"},
+		{Role: "owner", Target: "os.demo#Demo", Action: "Save"},
+	}
+}
 
 func Test_s04_a_policy_allows_only_the_role_target_and_action_it_declares(t *testing.T) {
-	policy := libauthpol.Parse([]byte(declared))
-
 	cases := []struct {
 		roles          []string
 		target, action string
-		allowed        bool
+		want           string
 	}{
-		{[]string{"other", "reader"}, "/home", "Read", true},
-		{[]string{"reader"}, "/home/a/b", "Read", true},
-		{[]string{"owner"}, "os.demo#Demo", "Save", true},
-		{[]string{"reader"}, "/homely", "Read", false},
-		{[]string{"reader"}, "/", "Read", false},
-		{[]string{"reader"}, "/home", "Write", false},
-		{[]string{"other"}, "/home", "Read", false},
-		{[]string{}, "/home", "Read", false},
-		{[]string{"owner"}, "os.demo#Demo/x", "Save", false},
+		{[]string{"other", "reader"}, "/home", "Read", "ok"},
+		{[]string{"reader"}, "/home/a/b", "Read", "ok"},
+		{[]string{"owner"}, "os.demo#Demo", "Save", "ok"},
+		{[]string{"reader"}, "/homely", "Read", "DENIED"},
+		{[]string{"reader"}, "/", "Read", "DENIED"},
+		{[]string{"reader"}, "/home", "Write", "DENIED"},
+		{[]string{"other"}, "/home", "Read", "DENIED"},
+		{[]string{}, "/home", "Read", "DENIED"},
+		{[]string{"owner"}, "os.demo#Demo/x", "Save", "DENIED"},
 	}
 
 	for _, asked := range cases {
-		if policy.Allows(asked.roles, asked.target, asked.action) != asked.allowed {
-			t.Fatal(asked)
-		}
+		test.Expect(t, core.Check(declared(), asked.roles, asked.target, asked.action), asked.want)
 	}
 }
 
 func Test_s04_changing_one_rule_changes_only_what_it_covers(t *testing.T) {
-	policy := libauthpol.Parse([]byte(declared))
-	delete(policy, libauthpol.Rule{Role: "reader", Target: "/home", Action: "Read"})
-	policy[libauthpol.Rule{Role: "reader", Target: "/tmp", Action: "Read"}] = true
+	rules := declared()
+	rules[0].Target = "/tmp"
 
-	reader := []string{"reader"}
-
-	if policy.Allows(reader, "/home/a", "Read") || !policy.Allows(reader, "/tmp/a", "Read") ||
-		!policy.Allows([]string{"owner"}, "os.demo#Demo", "Save") {
-		t.Fatal(policy)
-	}
+	test.Expect(t, core.Check(rules, []string{"reader"}, "/home/a", "Read"), "DENIED")
+	test.Expect(t, core.Check(rules, []string{"reader"}, "/tmp/a", "Read"), "ok")
+	test.Expect(t, core.Check(rules, []string{"owner"}, "os.demo#Demo", "Save"), "ok")
 }
 
 func Test_s04_v02_a_malformed_policy_allows_nothing(t *testing.T) {
-	for _, source := range []string{"allow = [", "allow = 1", "allow = [{ role = 'reader', target = '/home' }]", "permit = []", declared + "\nextra = 1"} {
-		if policy := libauthpol.Parse([]byte(source)); len(policy) > 0 {
-			t.Fatal(source, policy)
-		}
+	for _, malformed := range []core.Rule{
+		{Target: "/home", Action: "Read"},
+		{Role: "reader", Action: "Read"},
+		{Role: "reader", Target: "/home"},
+	} {
+		test.Expect(t, core.Check([]core.Rule{malformed}, []string{"reader"}, "/home", "Read"), "DENIED")
 	}
+
+	test.Expect(t, core.Check(nil, []string{"reader"}, "/home", "Read"), "DENIED")
 }

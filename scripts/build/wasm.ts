@@ -20,6 +20,9 @@ const crate = z.object({ package: named, lib: z.optional(library) });
 
 const examples = "docs/examples";
 const witPath = paths.resolve("os/share/contracts/wit");
+const authority = "modules/libauthpol";
+const names = z.array(z.string());
+const declared = z.object({ libraries: z.optional(names) });
 const separator = "\u{1F}";
 const transpile = [
   "run",
@@ -118,8 +121,27 @@ async function buildGo(folder: string) {
     `./${folder}`,
   ]);
   const binary = await readFile(core);
+  const component = await componentNew(await componentEmbed({ binary, witPath, world }));
 
-  await finish(folder, await componentNew(await componentEmbed({ binary, witPath, world })));
+  await finish(folder, (await hasLibraries(folder)) ? await joined(folder, component) : component);
+}
+
+async function hasLibraries(folder: string) {
+  const name = existsSync(`${folder}/manifest.toml`) ? "manifest.toml" : "world.toml";
+
+  const { libraries } = declared.parse(parse(await readFile(`${folder}/${name}`, "utf8")));
+
+  return Boolean(libraries);
+}
+
+async function joined(folder: string, component: Uint8Array) {
+  const alone = `${folder}/build/alone.wasm`;
+  const whole = `${folder}/build/whole.wasm`;
+
+  await writeFile(alone, component);
+  await run("wac", ["plug", alone, "--plug", `${authority}/build/package.wasm`, "-o", whole]);
+
+  return readFile(whole);
 }
 
 async function finish(folder: string, component: Uint8Array) {
@@ -149,7 +171,10 @@ async function buildWasm(folders: ReadonlyArray<string>) {
   ];
   const output = `${process.env["CARGO_TARGET_DIR"] ?? "target"}/${target}/release`;
 
-  const builds = folders.map(async (folder) => {
+  await buildGo(authority);
+
+  const others = folders.filter((folder) => folder !== authority);
+  const builds = others.map(async (folder) => {
     const isGo = existsSync(`${folder}/go.mod`);
     const isDeclared = ["manifest.toml", "world.toml"].some((name) =>
       existsSync(`${folder}/${name}`),

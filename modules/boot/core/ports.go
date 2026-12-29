@@ -38,6 +38,7 @@ type Encoding interface {
 
 type System interface {
 	loader.Kernel
+	loader.Authority
 	Initialize(epoch, policy string, capacity Capacity) error
 	Halt(epoch string) error
 	Run(budget uint64) (bool, error)

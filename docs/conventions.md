@@ -96,7 +96,9 @@ A module with state and rules of its own has this shape, with `modules/fs` as th
 - `lib/go` holds the Go code that every Go module needs: failures, the conversion to and from the bindings, and the
   check of outside data. A module in another language never needs it. A type that one or two modules use MUST stay in
   them.
-- `modules/libauthpol` is a library that any module may import. No other module may be imported outside a test.
+- No module may import another, or know which language it is written in. What modules share is a contract. A provider
+  that holds nothing, such as `modules/libauthpol`, MAY be joined into the component that calls it: the caller names its
+  contract under `libraries` in its manifest, and the build joins them.
 
 `pnpm check` enforces the import direction with `depguard` (`config/golangci.yaml`) and `scripts/check/check.py`. Review
 checks the rest.

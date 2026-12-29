@@ -6,7 +6,6 @@ import (
 
 	"topsinoty.com/lib/go/values"
 	"topsinoty.com/modules/boot/loader"
-	"topsinoty.com/modules/libauthpol"
 )
 
 const (
@@ -39,7 +38,7 @@ func newEpoch(
 ) *epoch {
 	allowed := loader.Policy{
 		Ceiling:         declared.Limits,
-		Approved:        libauthpol.New(policy.Approve),
+		Approve:         policy.Approve,
 		Facilities:      policy.Facilities,
 		TransitionTicks: declared.Clock.TransitionTicks,
 	}
@@ -48,7 +47,7 @@ func newEpoch(
 		id:         id,
 		system:     system,
 		encoding:   encoding,
-		loader:     loader.New(id, staging, allowed, system, encoding),
+		loader:     loader.New(id, staging, allowed, system, system, encoding),
 		clock:      declared.Clock,
 		desktop:    plan.role(desktopService),
 		supervisor: plan.role(supervisorService),

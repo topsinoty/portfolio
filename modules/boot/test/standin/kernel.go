@@ -247,3 +247,15 @@ func (kernel *Kernel) running(id string) (*process, error) {
 
 	return found, err
 }
+
+func (kernel *Kernel) Check(rules []loader.Rule, roles []string, target, action string) error {
+	allows := func(rule loader.Rule) bool {
+		return rule.Target == target && rule.Action == action && slices.Contains(roles, rule.Role)
+	}
+
+	if !slices.ContainsFunc(rules, allows) {
+		return values.Denied
+	}
+
+	return nil
+}

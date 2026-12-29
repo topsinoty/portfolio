@@ -4,7 +4,6 @@ import (
 	_ "embed"
 
 	"topsinoty.com/lib/go/wire"
-	"topsinoty.com/modules/libauthpol"
 	"topsinoty.com/modules/pkgm/adapters"
 	"topsinoty.com/modules/pkgm/core"
 	"topsinoty.com/os/share/contracts/call/loader"
@@ -16,7 +15,7 @@ import (
 var rules []byte
 
 func init() {
-	authority := adapters.Authority{Policy: libauthpol.Parse(rules)}
+	authority := adapters.NewAuthority(rules)
 	packages := core.New(adapters.Storage{}, adapters.Loader{}, authority)
 
 	adapters.ExportPackages(packages)

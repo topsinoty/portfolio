@@ -6,7 +6,6 @@ import (
 	"topsinoty.com/lib/go/wire"
 	"topsinoty.com/modules/boot/core"
 	"topsinoty.com/modules/boot/loader"
-	"topsinoty.com/modules/libauthpol"
 	service "topsinoty.com/os/share/contracts/provide/boot"
 	"topsinoty.com/os/share/contracts/types"
 )
@@ -14,8 +13,8 @@ import (
 func fromPolicy(given service.Policy) core.Policy {
 	return core.Policy{
 		ID: string(given.ID),
-		Approve: wire.Each(given.Approve.Slice(), func(rule service.Rule) libauthpol.Rule {
-			return libauthpol.Rule{
+		Approve: wire.Each(given.Approve.Slice(), func(rule types.Rule) loader.Rule {
+			return loader.Rule{
 				Role:   string(rule.Role),
 				Target: string(rule.Target),
 				Action: string(rule.Action),
@@ -66,21 +65,13 @@ func toDerived(found core.Derived) service.DeriveOutput {
 }
 
 func toPolicy(given core.Policy) service.Policy {
-	approve := wire.Each(given.Approve, func(rule libauthpol.Rule) service.Rule {
-		return service.Rule{
-			Role:   types.ID(rule.Role),
-			Target: types.ID(rule.Target),
-			Action: types.ID(rule.Action),
-		}
-	})
-
 	facilities := wire.Each(given.Facilities, func(facility loader.Facility) service.Facility {
 		return service.Facility{Service: types.ID(facility.Service), Role: types.ID(facility.Role)}
 	})
 
 	return service.Policy{
 		ID:         types.ID(given.ID),
-		Approve:    service.Rules(cm.ToList(approve)),
+		Approve:    toRules(given.Approve),
 		Facilities: service.Facilities(cm.ToList(facilities)),
 	}
 }
@@ -104,5 +95,15 @@ func toLimits(given loader.Limits) types.Limits {
 func toNeeds(given []loader.Need) types.Needs {
 	return types.Needs(cm.ToList(wire.Each(given, func(need loader.Need) types.Need {
 		return types.Need{Target: types.ID(need.Target), Action: types.ID(need.Action)}
+	})))
+}
+
+func toRules(given []loader.Rule) types.Rules {
+	return types.Rules(cm.ToList(wire.Each(given, func(rule loader.Rule) types.Rule {
+		return types.Rule{
+			Role:   types.ID(rule.Role),
+			Target: types.ID(rule.Target),
+			Action: types.ID(rule.Action),
+		}
 	})))
 }

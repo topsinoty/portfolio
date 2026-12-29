@@ -6,17 +6,7 @@ import (
 	"topsinoty.com/lib/go/test"
 	"topsinoty.com/lib/go/values"
 	"topsinoty.com/modules/fs/core"
-	"topsinoty.com/modules/libauthpol"
 )
-
-const everything = "allow = [" +
-	"{ role = 'user', target = '/', action = 'Chdir' }," +
-	"{ role = 'user', target = '/', action = 'Checkpoint' }," +
-	"{ role = 'user', target = '/', action = 'List' }," +
-	"{ role = 'user', target = '/', action = 'Read' }," +
-	"{ role = 'user', target = '/', action = 'Restore' }," +
-	"{ role = 'user', target = '/', action = 'Stat' }," +
-	"{ role = 'user', target = '/', action = 'Write' }]"
 
 type disk struct {
 	saved     core.Tree
@@ -68,7 +58,7 @@ func (disk *disk) Retrieve(revision string) (core.Tree, error) {
 
 type caller struct {
 	process string
-	policy  libauthpol.Policy
+	only    string
 	asked   []string
 }
 
@@ -77,9 +67,10 @@ func (caller *caller) Caller() (core.Caller, error) {
 }
 
 func (caller *caller) authorize(path, operation string) error {
-	caller.asked = append(caller.asked, operation+" "+path)
+	asked := operation + " " + path
+	caller.asked = append(caller.asked, asked)
 
-	if caller.policy.Allows([]string{"user"}, path, operation) {
+	if caller.only == "" || caller.only == asked {
 		return nil
 	}
 
@@ -88,7 +79,7 @@ func (caller *caller) authorize(path, operation string) error {
 
 func opened() (*core.Files, *disk, *caller) {
 	disk := &disk{revisions: map[string]core.Tree{}}
-	caller := &caller{process: "p1", policy: libauthpol.Parse([]byte(everything))}
+	caller := &caller{process: "p1"}
 
 	return core.New(disk, caller), disk, caller
 }

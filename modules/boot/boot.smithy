@@ -9,6 +9,7 @@ use os.types#Id
 use os.types#Interrupted
 use os.types#ModuleId
 use os.types#Rejected
+use os.types#Rules
 
 /// Controller retained for orderly shutdown and recovery. Refused with BUSY while another operation of Boot runs.
 service Boot {
@@ -132,22 +133,6 @@ structure Release {
 
 list Releases {
     member: Release
-}
-
-/// Approval for the providers of one role, named by its service, to perform one action on one target.
-structure Rule {
-    @required
-    role: Id
-
-    @required
-    target: Id
-
-    @required
-    action: Id
-}
-
-list Rules {
-    member: Rule
 }
 
 /// Permission for the providers of one role to be linked to one platform service.

@@ -13,7 +13,6 @@ import (
 	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/boot/loader/test/component"
 	"topsinoty.com/modules/boot/test/standin"
-	"topsinoty.com/modules/libauthpol"
 )
 
 const (
@@ -71,17 +70,17 @@ func newStaging() *loader.Staging {
 }
 
 func approving() loader.Policy {
-	approved := libauthpol.Policy{}
+	var approve []loader.Rule
 
 	for _, role := range []string{"A", "B", "C", "D", "F"} {
 		for _, target := range []string{"demo#A", "demo#B", "demo#C", programService} {
 			for _, action := range []string{"Call", "Run"} {
-				approved[libauthpol.Rule{Role: "demo#" + role, Target: target, Action: action}] = true
+				approve = append(approve, loader.Rule{Role: "demo#" + role, Target: target, Action: action})
 			}
 		}
 	}
 
-	return loader.Policy{Ceiling: ceiling, Approved: approved, TransitionTicks: transition}
+	return loader.Policy{Ceiling: ceiling, Approve: approve, TransitionTicks: transition}
 }
 
 func assembled(t *testing.T) *assembly {
@@ -95,7 +94,7 @@ func assembledWith(t *testing.T, policy loader.Policy) *assembly {
 
 	loading := &assembly{staging: newStaging(), result: `{"ok":{}}`}
 	loading.kernel = standin.New(loading.behave)
-	loading.Loader = loader.New("e1", loading.staging, policy, loading.kernel, adapters.Encoding{})
+	loading.Loader = loader.New("e1", loading.staging, policy, loading.kernel, loading.kernel, adapters.Encoding{})
 	test.Expect(t, loading.kernel.Initialize("e1", "policy", core.Capacity{}), "ok")
 
 	return loading

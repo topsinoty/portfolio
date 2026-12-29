@@ -5,7 +5,6 @@ import (
 	"slices"
 
 	"topsinoty.com/lib/go/values"
-	"topsinoty.com/modules/libauthpol"
 )
 
 type Facility struct {
@@ -13,35 +12,54 @@ type Facility struct {
 	Role    string `validate:"required"`
 }
 
+type Rule struct {
+	Role   string `validate:"required"`
+	Target string `validate:"required"`
+	Action string `validate:"required"`
+}
+
 type Policy struct {
 	Ceiling         Limits
-	Approved        libauthpol.Policy
+	Approve         []Rule
 	Facilities      []Facility
 	TransitionTicks uint64
 }
 
-type Loader struct {
-	kernel   Kernel
-	encoding Encoding
-	policy   Policy
-	staging  *Staging
-	services *services
-	windows  *windows
-	programs *programs
-	reports  *reports
-	closed   bool
+type Authority interface {
+	Check(rules []Rule, roles []string, target, action string) error
 }
 
-func New(epoch string, staging *Staging, policy Policy, kernel Kernel, encoding Encoding) *Loader {
+type Loader struct {
+	kernel    Kernel
+	authority Authority
+	encoding  Encoding
+	policy    Policy
+	staging   *Staging
+	services  *services
+	windows   *windows
+	programs  *programs
+	reports   *reports
+	closed    bool
+}
+
+func New(
+	epoch string,
+	staging *Staging,
+	policy Policy,
+	kernel Kernel,
+	authority Authority,
+	encoding Encoding,
+) *Loader {
 	return &Loader{
-		kernel:   kernel,
-		encoding: encoding,
-		policy:   policy,
-		staging:  staging,
-		services: &services{kernel: kernel, epoch: epoch, published: map[string]*process{}},
-		windows:  &windows{kernel: kernel, encoding: encoding},
-		programs: &programs{kernel: kernel},
-		reports:  &reports{},
+		kernel:    kernel,
+		authority: authority,
+		encoding:  encoding,
+		policy:    policy,
+		staging:   staging,
+		services:  &services{kernel: kernel, epoch: epoch, published: map[string]*process{}},
+		windows:   &windows{kernel: kernel, encoding: encoding},
+		programs:  &programs{kernel: kernel},
+		reports:   &reports{},
 	}
 }
 

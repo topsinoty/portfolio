@@ -5,7 +5,6 @@ import (
 
 	"topsinoty.com/lib/go/test"
 	"topsinoty.com/modules/boot/loader"
-	"topsinoty.com/modules/libauthpol"
 )
 
 func Test_s12_only_the_module_bound_to_the_role_may_link_a_facility(t *testing.T) {
@@ -37,7 +36,7 @@ func Test_i01_a_need_is_granted_at_start_only_to_the_module_bound_to_the_role_it
 	t *testing.T,
 ) {
 	policy := approving()
-	policy.Approved = libauthpol.Policy{{Role: "demo#A", Target: "demo#Kernel", Action: "Grant"}: true}
+	policy.Approve = []loader.Rule{{Role: "demo#A", Target: "demo#Kernel", Action: "Grant"}}
 	loading := assembledWith(t, policy)
 	granting := func(name string, export string) spec {
 		return spec{

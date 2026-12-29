@@ -2,6 +2,8 @@ package loader
 
 import (
 	"errors"
+
+	"topsinoty.com/lib/go/values"
 )
 
 func (loader *Loader) start(path activating, module string) (*process, error) {
@@ -84,8 +86,14 @@ func (loader *Loader) prepare(process string, staged Staged, bindings []binding)
 
 func (loader *Loader) grantApproved(process string, staged Staged) error {
 	for _, need := range staged.Needs {
-		if !loader.policy.Approved.Allows(staged.Roles, need.Target, need.Action) {
+		err := loader.authority.Check(loader.policy.Approve, staged.Roles, need.Target, need.Action)
+
+		if errors.Is(err, values.Denied) {
 			continue
+		}
+
+		if err != nil {
+			return err
 		}
 
 		right := Right{

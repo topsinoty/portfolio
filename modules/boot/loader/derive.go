@@ -4,23 +4,22 @@ import (
 	"slices"
 
 	"topsinoty.com/lib/go/values"
-	"topsinoty.com/modules/libauthpol"
 )
 
 func (staging *Staging) Offered(service string) (values.Contract, error) {
 	return only(staging.exportsOf(service))
 }
 
-func (staging *Staging) Derive(seeds []Stage) ([]libauthpol.Rule, []Facility) {
+func (staging *Staging) Derive(seeds []Stage) ([]Rule, []Facility) {
 	var (
-		approved   []libauthpol.Rule
+		approved   []Rule
 		facilities []Facility
 	)
 
 	for _, seed := range seeds {
 		for _, role := range staging.rolesFilledBy(seed) {
 			for _, need := range seed.Manifest.Needs {
-				approved = append(approved, libauthpol.Rule{
+				approved = append(approved, Rule{
 					Role:   role,
 					Target: need.Target,
 					Action: need.Action,

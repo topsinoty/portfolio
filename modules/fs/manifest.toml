@@ -1,6 +1,7 @@
 name = 'fs'
 version = '0.1.0'
 imports = ['os.process#Process@0.5.0', 'os.storage#Storage@0.5.0']
+libraries = ['os.policy#Policy@0.5.0']
 exports = ['os.files#Files@0.5.0']
 needs = [
   { target = 'os.process#Process', action = 'Origin' },

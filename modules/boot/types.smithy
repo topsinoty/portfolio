@@ -141,3 +141,19 @@ structure Limits {
 list Arguments {
     member: String
 }
+
+/// Approval for the providers of one role, named by its service, to perform one action on one target.
+structure Rule {
+    @required
+    role: Id
+
+    @required
+    target: Id
+
+    @required
+    action: Id
+}
+
+list Rules {
+    member: Rule
+}

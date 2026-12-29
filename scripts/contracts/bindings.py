@@ -27,8 +27,8 @@ def worlds(catalog):
     known = {f"{entry['service']}@{entry['version']}": entry["interface"] for entry in catalog}
     found = [world("call", known.values(), []), world("provide", [], known.values())]
     for name, described in declared():
-        sides = [[known[reference] for reference in described.get(side, [])] for side in ("imports", "exports")]
-        found.append(world(name, *sides))
+        imports = [*described.get("imports", []), *described.get("libraries", [])]
+        found.append(world(name, map(known.get, imports), map(known.get, described["exports"])))
     return "\n".join(["package module:worlds;", "", *found])
 
 

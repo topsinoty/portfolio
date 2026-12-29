@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"topsinoty.com/modules/boot/core"
-	"topsinoty.com/modules/libauthpol"
+	"topsinoty.com/modules/boot/loader"
 )
 
 func Test_every_loader_operation_refuses_an_absent_argument_itself(t *testing.T) {
@@ -20,13 +20,13 @@ func Test_every_loader_operation_refuses_an_absent_argument_itself(t *testing.T)
 	}
 
 	var (
-		approve []libauthpol.Rule
+		approve []loader.Rule
 		asks    []string
 		wants   []string
 	)
 
 	for _, operation := range operations {
-		approve = append(approve, libauthpol.Rule{Role: filesRole, Target: loaderRole, Action: operation})
+		approve = append(approve, loader.Rule{Role: filesRole, Target: loaderRole, Action: operation})
 
 		for _, payload := range []string{"{}", "{", half[operation]} {
 			if payload == "" {
@@ -46,7 +46,7 @@ func Test_every_loader_operation_refuses_an_absent_argument_itself(t *testing.T)
 
 	asks = append(asks, asking(loaderRole, "ListReleases", "{"))
 	wants = append(wants, `{"err":{"rejected":{"reason":"INVALID"}}}`)
-	approve = append(approve, libauthpol.Rule{Role: filesRole, Target: loaderRole, Action: "ListReleases"})
+	approve = append(approve, loader.Rule{Role: filesRole, Target: loaderRole, Action: "ListReleases"})
 
 	given := desktopSettings(t)
 	given.Policy = core.Policy{ID: "desktop", Approve: approve}
