@@ -23,7 +23,7 @@ what an install downloads. `scripts/contracts/pins.json` is one too: `scripts/co
 to it, and refuses a version whose contents changed.
 
 Every other file is written by hand, including the Go in `modules/` and the tools in `tools/`, the TypeScript host code in `os/`, the
-settings in `os/etc/`, the commands in `scripts/`, the tests in `test/` and these docs.
+settings in `os/etc/`, the commands in `scripts/`, the tests in `tests/` and these docs.
 
 ## See also
 

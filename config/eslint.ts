@@ -153,7 +153,7 @@ export default defineConfig(
     },
   },
   {
-    files: ["test/**/*.ts"],
+    files: ["tests/**/*.ts"],
     rules: {
       "unicorn/isolated-functions": [
         "error",

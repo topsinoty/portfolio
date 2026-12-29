@@ -3,11 +3,11 @@
   "entry": [
     "os/**/*.ts",
     "scripts/**/*.ts",
-    "test/browser/*.ts",
-    "test/platform/*.ts",
-    "test/services/*.ts"
+    "tests/browser/*.ts",
+    "tests/platform/*.ts",
+    "tests/services/*.ts"
   ],
-  "project": ["config/**/*.ts", "os/**/*.ts", "scripts/**/*.ts", "test/**/*.ts"],
+  "project": ["config/**/*.ts", "os/**/*.ts", "scripts/**/*.ts", "tests/**/*.ts"],
   "ignoreExportsUsedInFile": true,
   "ignoreDependencies": ["dependency-cruiser"],
   "ignoreBinaries": ["uv"],

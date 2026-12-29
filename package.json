@@ -14,7 +14,7 @@
     "format": "prettier --ignore-path .gitignore --ignore-path config/prettierignore --write .",
     "evidence": "python3 scripts/check/evidence.py",
     "docs": "uv run --no-project --with-requirements scripts/docs/requirements.txt -- mkdocs serve",
-    "test": "node --import ./config/modules.ts --test --test-concurrency=1 test/browser/*.ts"
+    "test": "node --import ./config/modules.ts --test --test-concurrency=1 tests/browser/*.ts"
   },
   "dependencies": {
     "@bytecodealliance/jco-transpile": "0.26.0",

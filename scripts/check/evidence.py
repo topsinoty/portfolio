@@ -18,9 +18,9 @@ CONTRACTS = "C01 C04 C05 C07 V03: the contracts are valid, and none changed unde
 MODULES = [
     ["cargo", "test", "--workspace", "--locked"],
     ["go", "test", "-json", "topsinoty.com/..."],
-    [*NODE, "test/platform/*.ts", "test/services/*.ts"],
+    [*NODE, "tests/platform/*.ts", "tests/services/*.ts"],
 ]
-BROWSER = [*NODE, "--test-concurrency=1", "test/browser/*.ts"]
+BROWSER = [*NODE, "--test-concurrency=1", "tests/browser/*.ts"]
 
 
 def outcomes(line, tool):
@@ -51,7 +51,7 @@ def released():
 
 def injected(results):
     passed = {name for name, ok in results if ok}
-    components = tomllib.loads(Path("test/failures.toml").read_text()).values()
+    components = tomllib.loads(Path("tests/failures.toml").read_text()).values()
     return all(found["tests"] and passed.issuperset(found["tests"]) for found in components)
 
 
@@ -75,7 +75,7 @@ def main():
     for command in [["pnpm", "build"], *MODULES, BROWSER]:
         results += run(command)
     results += released()
-    results.append(("V02: each component in test/failures.toml has failure-injection tests that passed", injected(results)))
+    results.append(("V02: each component in tests/failures.toml has failure-injection tests that passed", injected(results)))
     proven = recorded(results)
     proven.pop(next(rule for rule, record in proven.items() if record["status"] == "PASS"))
     results.append(("V04: a removed record leaves the evidence incomplete", len(unproven(proven)) > len(unproven(recorded(results)))))

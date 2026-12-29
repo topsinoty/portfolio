@@ -57,7 +57,7 @@ A test is code to maintain, so each one earns its place. Add a test only when al
 
 - Don't test wiring, one-line pass-throughs, a library's own behaviour, markup or layout, or how something used to
   work.
-- Test a service through its contract, in `test/services/`. The test loads the packed module on its own, answers the
+- Test a service through its contract, in `tests/services/`. The test loads the packed module on its own, answers the
   operations it imports and checks what its own operations return, so it holds for any language. The same cases also
   run on every build in `docs/examples/<name>/<language>/` whose manifest exports that contract.
 - Write a unit test in a module's `test/` only for behaviour its contract cannot show.
