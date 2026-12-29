@@ -2,22 +2,22 @@ package kernel
 
 import "topsinoty.com/modules/contracts/values"
 
-func (epoch *Epoch) Reserve(caller Caller, process, resource string, amount uint64) (string, values.Failure) {
+func (epoch *Epoch) Reserve(caller Caller, process, resource string, amount uint64) (string, error) {
 	if !caller.is(process) && !caller.trusted() {
-		return "", values.Rejected(values.Denied)
+		return "", values.Denied
 	}
 
 	holder, known := epoch.Processes[process]
 
 	switch {
 	case !known:
-		return "", values.Rejected(values.Missing)
+		return "", values.Missing
 	case holder.End != nil:
-		return "", values.Rejected(values.Closed)
+		return "", values.Closed
 	case amount == 0:
-		return "", values.Rejected(values.Invalid)
+		return "", values.Invalid
 	case len(epoch.Leases) >= epoch.Capacity.Leases:
-		return "", values.Rejected(values.Exhausted)
+		return "", values.Exhausted
 	}
 
 	if resource == values.Memory {
@@ -31,12 +31,12 @@ func (epoch *Epoch) Reserve(caller Caller, process, resource string, amount uint
 
 		if values.Saturating(held, amount) > holder.Limits.MemoryBytes ||
 			values.Saturating(epoch.Reserved(values.Memory), amount) > epoch.Capacity.MemoryBytes {
-			return "", values.Rejected(values.Exhausted)
+			return "", values.Exhausted
 		}
 	} else if amount != 1 {
-		return "", values.Rejected(values.Invalid)
+		return "", values.Invalid
 	} else if epoch.Reserved(resource) > 0 {
-		return "", values.Rejected(values.Busy)
+		return "", values.Busy
 	}
 
 	id := epoch.fresh("lease")
@@ -46,21 +46,21 @@ func (epoch *Epoch) Reserve(caller Caller, process, resource string, amount uint
 		Amount:   amount,
 	}
 
-	return id, values.Failure{}
+	return id, nil
 }
 
-func (epoch *Epoch) ReleaseLease(caller Caller, lease string) values.Failure {
+func (epoch *Epoch) ReleaseLease(caller Caller, lease string) error {
 	found, known := epoch.Leases[lease]
 
 	if !known {
-		return values.Rejected(values.Closed)
+		return values.Closed
 	}
 
 	if !caller.is(found.Process) && !caller.trusted() {
-		return values.Rejected(values.Denied)
+		return values.Denied
 	}
 
 	delete(epoch.Leases, lease)
 
-	return values.Failure{}
+	return nil
 }

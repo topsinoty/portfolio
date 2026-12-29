@@ -7,7 +7,7 @@ import (
 
 	"go.bytecodealliance.org/cm"
 
-	"topsinoty.com/modules/contracts/wire"
+	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/os/share/contracts/types"
 )
 
@@ -48,23 +48,23 @@ func (desktop Desk) Clone() Desk {
 	return desktop
 }
 
-func (desktop *Desk) index(key types.ID) (int, *types.Error) {
+func (desktop *Desk) index(key types.ID) (int, error) {
 	at := slices.IndexFunc(desktop.Windows, func(window types.Window) bool { return window.Key == key })
 
 	if at < 0 {
-		return at, wire.Rejected(types.ReasonMissing)
+		return at, values.Missing
 	}
 
 	return at, nil
 }
 
-func (desktop *Desk) Terminal(key types.ID) (*types.Terminal, *types.Error) {
+func (desktop *Desk) Terminal(key types.ID) (*types.Terminal, error) {
 	at := slices.IndexFunc(desktop.Terminals, func(terminal types.Terminal) bool {
 		return terminal.WindowKey == key
 	})
 
 	if at < 0 {
-		return &types.Terminal{}, wire.Rejected(types.ReasonMissing)
+		return &types.Terminal{}, values.Missing
 	}
 
 	return &desktop.Terminals[at], nil
@@ -111,26 +111,26 @@ func (desktop *Desk) Open(role types.Contract, terminal bool) types.ID {
 	return key
 }
 
-func (desktop *Desk) Place(key types.ID, x, y int32, width, height types.Amount) *types.Error {
+func (desktop *Desk) Place(key types.ID, x, y int32, width, height types.Amount) error {
 	if width == 0 || height == 0 {
-		return wire.Rejected(types.ReasonInvalid)
+		return values.Invalid
 	}
 
-	at, failure := desktop.index(key)
+	at, err := desktop.index(key)
 
-	if failure == nil {
+	if err == nil {
 		window := &desktop.Windows[at]
 		window.X, window.Y, window.Width, window.Height = x, y, width, height
 	}
 
-	return failure
+	return err
 }
 
-func (desktop *Desk) Minimize(key types.ID, minimized bool) *types.Error {
-	at, failure := desktop.index(key)
+func (desktop *Desk) Minimize(key types.ID, minimized bool) error {
+	at, err := desktop.index(key)
 
-	if failure != nil {
-		return failure
+	if err != nil {
+		return err
 	}
 
 	desktop.Windows[at].Minimized = minimized
@@ -142,11 +142,11 @@ func (desktop *Desk) Minimize(key types.ID, minimized bool) *types.Error {
 	return nil
 }
 
-func (desktop *Desk) Focus(key types.ID) *types.Error {
-	at, failure := desktop.index(key)
+func (desktop *Desk) Focus(key types.ID) error {
+	at, err := desktop.index(key)
 
-	if failure != nil {
-		return failure
+	if err != nil {
+		return err
 	}
 
 	window := desktop.Windows[at]
@@ -157,11 +157,11 @@ func (desktop *Desk) Focus(key types.ID) *types.Error {
 	return nil
 }
 
-func (desktop *Desk) Close(key types.ID) *types.Error {
-	at, failure := desktop.index(key)
+func (desktop *Desk) Close(key types.ID) error {
+	at, err := desktop.index(key)
 
-	if failure != nil {
-		return failure
+	if err != nil {
+		return err
 	}
 
 	desktop.Windows = slices.Delete(desktop.Windows, at, at+1)

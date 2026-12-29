@@ -23,11 +23,11 @@ var (
 	busy   bool
 )
 
-func with[T any](act func(*boot.Controller) (T, values.Failure)) (T, values.Failure) {
+func with[T any](act func(*boot.Controller) (T, error)) (T, error) {
 	var none T
 
 	if busy {
-		return none, values.Rejected(values.Busy)
+		return none, values.Busy
 	}
 
 	busy = true
@@ -66,11 +66,11 @@ func start(
 		Bundles: blobs(bundles),
 	}
 
-	epoch, failure := with(func(live *boot.Controller) (string, values.Failure) {
+	epoch, err := with(func(live *boot.Controller) (string, error) {
 		return live.Start(declared, converted(given), host{})
 	})
 
-	return wire.Identified(epoch, failure)
+	return wire.Identified(epoch, err)
 }
 
 func derivation(
@@ -84,7 +84,7 @@ func derivation(
 		Bundles: blobs(bundles),
 	}
 
-	found, failure := with(func(*boot.Controller) (boot.Derived, values.Failure) {
+	found, err := with(func(*boot.Controller) (boot.Derived, error) {
 		return boot.Derive(written.Slice(), blobs(seeds), given)
 	})
 
@@ -96,31 +96,31 @@ func derivation(
 		Roles:   types.Contracts(cm.ToList(wire.Each(found.Roles, wire.ToContract))),
 		Choices: types.Choices(cm.ToList(choices)),
 		Policy:  cm.ToList(found.Policy),
-	}, wire.Refusal(failure))
+	}, err)
 }
 
 func shutdown(epoch types.ID) wire.Unit {
-	_, failure := with(func(live *boot.Controller) (struct{}, values.Failure) {
+	_, err := with(func(live *boot.Controller) (struct{}, error) {
 		return struct{}{}, live.Shutdown(string(epoch), host{})
 	})
 
-	return wire.Finished(failure)
+	return wire.Done(err)
 }
 
 func deliver(input cm.List[uint8], operation types.ID) wire.Blob {
-	output, failure := with(func(live *boot.Controller) ([]byte, values.Failure) {
+	output, err := with(func(live *boot.Controller) ([]byte, error) {
 		return live.Deliver(string(operation), input.Slice(), host{})
 	})
 
-	return wire.Answer[wire.Blob](cm.ToList(output), wire.Refusal(failure))
+	return wire.Answer[wire.Blob](cm.ToList(output), err)
 }
 
 func run(budget types.Amount) progress {
-	more, failure := with(func(live *boot.Controller) (bool, values.Failure) {
+	more, err := with(func(live *boot.Controller) (bool, error) {
 		return live.Advance(uint64(budget), host{})
 	})
 
-	return wire.Answer[progress](more, wire.Refusal(failure))
+	return wire.Answer[progress](more, err)
 }
 
 func init() {

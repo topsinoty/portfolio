@@ -13,27 +13,27 @@ import (
 
 type host struct{}
 
-func (host) Prepare(profile string, image []byte) (string, values.Failure) {
+func (host) Prepare(profile string, image []byte) (string, error) {
 	return wire.ID(platform.Prepare(cm.ToList(image), types.ID(profile)))
 }
 
-func (host) Dispatch(domain, thread string, budget uint64) (values.Dispatched, values.Failure) {
-	found, failure := wire.Got(platform.Dispatch(types.Amount(budget), types.ID(domain), types.ID(thread)))
+func (host) Dispatch(domain, thread string, budget uint64) (values.Dispatched, error) {
+	found, err := wire.Take(platform.Dispatch(types.Amount(budget), types.ID(domain), types.ID(thread)))
 
-	return values.Dispatched{Cause: values.Cause(found.Cause), Code: found.ExitCode.Some()}, failure
+	return values.Dispatched{Cause: values.Cause(found.Cause), Code: found.ExitCode.Some()}, err
 }
 
-func (host) Receive(domain, thread string) (values.Received, values.Failure) {
-	found, failure := wire.Got(platform.Receive(types.ID(domain), types.ID(thread)))
+func (host) Receive(domain, thread string) (values.Received, error) {
+	found, err := wire.Take(platform.Receive(types.ID(domain), types.ID(thread)))
 
 	return values.Received{
 		Alias:     string(found.Alias.Value()),
 		Operation: string(found.Operation.Value()),
 		Payload:   found.Payload.Slice(),
-	}, failure
+	}, err
 }
 
-func (host) Transfer(domain, thread, entry string, payload []byte) values.Failure {
+func (host) Transfer(domain, thread, entry string, payload []byte) error {
 	named := cm.None[types.ID]()
 
 	if entry != "" {
@@ -43,24 +43,24 @@ func (host) Transfer(domain, thread, entry string, payload []byte) values.Failur
 	return wire.Ended(platform.Transfer(types.ID(domain), named, cm.ToList(payload), types.ID(thread)))
 }
 
-func (host) Interrupt(domain string) values.Failure {
+func (host) Interrupt(domain string) error {
 	return wire.Ended(platform.Interrupt(types.ID(domain)))
 }
 
-func (host) Discard(domain string) values.Failure {
+func (host) Discard(domain string) error {
 	return wire.Ended(platform.Discard(types.ID(domain)))
 }
 
-func (host) Now() (uint64, values.Failure) {
-	tick, failure := wire.Got(platform.Now())
+func (host) Now() (uint64, error) {
+	tick, err := wire.Take(platform.Now())
 
-	return uint64(tick), failure
+	return uint64(tick), err
 }
 
-func (host) Access(facility, operation string, payload []byte) ([]byte, values.Failure) {
-	output, failure := wire.Got(
+func (host) Access(facility, operation string, payload []byte) ([]byte, error) {
+	output, err := wire.Take(
 		platform.Access(types.ID(facility), types.ID(operation), cm.ToList(payload)),
 	)
 
-	return output.Slice(), failure
+	return output.Slice(), err
 }

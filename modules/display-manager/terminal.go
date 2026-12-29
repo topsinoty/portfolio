@@ -3,11 +3,13 @@
 package main
 
 import (
+	"errors"
 	"strconv"
 	"strings"
 
 	"go.bytecodealliance.org/cm"
 
+	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/contracts/wire"
 	"topsinoty.com/modules/display-manager/display-manager"
 	"topsinoty.com/os/share/contracts/call/loader"
@@ -16,12 +18,12 @@ import (
 
 var running = map[types.ID]types.ID{}
 
-func write(key types.ID, text string, submitted bool) *types.Error {
-	return change(func(next *displaymanager.Desk) *types.Error {
-		found, failure := next.Terminal(key)
+func write(key types.ID, text string, submitted bool) error {
+	return change(func(next *displaymanager.Desk) error {
+		found, err := next.Terminal(key)
 
-		if failure != nil {
-			return failure
+		if err != nil {
+			return err
 		}
 
 		found.Transcript += text
@@ -34,16 +36,16 @@ func write(key types.ID, text string, submitted bool) *types.Error {
 	})
 }
 
-func stop(key types.ID) *types.Error {
+func stop(key types.ID) error {
 	for process, owner := range running {
 		if owner != key {
 			continue
 		}
 
-		_, failure := wire.Take(loader.Cancel(process))
+		_, err := wire.Take(loader.Cancel(process))
 
-		if failure != nil && !wire.RefusedAs(failure, types.ReasonMissing) {
-			return failure
+		if err != nil && !errors.Is(err, values.Missing) {
+			return err
 		}
 
 		delete(running, process)
@@ -54,18 +56,18 @@ func stop(key types.ID) *types.Error {
 
 func submit(key types.ID) wire.Unit {
 	if !opened {
-		return wire.Done(wire.Rejected(types.ReasonClosed))
+		return wire.Done(values.Closed)
 	}
 
-	drafted, failure := current.Terminal(key)
+	drafted, err := current.Terminal(key)
 
-	if failure != nil {
-		return wire.Done(failure)
+	if err != nil {
+		return wire.Done(err)
 	}
 
 	for _, owner := range running {
 		if owner == key {
-			return wire.Done(wire.Rejected(types.ReasonBusy))
+			return wire.Done(values.Busy)
 		}
 	}
 
@@ -79,14 +81,14 @@ func submit(key types.ID) wire.Unit {
 		words = words[1:]
 	}
 
-	if failure := write(key, "$ "+line+"\n", true); failure != nil {
-		return wire.Done(failure)
+	if err := write(key, "$ "+line+"\n", true); err != nil {
+		return wire.Done(err)
 	}
 
-	process, failure := wire.Take(loader.Launch(types.Arguments(cm.ToList(words)), types.ID(name)))
+	process, err := wire.Take(loader.Launch(types.Arguments(cm.ToList(words)), types.ID(name)))
 
-	if failure != nil {
-		return wire.Done(write(key, wire.Described(failure)+"\n", false))
+	if err != nil {
+		return wire.Done(write(key, wire.Described(err)+"\n", false))
 	}
 
 	running[process] = key
@@ -108,21 +110,21 @@ func finish(
 
 	delete(running, process)
 
-	text := wire.Described(wire.Interrupted(types.OutcomeUnknown))
+	text := wire.Described(values.Unknown)
 
 	if exited := code.Some(); exited != nil {
 		text = "exit " + strconv.Itoa(int(*exited))
 	} else if refused := reason.Some(); refused != nil {
-		text = wire.Described(wire.Rejected(*refused))
+		text = wire.Described(values.Reason(*refused))
 	} else if ended := outcome.Some(); ended != nil {
-		text = wire.Described(wire.Interrupted(*ended))
+		text = wire.Described(values.Ending(*ended))
 	}
 
-	failure := write(key, text+"\n", false)
+	err := write(key, text+"\n", false)
 
-	if wire.RefusedAs(failure, types.ReasonMissing) {
+	if errors.Is(err, values.Missing) {
 		return wire.Done(nil)
 	}
 
-	return wire.Done(failure)
+	return wire.Done(err)
 }

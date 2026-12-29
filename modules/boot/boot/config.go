@@ -82,25 +82,25 @@ func (declared profile) met(bounds values.Bounds) bool {
 		bounds.Limits.OutstandingCalls >= limits.OutstandingCalls
 }
 
-func open(given Settings) (profile, *loader.Loader, values.Failure) {
-	declared, failure := input.TOML[profile](given.Profile, values.Unsupported)
+func open(given Settings) (profile, *loader.Loader, error) {
+	declared, err := input.TOML[profile](given.Profile, values.Unsupported)
 
-	if failure.Failed {
-		return declared, nil, failure
+	if err != nil {
+		return declared, nil, err
 	}
 
-	catalog, failure := parseCatalog(given.Catalog, given.Bundles)
+	catalog, err := parseCatalog(given.Catalog, given.Bundles)
 
-	return declared, loader.New(declared.ID, catalog, declared.Artifact.MaxArtifactBytes), failure
+	return declared, loader.New(declared.ID, catalog, declared.Artifact.MaxArtifactBytes), err
 }
 
-func parseCatalog(source []byte, bundles [][]byte) ([]loader.Release, values.Failure) {
+func parseCatalog(source []byte, bundles [][]byte) ([]loader.Release, error) {
 	var releases []loader.Release
 
-	entries, failure := input.JSON[[]catalogEntry](source, "unique=Interface,dive")
+	entries, err := input.JSON[[]catalogEntry](source, "unique=Interface,dive")
 
-	if failure.Failed || len(bundles) != len(entries) {
-		return releases, values.Rejected(values.Invalid)
+	if err != nil || len(bundles) != len(entries) {
+		return releases, values.Invalid
 	}
 
 	carried := make(map[string][]byte, len(bundles))
@@ -113,7 +113,7 @@ func parseCatalog(source []byte, bundles [][]byte) ([]loader.Release, values.Fai
 		bundle, held := carried[entry.Pin]
 
 		if !held {
-			return releases, values.Rejected(values.Invalid)
+			return releases, values.Invalid
 		}
 
 		releases = append(releases, loader.Release{
@@ -123,5 +123,5 @@ func parseCatalog(source []byte, bundles [][]byte) ([]loader.Release, values.Fai
 		})
 	}
 
-	return releases, values.Failure{}
+	return releases, nil
 }

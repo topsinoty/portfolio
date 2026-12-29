@@ -1,6 +1,7 @@
 package loader
 
 import (
+	"errors"
 	"maps"
 	"slices"
 
@@ -23,7 +24,7 @@ type Replacement struct {
 type Settled struct {
 	Waiter      string
 	Replacement string
-	Failure     values.Failure
+	Err         error
 }
 
 func exportSet(contracts []values.Contract) map[values.Contract]bool {
@@ -42,27 +43,27 @@ func (loader *Loader) Replace(
 	waiter string,
 	deadline uint64,
 	kernel Kernel,
-) values.Failure {
+) error {
 	old, known := loader.Instances[instance]
 
 	if !known {
-		return values.Rejected(values.Missing)
+		return values.Missing
 	}
 
 	if slices.ContainsFunc(loader.Replacing, func(found Replacement) bool { return found.Old == instance }) {
-		return values.Rejected(values.Busy)
+		return values.Busy
 	}
 
-	module, failure := loader.Load(artifact)
+	module, err := loader.Load(artifact)
 
-	if failure.Failed {
-		return failure
+	if err != nil {
+		return err
 	}
 
 	exports := exportSet(loader.Staged[module].Manifest.Exports)
 
 	if !maps.Equal(exports, exportSet(old.Exports)) {
-		return values.Rejected(values.Invalid)
+		return values.Invalid
 	}
 
 	var choices []choice
@@ -72,12 +73,12 @@ func (loader *Loader) Replace(
 		loader.Choices[role] = module
 	}
 
-	candidate, failure := loader.build(module, map[string]bool{}, kernel)
+	candidate, err := loader.build(module, map[string]bool{}, kernel)
 
-	if failure.Failed {
+	if err != nil {
 		loader.restore(choices)
 
-		return failure
+		return err
 	}
 
 	loader.Replacing = append(loader.Replacing, Replacement{
@@ -88,7 +89,7 @@ func (loader *Loader) Replace(
 		choices:   choices,
 	})
 
-	return values.Failure{}
+	return nil
 }
 
 func (loader *Loader) restore(choices []choice) {
@@ -101,10 +102,10 @@ func (loader *Loader) restore(choices []choice) {
 	}
 }
 
-func (loader *Loader) Settle(now uint64, kernel Kernel) ([]Settled, values.Failure) {
+func (loader *Loader) Settle(now uint64, kernel Kernel) ([]Settled, error) {
 	var (
 		settled []Settled
-		refused values.Failure
+		refused error
 	)
 
 	pending := loader.Replacing
@@ -118,23 +119,21 @@ func (loader *Loader) Settle(now uint64, kernel Kernel) ([]Settled, values.Failu
 
 		switch {
 		case over:
-			result.Failure = values.Interrupted(values.Failed)
+			result.Err = values.Failed
 		case serving(waiting.Candidate.Thread, kernel):
-			result.Replacement, result.Failure = loader.cutOver(waiting.Old, waiting.Candidate, kernel)
+			result.Replacement, result.Err = loader.cutOver(waiting.Old, waiting.Candidate, kernel)
 		case now > waiting.Deadline:
-			result.Failure = values.Rejected(values.Timeout)
+			result.Err = values.Timeout
 		default:
 			loader.Replacing = append(loader.Replacing, waiting)
 
 			continue
 		}
 
-		if result.Failure.Failed {
+		if result.Err != nil {
 			loader.restore(waiting.choices)
 
-			if failure := stop(process, kernel); failure.Failed {
-				refused = failure
-			}
+			refused = errors.Join(refused, stop(process, kernel))
 		}
 
 		settled = append(settled, result)
@@ -143,15 +142,15 @@ func (loader *Loader) Settle(now uint64, kernel Kernel) ([]Settled, values.Failu
 	return settled, refused
 }
 
-func (loader *Loader) cutOver(old string, candidate Instance, kernel Kernel) (string, values.Failure) {
+func (loader *Loader) cutOver(old string, candidate Instance, kernel Kernel) (string, error) {
 	previous, known := loader.Instances[old]
 
 	if !known {
-		return "", values.Rejected(values.Missing)
+		return "", values.Missing
 	}
 
-	if failure := kernel.Retarget(previous.Process, candidate.Process); failure.Failed {
-		return "", failure
+	if err := kernel.Retarget(previous.Process, candidate.Process); err != nil {
+		return "", err
 	}
 
 	delete(loader.Instances, old)
@@ -170,5 +169,5 @@ func (loader *Loader) cutOver(old string, candidate Instance, kernel Kernel) (st
 
 	loader.Instances[id] = &candidate
 
-	return id, values.Failure{}
+	return id, nil
 }

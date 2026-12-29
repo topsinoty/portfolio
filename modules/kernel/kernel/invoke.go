@@ -18,14 +18,14 @@ func (epoch *Epoch) deliver(
 	consumer, callerThread, provider string,
 	request values.Request,
 	platform Platform,
-) (string, values.Failure) {
+) (string, error) {
 	handler := ""
 
 	if provider != values.Programs {
-		forked, failure := epoch.ForkThread(Loader, provider, entry(request), request.Payload, platform)
+		forked, err := epoch.ForkThread(Loader, provider, entry(request), request.Payload, platform)
 
-		if failure.Failed {
-			return "", failure
+		if err != nil {
+			return "", err
 		}
 
 		handler = forked
@@ -40,10 +40,10 @@ func (epoch *Epoch) deliver(
 		epoch.asked = append(epoch.asked, values.Asked{Call: call, Request: request})
 	}
 
-	tick, failure := platform.Now()
+	tick, err := platform.Now()
 
-	if failure.Failed {
-		return "", failure
+	if err != nil {
+		return "", err
 	}
 
 	epoch.Calls[call] = &Call{
@@ -56,7 +56,7 @@ func (epoch *Epoch) deliver(
 
 	epoch.settle()
 
-	return call, values.Failure{}
+	return call, nil
 }
 
 func (epoch *Epoch) Invoke(
@@ -64,32 +64,32 @@ func (epoch *Epoch) Invoke(
 	provider string,
 	request values.Request,
 	platform Platform,
-) (string, values.Failure) {
+) (string, error) {
 	if caller != Controller {
-		return "", values.Rejected(values.Denied)
+		return "", values.Denied
 	}
 
 	if len(request.Payload) > epoch.Capacity.MaxPayloadBytes {
-		return "", values.Rejected(values.Exhausted)
+		return "", values.Exhausted
 	}
 
 	return epoch.deliver(controllerConsumer, "", provider, request, platform)
 }
 
-func (epoch *Epoch) Abandon(call string) values.Failure {
+func (epoch *Epoch) Abandon(call string) error {
 	delete(epoch.results, call)
 	delete(epoch.unbound, call)
 
 	record, known := epoch.Calls[call]
 
 	if !known {
-		return values.Rejected(values.Timeout)
+		return values.Timeout
 	}
 
 	delete(epoch.Calls, call)
 
 	if record.Delivered {
-		return values.Interrupted(values.Unknown)
+		return values.Unknown
 	}
 
 	if handler, found := epoch.Threads[record.Handler]; found {
@@ -98,7 +98,7 @@ func (epoch *Epoch) Abandon(call string) values.Failure {
 
 	epoch.settle()
 
-	return values.Interrupted(values.Cancelled)
+	return values.Cancelled
 }
 
 func (epoch *Epoch) Take(call string) ([]byte, bool) {
@@ -108,11 +108,11 @@ func (epoch *Epoch) Take(call string) ([]byte, bool) {
 	return result, found
 }
 
-func (epoch *Epoch) reply(call string, record *Call, payload []byte, platform Platform) values.Failure {
+func (epoch *Epoch) reply(call string, record *Call, payload []byte, platform Platform) error {
 	if record.Consumer == controllerConsumer {
 		epoch.results[call] = payload
 
-		return values.Failure{}
+		return nil
 	}
 
 	return epoch.Answer(record.CallerThread, payload, platform)
@@ -121,8 +121,8 @@ func (epoch *Epoch) reply(call string, record *Call, payload []byte, platform Pl
 func (epoch *Epoch) fail(
 	call string,
 	record *Call,
-	failure values.Failure,
+	err error,
 	platform Platform,
-) values.Failure {
-	return epoch.reply(call, record, values.Encoded(failure), platform)
+) error {
+	return epoch.reply(call, record, values.Encoded(err), platform)
 }

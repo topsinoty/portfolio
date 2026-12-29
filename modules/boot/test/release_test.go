@@ -93,8 +93,8 @@ func Test_s01_the_loader_returns_the_exact_bytes_of_each_release_it_lists_and_no
 	for _, text := range platform.answers {
 		var decoded releaseAnswer
 
-		if failure := json.Unmarshal([]byte(text), &decoded); failure != nil {
-			t.Fatal(failure)
+		if err := json.Unmarshal([]byte(text), &decoded); err != nil {
+			t.Fatal(err)
 		}
 
 		answers = append(answers, decoded)

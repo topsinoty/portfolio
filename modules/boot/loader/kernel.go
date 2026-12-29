@@ -1,21 +1,25 @@
 package loader
 
-import "topsinoty.com/modules/contracts/values"
+import (
+	"errors"
+
+	"topsinoty.com/modules/contracts/values"
+)
 
 type Kernel interface {
-	Stage(staged values.Staged) values.Failure
-	Spawn(module string) (process, thread string, failure values.Failure)
-	Grant(right values.Right) (string, values.Failure)
-	Link(consumer, provider, alias string, contract values.Contract) values.Failure
-	Retarget(from, to string) values.Failure
-	Invoke(provider string, request values.Request) (string, values.Failure)
-	Take(call string) ([]byte, bool, values.Failure)
-	Forward(call, process string) values.Failure
-	Resume(target string) values.Failure
-	Suspend(target string) values.Failure
-	Inspect(target string) (values.State, values.Failure)
-	Wait(process string) (values.Ended, values.Failure)
-	Kill(process string) values.Failure
+	Stage(staged values.Staged) error
+	Spawn(module string) (process, thread string, err error)
+	Grant(right values.Right) (string, error)
+	Link(consumer, provider, alias string, contract values.Contract) error
+	Retarget(from, to string) error
+	Invoke(provider string, request values.Request) (string, error)
+	Take(call string) ([]byte, bool, error)
+	Forward(call, process string) error
+	Resume(target string) error
+	Suspend(target string) error
+	Inspect(target string) (values.State, error)
+	Wait(process string) (values.Ended, error)
+	Kill(process string) error
 }
 
 func local(service string) string {
@@ -32,21 +36,21 @@ func local(service string) string {
 }
 
 func serving(thread string, kernel Kernel) bool {
-	state, failure := kernel.Inspect(thread)
+	state, err := kernel.Inspect(thread)
 
-	return !failure.Failed && state == values.Waiting
+	return err == nil && state == values.Waiting
 }
 
-func stop(process string, kernel Kernel) values.Failure {
+func stop(process string, kernel Kernel) error {
 	if _, over := ended(process, kernel); over {
-		return values.Failure{}
+		return nil
 	}
 
 	return kernel.Kill(process)
 }
 
 func ended(process string, kernel Kernel) (values.Ended, bool) {
-	found, failure := kernel.Wait(process)
+	found, err := kernel.Wait(process)
 
-	return found, !failure.Failed || failure != values.Rejected(values.Busy)
+	return found, !errors.Is(err, values.Busy)
 }

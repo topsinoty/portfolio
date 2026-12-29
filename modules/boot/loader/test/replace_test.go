@@ -1,10 +1,12 @@
 package loader_test
 
 import (
+	"errors"
 	"testing"
 
 	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/contracts/test"
+	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/kernel/kernel"
 )
 
@@ -14,10 +16,14 @@ var (
 )
 
 func bound(t *testing.T) (*loader.Loader, *kernel.Kernel, *fake, string, string) {
+	t.Helper()
+
 	loading, booted, platform := fresh(), epoch(t), &fake{}
-	loading.Load(artifact(single))
-	loading.Load(artifact(consumerSpec))
-	loading.Require(contract("B"), system(booted, platform))
+	stage(t, loading, single)
+	stage(t, loading, consumerSpec)
+
+	_, err := loading.Require(contract("B"), system(booted, platform))
+	test.Expect(t, err, "ok")
 
 	provider, consumer := "", ""
 
@@ -60,7 +66,7 @@ func Test_l08_replace_is_busy_under_an_exclusive_lease_and_a_failed_candidate_ke
 
 	refused, _ := loading.Settle(1, system(booted, platform))
 
-	if len(refused) != 1 || refused[0].Failure.String() != "BUSY" || route(live(booted), consumer) != old ||
+	if len(refused) != 1 || !errors.Is(refused[0].Err, values.Busy) || route(live(booted), consumer) != old ||
 		inventory(live(booted))[0] != alive {
 		t.Fatal(refused, live(booted).Processes)
 	}
@@ -73,7 +79,7 @@ func Test_l08_replace_is_busy_under_an_exclusive_lease_and_a_failed_candidate_ke
 
 	settled, _ := loading.Settle(101, system(booted, platform))
 
-	if len(settled) != 1 || settled[0].Failure.String() != "TIMEOUT" {
+	if len(settled) != 1 || !errors.Is(settled[0].Err, values.Timeout) {
 		t.Fatal(settled)
 	}
 
@@ -94,7 +100,7 @@ func Test_l08_replace_is_busy_under_an_exclusive_lease_and_a_failed_candidate_ke
 	successor := ""
 
 	for _, found := range settled {
-		if !found.Failure.Failed {
+		if found.Err == nil {
 			successor = found.Replacement
 		}
 	}
@@ -105,8 +111,8 @@ func Test_l08_replace_is_busy_under_an_exclusive_lease_and_a_failed_candidate_ke
 		t.Fatal(replaced, old)
 	}
 
-	_, failure := loading.Locate(provider)
-	test.Expect(t, failure, "MISSING")
+	_, err := loading.Locate(provider)
+	test.Expect(t, err, "MISSING")
 	run(booted, platform)
 
 	providers := 0
@@ -157,7 +163,7 @@ func Test_l09_a_delivered_call_drains_on_the_retired_provider_while_new_calls_ro
 	delete(live(booted).Calls, "held")
 	run(booted, platform)
 
-	if again, failure := loading.Settle(2, system(booted, platform)); failure.Failed || len(again) > 0 {
+	if again, err := loading.Settle(2, system(booted, platform)); err != nil || len(again) > 0 {
 		t.Fatal(again)
 	}
 
@@ -174,16 +180,16 @@ func Test_b06_b07_draining_stops_consumers_before_providers_after_any_number_of_
 			test.Expect(t, loading.Replace(provider, artifact(successorSpec), "", 100, system(booted, platform)), "ok")
 			run(booted, platform)
 
-			settled, failure := loading.Settle(1, system(booted, platform))
-			test.Expect(t, failure, "ok")
+			settled, err := loading.Settle(1, system(booted, platform))
+			test.Expect(t, err, "ok")
 
 			provider = settled[0].Replacement
 
 			run(booted, platform)
 		}
 
-		if failure := loading.Drain(system(booted, platform)); failure.Failed || inventory(live(booted))[0] > 0 {
-			t.Error(replacements, failure.String(), loading.Instances)
+		if err := loading.Drain(system(booted, platform)); err != nil || inventory(live(booted))[0] > 0 {
+			t.Error(replacements, err, loading.Instances)
 		}
 	}
 }

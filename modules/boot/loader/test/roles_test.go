@@ -24,7 +24,7 @@ func Test_s12_only_the_module_bound_to_the_role_may_link_a_facility(t *testing.T
 	}
 
 	driver, _ := loading.Load(artifact(driving("driver", "A")))
-	loading.Load(artifact(driving("app", "B")))
+	stage(t, loading, driving("app", "B"))
 
 	posing, _ := loading.Load(artifact(driving("posing", "A", "C")))
 
@@ -35,12 +35,12 @@ func Test_s12_only_the_module_bound_to_the_role_may_link_a_facility(t *testing.T
 	loading.Choices[contract("A")] = driver
 
 	for _, role := range []string{"B", "C"} {
-		_, failure := loading.Require(contract(role), system(booted, platform))
-		test.Expect(t, failure, "DENIED")
+		_, err := loading.Require(contract(role), system(booted, platform))
+		test.Expect(t, err, "DENIED")
 	}
 
-	required, failure := loading.Require(contract("A"), system(booted, platform))
-	test.Expect(t, failure, "ok")
+	required, err := loading.Require(contract("A"), system(booted, platform))
+	test.Expect(t, err, "ok")
 
 	process, _ := loading.Locate(required)
 	linked := ""
@@ -70,8 +70,8 @@ func Test_i01_a_need_is_granted_at_start_only_to_the_module_bound_to_the_role_it
 		}
 	}
 
-	loading.Load(artifact(granting("granter", "A")))
-	loading.Load(artifact(granting("app", "B")))
+	stage(t, loading, granting("granter", "A"))
+	stage(t, loading, granting("app", "B"))
 
 	holds := func(role string) bool {
 		instance, _ := loading.Require(contract(role), system(booted, platform))

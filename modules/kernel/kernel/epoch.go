@@ -1,13 +1,13 @@
 package kernel
 
-import "topsinoty.com/modules/contracts/values"
-
 import (
 	"cmp"
 	"maps"
 	"slices"
 	"strconv"
 	"strings"
+
+	"topsinoty.com/modules/contracts/values"
 )
 
 type Process struct {
@@ -138,7 +138,7 @@ func (epoch *Epoch) Reserved(resource string) uint64 {
 	return total
 }
 
-func (epoch *Epoch) reclaim(platform Platform) values.Failure {
+func (epoch *Epoch) reclaim(platform Platform) error {
 	for _, id := range slices.Sorted(maps.Keys(epoch.Processes)) {
 		process := epoch.Processes[id]
 
@@ -146,10 +146,10 @@ func (epoch *Epoch) reclaim(platform Platform) values.Failure {
 			continue
 		}
 
-		if failure := platform.Discard(process.Domain); failure.Failed {
-			return failure
+		if err := platform.Discard(process.Domain); err != nil {
+			return err
 		}
 	}
 
-	return values.Failure{}
+	return nil
 }

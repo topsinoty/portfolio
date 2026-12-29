@@ -1,6 +1,7 @@
 package boot_test
 
 import (
+	"errors"
 	"testing"
 
 	"topsinoty.com/modules/boot/boot"
@@ -22,29 +23,29 @@ func Test_p01_every_weaker_advertised_guarantee_prevents_startup(t *testing.T) {
 	for index, weaken := range weakenings {
 		platform := &fake{weaken: weaken}
 
-		_, failure := (&boot.Controller{}).Start(desktopSettings(t), emptyPlan(), platform.system())
+		_, err := (&boot.Controller{}).Start(desktopSettings(t), emptyPlan(), platform.system())
 
-		if failure.String() != "UNSUPPORTED" || platform.domains != 0 {
-			t.Fatal(index, failure.String(), platform.domains)
+		if !errors.Is(err, values.Unsupported) || platform.domains != 0 {
+			t.Fatal(index, err, platform.domains)
 		}
 	}
 
 	other := emptyPlan()
 	other.Profile = "another-profile"
-	_, failure := (&boot.Controller{}).Start(desktopSettings(t), other, (&fake{}).system())
-	test.Expect(t, failure, "UNSUPPORTED")
+	_, err := (&boot.Controller{}).Start(desktopSettings(t), other, (&fake{}).system())
+	test.Expect(t, err, "UNSUPPORTED")
 }
 
 func Test_p02_a_deadline_past_the_last_tick_is_refused_before_any_call_is_scheduled(t *testing.T) {
 	controller, platform := &boot.Controller{}, &fake{}
 	started(t, controller, desktopSettings(t), desktopPlan(t), platform)
-	_, failure := controller.Deliver("Focus", []byte("{}"), platform.system())
-	test.Expect(t, failure, "ok")
+	_, err := controller.Deliver("Focus", []byte("{}"), platform.system())
+	test.Expect(t, err, "ok")
 
 	platform.clock = 1<<53 - 10
 	dispatched := platform.dispatched
-	_, failure = controller.Deliver("Focus", []byte("{}"), platform.system())
-	test.Expect(t, failure, "INVALID")
+	_, err = controller.Deliver("Focus", []byte("{}"), platform.system())
+	test.Expect(t, err, "INVALID")
 
 	if platform.dispatched != dispatched {
 		t.Fatal(platform.dispatched, dispatched)

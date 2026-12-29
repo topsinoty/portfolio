@@ -27,24 +27,24 @@ var (
 	working = map[string]string{}
 )
 
-func live() (fs.Tree, *types.Error) {
+func live() (fs.Tree, error) {
 	if loaded != nil {
 		return loaded, nil
 	}
 
-	stored, failure := wire.Take(storage.Get(current))
+	stored, err := wire.Take(storage.Get(current))
 
-	if failure != nil {
-		return fs.Tree{}, failure
+	if err != nil {
+		return fs.Tree{}, err
 	}
 
 	nodes := fs.Layout()
 
 	if bytes := stored.Some(); bytes != nil {
-		decoded, broken := fs.Decode(bytes.Slice())
+		decoded, err := fs.Decode(bytes.Slice())
 
-		if broken.Failed {
-			return fs.Tree{}, wire.Refusal(broken)
+		if err != nil {
+			return fs.Tree{}, err
 		}
 
 		nodes = decoded
@@ -55,21 +55,21 @@ func live() (fs.Tree, *types.Error) {
 	return nodes, nil
 }
 
-func commit(nodes fs.Tree) *types.Error {
-	_, failure := wire.Take(storage.Put(cm.ToList(fs.Encode(nodes)), current))
+func commit(nodes fs.Tree) error {
+	_, err := wire.Take(storage.Put(cm.ToList(fs.Encode(nodes)), current))
 
-	if failure == nil {
+	if err == nil {
 		loaded = nodes
 	}
 
-	return failure
+	return err
 }
 
-func located(relative types.ID, action string) (string, string, *types.Error) {
-	asking, failure := caller.Current()
+func located(relative types.ID, action string) (string, string, error) {
+	asking, err := caller.Current()
 
-	if failure != nil {
-		return "", "", failure
+	if err != nil {
+		return "", "", err
 	}
 
 	base, present := working[asking.Process]
@@ -80,21 +80,21 @@ func located(relative types.ID, action string) (string, string, *types.Error) {
 
 	target, refused := fs.Resolve(base, string(relative))
 
-	if refused.Failed {
-		return "", "", wire.Refusal(refused)
+	if refused != nil {
+		return "", "", refused
 	}
 
 	return asking.Process, target, asking.Check(policy, target, action)
 }
 
-func opened(relative types.ID, action string) (fs.Tree, string, *types.Error) {
-	_, target, failure := located(relative, action)
+func opened(relative types.ID, action string) (fs.Tree, string, error) {
+	_, target, err := located(relative, action)
 
-	if failure != nil {
-		return fs.Tree{}, "", failure
+	if err != nil {
+		return fs.Tree{}, "", err
 	}
 
-	nodes, failure := live()
+	nodes, err := live()
 
-	return nodes, target, failure
+	return nodes, target, err
 }

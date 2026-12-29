@@ -23,7 +23,7 @@ func (epoch *Epoch) serve(caller Caller, thread string, request values.Request, 
 	var given arguments
 
 	if json.Unmarshal(request.Payload, &given) != nil {
-		return values.Encoded(values.Rejected(values.Invalid))
+		return values.Encoded(values.Invalid)
 	}
 
 	answer := epoch.controlled
@@ -32,10 +32,10 @@ func (epoch *Epoch) serve(caller Caller, thread string, request values.Request, 
 		answer = epoch.processed
 	}
 
-	value, failure := answer(caller, thread, request.Operation, given, platform)
+	value, err := answer(caller, thread, request.Operation, given, platform)
 
-	if failure.Failed {
-		return values.Encoded(failure)
+	if err != nil {
+		return values.Encoded(err)
 	}
 
 	return values.Encode(output{"ok": value})
@@ -46,11 +46,11 @@ func (epoch *Epoch) processed(
 	thread, operation string,
 	given arguments,
 	platform Platform,
-) (output, values.Failure) {
+) (output, error) {
 	switch operation {
 	case "Inspect":
-		state, failure := epoch.Inspect(given.Target)
-		return output{"state": state.String()}, failure
+		state, err := epoch.Inspect(given.Target)
+		return output{"state": state.String()}, err
 
 	case "Suspend":
 		return output{}, epoch.Suspend(caller, given.Target)
@@ -62,22 +62,22 @@ func (epoch *Epoch) processed(
 		return output{}, epoch.Kill(caller, given.Process, platform)
 
 	case "Yield":
-		return output{}, values.Failure{}
+		return output{}, nil
 
 	case "Origin":
-		found, failure := epoch.Origin(thread)
-		return output{"process": found.Process, "tick": found.Tick, "roles": found.Roles}, failure
+		found, err := epoch.Origin(thread)
+		return output{"process": found.Process, "tick": found.Tick, "roles": found.Roles}, err
 
 	case "Wait":
-		ended, failure := epoch.Wait(caller, given.Process)
-		return output{"end": ended.End.String(), "code": ended.Code}, failure
+		ended, err := epoch.Wait(caller, given.Process)
+		return output{"end": ended.End.String(), "code": ended.Code}, err
 
 	case "ForkThread":
-		forked, failure := epoch.ForkThread(caller, given.Process, given.Entry, []byte("{}"), platform)
-		return output{"thread": forked}, failure
+		forked, err := epoch.ForkThread(caller, given.Process, given.Entry, []byte("{}"), platform)
+		return output{"thread": forked}, err
 	}
 
-	return output{}, values.Rejected(values.Denied)
+	return output{}, values.Denied
 }
 
 func (epoch *Epoch) controlled(
@@ -85,22 +85,22 @@ func (epoch *Epoch) controlled(
 	_, operation string,
 	given arguments,
 	platform Platform,
-) (output, values.Failure) {
+) (output, error) {
 	switch operation {
 	case "Grant":
-		grant, failure := epoch.Grant(caller, given.Right)
-		return output{"grant": grant}, failure
+		grant, err := epoch.Grant(caller, given.Right)
+		return output{"grant": grant}, err
 
 	case "Revoke":
 		return output{}, epoch.Revoke(caller, given.Grant, platform)
 
 	case "Reserve":
-		lease, failure := epoch.Reserve(caller, given.Process, given.Resource, given.Amount)
-		return output{"lease": lease}, failure
+		lease, err := epoch.Reserve(caller, given.Process, given.Resource, given.Amount)
+		return output{"lease": lease}, err
 
 	case "Release":
 		return output{}, epoch.ReleaseLease(caller, given.Lease)
 	}
 
-	return output{}, values.Rejected(values.Denied)
+	return output{}, values.Denied
 }

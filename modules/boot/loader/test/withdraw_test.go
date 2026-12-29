@@ -10,23 +10,23 @@ import (
 func Test_l07_deactivate_refuses_a_required_provider_but_not_an_optional_one(t *testing.T) {
 	loading, booted, platform := fresh(), epoch(t), &fake{}
 	service := system(booted, platform)
-	loading.Load(artifact(single))
-	loading.Load(artifact(spec{
+	stage(t, loading, single)
+	stage(t, loading, spec{
 		name:    "b",
 		imports: []imported{{service: "A", optional: true}},
 		exports: []string{"B"},
 		threads: 1,
-	}))
+	})
 
-	_, failure := loading.Require(contract("B"), service)
-	test.Expect(t, failure, "ok")
+	_, err := loading.Require(contract("B"), service)
+	test.Expect(t, err, "ok")
 
 	provider, _ := loading.Require(contract("A"), service)
 	process, _ := loading.Locate(provider)
 	test.Expect(t, loading.Deactivate(provider, service), "ok")
 
-	_, failure = loading.Locate(provider)
-	test.Expect(t, failure, "MISSING")
+	_, err = loading.Locate(provider)
+	test.Expect(t, err, "MISSING")
 
 	run(booted, platform)
 
@@ -38,7 +38,7 @@ func Test_l07_deactivate_refuses_a_required_provider_but_not_an_optional_one(t *
 func Test_l07_deactivate_lets_an_admitted_call_finish_before_the_process_ends(t *testing.T) {
 	loading, booted, platform := fresh(), epoch(t), &fake{}
 	service := system(booted, platform)
-	loading.Load(artifact(single))
+	stage(t, loading, single)
 
 	provider, _ := loading.Require(contract("A"), service)
 	process, _ := loading.Locate(provider)

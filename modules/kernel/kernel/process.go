@@ -1,10 +1,10 @@
 package kernel
 
-import "topsinoty.com/modules/contracts/values"
-
 import (
 	"maps"
 	"slices"
+
+	"topsinoty.com/modules/contracts/values"
 )
 
 func (epoch *Epoch) controls(caller Caller, action string) bool {
@@ -15,35 +15,35 @@ func (epoch *Epoch) ordinaryThreads() int {
 	return epoch.Capacity.Threads - min(epoch.Capacity.ControlThreads, epoch.Capacity.Threads)
 }
 
-func (epoch *Epoch) Stage(caller Caller, staged values.Staged) values.Failure {
+func (epoch *Epoch) Stage(caller Caller, staged values.Staged) error {
 	if !caller.trusted() {
-		return values.Rejected(values.Denied)
+		return values.Denied
 	}
 
 	epoch.staged[staged.Module] = staged
 
-	return values.Failure{}
+	return nil
 }
 
-func (epoch *Epoch) Spawn(caller Caller, module string, platform Platform) (string, values.Failure) {
+func (epoch *Epoch) Spawn(caller Caller, module string, platform Platform) (string, error) {
 	if !epoch.controls(caller, "Spawn") {
-		return "", values.Rejected(values.Denied)
+		return "", values.Denied
 	}
 
 	staged, known := epoch.staged[module]
 
 	if !known {
-		return "", values.Rejected(values.Missing)
+		return "", values.Missing
 	}
 
 	if epoch.LiveThreads()+1 > epoch.ordinaryThreads() {
-		return "", values.Rejected(values.Exhausted)
+		return "", values.Exhausted
 	}
 
-	domain, failure := platform.Prepare(staged.Profile, staged.Image)
+	domain, err := platform.Prepare(staged.Profile, staged.Image)
 
-	if failure.Failed {
-		return "", failure
+	if err != nil {
+		return "", err
 	}
 
 	process := epoch.fresh("process")
@@ -68,7 +68,7 @@ func (epoch *Epoch) Spawn(caller Caller, module string, platform Platform) (stri
 
 	epoch.Threads[thread] = &Thread{Process: process, State: values.Suspended}
 
-	return process, values.Failure{}
+	return process, nil
 }
 
 func (epoch *Epoch) ForkThread(
@@ -76,23 +76,23 @@ func (epoch *Epoch) ForkThread(
 	process, entry string,
 	payload []byte,
 	platform Platform,
-) (string, values.Failure) {
+) (string, error) {
 	if !caller.is(process) && !epoch.controls(caller, "ForkThread") {
-		return "", values.Rejected(values.Denied)
+		return "", values.Denied
 	}
 
 	if entry == "" {
-		return "", values.Rejected(values.Invalid)
+		return "", values.Invalid
 	}
 
 	owner, found := epoch.Processes[process]
 
 	if !found {
-		return "", values.Rejected(values.Missing)
+		return "", values.Missing
 	}
 
 	if owner.End != nil {
-		return "", values.Rejected(values.Closed)
+		return "", values.Closed
 	}
 
 	live := 0
@@ -104,17 +104,17 @@ func (epoch *Epoch) ForkThread(
 	}
 
 	if live+1 > owner.Limits.Threads || epoch.LiveThreads()+1 > epoch.ordinaryThreads() {
-		return "", values.Rejected(values.Exhausted)
+		return "", values.Exhausted
 	}
 
 	thread := epoch.fresh("thread")
 
-	if failure := platform.Transfer(owner.Domain, thread, entry, payload); failure.Failed {
-		if stopped := epoch.End(process, values.Faulted, platform); stopped.Failed {
+	if err := platform.Transfer(owner.Domain, thread, entry, payload); err != nil {
+		if stopped := epoch.End(process, values.Faulted, platform); stopped != nil {
 			return "", stopped
 		}
 
-		return "", values.Rejected(values.Closed)
+		return "", values.Closed
 	}
 
 	epoch.Threads[thread] = &Thread{Process: process, State: values.Suspended}
@@ -125,37 +125,37 @@ func (epoch *Epoch) ForkThread(
 		epoch.release(thread)
 	}
 
-	return thread, values.Failure{}
+	return thread, nil
 }
 
-func (epoch *Epoch) Inspect(target string) (values.State, values.Failure) {
+func (epoch *Epoch) Inspect(target string) (values.State, error) {
 	if thread, found := epoch.Threads[target]; found {
-		return thread.State, values.Failure{}
+		return thread.State, nil
 	}
 
 	process, found := epoch.Processes[target]
 
 	switch {
 	case !found:
-		return values.Terminated, values.Rejected(values.Missing)
+		return values.Terminated, values.Missing
 	case process.End != nil:
-		return values.Terminated, values.Failure{}
+		return values.Terminated, nil
 	case process.Suspended:
-		return values.Suspended, values.Failure{}
+		return values.Suspended, nil
 	}
 
-	return values.Active, values.Failure{}
+	return values.Active, nil
 }
 
-func (epoch *Epoch) Suspend(caller Caller, target string) values.Failure {
+func (epoch *Epoch) Suspend(caller Caller, target string) error {
 	return epoch.mark(caller, target, "Suspend", true)
 }
 
-func (epoch *Epoch) Resume(caller Caller, target string) values.Failure {
+func (epoch *Epoch) Resume(caller Caller, target string) error {
 	return epoch.mark(caller, target, "Resume", false)
 }
 
-func (epoch *Epoch) mark(caller Caller, target, action string, suspended bool) values.Failure {
+func (epoch *Epoch) mark(caller Caller, target, action string, suspended bool) error {
 	owner := target
 
 	if thread, found := epoch.Threads[target]; found {
@@ -163,17 +163,17 @@ func (epoch *Epoch) mark(caller Caller, target, action string, suspended bool) v
 	}
 
 	if !caller.is(owner) && !epoch.controls(caller, action) {
-		return values.Rejected(values.Denied)
+		return values.Denied
 	}
 
-	state, failure := epoch.Inspect(target)
+	state, err := epoch.Inspect(target)
 
-	if failure.Failed {
-		return failure
+	if err != nil {
+		return err
 	}
 
 	if state == values.Terminated {
-		return values.Rejected(values.Closed)
+		return values.Closed
 	}
 
 	if process, found := epoch.Processes[target]; found {
@@ -184,48 +184,48 @@ func (epoch *Epoch) mark(caller Caller, target, action string, suspended bool) v
 
 	epoch.settle()
 
-	return values.Failure{}
+	return nil
 }
 
-func (epoch *Epoch) Wait(caller Caller, process string) (values.Ended, values.Failure) {
+func (epoch *Epoch) Wait(caller Caller, process string) (values.Ended, error) {
 	if caller.is(process) {
-		return values.Ended{}, values.Rejected(values.Conflict)
+		return values.Ended{}, values.Conflict
 	}
 
 	if !epoch.controls(caller, "Wait") {
-		return values.Ended{}, values.Rejected(values.Denied)
+		return values.Ended{}, values.Denied
 	}
 
 	found, known := epoch.Processes[process]
 
 	if !known {
-		return values.Ended{}, values.Rejected(values.Missing)
+		return values.Ended{}, values.Missing
 	}
 
 	if found.End == nil {
-		return values.Ended{}, values.Rejected(values.Busy)
+		return values.Ended{}, values.Busy
 	}
 
-	return *found.End, values.Failure{}
+	return *found.End, nil
 }
 
-func (epoch *Epoch) Kill(caller Caller, process string, platform Platform) values.Failure {
+func (epoch *Epoch) Kill(caller Caller, process string, platform Platform) error {
 	if !epoch.controls(caller, "Kill") {
-		return values.Rejected(values.Denied)
+		return values.Denied
 	}
 
 	return epoch.End(process, values.Killed, platform)
 }
 
-func (epoch *Epoch) End(process string, end values.End, platform Platform) values.Failure {
+func (epoch *Epoch) End(process string, end values.End, platform Platform) error {
 	found, known := epoch.Processes[process]
 
 	if !known {
-		return values.Rejected(values.Missing)
+		return values.Missing
 	}
 
 	if found.End != nil {
-		return values.Rejected(values.Closed)
+		return values.Closed
 	}
 
 	found.End = &values.Ended{End: end}
@@ -248,8 +248,8 @@ func (epoch *Epoch) End(process string, end values.End, platform Platform) value
 		return right.Subject == process
 	})
 
-	if failure := epoch.closeProcessLinks(process, platform); failure.Failed {
-		return failure
+	if err := epoch.closeProcessLinks(process, platform); err != nil {
+		return err
 	}
 
 	return platform.Discard(found.Domain)

@@ -48,11 +48,11 @@ func (platform *fake) system() machine {
 	return machine{Service: platform.service, platform: platform}
 }
 
-func (found machine) Now() (uint64, values.Failure) {
+func (found machine) Now() (uint64, error) {
 	return found.platform.Now()
 }
 
-func (found machine) Probe() (values.Probed, values.Failure) {
+func (found machine) Probe() (values.Probed, error) {
 	bounds := values.Bounds{
 		TicksPerSecond:  1000,
 		InterruptTicks:  max(found.platform.interruptTicks, 1),
@@ -71,23 +71,23 @@ func (found machine) Probe() (values.Probed, values.Failure) {
 		Profiles:   []string{"browser-component"},
 		Facilities: facilities,
 		Bounds:     bounds,
-	}, values.Failure{}
+	}, nil
 }
 
-func (platform *fake) Prepare(_ string, image []byte) (string, values.Failure) {
+func (platform *fake) Prepare(_ string, image []byte) (string, error) {
 	platform.images = append(platform.images, image)
 	platform.domains++
 
-	return "domain-" + strconv.Itoa(platform.domains), values.Failure{}
+	return "domain-" + strconv.Itoa(platform.domains), nil
 }
 
-func (platform *fake) Dispatch(_, thread string, _ uint64) (values.Dispatched, values.Failure) {
+func (platform *fake) Dispatch(_, thread string, _ uint64) (values.Dispatched, error) {
 	platform.dispatched++
 
 	if len(platform.traps) == 0 {
 		var code int32
 
-		return values.Dispatched{Cause: values.Exit, Code: &code}, values.Failure{}
+		return values.Dispatched{Cause: values.Exit, Code: &code}, nil
 	}
 
 	next := platform.traps[0]
@@ -97,53 +97,53 @@ func (platform *fake) Dispatch(_, thread string, _ uint64) (values.Dispatched, v
 		{Alias: next.alias, Operation: next.operation, Payload: []byte(payload)},
 	}
 
-	return values.Dispatched{Cause: values.Trap}, values.Failure{}
+	return values.Dispatched{Cause: values.Trap}, nil
 }
 
-func (platform *fake) Receive(string, string) (values.Received, values.Failure) {
+func (platform *fake) Receive(string, string) (values.Received, error) {
 	if len(platform.pending) == 0 {
-		return values.Received{Payload: []byte(`{"ok":{}}`)}, values.Failure{}
+		return values.Received{Payload: []byte(`{"ok":{}}`)}, nil
 	}
 
 	received := platform.pending[0]
 	platform.pending = platform.pending[1:]
 
-	return received, values.Failure{}
+	return received, nil
 }
 
-func (platform *fake) Transfer(_, _, entry string, payload []byte) values.Failure {
+func (platform *fake) Transfer(_, _, entry string, payload []byte) error {
 	if entry == "" {
 		platform.answers = append(platform.answers, string(payload))
 	}
 
-	return values.Failure{}
+	return nil
 }
 
-func (platform *fake) Interrupt(string) values.Failure {
-	return values.Failure{}
+func (platform *fake) Interrupt(string) error {
+	return nil
 }
 
-func (platform *fake) Discard(string) values.Failure {
-	return values.Failure{}
+func (platform *fake) Discard(string) error {
+	return nil
 }
 
-func (platform *fake) Now() (uint64, values.Failure) {
+func (platform *fake) Now() (uint64, error) {
 	platform.clock++
 
-	return platform.clock, values.Failure{}
+	return platform.clock, nil
 }
 
-func (platform *fake) Access(string, string, []byte) ([]byte, values.Failure) {
-	return []byte(`{"ok":{}}`), values.Failure{}
+func (platform *fake) Access(string, string, []byte) ([]byte, error) {
+	return []byte(`{"ok":{}}`), nil
 }
 
 func shipped(t *testing.T, path string) []byte {
 	t.Helper()
 
-	text, failure := os.ReadFile(filepath.Join(root, path))
+	text, err := os.ReadFile(filepath.Join(root, path))
 
-	if failure != nil {
-		t.Fatal(failure)
+	if err != nil {
+		t.Fatal(err)
 	}
 
 	return text
@@ -157,8 +157,8 @@ func trusted(t *testing.T) []loader.Release {
 		Interface string `json:"interface"`
 	}
 
-	if failure := json.Unmarshal(shipped(t, "os/share/contracts/catalog.json"), &entries); failure != nil {
-		t.Fatal(failure)
+	if err := json.Unmarshal(shipped(t, "os/share/contracts/catalog.json"), &entries); err != nil {
+		t.Fatal(err)
 	}
 
 	var releases []loader.Release
@@ -233,8 +233,8 @@ func started(
 ) string {
 	t.Helper()
 
-	epoch, failure := controller.Start(given, requested, platform.system())
-	test.Expect(t, failure, "ok")
+	epoch, err := controller.Start(given, requested, platform.system())
+	test.Expect(t, err, "ok")
 
 	return epoch
 }

@@ -15,8 +15,8 @@ func Test_r03_each_lease_lives_until_its_holder_ends_and_the_last_end_reclaims_e
 	first, second, _ := linked(t, machine, platform)
 
 	for _, holder := range []string{first, second} {
-		_, failure := current(machine).Reserve(kernel.Loader, holder, values.Memory, 500)
-		test.Expect(t, failure, "ok")
+		_, err := current(machine).Reserve(kernel.Loader, holder, values.Memory, 500)
+		test.Expect(t, err, "ok")
 	}
 
 	test.Expect(t, current(machine).Kill(kernel.Loader, first, platform), "ok")
@@ -48,9 +48,9 @@ func Test_r04_kill_completes_with_every_ordinary_quota_exhausted(t *testing.T) {
 	var processes []string
 
 	for {
-		process, failure := current(machine).Spawn(kernel.Loader, staged.Module, platform)
+		process, err := current(machine).Spawn(kernel.Loader, staged.Module, platform)
 
-		if failure.Failed {
+		if err != nil {
 			break
 		}
 
@@ -63,15 +63,15 @@ func Test_r04_kill_completes_with_every_ordinary_quota_exhausted(t *testing.T) {
 	}
 
 	for {
-		_, failure := current(machine).ForkThread(kernel.Loader, first, "work", []byte("{}"), platform)
+		_, err := current(machine).ForkThread(kernel.Loader, first, "work", []byte("{}"), platform)
 
-		if failure.Failed {
+		if err != nil {
 			break
 		}
 	}
 
-	_, failure := current(machine).Reserve(kernel.Caller{Process: first}, first, values.Memory, 100)
-	test.Expect(t, failure, "EXHAUSTED")
+	_, err := current(machine).Reserve(kernel.Caller{Process: first}, first, values.Memory, 100)
+	test.Expect(t, err, "EXHAUSTED")
 
 	if len(processes) < 2 {
 		t.Fatal(processes)
@@ -97,7 +97,7 @@ func Test_r04_kill_completes_with_every_ordinary_quota_exhausted(t *testing.T) {
 }
 
 func reserving(machine *kernel.Kernel, process string) bool {
-	_, failure := current(machine).Reserve(kernel.Loader, process, values.Memory, 100)
+	_, err := current(machine).Reserve(kernel.Loader, process, values.Memory, 100)
 
-	return failure.Failed
+	return err != nil
 }

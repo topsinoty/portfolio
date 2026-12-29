@@ -20,8 +20,8 @@ func serviced(t *testing.T) (*kernel.Service, *fake) {
 func asking(t *testing.T, service *kernel.Service, platform *fake, provider string) (string, string) {
 	t.Helper()
 	process := spawn(t, service.Kernel, platform)
-	_, failure := service.Grant(values.Right{Subject: process, Target: "demo#Echo", Action: "Say"})
-	test.Expect(t, failure, "ok")
+	_, err := service.Grant(values.Right{Subject: process, Target: "demo#Echo", Action: "Say"})
+	test.Expect(t, err, "ok")
 	test.Expect(t, service.Link(process, provider, "echo", echo()), "ok")
 	test.Expect(t, service.Resume(process), "ok")
 	initial := initial(service.Kernel, process)
@@ -34,8 +34,8 @@ func asking(t *testing.T, service *kernel.Service, platform *fake, provider stri
 func Test_b09_a_call_to_the_loader_stops_the_run_and_waits_for_one_answer(t *testing.T) {
 	service, platform := serviced(t)
 	_, initial := asking(t, service, platform, values.LoaderProvider)
-	ready, failure := service.Run(50)
-	test.Expect(t, failure, "ok")
+	ready, err := service.Run(50)
+	test.Expect(t, err, "ok")
 
 	asked, waiting, _ := service.Receive()
 
@@ -59,17 +59,17 @@ func Test_b09_a_call_to_the_loader_stops_the_run_and_waits_for_one_answer(t *tes
 func Test_b09_s05_a_forwarded_call_ends_its_process_when_it_returns(t *testing.T) {
 	service, platform := serviced(t)
 	_, initial := asking(t, service, platform, values.Programs)
-	_, failure := service.Run(50)
-	test.Expect(t, failure, "ok")
+	_, err := service.Run(50)
+	test.Expect(t, err, "ok")
 
 	asked, _, _ := service.Receive()
-	program, _, failure := service.Spawn("module")
-	test.Expect(t, failure, "ok")
+	program, _, err := service.Spawn("module")
+	test.Expect(t, err, "ok")
 	test.Expect(t, service.Resume(program), "ok")
 	test.Expect(t, service.Forward(asked.Call, program), "ok")
 	drain(service.Kernel, platform)
-	ended, failure := service.Wait(program)
-	test.Expect(t, failure, "ok")
+	ended, err := service.Wait(program)
+	test.Expect(t, err, "ok")
 
 	got := platform.answers(initial)
 
@@ -82,19 +82,19 @@ func Test_l08_l09_retarget_is_busy_under_an_exclusive_lease_and_then_ends_the_ol
 	service, platform := serviced(t)
 	_, old, _ := linked(t, service.Kernel, platform)
 	successor := spawn(t, service.Kernel, platform)
-	lease, failure := service.Reserve(old, "display", 1)
-	test.Expect(t, failure, "ok")
+	lease, err := service.Reserve(old, "display", 1)
+	test.Expect(t, err, "ok")
 	test.Expect(t, service.Retarget(old, successor), "BUSY")
 	test.Expect(t, service.Release(lease), "ok")
 	test.Expect(t, service.Retarget(old, successor), "ok")
 	drain(service.Kernel, platform)
 
-	if ended, failure := service.Wait(old); failure.Failed || ended.End != values.Killed {
-		t.Fatal(ended, failure.String())
+	if ended, err := service.Wait(old); err != nil || ended.End != values.Killed {
+		t.Fatal(ended, err)
 	}
 
-	_, failure = service.Wait(successor)
-	test.Expect(t, failure, "BUSY")
+	_, err = service.Wait(successor)
+	test.Expect(t, err, "BUSY")
 }
 
 func Test_k03_a_thread_that_uses_its_whole_budget_yields_to_ready_peers_but_never_starves(t *testing.T) {
@@ -112,8 +112,8 @@ func Test_k03_a_thread_that_uses_its_whole_budget_yields_to_ready_peers_but_neve
 	platform.script[running] = slices.Repeat([]values.Dispatched{{Cause: values.Yield}}, 20)
 
 	for range 18 {
-		if _, failure := current(machine).Turn(platform); failure.Failed {
-			t.Fatal(failure.String())
+		if _, err := current(machine).Turn(platform); err != nil {
+			t.Fatal(err)
 		}
 	}
 

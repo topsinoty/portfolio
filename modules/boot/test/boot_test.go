@@ -33,15 +33,15 @@ func Test_f02_the_core_boots_and_shuts_down_with_no_seeds_and_no_roles(t *testin
 func Test_f06_a_profile_missing_a_mandatory_bound_fails_closed(t *testing.T) {
 	broken := desktopSettings(t)
 	broken.Profile = bytes.Replace(broken.Profile, []byte("interrupt-ticks = 50"), []byte{}, 1)
-	_, failure := (&boot.Controller{}).Start(broken, emptyPlan(), (&fake{}).system())
-	test.Expect(t, failure, "UNSUPPORTED")
-	_, failure = (&boot.Controller{}).Start(
+	_, err := (&boot.Controller{}).Start(broken, emptyPlan(), (&fake{}).system())
+	test.Expect(t, err, "UNSUPPORTED")
+	_, err = (&boot.Controller{}).Start(
 		desktopSettings(t),
 		emptyPlan(),
 		(&fake{interruptTicks: 500}).system(),
 	)
 
-	test.Expect(t, failure, "UNSUPPORTED")
+	test.Expect(t, err, "UNSUPPORTED")
 }
 
 func Test_b02_v02_a_malformed_setting_prevents_startup_and_never_touches_a_live_epoch(t *testing.T) {
@@ -128,8 +128,8 @@ func Test_b02_v02_a_malformed_setting_prevents_startup_and_never_touches_a_live_
 	for _, bundles := range [][][]byte{{}, sound.Bundles[1:], damaged, append(slices.Clone(sound.Bundles), []byte("extra"))} {
 		given := sound
 		given.Bundles = bundles
-		_, failure := (&boot.Controller{}).Start(given, emptyPlan(), (&fake{}).system())
-		test.Expect(t, failure, "INVALID")
+		_, err := (&boot.Controller{}).Start(given, emptyPlan(), (&fake{}).system())
+		test.Expect(t, err, "INVALID")
 	}
 
 	live, platform := &boot.Controller{}, &fake{}
@@ -137,12 +137,12 @@ func Test_b02_v02_a_malformed_setting_prevents_startup_and_never_touches_a_live_
 
 	for _, broken := range cases {
 		refusedStart := &boot.Controller{}
-		_, failure := refusedStart.Start(broken.given, emptyPlan(), platform.system())
-		test.Expect(t, failure, broken.want)
-		_, failure = live.Start(broken.given, emptyPlan(), platform.system())
-		test.Expect(t, failure, "CONFLICT")
-		_, failure = refusedStart.Deliver("Focus", []byte("{}"), platform.system())
-		test.Expect(t, failure, "CLOSED")
+		_, err := refusedStart.Start(broken.given, emptyPlan(), platform.system())
+		test.Expect(t, err, broken.want)
+		_, err = live.Start(broken.given, emptyPlan(), platform.system())
+		test.Expect(t, err, "CONFLICT")
+		_, err = refusedStart.Deliver("Focus", []byte("{}"), platform.system())
+		test.Expect(t, err, "CLOSED")
 
 		if platform.domains != 0 {
 			t.Fatal(platform.domains)
@@ -155,8 +155,8 @@ func Test_b02_v02_a_malformed_setting_prevents_startup_and_never_touches_a_live_
 func Test_b01_b07_a_second_start_conflicts_and_a_stale_epoch_is_closed(t *testing.T) {
 	controller, platform := &boot.Controller{}, &fake{}
 	epoch := started(t, controller, desktopSettings(t), emptyPlan(), platform)
-	_, failure := controller.Start(desktopSettings(t), emptyPlan(), platform.system())
-	test.Expect(t, failure, "CONFLICT")
+	_, err := controller.Start(desktopSettings(t), emptyPlan(), platform.system())
+	test.Expect(t, err, "CONFLICT")
 	test.Expect(t, controller.Shutdown(epoch, platform.system()), "ok")
 	test.Expect(t, controller.Shutdown(epoch, platform.system()), "CLOSED")
 
@@ -171,28 +171,28 @@ func Test_b02_b06_an_unrelated_choice_prevents_startup_and_leaves_nothing_runnin
 	requested := emptyPlan()
 	requested.Roles = []values.Contract{files}
 	requested.Choices = []boot.Choice{{Role: files, Artifact: "sha256:unrelated"}}
-	_, failure := controller.Start(desktopSettings(t), requested, platform.system())
-	test.Expect(t, failure, "INVALID")
+	_, err := controller.Start(desktopSettings(t), requested, platform.system())
+	test.Expect(t, err, "INVALID")
 
 	if platform.domains != 0 {
 		t.Fatal(platform.domains)
 	}
 
-	_, failure = controller.Deliver("Focus", []byte("{}"), platform.system())
-	test.Expect(t, failure, "CLOSED")
+	_, err = controller.Deliver("Focus", []byte("{}"), platform.system())
+	test.Expect(t, err, "CLOSED")
 	started(t, controller, desktopSettings(t), emptyPlan(), platform)
 }
 
 func Test_b02_a_policy_naming_a_facility_the_platform_lacks_prevents_startup(t *testing.T) {
 	policy := `{"id": "desktop", "approve": [], "facilities": [{"service": "os.missing#Screen", "role": "os.display#Display"}]}`
-	_, failure := (&boot.Controller{}).Start(trapSettings(t, policy), emptyPlan(), (&fake{}).system())
-	test.Expect(t, failure, "UNSUPPORTED")
+	_, err := (&boot.Controller{}).Start(trapSettings(t, policy), emptyPlan(), (&fake{}).system())
+	test.Expect(t, err, "UNSUPPORTED")
 }
 
 func Test_d02_deliver_reaches_only_a_live_display_manager_and_never_opens_the_desktop(t *testing.T) {
 	controller, platform := &boot.Controller{}, &fake{}
-	_, failure := controller.Deliver("Focus", []byte("{}"), platform.system())
-	test.Expect(t, failure, "CLOSED")
+	_, err := controller.Deliver("Focus", []byte("{}"), platform.system())
+	test.Expect(t, err, "CLOSED")
 	started(t, controller, desktopSettings(t), emptyPlan(), platform)
 
 	attempts := []struct {
@@ -207,8 +207,8 @@ func Test_d02_deliver_reaches_only_a_live_display_manager_and_never_opens_the_de
 	}
 
 	for _, attempt := range attempts {
-		_, failure := controller.Deliver(attempt.operation, []byte(attempt.input), platform.system())
-		test.Expect(t, failure, attempt.want)
+		_, err := controller.Deliver(attempt.operation, []byte(attempt.input), platform.system())
+		test.Expect(t, err, attempt.want)
 	}
 }
 
@@ -217,7 +217,7 @@ func Test_b03_initialize_establishes_policy_accounting_and_a_control_path_that_p
 ) {
 	controller, platform := &boot.Controller{}, &fake{}
 
-	if _, failure := platform.system().Kernel.Epoch(); !failure.Failed {
+	if _, err := platform.system().Kernel.Epoch(); err == nil {
 		t.Fatal("epoch before start")
 	}
 
@@ -230,8 +230,8 @@ func Test_b03_initialize_establishes_policy_accounting_and_a_control_path_that_p
 		} `toml:"capacity"`
 	}
 
-	if failure := toml.Unmarshal(shipped(t, "os/etc/profile.toml"), &declared); failure != nil {
-		t.Fatal(failure)
+	if err := toml.Unmarshal(shipped(t, "os/etc/profile.toml"), &declared); err != nil {
+		t.Fatal(err)
 	}
 
 	live, _ := platform.system().Kernel.Epoch()
@@ -253,8 +253,8 @@ func Test_b03_initialize_establishes_policy_accounting_and_a_control_path_that_p
 	spawned := 0
 
 	for {
-		if _, failure := live.Spawn(kernel.Loader, staged.Module, platform); failure.Failed {
-			test.Expect(t, failure, "EXHAUSTED")
+		if _, err := live.Spawn(kernel.Loader, staged.Module, platform); err != nil {
+			test.Expect(t, err, "EXHAUSTED")
 
 			break
 		}
@@ -268,7 +268,7 @@ func Test_b03_initialize_establishes_policy_accounting_and_a_control_path_that_p
 
 	test.Expect(t, controller.Shutdown(epoch, platform.system()), "ok")
 
-	if _, failure := platform.system().Kernel.Epoch(); !failure.Failed {
+	if _, err := platform.system().Kernel.Epoch(); err == nil {
 		t.Fatal("epoch after shutdown")
 	}
 }
@@ -277,8 +277,8 @@ func Test_a_run_without_a_supervisor_or_journal_drops_its_faults_and_runs_the_ke
 	controller, platform := &boot.Controller{}, &fake{}
 	started(t, controller, desktopSettings(t), desktopPlan(t), platform)
 	platform.traps = []scriptedTrap{{}}
-	_, failure := controller.Deliver("Focus", []byte("{}"), platform.system())
-	test.Expect(t, failure, "UNKNOWN")
-	_, failure = controller.Advance(10, platform.system())
-	test.Expect(t, failure, "ok")
+	_, err := controller.Deliver("Focus", []byte("{}"), platform.system())
+	test.Expect(t, err, "UNKNOWN")
+	_, err = controller.Advance(10, platform.system())
+	test.Expect(t, err, "ok")
 }

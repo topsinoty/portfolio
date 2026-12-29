@@ -91,13 +91,13 @@ func (epoch *Epoch) pick() string {
 	return picked
 }
 
-func (epoch *Epoch) Turn(platform Platform) (Turn, values.Failure) {
-	if failure := epoch.reap(platform); failure.Failed {
-		return Turn{}, failure
+func (epoch *Epoch) Turn(platform Platform) (Turn, error) {
+	if err := epoch.reap(platform); err != nil {
+		return Turn{}, err
 	}
 
 	if len(epoch.Ready) == 0 {
-		return Turn{Idle: true}, values.Failure{}
+		return Turn{Idle: true}, nil
 	}
 
 	thread := epoch.pick()
@@ -105,7 +105,7 @@ func (epoch *Epoch) Turn(platform Platform) (Turn, values.Failure) {
 	found, known := epoch.Threads[thread]
 
 	if !known || found.State != values.Ready {
-		return Turn{}, values.Failure{}
+		return Turn{}, nil
 	}
 
 	found.State = values.Running
@@ -119,7 +119,7 @@ func (epoch *Epoch) Turn(platform Platform) (Turn, values.Failure) {
 	}
 
 	domain := epoch.domain(process)
-	returned, failure := platform.Dispatch(domain, thread, epoch.Capacity.Budget)
+	returned, err := platform.Dispatch(domain, thread, epoch.Capacity.Budget)
 
 	found.State = values.Ready
 
@@ -130,29 +130,29 @@ func (epoch *Epoch) Turn(platform Platform) (Turn, values.Failure) {
 	misplaced := returned.Code != nil && returned.Cause != values.Exit
 
 	switch {
-	case failure.Failed || returned.Cause == values.Fault || misplaced:
+	case err != nil || returned.Cause == values.Fault || misplaced:
 		return Turn{}, epoch.End(process, values.Faulted, platform)
 	case returned.Cause == values.Trap:
-		received, failure := platform.Receive(domain, thread)
+		received, err := platform.Receive(domain, thread)
 
-		if failure.Failed || input.Validate.Struct(received) != nil {
+		if err != nil || input.Validate.Struct(received) != nil {
 			return Turn{}, epoch.End(process, values.Faulted, platform)
 		}
 
-		failure = epoch.Route(process, thread, received.Alias, received.Operation, received.Payload, platform)
+		err = epoch.Route(process, thread, received.Alias, received.Operation, received.Payload, platform)
 
-		if failure.Failed {
-			return Turn{}, failure
+		if err != nil {
+			return Turn{}, err
 		}
 	case returned.Cause == values.Exit:
-		if failure := epoch.exited(process, thread, returned.Code, call, platform); failure.Failed {
-			return Turn{}, failure
+		if err := epoch.exited(process, thread, returned.Code, call, platform); err != nil {
+			return Turn{}, err
 		}
 	}
 
 	epoch.settle()
 
-	return Turn{}, values.Failure{}
+	return Turn{}, nil
 }
 
 func (epoch *Epoch) exited(
@@ -160,7 +160,7 @@ func (epoch *Epoch) exited(
 	code *int32,
 	call string,
 	platform Platform,
-) values.Failure {
+) error {
 	owner, known := epoch.Processes[process]
 
 	initial := known && len(owner.Threads) > 0 && owner.Threads[0] == thread
@@ -181,23 +181,23 @@ func (epoch *Epoch) exited(
 	record, recorded := epoch.Calls[call]
 
 	if !recorded {
-		return values.Failure{}
+		return nil
 	}
 
 	delete(epoch.Calls, call)
-	received, failure := platform.Receive(epoch.domain(process), thread)
+	received, err := platform.Receive(epoch.domain(process), thread)
 
 	result := received.Payload
 
-	if failure.Failed {
-		result = values.Encoded(failure)
+	if err != nil {
+		result = values.Encoded(err)
 	}
 
-	if _, _, isOutcome := values.Parse(result); !isOutcome {
-		broken := values.Encoded(values.Interrupted(values.Failed))
+	if _, isOutcome, _ := values.Parse(result); !isOutcome {
+		broken := values.Encoded(values.Failed)
 
-		if failure := epoch.reply(call, record, broken, platform); failure.Failed {
-			return failure
+		if err := epoch.reply(call, record, broken, platform); err != nil {
+			return err
 		}
 
 		return epoch.End(process, values.Faulted, platform)
@@ -206,20 +206,20 @@ func (epoch *Epoch) exited(
 	return epoch.reply(call, record, result, platform)
 }
 
-func (epoch *Epoch) run(budget uint64, platform Platform) (bool, values.Failure) {
-	now, failure := platform.Now()
+func (epoch *Epoch) run(budget uint64, platform Platform) (bool, error) {
+	now, err := platform.Now()
 
 	deadline := values.Saturating(now, budget)
 
-	for !failure.Failed && now < deadline && len(epoch.asked) == 0 {
+	for err == nil && now < deadline && len(epoch.asked) == 0 {
 		turn, stopped := epoch.Turn(platform)
 
-		if stopped.Failed || turn.Idle {
+		if stopped != nil || turn.Idle {
 			return false, stopped
 		}
 
-		now, failure = platform.Now()
+		now, err = platform.Now()
 	}
 
-	return len(epoch.Ready) > 0 || len(epoch.asked) > 0, failure
+	return len(epoch.Ready) > 0 || len(epoch.asked) > 0, err
 }

@@ -37,35 +37,35 @@ type Controller struct {
 	attempts    uint64
 }
 
-func (boot *Controller) Start(given Settings, requested Plan, system System) (string, values.Failure) {
+func (boot *Controller) Start(given Settings, requested Plan, system System) (string, error) {
 	if boot.epoch != "" {
-		return "", values.Rejected(values.Conflict)
+		return "", values.Conflict
 	}
 
 	if boot.quarantined {
-		return "", values.Rejected(values.Denied)
+		return "", values.Denied
 	}
 
-	if failure := boot.configure(given); failure.Failed {
-		return "", failure
+	if err := boot.configure(given); err != nil {
+		return "", err
 	}
 
-	if failure := boot.validate(requested, system); failure.Failed {
-		return "", failure
+	if err := boot.validate(requested, system); err != nil {
+		return "", err
 	}
 
 	boot.attempts++
 
-	now, failure := system.Now()
+	now, err := system.Now()
 
-	if failure.Failed {
-		return "", failure
+	if err != nil {
+		return "", err
 	}
 
 	epoch := "epoch-" + strconv.FormatUint(now, 10) + "-" + strconv.FormatUint(boot.attempts, 10)
 
-	if failure := system.Initialize(epoch, requested.Policy, boot.profile.capacity()); failure.Failed {
-		return "", failure
+	if err := system.Initialize(epoch, requested.Policy, boot.profile.capacity()); err != nil {
+		return "", err
 	}
 
 	boot.epoch = epoch
@@ -74,28 +74,28 @@ func (boot *Controller) Start(given Settings, requested Plan, system System) (st
 	boot.journal = role(requested, journalRole)
 	boot.loader.Epoch = epoch
 
-	if failure := boot.bringUp(requested, system); failure.Failed {
+	if err := boot.bringUp(requested, system); err != nil {
 		boot.unwind(system)
 
-		return "", failure
+		return "", err
 	}
 
 	boot.observe("boot", "epoch "+epoch+" operational", system)
 
-	return epoch, values.Failure{}
+	return epoch, nil
 }
 
-func (boot *Controller) configure(given Settings) values.Failure {
-	declared, loading, failure := open(given)
+func (boot *Controller) configure(given Settings) error {
+	declared, loading, err := open(given)
 
-	if failure.Failed {
-		return failure
+	if err != nil {
+		return err
 	}
 
-	decided, failure := input.JSON[policy](given.Policy, "required")
+	decided, err := input.JSON[policy](given.Policy, "required")
 
-	if failure.Failed {
-		return failure
+	if err != nil {
+		return err
 	}
 
 	loading.Ceiling = declared.Limits
@@ -106,30 +106,30 @@ func (boot *Controller) configure(given Settings) values.Failure {
 	boot.policy = decided
 	boot.loader = loading
 
-	return values.Failure{}
+	return nil
 }
 
-func (boot *Controller) validate(requested Plan, system System) values.Failure {
-	probed, failure := system.Probe()
+func (boot *Controller) validate(requested Plan, system System) error {
+	probed, err := system.Probe()
 
-	if failure.Failed {
-		return failure
+	if err != nil {
+		return err
 	}
 
 	for _, facility := range boot.policy.Facilities {
 		if !slices.Contains(probed.Facilities, facility.Service) {
-			return values.Rejected(values.Unsupported)
+			return values.Unsupported
 		}
 	}
 
 	offered := slices.Contains(probed.Profiles, requested.Profile)
 
 	if requested.Profile != boot.profile.ID || !offered || !boot.profile.met(probed.Bounds) {
-		return values.Rejected(values.Unsupported)
+		return values.Unsupported
 	}
 
 	if requested.Policy != boot.policy.ID {
-		return values.Rejected(values.Invalid)
+		return values.Invalid
 	}
 
 	roles := map[values.Contract]bool{}
@@ -139,67 +139,67 @@ func (boot *Controller) validate(requested Plan, system System) values.Failure {
 	}
 
 	if len(roles) != len(requested.Choices) {
-		return values.Rejected(values.Conflict)
+		return values.Conflict
 	}
 
-	return values.Failure{}
+	return nil
 }
 
-func (boot *Controller) bringUp(requested Plan, system System) values.Failure {
-	if failure := boot.stage(requested); failure.Failed {
-		return failure
+func (boot *Controller) bringUp(requested Plan, system System) error {
+	if err := boot.stage(requested); err != nil {
+		return err
 	}
 
-	started, failure := boot.require(requested.Roles, system)
+	started, err := boot.require(requested.Roles, system)
 
-	if failure.Failed {
-		return failure
+	if err != nil {
+		return err
 	}
 
-	if failure := boot.await(started, system); failure.Failed {
-		return failure
+	if err := boot.await(started, system); err != nil {
+		return err
 	}
 
 	return boot.openDesktop(system)
 }
 
-func (boot *Controller) stage(requested Plan) values.Failure {
+func (boot *Controller) stage(requested Plan) error {
 	for _, seed := range requested.Seeds {
-		if _, failure := boot.loader.Load(seed); failure.Failed {
-			return failure
+		if _, err := boot.loader.Load(seed); err != nil {
+			return err
 		}
 	}
 
 	for _, chosen := range requested.Choices {
-		if failure := boot.loader.Choose(chosen.Role, chosen.Artifact); failure.Failed {
-			return failure
+		if err := boot.loader.Choose(chosen.Role, chosen.Artifact); err != nil {
+			return err
 		}
 	}
 
-	return values.Failure{}
+	return nil
 }
 
-func (boot *Controller) require(roles []values.Contract, system System) ([]string, values.Failure) {
+func (boot *Controller) require(roles []values.Contract, system System) ([]string, error) {
 	var started []string
 
 	for _, required := range roles {
-		instance, failure := boot.loader.Require(required, system)
+		instance, err := boot.loader.Require(required, system)
 
-		if failure.Failed {
-			return started, failure
+		if err != nil {
+			return started, err
 		}
 
 		started = append(started, instance)
 	}
 
-	return started, values.Failure{}
+	return started, nil
 }
 
-func (boot *Controller) await(started []string, system System) values.Failure {
-	now, failure := system.Now()
+func (boot *Controller) await(started []string, system System) error {
+	now, err := system.Now()
 
-	if failure.Failed {
-		return failure
+	if err != nil {
+		return err
 	}
 
 	deadline := values.Saturating(now, boot.profile.Clock.TransitionTicks)
@@ -209,20 +209,20 @@ func (boot *Controller) await(started []string, system System) values.Failure {
 	}
 
 	for slices.ContainsFunc(started, starting) {
-		now, failure := system.Now()
+		now, err := system.Now()
 
-		if failure.Failed {
-			return failure
+		if err != nil {
+			return err
 		}
 
 		if now >= deadline {
-			return values.Rejected(values.Timeout)
+			return values.Timeout
 		}
 
-		if _, failure := boot.run(boot.profile.Clock.InterruptTicks, system); failure.Failed {
-			return failure
+		if _, err := boot.run(boot.profile.Clock.InterruptTicks, system); err != nil {
+			return err
 		}
 	}
 
-	return values.Failure{}
+	return nil
 }

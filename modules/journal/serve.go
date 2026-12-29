@@ -13,10 +13,10 @@ import (
 var kept journal.Log
 
 func record(category service.ID, detail string) wire.Unit {
-	origin, failure := wire.Take(process.Origin())
+	origin, err := wire.Take(process.Origin())
 
-	if failure != nil {
-		return wire.Done(failure)
+	if err != nil {
+		return wire.Done(err)
 	}
 
 	kept.Add(journal.Entry{

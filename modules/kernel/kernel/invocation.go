@@ -21,7 +21,7 @@ func (epoch *Epoch) Receive() (values.Asked, bool) {
 	return values.Asked{}, false
 }
 
-func (epoch *Epoch) Respond(call string, outcome []byte, platform Platform) values.Failure {
+func (epoch *Epoch) Respond(call string, outcome []byte, platform Platform) error {
 	if epoch.awaiting[call] {
 		delete(epoch.awaiting, call)
 
@@ -29,7 +29,7 @@ func (epoch *Epoch) Respond(call string, outcome []byte, platform Platform) valu
 	}
 
 	if _, parked := epoch.unbound[call]; !parked {
-		return values.Rejected(values.Missing)
+		return values.Missing
 	}
 
 	delete(epoch.unbound, call)
@@ -37,7 +37,7 @@ func (epoch *Epoch) Respond(call string, outcome []byte, platform Platform) valu
 	record, known := epoch.Calls[call]
 
 	if !known {
-		return values.Failure{}
+		return nil
 	}
 
 	delete(epoch.Calls, call)
@@ -45,21 +45,21 @@ func (epoch *Epoch) Respond(call string, outcome []byte, platform Platform) valu
 	return epoch.reply(call, record, outcome, platform)
 }
 
-func (epoch *Epoch) Forward(caller Caller, call, process string, platform Platform) values.Failure {
+func (epoch *Epoch) Forward(caller Caller, call, process string, platform Platform) error {
 	if !caller.trusted() {
-		return values.Rejected(values.Denied)
+		return values.Denied
 	}
 
 	waiting, parked := epoch.unbound[call]
 
 	if !parked {
-		return values.Rejected(values.Missing)
+		return values.Missing
 	}
 
-	thread, failure := epoch.ForkThread(Loader, process, entry(waiting), waiting.Payload, platform)
+	thread, err := epoch.ForkThread(Loader, process, entry(waiting), waiting.Payload, platform)
 
-	if failure.Failed {
-		return failure
+	if err != nil {
+		return err
 	}
 
 	delete(epoch.unbound, call)
@@ -74,10 +74,10 @@ func (epoch *Epoch) Forward(caller Caller, call, process string, platform Platfo
 
 	epoch.settle()
 
-	return values.Failure{}
+	return nil
 }
 
-func (epoch *Epoch) reap(platform Platform) values.Failure {
+func (epoch *Epoch) reap(platform Platform) error {
 	for _, call := range slices.Sorted(maps.Keys(epoch.forwarded)) {
 		if _, live := epoch.Calls[call]; live {
 			continue
@@ -86,8 +86,8 @@ func (epoch *Epoch) reap(platform Platform) values.Failure {
 		process := epoch.forwarded[call]
 		delete(epoch.forwarded, call)
 
-		if failure := epoch.finish(process, platform); failure.Failed {
-			return failure
+		if err := epoch.finish(process, platform); err != nil {
+			return err
 		}
 	}
 
@@ -98,12 +98,12 @@ func (epoch *Epoch) reap(platform Platform) values.Failure {
 
 		delete(epoch.retiring, process)
 
-		if failure := epoch.finish(process, platform); failure.Failed {
-			return failure
+		if err := epoch.finish(process, platform); err != nil {
+			return err
 		}
 	}
 
-	return values.Failure{}
+	return nil
 }
 
 func (epoch *Epoch) called(process string) bool {
@@ -116,9 +116,9 @@ func (epoch *Epoch) called(process string) bool {
 	return false
 }
 
-func (epoch *Epoch) finish(process string, platform Platform) values.Failure {
+func (epoch *Epoch) finish(process string, platform Platform) error {
 	if !epoch.live(process) {
-		return values.Failure{}
+		return nil
 	}
 
 	return epoch.End(process, values.Killed, platform)

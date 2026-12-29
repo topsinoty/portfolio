@@ -12,9 +12,9 @@ import (
 
 func admitted(machine *kernel.Kernel, platform kernel.Platform, caller string) string {
 	for {
-		turn, failure := current(machine).Turn(platform)
+		turn, err := current(machine).Turn(platform)
 
-		if failure.Failed || turn.Idle {
+		if err != nil || turn.Idle {
 			return ""
 		}
 
@@ -77,8 +77,8 @@ func Test_l09_a_call_admitted_before_cutover_drains_on_the_old_provider_and_a_la
 func Test_l07_l09_l10_a_withdrawn_provider_drains_its_admitted_call_and_a_later_call_is_missing(t *testing.T) {
 	machine, platform := booted(t), scripted()
 	consumer, old, _ := linked(t, machine, platform)
-	_, failure := current(machine).Reserve(kernel.Loader, old, "display", 1)
-	test.Expect(t, failure, "ok")
+	_, err := current(machine).Reserve(kernel.Loader, old, "display", 1)
+	test.Expect(t, err, "ok")
 
 	first := initial(machine, consumer)
 	platform.script[first] = []values.Dispatched{{Cause: values.Trap}}

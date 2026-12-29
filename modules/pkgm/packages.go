@@ -3,6 +3,7 @@
 package main
 
 import (
+	"errors"
 	"maps"
 	"slices"
 
@@ -20,11 +21,11 @@ const installed = "packages/installed"
 
 type records = map[string][]byte
 
-func stored() (records, *types.Error) {
-	found, failure := wire.Take(storage.Get(installed))
+func stored() (records, error) {
+	found, err := wire.Take(storage.Get(installed))
 
-	if failure != nil {
-		return records{}, failure
+	if err != nil {
+		return records{}, err
 	}
 
 	bytes := found.Some()
@@ -33,44 +34,44 @@ func stored() (records, *types.Error) {
 		return records{}, nil
 	}
 
-	kept, broken := input.JSON[records](bytes.Slice(), "required")
+	kept, err := input.JSON[records](bytes.Slice(), "required")
 
-	return kept, wire.Refusal(broken)
+	return kept, err
 }
 
-func commit(kept records) *types.Error {
-	_, failure := wire.Take(storage.Put(cm.ToList(values.Encode(kept)), installed))
+func commit(kept records) error {
+	_, err := wire.Take(storage.Put(cm.ToList(values.Encode(kept)), installed))
 
-	return failure
+	return err
 }
 
-func retained(module types.ID) (cm.List[uint8], *types.Error) {
-	kept, failure := stored()
+func retained(module types.ID) (cm.List[uint8], error) {
+	kept, err := stored()
 
-	if failure != nil {
-		return cm.List[uint8]{}, failure
+	if err != nil {
+		return cm.List[uint8]{}, err
 	}
 
 	bytes, present := kept[string(module)]
 
 	if !present {
-		return cm.List[uint8]{}, wire.Rejected(types.ReasonMissing)
+		return cm.List[uint8]{}, values.Missing
 	}
 
 	return cm.ToList(bytes), nil
 }
 
-func install(artifact cm.List[uint8]) (types.ID, *types.Error) {
-	inspected, failure := wire.Take(loader.Inspect(artifact))
+func install(artifact cm.List[uint8]) (types.ID, error) {
+	inspected, err := wire.Take(loader.Inspect(artifact))
 
-	if failure != nil {
-		return "", failure
+	if err != nil {
+		return "", err
 	}
 
-	kept, failure := stored()
+	kept, err := stored()
 
-	if failure != nil {
-		return "", failure
+	if err != nil {
+		return "", err
 	}
 
 	module := inspected.Module
@@ -84,69 +85,69 @@ func install(artifact cm.List[uint8]) (types.ID, *types.Error) {
 	return module, commit(kept)
 }
 
-func listInstalled() (types.Ids, *types.Error) {
-	kept, failure := stored()
+func listInstalled() (types.Ids, error) {
+	kept, err := stored()
 
-	return wire.Ids(slices.Sorted(maps.Keys(kept))), failure
+	return wire.Ids(slices.Sorted(maps.Keys(kept))), err
 }
 
-func describe(module types.ID) (types.Manifest, *types.Error) {
-	artifact, failure := retained(module)
+func describe(module types.ID) (types.Manifest, error) {
+	artifact, err := retained(module)
 
-	if failure != nil {
-		return types.Manifest{}, failure
+	if err != nil {
+		return types.Manifest{}, err
 	}
 
-	inspected, failure := wire.Take(loader.Inspect(artifact))
+	inspected, err := wire.Take(loader.Inspect(artifact))
 
-	if failure != nil {
-		return types.Manifest{}, failure
+	if err != nil {
+		return types.Manifest{}, err
 	}
 
 	if inspected.Module != module {
-		return types.Manifest{}, wire.Rejected(types.ReasonInvalid)
+		return types.Manifest{}, values.Invalid
 	}
 
 	return inspected.Manifest, nil
 }
 
-func start(module types.ID) (types.ID, *types.Error) {
-	artifact, failure := retained(module)
+func start(module types.ID) (types.ID, error) {
+	artifact, err := retained(module)
 
-	if failure != nil {
-		return "", failure
+	if err != nil {
+		return "", err
 	}
 
-	staged, failure := wire.Take(loader.Load(artifact))
+	staged, err := wire.Take(loader.Load(artifact))
 
-	if failure != nil {
-		return "", failure
+	if err != nil {
+		return "", err
 	}
 
 	if staged != module {
-		return "", wire.Rejected(types.ReasonInvalid)
+		return "", values.Invalid
 	}
 
 	return wire.Take(loader.Activate(module))
 }
 
-func remove(module types.ID) *types.Error {
-	kept, failure := stored()
+func remove(module types.ID) error {
+	kept, err := stored()
 
-	if failure != nil {
-		return failure
+	if err != nil {
+		return err
 	}
 
 	if _, present := kept[string(module)]; !present {
-		return wire.Rejected(types.ReasonMissing)
+		return values.Missing
 	}
 
 	delete(kept, string(module))
 
-	_, failure = wire.Take(loader.Unload(module))
+	_, err = wire.Take(loader.Unload(module))
 
-	if failure != nil && !wire.RefusedAs(failure, types.ReasonMissing) {
-		return failure
+	if err != nil && !errors.Is(err, values.Missing) {
+		return err
 	}
 
 	return commit(kept)

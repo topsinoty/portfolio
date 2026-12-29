@@ -18,7 +18,7 @@ import (
 type listed = cm.Result[types.Contracts, types.Contracts, types.Error]
 
 func list() listed {
-	found, failure := wire.Take(loader.ListReleases())
+	found, err := wire.Take(loader.ListReleases())
 
 	releases := slices.SortedFunc(
 		slices.Values(found.Slice()),
@@ -31,7 +31,7 @@ func list() listed {
 		},
 	)
 
-	return wire.Answer[listed](types.Contracts(cm.ToList(releases)), failure)
+	return wire.Answer[listed](types.Contracts(cm.ToList(releases)), err)
 }
 
 func init() {

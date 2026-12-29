@@ -45,12 +45,12 @@ func (manifest Manifest) exportsTwice() bool {
 	return len(exported) != len(manifest.Exports)
 }
 
-func parse(source []byte) (Manifest, values.Failure) {
-	manifest, failure := input.TOML[Manifest](source, values.Invalid)
+func parse(source []byte) (Manifest, error) {
+	manifest, err := input.TOML[Manifest](source, values.Invalid)
 
-	if failure.Failed || !utf8.Valid(source) || manifest.exportsTwice() {
-		return Manifest{}, values.Rejected(values.Invalid)
+	if err != nil || !utf8.Valid(source) || manifest.exportsTwice() {
+		return Manifest{}, values.Invalid
 	}
 
-	return manifest, values.Failure{}
+	return manifest, nil
 }

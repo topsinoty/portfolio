@@ -3,8 +3,11 @@
 package main
 
 import (
+	"errors"
+
 	"go.bytecodealliance.org/cm"
 
+	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/contracts/wire"
 	"topsinoty.com/modules/display-manager/display-manager"
 	"topsinoty.com/os/share/contracts/call/display"
@@ -17,21 +20,21 @@ var (
 	opened  bool
 )
 
-func present(shown displaymanager.Desk) *types.Error {
-	_, failure := wire.Take(display.Present(
+func present(shown displaymanager.Desk) error {
+	_, err := wire.Take(display.Present(
 		shown.Focused,
 		types.Terminals(cm.ToList(shown.Terminals)),
 		types.Windows(cm.ToList(shown.Windows)),
 	))
 
-	return failure
+	return err
 }
 
-func commit(next displaymanager.Desk) *types.Error {
-	revision, failure := wire.Take(session.Save(next.Snapshot()))
+func commit(next displaymanager.Desk) error {
+	revision, err := wire.Take(session.Save(next.Snapshot()))
 
-	if failure != nil {
-		return failure
+	if err != nil {
+		return err
 	}
 
 	next.Revision = revision
@@ -41,49 +44,49 @@ func commit(next displaymanager.Desk) *types.Error {
 	return present(next)
 }
 
-func change(action func(*displaymanager.Desk) *types.Error) *types.Error {
+func change(action func(*displaymanager.Desk) error) error {
 	if !opened {
-		return wire.Rejected(types.ReasonClosed)
+		return values.Closed
 	}
 
 	next := current.Clone()
 
-	if failure := action(&next); failure != nil {
-		return failure
+	if err := action(&next); err != nil {
+		return err
 	}
 
-	failure := commit(next)
+	err := commit(next)
 
-	if !wire.RefusedAs(failure, types.ReasonConflict) {
-		return failure
+	if !errors.Is(err, values.Conflict) {
+		return err
 	}
 
-	shown, _, failure := latest()
+	shown, _, err := latest()
 
-	if failure != nil {
-		return failure
+	if err != nil {
+		return err
 	}
 
 	current = shown
 
 	next = shown.Clone()
 
-	if failure := action(&next); failure != nil {
+	if err := action(&next); err != nil {
 		if unseen := present(shown); unseen != nil {
 			return unseen
 		}
 
-		return failure
+		return err
 	}
 
 	return commit(next)
 }
 
-func latest() (displaymanager.Desk, bool, *types.Error) {
-	found, failure := wire.Take(session.Restore())
+func latest() (displaymanager.Desk, bool, error) {
+	found, err := wire.Take(session.Restore())
 
-	if failure != nil {
-		return displaymanager.Desk{}, false, failure
+	if err != nil {
+		return displaymanager.Desk{}, false, err
 	}
 
 	if snapshot := found.Some(); snapshot != nil {
@@ -94,20 +97,20 @@ func latest() (displaymanager.Desk, bool, *types.Error) {
 }
 
 func openDesktop() wire.Unit {
-	shown, kept, failure := latest()
+	shown, kept, err := latest()
 
-	if failure == nil {
-		failure = present(shown)
+	if err == nil {
+		err = present(shown)
 	}
 
-	if failure == nil && !kept {
-		shown.Revision, failure = wire.Take(session.Save(shown.Snapshot()))
+	if err == nil && !kept {
+		shown.Revision, err = wire.Take(session.Save(shown.Snapshot()))
 	}
 
-	if failure == nil {
+	if err == nil {
 		current = shown
 		opened = true
 	}
 
-	return wire.Done(failure)
+	return wire.Done(err)
 }

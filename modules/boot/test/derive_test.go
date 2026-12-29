@@ -3,6 +3,7 @@ package boot_test
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"slices"
 	"testing"
 
@@ -10,6 +11,7 @@ import (
 
 	"topsinoty.com/modules/boot/boot"
 	"topsinoty.com/modules/contracts/test"
+	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/libauthpol"
 )
 
@@ -21,8 +23,8 @@ func shippedSeeds(t *testing.T) ([]byte, [][]byte) {
 		Seeds []string `toml:"seeds"`
 	}
 
-	if failure := toml.Unmarshal(source, &written); failure != nil {
-		t.Fatal(failure)
+	if err := toml.Unmarshal(source, &written); err != nil {
+		t.Fatal(err)
 	}
 
 	var seeds [][]byte
@@ -36,8 +38,8 @@ func shippedSeeds(t *testing.T) ([]byte, [][]byte) {
 
 func Test_b10_the_built_policy_is_what_the_shipped_seeds_declare_for_the_roles_they_fill(t *testing.T) {
 	source, seeds := shippedSeeds(t)
-	found, failure := boot.Derive(source, seeds, desktopSettings(t))
-	test.Expect(t, failure, "ok")
+	found, err := boot.Derive(source, seeds, desktopSettings(t))
+	test.Expect(t, err, "ok")
 
 	if !bytes.Equal(found.Policy, shipped(t, "os/etc/policy.json")) || len(found.Roles) != 6 ||
 		len(found.Choices) != 1 {
@@ -48,8 +50,8 @@ func Test_b10_the_built_policy_is_what_the_shipped_seeds_declare_for_the_roles_t
 		Approve []libauthpol.Rule `json:"approve"`
 	}
 
-	if failure := json.Unmarshal(found.Policy, &declared); failure != nil {
-		t.Fatal(failure)
+	if err := json.Unmarshal(found.Policy, &declared); err != nil {
+		t.Fatal(err)
 	}
 
 	for _, rule := range declared.Approve {
@@ -95,10 +97,12 @@ func Test_b10_v02_a_plan_its_seeds_do_not_match_derives_nothing(t *testing.T) {
 	}
 
 	for index, asked := range cases {
-		found, failure := boot.Derive(asked.source, asked.seeds, desktopSettings(t))
+		found, err := boot.Derive(asked.source, asked.seeds, desktopSettings(t))
 
-		if failure.String() != asked.want || len(found.Policy) > 0 {
-			t.Fatal(index, failure.String())
+		test.Expect(t, err, asked.want)
+
+		if len(found.Policy) > 0 {
+			t.Fatal(index)
 		}
 	}
 }
@@ -124,10 +128,10 @@ func Test_f06_every_value_the_profile_states_is_read(t *testing.T) {
 		stated++
 
 		given.Profile = bytes.Join(slices.Delete(slices.Clone(lines), index, index+1), []byte("\n"))
-		_, failure := (&boot.Controller{}).Start(given, emptyPlan(), (&fake{}).system())
+		_, err := (&boot.Controller{}).Start(given, emptyPlan(), (&fake{}).system())
 
-		if failure.String() != "UNSUPPORTED" {
-			t.Fatal(string(line), failure.String())
+		if !errors.Is(err, values.Unsupported) {
+			t.Fatal(string(line), err)
 		}
 	}
 

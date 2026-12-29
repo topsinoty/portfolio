@@ -26,7 +26,7 @@ var reasons = map[Reason]string{
 	Timeout:     "TIMEOUT",
 }
 
-func (reason Reason) String() string { return reasons[reason] }
+func (reason Reason) Error() string { return reasons[reason] }
 
 type Ending uint8
 
@@ -42,7 +42,7 @@ var endings = map[Ending]string{
 	Cancelled: "CANCELLED",
 }
 
-func (ending Ending) String() string { return endings[ending] }
+func (ending Ending) Error() string { return endings[ending] }
 
 type Cause uint8
 
@@ -80,36 +80,6 @@ const (
 var states = [...]string{"SUSPENDED", "READY", "RUNNING", "WAITING", "ACTIVE", "TERMINATED"}
 
 func (state State) String() string { return states[state] }
-
-type Failure struct {
-	Failed      bool
-	Interrupted bool
-	Reason      Reason
-	Ending      Ending
-}
-
-func (failure Failure) String() string {
-	switch {
-	case !failure.Failed:
-		return "ok"
-	case failure.Interrupted:
-		return failure.Ending.String()
-	}
-
-	return failure.Reason.String()
-}
-
-func Rejected(reason Reason) Failure {
-	return Failure{Failed: true, Reason: reason}
-}
-
-func Interrupted(ending Ending) Failure {
-	return Failure{
-		Failed:      true,
-		Interrupted: true,
-		Ending:      ending,
-	}
-}
 
 type Limits struct {
 	MemoryBytes      uint64 `json:"memoryBytes" toml:"memory-bytes" validate:"gt=0"`

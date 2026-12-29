@@ -30,17 +30,17 @@ func inventory(epoch *kernel.Epoch) [4]int {
 
 func Test_l03_an_absent_optional_provider_is_observable_and_does_not_block_activation(t *testing.T) {
 	loading, booted, platform := fresh(), epoch(t), &fake{}
-	loading.Load(artifact(single))
-	loading.Load(artifact(spec{
+	stage(t, loading, single)
+	stage(t, loading, spec{
 		name:    "b",
 		imports: []imported{{service: "A"}, {service: "C", optional: true}},
 		exports: []string{"B"},
 		needs:   []values.Need{{Target: "demo#C", Action: "Call"}},
 		threads: 1,
-	}))
+	})
 
-	instance, failure := loading.Require(contract("B"), system(booted, platform))
-	test.Expect(t, failure, "ok")
+	instance, err := loading.Require(contract("B"), system(booted, platform))
+	test.Expect(t, err, "ok")
 	test.Expect(
 		t,
 		live(
@@ -72,21 +72,21 @@ func Test_l05_repeated_activation_returns_the_one_published_instance(t *testing.
 
 func Test_l06_a_failed_activation_leaves_no_trace_and_earlier_services_stand(t *testing.T) {
 	loading, booted, platform := fresh(), epoch(t), &fake{}
-	loading.Load(artifact(single))
+	stage(t, loading, single)
 	provider, _ := loading.Require(contract("A"), system(booted, platform))
-	loading.Load(artifact(spec{
+	stage(t, loading, spec{
 		name:    "b",
 		imports: []imported{{service: "A"}},
 		exports: []string{"B"},
 		needs:   []values.Need{{Target: "demo#A", Action: "Call"}},
 		threads: 1,
-	}))
+	})
 
 	before := inventory(live(booted))
 	limit := platform.domains
 	platform.refuse = &limit
-	_, failure := loading.Require(contract("B"), system(booted, platform))
-	test.Expect(t, failure, "EXHAUSTED")
+	_, err := loading.Require(contract("B"), system(booted, platform))
+	test.Expect(t, err, "EXHAUSTED")
 
 	if inventory(live(booted)) != before || len(loading.Instances) != 1 ||
 		loading.Instances[provider] == nil {
@@ -102,7 +102,7 @@ func Test_l06_a_failed_activation_leaves_no_trace_and_earlier_services_stand(t *
 
 func Test_m05_staging_implies_no_process_or_authority_and_a_missing_provider_is_reported(t *testing.T) {
 	loading, booted, platform := fresh(), epoch(t), &fake{}
-	_, failure := loading.Load(artifact(spec{
+	_, err := loading.Load(artifact(spec{
 		name:    "b",
 		imports: []imported{{service: "A"}},
 		exports: []string{"B"},
@@ -110,14 +110,14 @@ func Test_m05_staging_implies_no_process_or_authority_and_a_missing_provider_is_
 		threads: 1,
 	}))
 
-	test.Expect(t, failure, "ok")
+	test.Expect(t, err, "ok")
 
 	if inventory(live(booted)) != [4]int{} {
 		t.Fatal(inventory(live(booted)))
 	}
 
-	_, failure = loading.Require(contract("B"), system(booted, platform))
-	test.Expect(t, failure, "MISSING")
+	_, err = loading.Require(contract("B"), system(booted, platform))
+	test.Expect(t, err, "MISSING")
 
 	if inventory(live(booted)) != [4]int{} || platform.domains != 0 || len(loading.Staged) != 1 {
 		t.Fatal(inventory(live(booted)), platform.domains, loading.Staged)
@@ -135,13 +135,13 @@ func Test_m03_m04_a_service_a_command_and_a_driver_are_admitted_from_bytes_alone
 	}
 
 	for _, described := range specs {
-		_, failure := loading.Load(artifact(described))
-		test.Expect(t, failure, "ok")
+		_, err := loading.Load(artifact(described))
+		test.Expect(t, err, "ok")
 	}
 
 	for _, role := range []string{"A", "B", "D", "C"} {
-		_, failure := loading.Require(contract(role), system(booted, platform))
-		test.Expect(t, failure, "ok")
+		_, err := loading.Require(contract(role), system(booted, platform))
+		test.Expect(t, err, "ok")
 	}
 
 	if len(loading.Instances) != 3 {
@@ -177,18 +177,16 @@ func Test_l10_a_dead_provider_is_withdrawn_its_mandatory_consumers_wait_and_opti
 	t *testing.T,
 ) {
 	loading, booted, platform := fresh(), epoch(t), &fake{}
-	loading.Load(artifact(single))
-	loading.Load(
-		artifact(spec{name: "b", imports: []imported{{service: "A"}}, exports: []string{"B"}, threads: 1}),
-	)
+	stage(t, loading, single)
+	stage(t, loading, spec{name: "b", imports: []imported{{service: "A"}}, exports: []string{"B"}, threads: 1})
 
-	loading.Load(artifact(spec{
+	stage(t, loading, spec{
 		name:    "c",
 		imports: []imported{{service: "A", optional: true}},
 		exports: []string{"C"},
 		needs:   []values.Need{{Target: "demo#A", Action: "Call"}},
 		threads: 1,
-	}))
+	})
 
 	b, _ := loading.Require(contract("B"), system(booted, platform))
 	c, _ := loading.Require(contract("C"), system(booted, platform))
@@ -222,8 +220,8 @@ func Test_l10_a_dead_provider_is_withdrawn_its_mandatory_consumers_wait_and_opti
 		t.Fatal(platform.answers)
 	}
 
-	_, failure := loading.Locate(a)
-	test.Expect(t, failure, "MISSING")
+	_, err := loading.Locate(a)
+	test.Expect(t, err, "MISSING")
 
 	ended, _ := live(booted).Wait(kernel.Loader, provider)
 

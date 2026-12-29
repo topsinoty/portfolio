@@ -29,8 +29,8 @@ func Test_k01_spawn_creates_fresh_identities_that_do_not_run_early(t *testing.T)
 		t.Fatal(state)
 	}
 
-	_, failure := current(machine).Spawn(kernel.Caller{Process: first}, "module", platform)
-	test.Expect(t, failure, "DENIED")
+	_, err := current(machine).Spawn(kernel.Caller{Process: first}, "module", platform)
+	test.Expect(t, err, "DENIED")
 }
 
 func Test_k02_fork_thread_obeys_the_owner_limit_including_its_initial_thread(t *testing.T) {
@@ -40,8 +40,8 @@ func Test_k02_fork_thread_obeys_the_owner_limit_including_its_initial_thread(t *
 	caller := kernel.Caller{Process: process}
 
 	for _, want := range []string{"ok", "ok", "EXHAUSTED"} {
-		_, failure := current(machine).ForkThread(caller, process, "work", []byte("{}"), platform)
-		test.Expect(t, failure, want)
+		_, err := current(machine).ForkThread(caller, process, "work", []byte("{}"), platform)
+		test.Expect(t, err, want)
 	}
 }
 
@@ -68,15 +68,15 @@ func Test_k04_child_suspension_survives_parent_resume(t *testing.T) {
 func Test_k05_k06_k07_wait_reports_one_retained_outcome_and_a_killed_target_is_closed(t *testing.T) {
 	machine, platform := booted(t), scripted()
 	process := spawn(t, machine, platform)
-	_, failure := current(machine).Wait(kernel.Caller{Process: process}, process)
-	test.Expect(t, failure, "CONFLICT")
+	_, err := current(machine).Wait(kernel.Caller{Process: process}, process)
+	test.Expect(t, err, "CONFLICT")
 	test.Expect(t, current(machine).Kill(kernel.Loader, process, platform), "ok")
 
 	for range 2 {
-		ended, failure := current(machine).Wait(kernel.Loader, process)
+		ended, err := current(machine).Wait(kernel.Loader, process)
 
-		if failure.Failed || ended.End != values.Killed || ended.Code != nil {
-			t.Fatal(ended, failure.String())
+		if err != nil || ended.End != values.Killed || ended.Code != nil {
+			t.Fatal(ended, err)
 		}
 	}
 
@@ -106,8 +106,8 @@ func Test_i03_a_module_cannot_grant_itself_and_no_grant_exceeds_declared_needs(t
 	}
 
 	for _, attempt := range attempts {
-		_, failure := current(machine).Grant(attempt.caller, attempt.right)
-		test.Expect(t, failure, attempt.want)
+		_, err := current(machine).Grant(attempt.caller, attempt.right)
+		test.Expect(t, err, attempt.want)
 	}
 
 	if len(current(machine).Grants) != 1 {
@@ -199,27 +199,27 @@ func Test_q06_calls_to_a_faulted_provider_end_unknown_after_delivery(t *testing.
 func Test_r01_r02_reservations_never_overcommit_and_a_lease_releases_once(t *testing.T) {
 	machine, platform := booted(t), scripted()
 	first, second := spawn(t, machine, platform), spawn(t, machine, platform)
-	_, failure := current(machine).Reserve(kernel.Loader, first, values.Memory, 1000)
-	test.Expect(t, failure, "ok")
-	_, failure = current(machine).Reserve(kernel.Loader, second, values.Memory, 600)
-	test.Expect(t, failure, "EXHAUSTED")
+	_, err := current(machine).Reserve(kernel.Loader, first, values.Memory, 1000)
+	test.Expect(t, err, "ok")
+	_, err = current(machine).Reserve(kernel.Loader, second, values.Memory, 600)
+	test.Expect(t, err, "EXHAUSTED")
 
 	lease, _ := current(machine).Reserve(kernel.Loader, first, "display", 1)
-	_, failure = current(machine).Reserve(kernel.Loader, second, "display", 1)
-	test.Expect(t, failure, "BUSY")
+	_, err = current(machine).Reserve(kernel.Loader, second, "display", 1)
+	test.Expect(t, err, "BUSY")
 	test.Expect(t, current(machine).ReleaseLease(kernel.Loader, lease), "ok")
 	test.Expect(t, current(machine).ReleaseLease(kernel.Loader, lease), "CLOSED")
-	_, failure = current(machine).Reserve(kernel.Loader, second, "display", 1)
-	test.Expect(t, failure, "ok")
+	_, err = current(machine).Reserve(kernel.Loader, second, "display", 1)
+	test.Expect(t, err, "ok")
 }
 
 func Test_s12_a_linked_and_granted_call_reaches_the_facility_and_an_ungranted_one_does_not(t *testing.T) {
 	machine, platform := booted(t), scripted()
 	driver := spawn(t, machine, platform)
-	_, failure := current(
+	_, err := current(
 		machine,
 	).Grant(kernel.Loader, values.Right{Subject: driver, Target: "demo#Screen", Action: "Show"})
-	test.Expect(t, failure, "ok")
+	test.Expect(t, err, "ok")
 
 	screen := values.Contract{Service: "demo#Screen", Version: "1", Pin: "sha256:0"}
 	test.Expect(t, current(machine).Link(kernel.Loader, driver, values.PlatformProvider, "screen", screen), "ok")

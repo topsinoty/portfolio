@@ -7,7 +7,7 @@ import (
 
 	"go.bytecodealliance.org/cm"
 
-	"topsinoty.com/modules/contracts/wire"
+	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/os/share/contracts/types"
 )
 
@@ -43,15 +43,15 @@ func (watches *Watches) Drop(id string) {
 	delete(watches.live, id)
 }
 
-func (watches *Watches) Owned(caller, id string) (Watch, *types.Error) {
+func (watches *Watches) Owned(caller, id string) (Watch, error) {
 	found, present := watches.live[id]
 
 	if !present {
-		return found, wire.Rejected(types.ReasonMissing)
+		return found, values.Missing
 	}
 
 	if found.Target != caller {
-		return found, wire.Rejected(types.ReasonDenied)
+		return found, values.Denied
 	}
 
 	return found, nil

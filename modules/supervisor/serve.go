@@ -38,10 +38,10 @@ func restart(role cm.Option[types.Contract]) string {
 
 	restarted[*contract]++
 
-	instance, failure := wire.Take(loader.Require(*contract))
+	instance, err := wire.Take(loader.Require(*contract))
 
-	if failure != nil {
-		return fmt.Sprintf("%s restart failed: %s", contract.Service, wire.Described(failure))
+	if err != nil {
+		return fmt.Sprintf("%s restart failed: %s", contract.Service, wire.Described(err))
 	}
 
 	return fmt.Sprintf("%s restarted as %s", contract.Service, instance)
@@ -50,13 +50,13 @@ func restart(role cm.Option[types.Contract]) string {
 func examine(found supervisor.Watch) string {
 	target := types.ID(found.Target)
 
-	state, failure := wire.Take(process.Inspect(target))
+	state, err := wire.Take(process.Inspect(target))
 
-	if failure != nil {
+	if err != nil {
 		return fmt.Sprintf(
 			"%s missed its deadline and cannot be inspected: %s",
 			target,
-			wire.Described(failure),
+			wire.Described(err),
 		)
 	}
 
@@ -66,15 +66,15 @@ func examine(found supervisor.Watch) string {
 		stopped = halted(target)
 	}
 
-	waited, failure := wire.Take(process.Wait(target))
+	waited, err := wire.Take(process.Wait(target))
 
-	if failure != nil {
+	if err != nil {
 		return fmt.Sprintf(
 			"%s missed its deadline while %s; stop requested: %t; cleanup unconfirmed (%s), so it is not restarted",
 			target,
 			state,
 			stopped,
-			wire.Described(failure),
+			wire.Described(err),
 		)
 	}
 
@@ -88,53 +88,53 @@ func examine(found supervisor.Watch) string {
 }
 
 func halted(target types.ID) bool {
-	if wire.Ended(process.Suspend(target)).Failed {
+	if wire.Ended(process.Suspend(target)) != nil {
 		return false
 	}
 
-	return !wire.Ended(process.Kill(target)).Failed
+	return wire.Ended(process.Kill(target)) == nil
 }
 
-func fills(caller types.ID, role types.Contract) *types.Error {
-	instance, failure := wire.Take(loader.Require(role))
+func fills(caller types.ID, role types.Contract) error {
+	instance, err := wire.Take(loader.Require(role))
 
-	if failure != nil {
-		return failure
+	if err != nil {
+		return err
 	}
 
-	filling, failure := wire.Take(loader.Locate(instance))
+	filling, err := wire.Take(loader.Locate(instance))
 
-	if failure != nil {
-		return failure
+	if err != nil {
+		return err
 	}
 
 	if filling != caller {
-		return wire.Rejected(types.ReasonDenied)
+		return values.Denied
 	}
 
 	return nil
 }
 
-func watch(interval types.Amount, target types.ID, role cm.Option[types.Contract]) (types.ID, *types.Error) {
-	origin, failure := wire.Take(process.Origin())
+func watch(interval types.Amount, target types.ID, role cm.Option[types.Contract]) (types.ID, error) {
+	origin, err := wire.Take(process.Origin())
 
-	if failure != nil {
-		return "", failure
+	if err != nil {
+		return "", err
 	}
 
 	if origin.Process != target {
-		return "", wire.Rejected(types.ReasonDenied)
+		return "", values.Denied
 	}
 
-	deadline, late := values.Deadline(uint64(origin.Tick), uint64(interval))
+	deadline, err := values.Deadline(uint64(origin.Tick), uint64(interval))
 
-	if late.Failed {
-		return "", wire.Refusal(late)
+	if err != nil {
+		return "", err
 	}
 
 	if contract := role.Some(); contract != nil {
-		if failure := fills(target, *contract); failure != nil {
-			return "", failure
+		if err := fills(target, *contract); err != nil {
+			return "", err
 		}
 	}
 
@@ -146,23 +146,23 @@ func watch(interval types.Amount, target types.ID, role cm.Option[types.Contract
 	})), nil
 }
 
-func progress(id types.ID) *types.Error {
-	origin, failure := wire.Take(process.Origin())
+func progress(id types.ID) error {
+	origin, err := wire.Take(process.Origin())
 
-	if failure != nil {
-		return failure
+	if err != nil {
+		return err
 	}
 
-	found, failure := watches.Owned(string(origin.Process), string(id))
+	found, err := watches.Owned(string(origin.Process), string(id))
 
-	if failure != nil {
-		return failure
+	if err != nil {
+		return err
 	}
 
-	deadline, late := values.Deadline(uint64(origin.Tick), found.Interval)
+	deadline, err := values.Deadline(uint64(origin.Tick), found.Interval)
 
-	if late.Failed {
-		return wire.Refusal(late)
+	if err != nil {
+		return err
 	}
 
 	found.Deadline = deadline
@@ -171,15 +171,15 @@ func progress(id types.ID) *types.Error {
 	return nil
 }
 
-func unwatch(id types.ID) *types.Error {
-	origin, failure := wire.Take(process.Origin())
+func unwatch(id types.ID) error {
+	origin, err := wire.Take(process.Origin())
 
-	if failure != nil {
-		return failure
+	if err != nil {
+		return err
 	}
 
-	if _, failure := watches.Owned(string(origin.Process), string(id)); failure != nil {
-		return failure
+	if _, err := watches.Owned(string(origin.Process), string(id)); err != nil {
+		return err
 	}
 
 	watches.Drop(string(id))
@@ -187,20 +187,20 @@ func unwatch(id types.ID) *types.Error {
 	return nil
 }
 
-func investigate() *types.Error {
-	origin, failure := wire.Take(process.Origin())
+func investigate() error {
+	origin, err := wire.Take(process.Origin())
 
-	if failure != nil {
-		return failure
+	if err != nil {
+		return err
 	}
 
-	var reported *types.Error
+	var reported error
 
 	for _, found := range watches.Due(uint64(origin.Tick)) {
-		_, failure := wire.Take(journal.Record("supervisor", examine(found)))
+		_, err := wire.Take(journal.Record("supervisor", examine(found)))
 
 		if reported == nil {
-			reported = failure
+			reported = err
 		}
 	}
 

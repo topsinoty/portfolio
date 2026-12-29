@@ -17,7 +17,7 @@ type Node struct {
 
 type Tree map[string]Node
 
-func Resolve(base, path string) (string, values.Failure) {
+func Resolve(base, path string) (string, error) {
 	joined := path
 
 	if !strings.HasPrefix(path, "/") {
@@ -31,7 +31,7 @@ func Resolve(base, path string) (string, values.Failure) {
 		case "", ".":
 		case "..":
 			if len(parts) == 0 {
-				return "", values.Rejected(values.Denied)
+				return "", values.Denied
 			}
 
 			parts = parts[:len(parts)-1]
@@ -40,7 +40,7 @@ func Resolve(base, path string) (string, values.Failure) {
 		}
 	}
 
-	return "/" + strings.Join(parts, "/"), values.Failure{}
+	return "/" + strings.Join(parts, "/"), nil
 }
 
 func Parent(path string) string {
@@ -59,11 +59,11 @@ func (nodes Tree) IsDirectory(path string) bool {
 	return present && found.Directory
 }
 
-func Decode(bytes []byte) (Tree, values.Failure) {
-	stored, failure := input.JSON[map[string]*string](bytes, "required")
+func Decode(bytes []byte) (Tree, error) {
+	stored, err := input.JSON[map[string]*string](bytes, "required")
 
-	if failure.Failed {
-		return Tree{}, failure
+	if err != nil {
+		return Tree{}, err
 	}
 
 	nodes := Tree{}
@@ -71,14 +71,14 @@ func Decode(bytes []byte) (Tree, values.Failure) {
 	for _, path := range slices.Sorted(maps.Keys(stored)) {
 		value := stored[path]
 
-		canonical, failure := Resolve("/", path)
+		canonical, err := Resolve("/", path)
 
-		if failure.Failed {
-			return Tree{}, failure
+		if err != nil {
+			return Tree{}, err
 		}
 
 		if canonical != path {
-			return Tree{}, values.Rejected(values.Invalid)
+			return Tree{}, values.Invalid
 		}
 
 		found := Node{Directory: value == nil}
@@ -87,7 +87,7 @@ func Decode(bytes []byte) (Tree, values.Failure) {
 			data, err := base64.StdEncoding.DecodeString(*value)
 
 			if err != nil {
-				return Tree{}, values.Rejected(values.Invalid)
+				return Tree{}, values.Invalid
 			}
 
 			found.Data = data
@@ -98,11 +98,11 @@ func Decode(bytes []byte) (Tree, values.Failure) {
 
 	for path := range nodes {
 		if !nodes.IsDirectory(Parent(path)) {
-			return Tree{}, values.Rejected(values.Invalid)
+			return Tree{}, values.Invalid
 		}
 	}
 
-	return nodes, values.Failure{}
+	return nodes, nil
 }
 
 func Layout() Tree {

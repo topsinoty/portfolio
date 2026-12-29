@@ -8,6 +8,7 @@ import (
 
 	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/boot/loader/test/component"
+	"topsinoty.com/modules/contracts/test"
 	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/kernel/kernel"
 	"topsinoty.com/modules/libauthpol"
@@ -19,48 +20,48 @@ type fake struct {
 	answers []string
 }
 
-func (platform *fake) Prepare(string, []byte) (string, values.Failure) {
+func (platform *fake) Prepare(string, []byte) (string, error) {
 	if platform.refuse != nil && platform.domains >= *platform.refuse {
-		return "", values.Rejected(values.Exhausted)
+		return "", values.Exhausted
 	}
 
 	platform.domains++
 
-	return "domain-" + strconv.Itoa(platform.domains), values.Failure{}
+	return "domain-" + strconv.Itoa(platform.domains), nil
 }
 
-func (platform *fake) Dispatch(string, string, uint64) (values.Dispatched, values.Failure) {
+func (platform *fake) Dispatch(string, string, uint64) (values.Dispatched, error) {
 	var code int32
 
-	return values.Dispatched{Cause: values.Exit, Code: &code}, values.Failure{}
+	return values.Dispatched{Cause: values.Exit, Code: &code}, nil
 }
 
-func (platform *fake) Receive(string, string) (values.Received, values.Failure) {
-	return values.Received{Payload: []byte{}}, values.Failure{}
+func (platform *fake) Receive(string, string) (values.Received, error) {
+	return values.Received{Payload: []byte{}}, nil
 }
 
-func (platform *fake) Transfer(_, _, entry string, payload []byte) values.Failure {
+func (platform *fake) Transfer(_, _, entry string, payload []byte) error {
 	if entry == "" {
 		platform.answers = append(platform.answers, string(payload))
 	}
 
-	return values.Failure{}
+	return nil
 }
 
-func (platform *fake) Interrupt(string) values.Failure {
-	return values.Failure{}
+func (platform *fake) Interrupt(string) error {
+	return nil
 }
 
-func (platform *fake) Discard(string) values.Failure {
-	return values.Failure{}
+func (platform *fake) Discard(string) error {
+	return nil
 }
 
-func (platform *fake) Now() (uint64, values.Failure) {
-	return 0, values.Failure{}
+func (platform *fake) Now() (uint64, error) {
+	return 0, nil
 }
 
-func (platform *fake) Access(string, string, []byte) ([]byte, values.Failure) {
-	return []byte(`{"ok":{}}`), values.Failure{}
+func (platform *fake) Access(string, string, []byte) ([]byte, error) {
+	return []byte(`{"ok":{}}`), nil
 }
 
 func bundle(service string) []byte {
@@ -104,6 +105,13 @@ func fresh() *loader.Loader {
 	return loading
 }
 
+func stage(t *testing.T, loading *loader.Loader, described spec) {
+	t.Helper()
+
+	_, err := loading.Load(artifact(described))
+	test.Expect(t, err, "ok")
+}
+
 func epoch(t *testing.T) *kernel.Kernel {
 	t.Helper()
 
@@ -121,8 +129,8 @@ func epoch(t *testing.T) *kernel.Kernel {
 
 	var booted kernel.Kernel
 
-	if failure := booted.Initialize(kernel.Controller, "e1", "policy", capacity); failure.Failed {
-		t.Fatal(failure.String())
+	if err := booted.Initialize(kernel.Controller, "e1", "policy", capacity); err != nil {
+		t.Fatal(err)
 	}
 
 	return &booted
@@ -221,9 +229,9 @@ func artifact(described spec) []byte {
 
 func run(booted *kernel.Kernel, platform kernel.Platform) {
 	for {
-		turn, failure := live(booted).Turn(platform)
+		turn, err := live(booted).Turn(platform)
 
-		if failure.Failed || turn.Idle {
+		if err != nil || turn.Idle {
 			return
 		}
 	}

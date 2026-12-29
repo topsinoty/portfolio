@@ -16,17 +16,17 @@ type Instance struct {
 	Required  []string
 }
 
-func only[T any](matching []T) (T, values.Failure) {
+func only[T any](matching []T) (T, error) {
 	var none T
 
 	switch len(matching) {
 	case 0:
-		return none, values.Rejected(values.Missing)
+		return none, values.Missing
 	case 1:
-		return matching[0], values.Failure{}
+		return matching[0], nil
 	}
 
-	return none, values.Rejected(values.Conflict)
+	return none, values.Conflict
 }
 
 func (loader *Loader) bound(module, role string) bool {
@@ -35,7 +35,7 @@ func (loader *Loader) bound(module, role string) bool {
 			continue
 		}
 
-		if chosen, failure := loader.candidate(release.Contract); !failure.Failed && chosen == module {
+		if chosen, err := loader.candidate(release.Contract); err == nil && chosen == module {
 			return true
 		}
 	}
@@ -43,7 +43,7 @@ func (loader *Loader) bound(module, role string) bool {
 	return false
 }
 
-func (loader *Loader) facility(service, module string) (string, values.Failure) {
+func (loader *Loader) facility(service, module string) (string, error) {
 	named := false
 
 	for _, facility := range loader.Facilities {
@@ -54,15 +54,15 @@ func (loader *Loader) facility(service, module string) (string, values.Failure) 
 		named = true
 
 		if loader.bound(module, facility.Role) {
-			return values.PlatformProvider, values.Failure{}
+			return values.PlatformProvider, nil
 		}
 	}
 
 	if named {
-		return "", values.Rejected(values.Denied)
+		return "", values.Denied
 	}
 
-	return "", values.Failure{}
+	return "", nil
 }
 
 func (loader *Loader) roles(module string, manifest Manifest) []string {
@@ -87,9 +87,9 @@ func (loader *Loader) published(role values.Contract) string {
 	return ""
 }
 
-func (loader *Loader) candidate(role values.Contract) (string, values.Failure) {
+func (loader *Loader) candidate(role values.Contract) (string, error) {
 	if chosen, found := loader.Choices[role]; found {
-		return chosen, values.Failure{}
+		return chosen, nil
 	}
 
 	var matching []string
@@ -103,33 +103,33 @@ func (loader *Loader) candidate(role values.Contract) (string, values.Failure) {
 	return only(matching)
 }
 
-func (loader *Loader) Choose(role values.Contract, module string) values.Failure {
+func (loader *Loader) Choose(role values.Contract, module string) error {
 	stage, staged := loader.Staged[module]
 
 	if !staged || !slices.Contains(stage.Manifest.Exports, role) {
-		return values.Rejected(values.Invalid)
+		return values.Invalid
 	}
 
 	loader.Choices[role] = module
 
-	return values.Failure{}
+	return nil
 }
 
-func (loader *Loader) Require(role values.Contract, kernel Kernel) (string, values.Failure) {
+func (loader *Loader) Require(role values.Contract, kernel Kernel) (string, error) {
 	if live := loader.published(role); live != "" {
-		return live, values.Failure{}
+		return live, nil
 	}
 
-	module, failure := loader.candidate(role)
+	module, err := loader.candidate(role)
 
-	if failure.Failed {
-		return "", failure
+	if err != nil {
+		return "", err
 	}
 
 	return loader.Activate(module, kernel)
 }
 
-func (loader *Loader) Activate(module string, kernel Kernel) (string, values.Failure) {
+func (loader *Loader) Activate(module string, kernel Kernel) (string, error) {
 	return loader.activateWithin(module, map[string]bool{}, kernel)
 }
 
@@ -137,29 +137,29 @@ func (loader *Loader) activateWithin(
 	module string,
 	path map[string]bool,
 	kernel Kernel,
-) (string, values.Failure) {
+) (string, error) {
 	for _, id := range slices.Sorted(maps.Keys(loader.Instances)) {
 		if loader.Instances[id].Module == module {
-			return id, values.Failure{}
+			return id, nil
 		}
 	}
 
 	if path[module] {
-		return "", values.Rejected(values.Conflict)
+		return "", values.Conflict
 	}
 
 	path[module] = true
 
 	defer delete(path, module)
 
-	instance, failure := loader.build(module, path, kernel)
+	instance, err := loader.build(module, path, kernel)
 
-	if failure.Failed {
-		return "", failure
+	if err != nil {
+		return "", err
 	}
 
 	id := loader.fresh()
 	loader.Instances[id] = &instance
 
-	return id, values.Failure{}
+	return id, nil
 }

@@ -26,19 +26,19 @@ type (
 	listOutcome = cm.Result[types.Entries, types.Entries, types.Error]
 )
 
-func absent(nodes fs.Tree, path string) *types.Error {
+func absent(nodes fs.Tree, path string) error {
 	if _, present := nodes[path]; present {
-		return wire.Rejected(types.ReasonInvalid)
+		return values.Invalid
 	}
 
-	return wire.Rejected(types.ReasonMissing)
+	return values.Missing
 }
 
-func read(relative types.ID) (cm.List[uint8], *types.Error) {
-	nodes, target, failure := opened(relative, "Read")
+func read(relative types.ID) (cm.List[uint8], error) {
+	nodes, target, err := opened(relative, "Read")
 
-	if failure != nil {
-		return cm.List[uint8]{}, failure
+	if err != nil {
+		return cm.List[uint8]{}, err
 	}
 
 	found, present := nodes[target]
@@ -50,15 +50,15 @@ func read(relative types.ID) (cm.List[uint8], *types.Error) {
 	return cm.ToList(found.Data), nil
 }
 
-func write(data cm.List[uint8], relative types.ID) *types.Error {
-	nodes, target, failure := opened(relative, "Write")
+func write(data cm.List[uint8], relative types.ID) error {
+	nodes, target, err := opened(relative, "Write")
 
-	if failure != nil {
-		return failure
+	if err != nil {
+		return err
 	}
 
 	if nodes.IsDirectory(target) {
-		return wire.Rejected(types.ReasonConflict)
+		return values.Conflict
 	}
 
 	if !nodes.IsDirectory(fs.Parent(target)) {
@@ -72,27 +72,27 @@ func write(data cm.List[uint8], relative types.ID) *types.Error {
 	return commit(next)
 }
 
-func stat(relative types.ID) (files.StatOutput, *types.Error) {
-	nodes, target, failure := opened(relative, "Stat")
+func stat(relative types.ID) (files.StatOutput, error) {
+	nodes, target, err := opened(relative, "Stat")
 
-	if failure != nil {
-		return files.StatOutput{}, failure
+	if err != nil {
+		return files.StatOutput{}, err
 	}
 
 	found, present := nodes[target]
 
 	if !present {
-		return files.StatOutput{}, wire.Rejected(types.ReasonMissing)
+		return files.StatOutput{}, values.Missing
 	}
 
 	return files.StatOutput{Directory: found.Directory, Size: files.ByteCount(len(found.Data))}, nil
 }
 
-func list(relative types.ID) (types.Entries, *types.Error) {
-	nodes, target, failure := opened(relative, "List")
+func list(relative types.ID) (types.Entries, error) {
+	nodes, target, err := opened(relative, "List")
 
-	if failure != nil {
-		return types.Entries{}, failure
+	if err != nil {
+		return types.Entries{}, err
 	}
 
 	if !nodes.IsDirectory(target) {
@@ -113,17 +113,17 @@ func list(relative types.ID) (types.Entries, *types.Error) {
 	return types.Entries(cm.ToList(children)), nil
 }
 
-func chdir(relative types.ID) (types.ID, *types.Error) {
-	asking, target, failure := located(relative, "Chdir")
+func chdir(relative types.ID) (types.ID, error) {
+	asking, target, err := located(relative, "Chdir")
 
-	if failure != nil {
-		return "", failure
+	if err != nil {
+		return "", err
 	}
 
-	nodes, failure := live()
+	nodes, err := live()
 
-	if failure != nil {
-		return "", failure
+	if err != nil {
+		return "", err
 	}
 
 	if !nodes.IsDirectory(target) {
@@ -135,50 +135,50 @@ func chdir(relative types.ID) (types.ID, *types.Error) {
 	return types.ID(target), nil
 }
 
-func checkpoint() (types.ID, *types.Error) {
-	if failure := caller.Allowed(policy, "/", "Checkpoint"); failure != nil {
-		return "", failure
+func checkpoint() (types.ID, error) {
+	if err := caller.Allowed(policy, "/", "Checkpoint"); err != nil {
+		return "", err
 	}
 
-	nodes, failure := live()
+	nodes, err := live()
 
-	if failure != nil {
-		return "", failure
+	if err != nil {
+		return "", err
 	}
 
 	bytes := fs.Encode(nodes)
 	id := types.ID(values.Pin(bytes))
 
-	_, failure = wire.Take(storage.Put(cm.ToList(bytes), revisions+id))
+	_, err = wire.Take(storage.Put(cm.ToList(bytes), revisions+id))
 
-	return id, failure
+	return id, err
 }
 
-func restore(id types.ID) *types.Error {
-	if failure := caller.Allowed(policy, "/", "Restore"); failure != nil {
-		return failure
+func restore(id types.ID) error {
+	if err := caller.Allowed(policy, "/", "Restore"); err != nil {
+		return err
 	}
 
-	stored, failure := wire.Take(storage.Get(revisions + id))
+	stored, err := wire.Take(storage.Get(revisions + id))
 
-	if failure != nil {
-		return failure
+	if err != nil {
+		return err
 	}
 
 	bytes := stored.Some()
 
 	if bytes == nil {
-		return wire.Rejected(types.ReasonMissing)
+		return values.Missing
 	}
 
 	if values.Pin(bytes.Slice()) != string(id) {
-		return wire.Rejected(types.ReasonInvalid)
+		return values.Invalid
 	}
 
-	nodes, broken := fs.Decode(bytes.Slice())
+	nodes, err := fs.Decode(bytes.Slice())
 
-	if broken.Failed {
-		return wire.Refusal(broken)
+	if err != nil {
+		return err
 	}
 
 	return commit(nodes)

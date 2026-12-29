@@ -18,118 +18,118 @@ type arguments struct {
 	Contract values.Contract `json:"contract"`
 }
 
-func (boot *Controller) serveAll(system System) (bool, values.Failure) {
+func (boot *Controller) serveAll(system System) (bool, error) {
 	served := false
 
 	for {
-		asked, waiting, failure := system.Receive()
+		asked, waiting, err := system.Receive()
 
-		if failure.Failed || !waiting {
-			return served, failure
+		if err != nil || !waiting {
+			return served, err
 		}
 
 		served = true
 
-		if failure := boot.serve(asked, system); failure.Failed {
-			return served, failure
+		if err := boot.serve(asked, system); err != nil {
+			return served, err
 		}
 	}
 }
 
-func (boot *Controller) serve(asked values.Asked, system System) values.Failure {
+func (boot *Controller) serve(asked values.Asked, system System) error {
 	var given arguments
 
 	if json.Unmarshal(asked.Payload, &given) != nil {
-		return reply(asked.Call, nil, values.Rejected(values.Invalid), system)
+		return reply(asked.Call, nil, values.Invalid, system)
 	}
 
-	var failure values.Failure
+	var err error
 
 	switch {
 	case asked.Service == loader.Program:
-		failure = boot.loader.Run(asked, system)
+		err = boot.loader.Run(asked, system)
 	case asked.Operation == "Replace":
-		failure = boot.replace(asked.Call, given, system)
+		err = boot.replace(asked.Call, given, system)
 	default:
-		value, failure := boot.answer(asked, given, system)
+		value, err := boot.answer(asked, given, system)
 
-		return reply(asked.Call, value, failure, system)
+		return reply(asked.Call, value, err, system)
 	}
 
-	if failure.Failed {
-		return reply(asked.Call, nil, failure, system)
+	if err != nil {
+		return reply(asked.Call, nil, err, system)
 	}
 
-	return failure
+	return err
 }
 
-func (boot *Controller) answer(asked values.Asked, given arguments, system System) (any, values.Failure) {
+func (boot *Controller) answer(asked values.Asked, given arguments, system System) (any, error) {
 	switch asked.Operation {
 	case "Require":
-		instance, failure := boot.loader.Require(given.Role, system)
-		return output{"instance": instance}, failure
+		instance, err := boot.loader.Require(given.Role, system)
+		return output{"instance": instance}, err
 
 	case "ListReleases":
-		return output{"contracts": boot.loader.Releases()}, values.Failure{}
+		return output{"contracts": boot.loader.Releases()}, nil
 
 	case "GetRelease":
-		bundle, failure := boot.loader.Bundle(given.Contract)
-		return output{"bundle": bundle}, failure
+		bundle, err := boot.loader.Bundle(given.Contract)
+		return output{"bundle": bundle}, err
 
 	case "Locate":
-		process, failure := boot.loader.Locate(given.Instance)
-		return output{"process": process}, failure
+		process, err := boot.loader.Locate(given.Instance)
+		return output{"process": process}, err
 
 	case "Deactivate":
 		return output{}, boot.loader.Deactivate(given.Instance, system)
 
 	case "Cancel":
-		module, failure := boot.loader.Cancel(given.Process, system)
+		module, err := boot.loader.Cancel(given.Process, system)
 
-		if !failure.Failed {
+		if err == nil {
 			boot.faults = append(boot.faults, module+" was stopped before it ended")
 		}
 
-		return output{}, failure
+		return output{}, err
 
 	case "Activate":
-		instance, failure := boot.loader.Activate(given.Module, system)
-		return output{"instance": instance}, failure
+		instance, err := boot.loader.Activate(given.Module, system)
+		return output{"instance": instance}, err
 
 	case "Unload":
 		return output{}, boot.loader.Unload(given.Module)
 
 	case "Inspect":
-		module, manifest, _, failure := boot.loader.Inspect(given.Artifact)
-		return output{"module": module, "manifest": manifest}, failure
+		module, manifest, _, err := boot.loader.Inspect(given.Artifact)
+		return output{"module": module, "manifest": manifest}, err
 
 	case "Launch":
-		process, failure := boot.loader.Launch(asked.Payload, system)
-		return output{"process": process}, failure
+		process, err := boot.loader.Launch(asked.Payload, system)
+		return output{"process": process}, err
 
 	case "Load":
-		module, failure := boot.loader.Load(given.Artifact)
-		return output{"module": module}, failure
+		module, err := boot.loader.Load(given.Artifact)
+		return output{"module": module}, err
 	}
 
-	return output{}, values.Rejected(values.Denied)
+	return output{}, values.Denied
 }
 
-func reply(call string, value any, failure values.Failure, system System) values.Failure {
-	payload := values.Encoded(failure)
+func reply(call string, value any, err error, system System) error {
+	payload := values.Encoded(err)
 
-	if !failure.Failed {
+	if err == nil {
 		payload = values.Encode(map[string]any{"ok": value})
 	}
 
 	return system.Answer(call, payload)
 }
 
-func (boot *Controller) replace(waiter string, given arguments, system System) values.Failure {
-	now, failure := system.Now()
+func (boot *Controller) replace(waiter string, given arguments, system System) error {
+	now, err := system.Now()
 
-	if failure.Failed {
-		return failure
+	if err != nil {
+		return err
 	}
 
 	deadline := values.Saturating(now, boot.profile.Clock.TransitionTicks)

@@ -22,7 +22,7 @@ type (
 var service = &kernel.Service{Kernel: &kernel.Kernel{}, Platform: host{}}
 
 func initialize(capacity control.Capacity, epoch, policy types.ID) wire.Unit {
-	return wire.Finished(service.Initialize(string(epoch), string(policy), values.Capacity{
+	return wire.Done(service.Initialize(string(epoch), string(policy), values.Capacity{
 		Limits:           wire.FromLimits(capacity.Limits),
 		MemoryBytes:      uint64(capacity.MemoryBytes),
 		Threads:          wire.Counted(capacity.Threads),
@@ -43,7 +43,7 @@ func stage(
 	profile types.ID,
 	roles types.Ids,
 ) wire.Unit {
-	return wire.Finished(service.Stage(values.Staged{
+	return wire.Done(service.Stage(values.Staged{
 		Module: string(module), Profile: string(profile), Image: image.Slice(),
 		Limits: wire.FromLimits(limits), Needs: wire.FromNeeds(needs), Roles: wire.Names(roles),
 	}))
@@ -69,44 +69,42 @@ func invoke(operation types.ID, payload cm.List[uint8], provider, called types.I
 }
 
 func run(budget types.Amount) progress {
-	ready, failure := service.Run(uint64(budget))
+	ready, err := service.Run(uint64(budget))
 
-	return wire.Answer[progress](ready, wire.Refusal(failure))
+	return wire.Answer[progress](ready, err)
 }
 
 func take(call types.ID) taken {
-	outcome, finished, failure := service.Take(string(call))
+	outcome, finished, err := service.Take(string(call))
 
-	switch {
-	case failure.Failed:
-		return cm.Err[taken](*wire.Refusal(failure))
-	case !finished:
-		return cm.OK[taken](cm.None[cm.List[uint8]]())
+	found := cm.None[cm.List[uint8]]()
+
+	if finished {
+		found = cm.Some(cm.ToList(outcome))
 	}
 
-	return cm.OK[taken](cm.Some(cm.ToList(outcome)))
+	return wire.Answer[taken](found, err)
 }
 
 func receive() received {
-	asked, waiting, failure := service.Receive()
+	asked, waiting, err := service.Receive()
 
-	switch {
-	case failure.Failed:
-		return cm.Err[received](*wire.Refusal(failure))
-	case !waiting:
-		return cm.OK[received](cm.None[control.Asked]())
+	found := cm.None[control.Asked]()
+
+	if waiting {
+		found = cm.Some(control.Asked{
+			Call:      types.ID(asked.Call),
+			Service:   types.ID(asked.Service),
+			Operation: types.ID(asked.Operation),
+			Payload:   cm.ToList(asked.Payload),
+		})
 	}
 
-	return cm.OK[received](cm.Some(control.Asked{
-		Call:      types.ID(asked.Call),
-		Service:   types.ID(asked.Service),
-		Operation: types.ID(asked.Operation),
-		Payload:   cm.ToList(asked.Payload),
-	}))
+	return wire.Answer[received](found, err)
 }
 
 func link(alias, consumer types.ID, contract types.Contract, provider types.ID) wire.Unit {
-	return wire.Finished(
+	return wire.Done(
 		service.Link(string(consumer), string(provider), string(alias), wire.FromContract(contract)),
 	)
 }
@@ -114,14 +112,14 @@ func link(alias, consumer types.ID, contract types.Contract, provider types.ID) 
 func init() {
 	control.Exports.Initialize = contracts.Serve3(initialize)
 	control.Exports.Halt = contracts.Serve1(func(epoch types.ID) wire.Unit {
-		return wire.Finished(service.Halt(string(epoch)))
+		return wire.Done(service.Halt(string(epoch)))
 	})
 
 	control.Exports.Run = contracts.Serve1(run)
 	control.Exports.Stage = contracts.Serve6(stage)
 	control.Exports.Grant = contracts.Serve1(grant)
 	control.Exports.Revoke = contracts.Serve1(func(grant types.ID) wire.Unit {
-		return wire.Finished(service.Revoke(string(grant)))
+		return wire.Done(service.Revoke(string(grant)))
 	})
 
 	control.Exports.Reserve = contracts.Serve3(
@@ -131,30 +129,30 @@ func init() {
 	)
 
 	control.Exports.Release = contracts.Serve1(func(lease types.ID) wire.Unit {
-		return wire.Finished(service.Release(string(lease)))
+		return wire.Done(service.Release(string(lease)))
 	})
 
 	control.Exports.Link = contracts.Serve4(link)
 	control.Exports.Unlink = contracts.Serve2(func(alias, consumer types.ID) wire.Unit {
-		return wire.Finished(service.Unlink(string(consumer), string(alias)))
+		return wire.Done(service.Unlink(string(consumer), string(alias)))
 	})
 
 	control.Exports.Retarget = contracts.Serve2(func(from, to types.ID) wire.Unit {
-		return wire.Finished(service.Retarget(string(from), string(to)))
+		return wire.Done(service.Retarget(string(from), string(to)))
 	})
 
 	control.Exports.Invoke = contracts.Serve4(invoke)
 	control.Exports.Take = contracts.Serve1(take)
 	control.Exports.Abandon = contracts.Serve1(func(call types.ID) wire.Unit {
-		return wire.Finished(service.Abandon(string(call)))
+		return wire.Done(service.Abandon(string(call)))
 	})
 
 	control.Exports.Receive = contracts.Serve0(receive)
 	control.Exports.Answer = contracts.Serve2(func(call types.ID, outcome cm.List[uint8]) wire.Unit {
-		return wire.Finished(service.Answer(string(call), outcome.Slice()))
+		return wire.Done(service.Answer(string(call), outcome.Slice()))
 	})
 
 	control.Exports.Forward = contracts.Serve2(func(call, target types.ID) wire.Unit {
-		return wire.Finished(service.Forward(string(call), string(target)))
+		return wire.Done(service.Forward(string(call), string(target)))
 	})
 }

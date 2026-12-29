@@ -29,31 +29,31 @@ func (boot *Controller) call(
 	operation string,
 	input []byte,
 	system System,
-) (json.RawMessage, values.Failure) {
+) (json.RawMessage, error) {
 	var output json.RawMessage
 
-	now, failure := system.Now()
+	now, err := system.Now()
 
-	if failure.Failed {
-		return output, failure
+	if err != nil {
+		return output, err
 	}
 
-	deadline, failure := values.Deadline(now, boot.profile.Clock.TransitionTicks)
+	deadline, err := values.Deadline(now, boot.profile.Clock.TransitionTicks)
 
-	if failure.Failed {
-		return output, failure
+	if err != nil {
+		return output, err
 	}
 
-	instance, failure := boot.loader.Require(role, system)
+	instance, err := boot.loader.Require(role, system)
 
-	if failure.Failed {
-		return output, failure
+	if err != nil {
+		return output, err
 	}
 
-	process, failure := boot.loader.Locate(instance)
+	process, err := boot.loader.Locate(instance)
 
-	if failure.Failed {
-		return output, failure
+	if err != nil {
+		return output, err
 	}
 
 	request := values.Request{
@@ -62,28 +62,28 @@ func (boot *Controller) call(
 		Payload:   input,
 	}
 
-	call, failure := system.Invoke(process, request)
+	call, err := system.Invoke(process, request)
 
-	for !failure.Failed {
+	for err == nil {
 		result, taken, refused := system.Take(call)
 
 		if taken {
 			return values.Decode(result)
 		}
 
-		now, failure = system.Now()
+		now, err = system.Now()
 
 		switch {
-		case refused.Failed:
-			failure = refused
-		case !failure.Failed && now >= deadline:
-			failure = system.Abandon(call)
-		case !failure.Failed:
-			_, failure = boot.run(boot.profile.Clock.InterruptTicks, system)
+		case refused != nil:
+			err = refused
+		case err == nil && now >= deadline:
+			err = system.Abandon(call)
+		case err == nil:
+			_, err = boot.run(boot.profile.Clock.InterruptTicks, system)
 		}
 	}
 
-	return output, failure
+	return output, err
 }
 
 type entry struct {
@@ -97,19 +97,19 @@ func (boot *Controller) observe(category, detail string, system System) {
 	_, _ = boot.call(boot.journal, "Record", recorded, system)
 }
 
-func (boot *Controller) openDesktop(system System) values.Failure {
+func (boot *Controller) openDesktop(system System) error {
 	if boot.desktop.Service == "" {
-		return values.Failure{}
+		return nil
 	}
 
-	_, failure := boot.call(boot.desktop, "OpenDesktop", empty, system)
+	_, err := boot.call(boot.desktop, "OpenDesktop", empty, system)
 
-	return failure
+	return err
 }
 
-func (boot *Controller) Deliver(operation string, input []byte, system System) ([]byte, values.Failure) {
+func (boot *Controller) Deliver(operation string, input []byte, system System) ([]byte, error) {
 	if boot.epoch == "" {
-		return []byte{}, values.Rejected(values.Closed)
+		return []byte{}, values.Closed
 	}
 
 	var fields map[string]json.RawMessage
@@ -117,7 +117,7 @@ func (boot *Controller) Deliver(operation string, input []byte, system System) (
 	reserved := operation == "OpenDesktop" || operation == "Finish"
 
 	if json.Unmarshal(input, &fields) != nil || fields == nil || reserved {
-		return []byte{}, values.Rejected(values.Invalid)
+		return []byte{}, values.Invalid
 	}
 
 	return boot.call(boot.desktop, operation, input, system)

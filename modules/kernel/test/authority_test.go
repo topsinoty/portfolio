@@ -1,6 +1,7 @@
 package kernel_test
 
 import (
+	"errors"
 	"slices"
 	"testing"
 
@@ -20,18 +21,18 @@ func Test_f07_an_unauthorized_caller_learns_nothing_about_whether_a_target_exist
 		test.Expect(t, live.Kill(outsider, name, platform), "DENIED")
 		test.Expect(t, live.Suspend(outsider, name), "DENIED")
 		test.Expect(t, live.Resume(outsider, name), "DENIED")
-		_, failure := live.Wait(outsider, name)
-		test.Expect(t, failure, "DENIED")
+		_, err := live.Wait(outsider, name)
+		test.Expect(t, err, "DENIED")
 	}
 
 	for _, name := range []string{grant, "e1:grant:absent"} {
 		test.Expect(t, current(machine).Revoke(outsider, name, platform), "DENIED")
 	}
 
-	_, failure := current(
+	_, err := current(
 		machine,
 	).Grant(outsider, values.Right{Subject: "e1:process:absent", Target: "demo#Echo", Action: "Say"})
-	test.Expect(t, failure, "DENIED")
+	test.Expect(t, err, "DENIED")
 }
 
 func Test_i07_a_restarted_module_inherits_no_authority_from_its_old_identity(t *testing.T) {
@@ -41,8 +42,8 @@ func Test_i07_a_restarted_module_inherits_no_authority_from_its_old_identity(t *
 		return values.Right{Subject: subject, Target: "demo#Echo", Action: "Say"}
 	}
 
-	_, failure := current(machine).Grant(kernel.Loader, right(old))
-	test.Expect(t, failure, "ok")
+	_, err := current(machine).Grant(kernel.Loader, right(old))
+	test.Expect(t, err, "ok")
 	test.Expect(t, current(machine).Kill(kernel.Loader, old, platform), "ok")
 
 	fresh := spawn(t, machine, platform)
@@ -52,8 +53,8 @@ func Test_i07_a_restarted_module_inherits_no_authority_from_its_old_identity(t *
 		t.Fatal(fresh, old, current(machine).Grants)
 	}
 
-	_, failure = current(machine).Grant(kernel.Loader, right(old))
-	test.Expect(t, failure, "MISSING")
+	_, err = current(machine).Grant(kernel.Loader, right(old))
+	test.Expect(t, err, "MISSING")
 }
 
 func Test_f05_an_ordinary_module_is_denied_every_privileged_entry_to_spawning_linking_grants_dispatch_and_the_epoch(
@@ -67,8 +68,8 @@ func Test_f05_an_ordinary_module_is_denied_every_privileged_entry_to_spawning_li
 	right := values.Right{Subject: target, Target: "os.process#Process", Action: "Kill"}
 	request := values.Request{Service: "demo#Echo", Operation: "Say", Payload: []byte("{}")}
 	live := current(machine)
-	refusal := func(_ string, failure values.Failure) values.Failure { return failure }
-	attempts := map[string]values.Failure{
+	refusal := func(_ string, err error) error { return err }
+	attempts := map[string]error{
 		"stage":    live.Stage(ordinary, staged),
 		"spawn":    refusal(live.Spawn(ordinary, "m", platform)),
 		"link":     live.Link(ordinary, target, provider, "other", echo()),
@@ -87,9 +88,9 @@ func Test_f05_an_ordinary_module_is_denied_every_privileged_entry_to_spawning_li
 
 	_, attempts["wait"] = live.Wait(ordinary, target)
 
-	for entry, failure := range attempts {
-		if failure.String() != "DENIED" {
-			t.Fatal(entry, failure.String())
+	for entry, err := range attempts {
+		if !errors.Is(err, values.Denied) {
+			t.Fatal(entry, err)
 		}
 	}
 
@@ -106,10 +107,10 @@ func Test_l03_f07_an_absent_provider_is_missing_only_to_an_authorized_caller_and
 ) {
 	machine, platform := booted(t), scripted()
 	consumer, _, _ := linked(t, machine, platform)
-	_, failure := current(
+	_, err := current(
 		machine,
 	).Grant(kernel.Loader, values.Right{Subject: consumer, Target: "demo#Screen", Action: "Show"})
-	test.Expect(t, failure, "ok")
+	test.Expect(t, err, "ok")
 
 	screen := values.Contract{Service: "demo#Screen", Version: "1", Pin: "sha256:0"}
 	test.Expect(t, current(machine).Link(kernel.Loader, consumer, values.AbsentProvider, "screen", screen), "ok")
@@ -171,8 +172,8 @@ type severed struct {
 	*fake
 }
 
-func (severed) Transfer(string, string, string, []byte) values.Failure {
-	return values.Rejected(values.Closed)
+func (severed) Transfer(string, string, string, []byte) error {
+	return values.Closed
 }
 
 func Test_i05_revoking_from_a_process_that_ends_meanwhile_closes_every_link_it_had(t *testing.T) {

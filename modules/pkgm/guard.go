@@ -25,11 +25,11 @@ var rules []byte
 
 var policy = libauthpol.Parse(rules)
 
-func guarded[T any](action string, act func() (T, *types.Error)) (T, *types.Error) {
-	if failure := caller.Allowed(policy, "os.packages#Packages", action); failure != nil {
+func guarded[T any](action string, act func() (T, error)) (T, error) {
+	if err := caller.Allowed(policy, "os.packages#Packages", action); err != nil {
 		var none T
 
-		return none, failure
+		return none, err
 	}
 
 	return act()
@@ -37,7 +37,7 @@ func guarded[T any](action string, act func() (T, *types.Error)) (T, *types.Erro
 
 func init() {
 	packages.Exports.Install = contracts.Serve1(func(artifact cm.List[uint8]) wire.Named {
-		return wire.Answer[wire.Named](guarded("Install", func() (types.ID, *types.Error) {
+		return wire.Answer[wire.Named](guarded("Install", func() (types.ID, error) {
 			return install(artifact)
 		}))
 	})
@@ -47,20 +47,20 @@ func init() {
 	})
 
 	packages.Exports.Describe = contracts.Serve1(func(module types.ID) manifestOutcome {
-		return wire.Answer[manifestOutcome](guarded("Describe", func() (types.Manifest, *types.Error) {
+		return wire.Answer[manifestOutcome](guarded("Describe", func() (types.Manifest, error) {
 			return describe(module)
 		}))
 	})
 
 	packages.Exports.Start = contracts.Serve1(func(module types.ID) wire.Named {
-		return wire.Answer[wire.Named](guarded("Start", func() (types.ID, *types.Error) {
+		return wire.Answer[wire.Named](guarded("Start", func() (types.ID, error) {
 			return start(module)
 		}))
 	})
 
 	packages.Exports.Remove = contracts.Serve1(func(module types.ID) wire.Unit {
-		if failure := caller.Allowed(policy, "os.packages#Packages", "Remove"); failure != nil {
-			return wire.Done(failure)
+		if err := caller.Allowed(policy, "os.packages#Packages", "Remove"); err != nil {
+			return wire.Done(err)
 		}
 
 		return wire.Done(remove(module))

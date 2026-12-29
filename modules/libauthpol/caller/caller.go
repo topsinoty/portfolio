@@ -3,10 +3,10 @@
 package caller
 
 import (
+	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/contracts/wire"
 	"topsinoty.com/modules/libauthpol"
 	"topsinoty.com/os/share/contracts/call/process"
-	"topsinoty.com/os/share/contracts/types"
 )
 
 type Caller struct {
@@ -14,25 +14,25 @@ type Caller struct {
 	roles   []string
 }
 
-func Current() (Caller, *types.Error) {
-	origin, failure := wire.Take(process.Origin())
+func Current() (Caller, error) {
+	origin, err := wire.Take(process.Origin())
 
-	return Caller{Process: string(origin.Process), roles: wire.Names(origin.Roles)}, failure
+	return Caller{Process: string(origin.Process), roles: wire.Names(origin.Roles)}, err
 }
 
-func (caller Caller) Check(policy libauthpol.Policy, target, action string) *types.Error {
+func (caller Caller) Check(policy libauthpol.Policy, target, action string) error {
 	if policy.Allows(caller.roles, target, action) {
 		return nil
 	}
 
-	return wire.Rejected(types.ReasonDenied)
+	return values.Denied
 }
 
-func Allowed(policy libauthpol.Policy, target, action string) *types.Error {
-	found, failure := Current()
+func Allowed(policy libauthpol.Policy, target, action string) error {
+	found, err := Current()
 
-	if failure != nil {
-		return failure
+	if err != nil {
+		return err
 	}
 
 	return found.Check(policy, target, action)

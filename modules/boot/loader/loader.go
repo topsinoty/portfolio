@@ -54,14 +54,14 @@ func New(profile string, catalog []Release, maxArtifact int) *Loader {
 	}
 }
 
-func (loader *Loader) release(contract values.Contract) (Release, values.Failure) {
+func (loader *Loader) release(contract values.Contract) (Release, error) {
 	for _, release := range loader.Catalog {
 		if release.Contract == contract {
-			return release, values.Failure{}
+			return release, nil
 		}
 	}
 
-	return Release{}, values.Rejected(values.Invalid)
+	return Release{}, values.Invalid
 }
 
 func (loader *Loader) Releases() []values.Contract {
@@ -74,72 +74,72 @@ func (loader *Loader) Releases() []values.Contract {
 	return trusted
 }
 
-func (loader *Loader) Bundle(contract values.Contract) ([]byte, values.Failure) {
-	release, failure := loader.release(contract)
+func (loader *Loader) Bundle(contract values.Contract) ([]byte, error) {
+	release, err := loader.release(contract)
 
-	if failure.Failed {
-		return []byte{}, values.Rejected(values.Missing)
+	if err != nil {
+		return []byte{}, values.Missing
 	}
 
-	return release.Bundle, values.Failure{}
+	return release.Bundle, nil
 }
 
-func (loader *Loader) interfaces(contracts []values.Contract) (map[string]bool, values.Failure) {
+func (loader *Loader) interfaces(contracts []values.Contract) (map[string]bool, error) {
 	names := map[string]bool{}
 
 	for _, contract := range contracts {
-		release, failure := loader.release(contract)
+		release, err := loader.release(contract)
 
-		if failure.Failed {
-			return names, failure
+		if err != nil {
+			return names, err
 		}
 
 		names[release.Interface] = true
 	}
 
-	return names, values.Failure{}
+	return names, nil
 }
 
-func (loader *Loader) Inspect(artifact []byte) (string, Manifest, []byte, values.Failure) {
-	parts, failure := split(artifact, loader.MaxArtifact)
+func (loader *Loader) Inspect(artifact []byte) (string, Manifest, []byte, error) {
+	parts, err := split(artifact, loader.MaxArtifact)
 
-	if failure.Failed {
-		return "", Manifest{}, parts.image, failure
+	if err != nil {
+		return "", Manifest{}, parts.image, err
 	}
 
-	manifest, failure := parse(parts.manifest)
+	manifest, err := parse(parts.manifest)
 
-	if failure.Failed {
-		return "", manifest, parts.image, failure
+	if err != nil {
+		return "", manifest, parts.image, err
 	}
 
 	if manifest.Profile != loader.Profile {
-		return "", manifest, parts.image, values.Rejected(values.Unsupported)
+		return "", manifest, parts.image, values.Unsupported
 	}
 
 	if manifest.ImagePin != values.Pin(parts.image) || !loader.bundled(manifest, parts.bundles) {
-		return "", manifest, parts.image, values.Rejected(values.Invalid)
+		return "", manifest, parts.image, values.Invalid
 	}
 
 	imports := map[string]bool{}
 
 	for _, found := range manifest.Imports {
-		release, failure := loader.release(found.Contract)
+		release, err := loader.release(found.Contract)
 
-		if failure.Failed || release.Interface != found.Alias {
-			return "", manifest, parts.image, values.Rejected(values.Invalid)
+		if err != nil || release.Interface != found.Alias {
+			return "", manifest, parts.image, values.Invalid
 		}
 
 		imports[release.Interface] = true
 	}
 
-	exports, failure := loader.interfaces(manifest.Exports)
+	exports, err := loader.interfaces(manifest.Exports)
 
-	if failure.Failed || !maps.Equal(imports, parts.imports) || !maps.Equal(exports, parts.exports) {
-		return "", manifest, parts.image, values.Rejected(values.Invalid)
+	if err != nil || !maps.Equal(imports, parts.imports) || !maps.Equal(exports, parts.exports) {
+		return "", manifest, parts.image, values.Invalid
 	}
 
-	return values.Pin(parts.manifest), manifest, parts.image, values.Failure{}
+	return values.Pin(parts.manifest), manifest, parts.image, nil
 }
 
 func (loader *Loader) bundled(manifest Manifest, bundles [][]byte) bool {
@@ -160,44 +160,44 @@ func (loader *Loader) bundled(manifest Manifest, bundles [][]byte) bool {
 	return len(bundles) == len(referenced) && maps.Equal(carried, pins)
 }
 
-func (loader *Loader) Load(artifact []byte) (string, values.Failure) {
-	module, manifest, image, failure := loader.Inspect(artifact)
+func (loader *Loader) Load(artifact []byte) (string, error) {
+	module, manifest, image, err := loader.Inspect(artifact)
 
-	if failure.Failed {
-		return "", failure
+	if err != nil {
+		return "", err
 	}
 
 	if _, staged := loader.Staged[module]; !staged {
 		loader.Staged[module] = &Stage{Manifest: manifest, Image: image}
 	}
 
-	return module, values.Failure{}
+	return module, nil
 }
 
-func (loader *Loader) Unload(module string) values.Failure {
+func (loader *Loader) Unload(module string) error {
 	if _, staged := loader.Staged[module]; !staged {
-		return values.Rejected(values.Missing)
+		return values.Missing
 	}
 
 	for _, instance := range loader.Instances {
 		if instance.Module == module {
-			return values.Rejected(values.Busy)
+			return values.Busy
 		}
 	}
 
 	delete(loader.Staged, module)
 
-	return values.Failure{}
+	return nil
 }
 
-func (loader *Loader) Locate(instance string) (string, values.Failure) {
+func (loader *Loader) Locate(instance string) (string, error) {
 	found, known := loader.Instances[instance]
 
 	if !known {
-		return "", values.Rejected(values.Missing)
+		return "", values.Missing
 	}
 
-	return found.Process, values.Failure{}
+	return found.Process, nil
 }
 
 func (loader *Loader) fresh() string {

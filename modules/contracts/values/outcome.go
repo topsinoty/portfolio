@@ -1,6 +1,9 @@
 package values
 
-import "encoding/json"
+import (
+	"encoding/json"
+	"errors"
+)
 
 func Encode(value any) []byte {
 	text, _ := json.Marshal(value)
@@ -26,19 +29,21 @@ type outcome struct {
 	Err *refusal        `json:"err,omitempty"`
 }
 
-func Encoded(failure Failure) []byte {
-	if failure.Interrupted {
-		return Encode(outcome{Err: &refusal{Interrupted: &interruption{Outcome: failure.Ending.String()}}})
+func Encoded(err error) []byte {
+	if ending, interrupted := errors.AsType[Ending](err); interrupted {
+		return Encode(outcome{Err: &refusal{Interrupted: &interruption{Outcome: ending.Error()}}})
 	}
 
-	return Encode(outcome{Err: &refusal{Rejected: &rejection{Reason: failure.Reason.String()}}})
+	reason, _ := errors.AsType[Reason](err)
+
+	return Encode(outcome{Err: &refusal{Rejected: &rejection{Reason: reason.Error()}}})
 }
 
-func (found refusal) failure() (Failure, bool) {
+func (found refusal) cause() (error, bool) {
 	if found.Rejected != nil {
 		for reason, name := range reasons {
 			if name == found.Rejected.Reason {
-				return Rejected(reason), true
+				return reason, true
 			}
 		}
 	}
@@ -46,40 +51,40 @@ func (found refusal) failure() (Failure, bool) {
 	if found.Interrupted != nil {
 		for ending, name := range endings {
 			if name == found.Interrupted.Outcome {
-				return Interrupted(ending), true
+				return ending, true
 			}
 		}
 	}
 
-	return Failure{}, false
+	return nil, false
 }
 
-func Parse(payload []byte) (json.RawMessage, Failure, bool) {
+func Parse(payload []byte) (output json.RawMessage, isOutcome bool, err error) {
 	var found outcome
 
 	if json.Unmarshal(payload, &found) != nil {
-		return found.OK, Failure{}, false
+		return found.OK, false, nil
 	}
 
 	if len(found.OK) > 0 {
-		return found.OK, Failure{}, true
+		return found.OK, true, nil
 	}
 
 	if found.Err == nil {
-		return found.OK, Failure{}, false
+		return found.OK, false, nil
 	}
 
-	failure, known := found.Err.failure()
+	cause, known := found.Err.cause()
 
-	return found.OK, failure, known
+	return found.OK, known, cause
 }
 
-func Decode(payload []byte) (json.RawMessage, Failure) {
-	output, failure, isOutcome := Parse(payload)
+func Decode(payload []byte) (json.RawMessage, error) {
+	output, isOutcome, err := Parse(payload)
 
 	if !isOutcome {
-		return output, Rejected(Invalid)
+		return output, Invalid
 	}
 
-	return output, failure
+	return output, err
 }

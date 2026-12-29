@@ -28,112 +28,112 @@ type Derived struct {
 	Policy  []byte
 }
 
-func (written writtenPlan) load(seeds [][]byte, loading *loader.Loader) ([]string, values.Failure) {
+func (written writtenPlan) load(seeds [][]byte, loading *loader.Loader) ([]string, error) {
 	var modules []string
 
 	if len(seeds) != len(written.Seeds) {
-		return modules, values.Rejected(values.Invalid)
+		return modules, values.Invalid
 	}
 
 	for index, seed := range seeds {
-		module, failure := loading.Load(seed)
+		module, err := loading.Load(seed)
 
-		if failure.Failed {
-			return modules, failure
+		if err != nil {
+			return modules, err
 		}
 
 		if loading.Staged[module].Manifest.Name != written.Seeds[index] {
-			return modules, values.Rejected(values.Invalid)
+			return modules, values.Invalid
 		}
 
 		modules = append(modules, module)
 	}
 
-	return modules, values.Failure{}
+	return modules, nil
 }
 
-func (written writtenPlan) choose(modules []string, loading *loader.Loader) ([]Choice, values.Failure) {
+func (written writtenPlan) choose(modules []string, loading *loader.Loader) ([]Choice, error) {
 	var choices []Choice
 
 	for _, chosen := range written.Choices {
-		role, failure := loading.Offered(chosen.Role)
+		role, err := loading.Offered(chosen.Role)
 
-		if failure.Failed {
-			return choices, failure
+		if err != nil {
+			return choices, err
 		}
 
 		seed := slices.Index(written.Seeds, chosen.Artifact)
 
 		if seed < 0 {
-			return choices, values.Rejected(values.Invalid)
+			return choices, values.Invalid
 		}
 
-		if failure := loading.Choose(role, modules[seed]); failure.Failed {
-			return choices, failure
+		if err := loading.Choose(role, modules[seed]); err != nil {
+			return choices, err
 		}
 
 		choices = append(choices, Choice{Role: role, Artifact: modules[seed]})
 	}
 
-	return choices, values.Failure{}
+	return choices, nil
 }
 
-func (written writtenPlan) resolve(loading *loader.Loader) ([]values.Contract, values.Failure) {
+func (written writtenPlan) resolve(loading *loader.Loader) ([]values.Contract, error) {
 	var roles []values.Contract
 
 	for _, service := range written.Roles {
-		role, failure := loading.Offered(service)
+		role, err := loading.Offered(service)
 
-		if failure.Failed {
-			return roles, failure
+		if err != nil {
+			return roles, err
 		}
 
 		roles = append(roles, role)
 	}
 
-	_, failure := loading.Offered(written.Terminal)
+	_, err := loading.Offered(written.Terminal)
 
-	return roles, failure
+	return roles, err
 }
 
-func Derive(source []byte, seeds [][]byte, given Settings) (Derived, values.Failure) {
-	written, failure := input.TOML[writtenPlan](source, values.Invalid)
+func Derive(source []byte, seeds [][]byte, given Settings) (Derived, error) {
+	written, err := input.TOML[writtenPlan](source, values.Invalid)
 
-	if failure.Failed {
-		return Derived{}, failure
+	if err != nil {
+		return Derived{}, err
 	}
 
-	declared, loading, failure := open(given)
+	declared, loading, err := open(given)
 
-	if failure.Failed {
-		return Derived{}, failure
+	if err != nil {
+		return Derived{}, err
 	}
 
 	if written.Profile != declared.ID {
-		return Derived{}, values.Rejected(values.Unsupported)
+		return Derived{}, values.Unsupported
 	}
 
-	modules, failure := written.load(seeds, loading)
+	modules, err := written.load(seeds, loading)
 
-	if failure.Failed {
-		return Derived{}, failure
+	if err != nil {
+		return Derived{}, err
 	}
 
-	choices, failure := written.choose(modules, loading)
+	choices, err := written.choose(modules, loading)
 
-	if failure.Failed {
-		return Derived{}, failure
+	if err != nil {
+		return Derived{}, err
 	}
 
-	roles, failure := written.resolve(loading)
+	roles, err := written.resolve(loading)
 
-	if failure.Failed {
-		return Derived{}, failure
+	if err != nil {
+		return Derived{}, err
 	}
 
 	approved, facilities := loading.Derive(modules)
 	decided := policy{ID: written.Policy, Approve: approved, Facilities: facilities}
 	text, _ := json.MarshalIndent(decided, "", "  ")
 
-	return Derived{Roles: roles, Choices: choices, Policy: append(text, '\n')}, values.Failure{}
+	return Derived{Roles: roles, Choices: choices, Policy: append(text, '\n')}, nil
 }

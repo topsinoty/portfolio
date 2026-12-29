@@ -2,84 +2,83 @@ package boot
 
 import (
 	"encoding/json"
+	"errors"
 
 	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/contracts/values"
 )
 
-func (boot *Controller) Advance(budget uint64, system System) (bool, values.Failure) {
+func (boot *Controller) Advance(budget uint64, system System) (bool, error) {
 	_, _ = boot.call(boot.supervisor, "Investigate", empty, system)
 
 	boot.report(system)
-	more, failure := boot.run(budget, system)
+	more, err := boot.run(budget, system)
 	boot.finish(system)
 
-	return more, failure
+	return more, err
 }
 
-func (boot *Controller) run(budget uint64, system System) (bool, values.Failure) {
-	now, failure := system.Now()
+func (boot *Controller) run(budget uint64, system System) (bool, error) {
+	now, err := system.Now()
 
-	if failure.Failed {
-		return false, failure
+	if err != nil {
+		return false, err
 	}
 
 	deadline := values.Saturating(now, budget)
 
 	for {
-		ready, failure := system.Run(budget)
+		ready, err := system.Run(budget)
 
-		if failure.Failed {
-			return false, failure
+		if err != nil {
+			return false, err
 		}
 
-		served, failure := boot.serveAll(system)
+		served, err := boot.serveAll(system)
 
-		if failure.Failed {
-			return false, failure
+		if err != nil {
+			return false, err
 		}
 
-		moved, failure := boot.settle(now, system)
+		moved, err := boot.settle(now, system)
 
-		if failure.Failed || !ready && !served && !moved {
-			return false, failure
+		if err != nil || !ready && !served && !moved {
+			return false, err
 		}
 
-		if now, failure = system.Now(); failure.Failed || now >= deadline {
-			return true, failure
+		if now, err = system.Now(); err != nil || now >= deadline {
+			return true, err
 		}
 	}
 }
 
-func (boot *Controller) settle(now uint64, system System) (bool, values.Failure) {
-	if failure := boot.loader.Sweep(system); failure.Failed {
-		return false, failure
+func (boot *Controller) settle(now uint64, system System) (bool, error) {
+	if err := boot.loader.Sweep(system); err != nil {
+		return false, err
 	}
 
 	for _, module := range boot.loader.Faulted(system) {
 		boot.faults = append(boot.faults, module+" faulted and was stopped")
 	}
 
-	finished, failure := boot.loader.Finished(system)
+	finished, err := boot.loader.Finished(system)
 	boot.finished = append(boot.finished, finished...)
 
-	if failure.Failed {
-		return false, failure
+	if err != nil {
+		return false, err
 	}
 
-	settled, failure := boot.loader.Settle(now, system)
+	settled, err := boot.loader.Settle(now, system)
 
 	for _, found := range settled {
 		if found.Waiter == "" {
 			continue
 		}
 
-		if refused := reply(found.Waiter, replacement(found), found.Failure, system); refused.Failed {
-			failure = refused
-		}
+		err = errors.Join(err, reply(found.Waiter, replacement(found), found.Err, system))
 	}
 
-	return len(settled) > 0 || len(finished) > 0, failure
+	return len(settled) > 0 || len(finished) > 0, err
 }
 
 func replacement(settled loader.Settled) map[string]string {
@@ -104,23 +103,20 @@ type programResult struct {
 
 func resulting(ended loader.Launched) programResult {
 	var decoded struct {
-		Ok struct {
-			Code *int32 `json:"code"`
-		} `json:"ok"`
+		Code *int32 `json:"code"`
 	}
 
 	result := programResult{Process: ended.Process}
-	_, failure := values.Decode(ended.Outcome)
+	output, err := values.Decode(ended.Outcome)
 
-	text := failure.String()
-
-	switch {
-	case failure.Interrupted:
-		result.Outcome = &text
-	case failure.Failed:
-		result.Reason = &text
-	case json.Unmarshal(ended.Outcome, &decoded) == nil:
-		result.Code = decoded.Ok.Code
+	switch cause := err.(type) {
+	case values.Ending:
+		result.Outcome = new(cause.Error())
+	case values.Reason:
+		result.Reason = new(cause.Error())
+	default:
+		_ = json.Unmarshal(output, &decoded)
+		result.Code = decoded.Code
 	}
 
 	return result
@@ -136,22 +132,22 @@ func (boot *Controller) finish(system System) {
 	}
 }
 
-func (boot *Controller) Shutdown(epoch string, system System) values.Failure {
+func (boot *Controller) Shutdown(epoch string, system System) error {
 	if boot.epoch == "" || boot.epoch != epoch {
-		return values.Rejected(values.Closed)
+		return values.Closed
 	}
 
 	boot.unwind(system)
 
 	if boot.quarantined {
-		return values.Rejected(values.Busy)
+		return values.Busy
 	}
 
-	return values.Failure{}
+	return nil
 }
 
 func (boot *Controller) unwind(system System) {
-	boot.quarantined = boot.loader.Drain(system).Failed || boot.quarantined
+	drained := boot.loader.Drain(system)
 
 	boot.desktop = values.Contract{}
 	boot.supervisor = values.Contract{}
@@ -160,6 +156,7 @@ func (boot *Controller) unwind(system System) {
 	boot.faults = []string{}
 	boot.finished = []loader.Launched{}
 
-	boot.quarantined = system.Halt(boot.epoch).Failed || boot.quarantined
+	halted := system.Halt(boot.epoch)
+	boot.quarantined = boot.quarantined || drained != nil || halted != nil
 	boot.epoch = ""
 }

@@ -2,14 +2,18 @@ package test
 
 import (
 	"testing"
-
-	"topsinoty.com/modules/contracts/values"
 )
 
-func Expect(t *testing.T, failure values.Failure, want string) {
+func Expect(t *testing.T, err error, want string) {
 	t.Helper()
 
-	if got := failure.String(); got != want {
+	got := "ok"
+
+	if err != nil {
+		got = err.Error()
+	}
+
+	if got != want {
 		t.Fatalf("got %s, want %s", got, want)
 	}
 }

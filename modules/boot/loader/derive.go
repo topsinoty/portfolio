@@ -22,7 +22,7 @@ func (loader *Loader) exporting(service string) []values.Contract {
 	return found
 }
 
-func (loader *Loader) Offered(service string) (values.Contract, values.Failure) {
+func (loader *Loader) Offered(service string) (values.Contract, error) {
 	return only(loader.exporting(service))
 }
 

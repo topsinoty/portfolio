@@ -18,13 +18,13 @@ func run(arguments program.Arguments, _ program.ID) wire.Code {
 		return cm.OK[wire.Code](wire.Misused)
 	}
 
-	artifact, failure := wire.Take(files.Read(files.ID(words[1])))
+	artifact, err := wire.Take(files.Read(files.ID(words[1])))
 
-	if failure == nil {
-		_, failure = install(artifact)
+	if err == nil {
+		_, err = install(artifact)
 	}
 
-	if failure != nil {
+	if err != nil {
 		return cm.OK[wire.Code](wire.Refused)
 	}
 

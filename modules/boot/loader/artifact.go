@@ -59,27 +59,27 @@ func Pack(image, manifest []byte, bundles [][]byte) []byte {
 	return packed
 }
 
-func split(artifact []byte, most int) (parts, values.Failure) {
+func split(artifact []byte, most int) (parts, error) {
 	found := parts{imports: map[string]bool{}, exports: map[string]bool{}}
 
 	if len(artifact) > most {
-		return found, values.Rejected(values.Exhausted)
+		return found, values.Exhausted
 	}
 
 	header := reader{contents: artifact}
 
 	if !bytes.Equal(header.take(4), magic) {
-		return found, values.Rejected(values.Invalid)
+		return found, values.Invalid
 	}
 
 	layer := header.take(4)
 
 	if bytes.Equal(layer, moduleLayer) {
-		return found, values.Rejected(values.Unsupported)
+		return found, values.Unsupported
 	}
 
 	if !bytes.Equal(layer, componentLayer) {
-		return found, values.Rejected(values.Invalid)
+		return found, values.Invalid
 	}
 
 	manifests := 0
@@ -115,15 +115,15 @@ func split(artifact []byte, most int) (parts, values.Failure) {
 		}
 
 		if sections.broken || contents.broken {
-			return found, values.Rejected(values.Invalid)
+			return found, values.Invalid
 		}
 	}
 
 	found.image = append(found.image, artifact[kept:]...)
 
 	if manifests != 1 {
-		return found, values.Rejected(values.Invalid)
+		return found, values.Invalid
 	}
 
-	return found, values.Failure{}
+	return found, nil
 }

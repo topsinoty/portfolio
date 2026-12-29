@@ -62,10 +62,10 @@ func Test_f05_v01_the_trusted_base_lists_each_privilege_owner_and_enforcement_an
 func Test_f01_every_built_service_crosses_components_only_through_catalog_contracts(t *testing.T) {
 	admission := admitting(t)
 
-	folders, failure := os.ReadDir("../..")
+	folders, err := os.ReadDir("../..")
 
-	if failure != nil {
-		t.Fatal(failure)
+	if err != nil {
+		t.Fatal(err)
 	}
 
 	var admitted []string

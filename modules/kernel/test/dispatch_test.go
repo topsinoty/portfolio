@@ -39,8 +39,8 @@ func Test_p04_each_dispatch_cause_is_honoured_and_only_exit_may_carry_a_code(t *
 		t.Fatal(code)
 	}
 
-	_, failure := current(machine).Wait(kernel.Loader, processes[0])
-	test.Expect(t, failure, "BUSY")
+	_, err := current(machine).Wait(kernel.Loader, processes[0])
+	test.Expect(t, err, "BUSY")
 
 	for _, process := range processes[1:] {
 		ended, _ := current(machine).Wait(kernel.Loader, process)
@@ -61,10 +61,10 @@ func Test_q04_an_expired_queued_call_is_cancelled_unrun_a_running_one_is_unknown
 	platform.script[runningHandler] = []values.Dispatched{{Cause: values.Yield}, {Cause: values.Yield}}
 
 	platform.results[runningHandler] = []byte(`{"ok":{"n":1}}`)
-	_, failure := current(machine).Turn(platform)
+	_, err := current(machine).Turn(platform)
 
-	if failure.Failed || !slices.Contains(platform.dispatched, runningHandler) {
-		t.Fatal(failure, platform.dispatched)
+	if err != nil || !slices.Contains(platform.dispatched, runningHandler) {
+		t.Fatal(err, platform.dispatched)
 	}
 
 	test.Expect(t, current(machine).Abandon(running), "UNKNOWN")

@@ -7,28 +7,28 @@ import (
 	"topsinoty.com/modules/contracts/values"
 )
 
-func (epoch *Epoch) admit(consumer, alias, operation string, payload []byte) (*Link, values.Failure) {
+func (epoch *Epoch) admit(consumer, alias, operation string, payload []byte) (*Link, error) {
 	link, known := epoch.Links[Route{Consumer: consumer, Alias: alias}]
 
 	switch {
 	case !known || !epoch.Holds(consumer, link.Contract.Service, operation):
-		return link, values.Rejected(values.Denied)
+		return link, values.Denied
 	case len(payload) > epoch.Capacity.MaxPayloadBytes:
-		return link, values.Rejected(values.Exhausted)
+		return link, values.Exhausted
 	}
 
-	return link, values.Failure{}
+	return link, nil
 }
 
 func (epoch *Epoch) Route(
 	consumer, thread, alias, operation string,
 	payload []byte,
 	platform Platform,
-) values.Failure {
-	link, failure := epoch.admit(consumer, alias, operation, payload)
+) error {
+	link, err := epoch.admit(consumer, alias, operation, payload)
 
-	if failure.Failed {
-		return epoch.Answer(thread, values.Encoded(failure), platform)
+	if err != nil {
+		return epoch.Answer(thread, values.Encoded(err), platform)
 	}
 
 	provider := link.Provider
@@ -40,12 +40,12 @@ func (epoch *Epoch) Route(
 
 	switch provider {
 	case values.AbsentProvider:
-		return epoch.Answer(thread, values.Encoded(values.Rejected(values.Missing)), platform)
+		return epoch.Answer(thread, values.Encoded(values.Missing), platform)
 	case values.PlatformProvider:
-		result, failure := platform.Access(request.Service, operation, payload)
+		result, err := platform.Access(request.Service, operation, payload)
 
-		if failure.Failed {
-			result = values.Encoded(failure)
+		if err != nil {
+			result = values.Encoded(err)
 		}
 
 		return epoch.Answer(thread, result, platform)
@@ -62,20 +62,20 @@ func (epoch *Epoch) Route(
 		epoch.awaiting[thread] = true
 		epoch.asked = append(epoch.asked, values.Asked{Call: thread, Request: request})
 
-		return values.Failure{}
+		return nil
 	}
 
 	if epoch.congested(consumer, provider) {
-		return epoch.Answer(thread, values.Encoded(values.Rejected(values.Busy)), platform)
+		return epoch.Answer(thread, values.Encoded(values.Busy), platform)
 	}
 
-	if _, failure := epoch.deliver(consumer, thread, provider, request, platform); failure.Failed {
-		return epoch.Answer(thread, values.Encoded(failure), platform)
+	if _, err := epoch.deliver(consumer, thread, provider, request, platform); err != nil {
+		return epoch.Answer(thread, values.Encoded(err), platform)
 	}
 
 	epoch.waitOn(thread)
 
-	return values.Failure{}
+	return nil
 }
 
 func (epoch *Epoch) congested(consumer, provider string) bool {
@@ -108,22 +108,22 @@ func (epoch *Epoch) waitOn(thread string) {
 	epoch.settle()
 }
 
-func (epoch *Epoch) Answer(thread string, payload []byte, platform Platform) values.Failure {
+func (epoch *Epoch) Answer(thread string, payload []byte, platform Platform) error {
 	found, known := epoch.Threads[thread]
 
 	if !known || found.State == values.Terminated {
-		return values.Failure{}
+		return nil
 	}
 
 	found.Waiting = false
 
-	if failure := platform.Transfer(epoch.domain(found.Process), thread, "", payload); failure.Failed {
+	if err := platform.Transfer(epoch.domain(found.Process), thread, "", payload); err != nil {
 		return epoch.End(found.Process, values.Faulted, platform)
 	}
 
 	epoch.settle()
 
-	return values.Failure{}
+	return nil
 }
 
 type Stamp struct {
@@ -132,7 +132,7 @@ type Stamp struct {
 	Roles   []string
 }
 
-func (epoch *Epoch) Origin(thread string) (Stamp, values.Failure) {
+func (epoch *Epoch) Origin(thread string) (Stamp, error) {
 	for _, id := range slices.Sorted(maps.Keys(epoch.Calls)) {
 		if call := epoch.Calls[id]; call.Handler == thread {
 			found := Stamp{
@@ -145,14 +145,14 @@ func (epoch *Epoch) Origin(thread string) (Stamp, values.Failure) {
 				found.Roles = append(found.Roles, caller.Roles...)
 			}
 
-			return found, values.Failure{}
+			return found, nil
 		}
 	}
 
-	return Stamp{}, values.Rejected(values.Missing)
+	return Stamp{}, values.Missing
 }
 
-func (epoch *Epoch) failCallsTo(provider string, platform Platform) values.Failure {
+func (epoch *Epoch) failCallsTo(provider string, platform Platform) error {
 	for _, id := range slices.Sorted(maps.Keys(epoch.Calls)) {
 		call, known := epoch.Calls[id]
 
@@ -162,21 +162,21 @@ func (epoch *Epoch) failCallsTo(provider string, platform Platform) values.Failu
 
 		delete(epoch.Calls, id)
 
-		failure := values.Rejected(values.Closed)
+		var err error = values.Closed
 
 		if call.Delivered {
-			failure = values.Interrupted(values.Unknown)
+			err = values.Unknown
 		}
 
-		if failed := epoch.fail(id, call, failure, platform); failed.Failed {
+		if failed := epoch.fail(id, call, err, platform); failed != nil {
 			return failed
 		}
 	}
 
-	return values.Failure{}
+	return nil
 }
 
-func (epoch *Epoch) closeLink(route Route, platform Platform) values.Failure {
+func (epoch *Epoch) closeLink(route Route, platform Platform) error {
 	link := epoch.Links[route]
 	delete(epoch.Links, route)
 
@@ -193,12 +193,12 @@ func (epoch *Epoch) closeLink(route Route, platform Platform) values.Failure {
 			handler.State = values.Terminated
 		}
 
-		closed := values.Encoded(values.Rejected(values.Closed))
+		closed := values.Encoded(values.Closed)
 
-		if failure := epoch.Answer(call.CallerThread, closed, platform); failure.Failed {
-			return failure
+		if err := epoch.Answer(call.CallerThread, closed, platform); err != nil {
+			return err
 		}
 	}
 
-	return values.Failure{}
+	return nil
 }

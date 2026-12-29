@@ -6,6 +6,7 @@ import (
 	"go.bytecodealliance.org/cm"
 
 	"topsinoty.com/modules/contracts"
+	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/contracts/wire"
 	"topsinoty.com/modules/display-server/display-server"
 	"topsinoty.com/os/share/contracts/call/files"
@@ -21,15 +22,15 @@ type (
 	restored = cm.Result[session.OptionSnapshotShape, kept, types.Error]
 )
 
-func current(revision string) *types.Error {
+func current(revision string) error {
 	if revision == "" {
 		return nil
 	}
 
-	stored, failure := wire.Take(storage.Get(committed))
+	stored, err := wire.Take(storage.Get(committed))
 
-	if failure != nil {
-		return failure
+	if err != nil {
+		return err
 	}
 
 	if data := stored.Some(); data != nil {
@@ -38,22 +39,22 @@ func current(revision string) *types.Error {
 		}
 	}
 
-	return wire.Rejected(types.ReasonConflict)
+	return values.Conflict
 }
 
-func save(snapshot types.Snapshot) (types.ID, *types.Error) {
-	if failure := allowed("os.session#Session", "Save"); failure != nil {
-		return "", failure
+func save(snapshot types.Snapshot) (types.ID, error) {
+	if err := allowed("os.session#Session", "Save"); err != nil {
+		return "", err
 	}
 
-	if failure := current(string(snapshot.Revision)); failure != nil {
-		return "", failure
+	if err := current(string(snapshot.Revision)); err != nil {
+		return "", err
 	}
 
-	checkpoint, failure := wire.Take(files.Checkpoint())
+	checkpoint, err := wire.Take(files.Checkpoint())
 
-	if failure != nil {
-		return "", failure
+	if err != nil {
+		return "", err
 	}
 
 	record := displayserver.Record{
@@ -65,23 +66,23 @@ func save(snapshot types.Snapshot) (types.ID, *types.Error) {
 	revision, body, sound := displayserver.Commit(record, string(checkpoint))
 
 	if !sound {
-		return "", wire.Rejected(types.ReasonInvalid)
+		return "", values.Invalid
 	}
 
-	_, failure = wire.Take(storage.Put(cm.ToList(body), committed))
+	_, err = wire.Take(storage.Put(cm.ToList(body), committed))
 
-	return types.ID(revision), failure
+	return types.ID(revision), err
 }
 
-func restore() (kept, *types.Error) {
-	if failure := allowed("os.session#Session", "Restore"); failure != nil {
-		return kept{}, failure
+func restore() (kept, error) {
+	if err := allowed("os.session#Session", "Restore"); err != nil {
+		return kept{}, err
 	}
 
-	stored, failure := wire.Take(storage.Get(committed))
+	stored, err := wire.Take(storage.Get(committed))
 
-	if failure != nil {
-		return kept{}, failure
+	if err != nil {
+		return kept{}, err
 	}
 
 	data := stored.Some()
@@ -93,11 +94,11 @@ func restore() (kept, *types.Error) {
 	record, sound := displayserver.Read(data.Slice())
 
 	if !sound {
-		return kept{}, wire.Rejected(types.ReasonInvalid)
+		return kept{}, values.Invalid
 	}
 
-	if _, failure := wire.Take(files.Restore(files.ID(record.FilesRevision))); failure != nil {
-		return kept{}, failure
+	if _, err := wire.Take(files.Restore(files.ID(record.FilesRevision))); err != nil {
+		return kept{}, err
 	}
 
 	return cm.Some(types.Snapshot{

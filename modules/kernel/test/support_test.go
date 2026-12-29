@@ -44,67 +44,67 @@ func coded(code int32) *int32 {
 	return &code
 }
 
-func (platform *fake) Prepare(string, []byte) (string, values.Failure) {
+func (platform *fake) Prepare(string, []byte) (string, error) {
 	platform.domains++
 
-	return "domain-" + strconv.Itoa(platform.domains), values.Failure{}
+	return "domain-" + strconv.Itoa(platform.domains), nil
 }
 
-func (platform *fake) Dispatch(_, thread string, _ uint64) (values.Dispatched, values.Failure) {
+func (platform *fake) Dispatch(_, thread string, _ uint64) (values.Dispatched, error) {
 	platform.dispatched = append(platform.dispatched, thread)
 
 	queued := platform.script[thread]
 
 	if len(queued) == 0 {
-		return values.Dispatched{Cause: values.Exit, Code: coded(0)}, values.Failure{}
+		return values.Dispatched{Cause: values.Exit, Code: coded(0)}, nil
 	}
 
 	platform.script[thread] = queued[1:]
 
-	return queued[0], values.Failure{}
+	return queued[0], nil
 }
 
-func (platform *fake) Receive(_, thread string) (values.Received, values.Failure) {
+func (platform *fake) Receive(_, thread string) (values.Received, error) {
 	if queued := platform.traps[thread]; len(queued) > 0 {
 		platform.traps[thread] = queued[1:]
 
-		return queued[0], values.Failure{}
+		return queued[0], nil
 	}
 
 	if result, found := platform.results[thread]; found {
-		return values.Received{Payload: result}, values.Failure{}
+		return values.Received{Payload: result}, nil
 	}
 
-	return values.Received{Payload: []byte(`{"ok":null}`)}, values.Failure{}
+	return values.Received{Payload: []byte(`{"ok":null}`)}, nil
 }
 
-func (platform *fake) Transfer(_, thread, entry string, payload []byte) values.Failure {
+func (platform *fake) Transfer(_, thread, entry string, payload []byte) error {
 	platform.transfers = append(platform.transfers, transfer{thread: thread, entry: entry, payload: payload})
 
-	return values.Failure{}
+	return nil
 }
 
-func (platform *fake) Interrupt(string) values.Failure {
-	return values.Failure{}
+func (platform *fake) Interrupt(string) error {
+	return nil
 }
 
-func (platform *fake) Discard(domain string) values.Failure {
+func (platform *fake) Discard(domain string) error {
 	platform.discarded = append(platform.discarded, domain)
 
-	return values.Failure{}
+	return nil
 }
 
-func (platform *fake) Now() (uint64, values.Failure) {
-	return 0, values.Failure{}
+func (platform *fake) Now() (uint64, error) {
+	return 0, nil
 }
 
-func (platform *fake) Access(facility, operation string, payload []byte) ([]byte, values.Failure) {
+func (platform *fake) Access(facility, operation string, payload []byte) ([]byte, error) {
 	platform.accessed = append(
 		platform.accessed,
 		access{facility: facility, operation: operation, payload: payload},
 	)
 
-	return []byte(`{"ok":{}}`), values.Failure{}
+	return []byte(`{"ok":{}}`), nil
 }
 
 func (platform *fake) answers(thread string) []string {
@@ -140,8 +140,8 @@ func booted(t *testing.T) *kernel.Kernel {
 
 	var machine kernel.Kernel
 
-	if failure := machine.Initialize(kernel.Controller, "e1", "policy", capacity); failure.Failed {
-		t.Fatal(failure.String())
+	if err := machine.Initialize(kernel.Controller, "e1", "policy", capacity); err != nil {
+		t.Fatal(err)
 	}
 
 	return &machine
@@ -174,10 +174,10 @@ func spawn(t *testing.T, machine *kernel.Kernel, platform kernel.Platform) strin
 
 	test.Expect(t, current(machine).Stage(kernel.Loader, staged), "ok")
 
-	process, failure := current(machine).Spawn(kernel.Loader, staged.Module, platform)
+	process, err := current(machine).Spawn(kernel.Loader, staged.Module, platform)
 
-	if failure.Failed {
-		t.Fatal(failure.String())
+	if err != nil {
+		t.Fatal(err)
 	}
 
 	return process
@@ -204,9 +204,9 @@ func linked(t *testing.T, machine *kernel.Kernel, platform kernel.Platform) (str
 
 func drain(machine *kernel.Kernel, platform kernel.Platform) {
 	for {
-		turn, failure := current(machine).Turn(platform)
+		turn, err := current(machine).Turn(platform)
 
-		if failure.Failed || turn.Idle {
+		if err != nil || turn.Idle {
 			return
 		}
 	}

@@ -63,10 +63,10 @@ func Saturating(first, second uint64) uint64 {
 	return first + second
 }
 
-func Deadline(tick, interval uint64) (uint64, Failure) {
+func Deadline(tick, interval uint64) (uint64, error) {
 	if interval == 0 || interval > lastTick || tick > lastTick-interval {
-		return 0, Rejected(Invalid)
+		return 0, Invalid
 	}
 
-	return tick + interval, Failure{}
+	return tick + interval, nil
 }

@@ -60,6 +60,9 @@ follow RFC 2119. Lint enforces what it can (`config/eslint.ts`, `config/boundari
 - **Call, then handle the failure.** A caller MUST NOT check first what the function it calls refuses anyway. The check
   lives once, in the function that owns the rule, and the caller passes the failure on. An id that names nothing is
   `MISSING` from the lookup, not `INVALID` from a check before it.
+- **A failure is an `error`.** A contract's reasons, such as `values.Missing`, are Go errors: return them, check them
+  with `errors.Is` and combine them with `errors.Join`. Only `modules/contracts/wire` turns one into the contract's
+  type, so a module in another language sees the contract and never Go.
 - **No failure that cannot happen.** Encoding our own structs cannot fail, so its error is not handled.
 
 ## Shape of a module
@@ -117,8 +120,8 @@ Go code MUST check outside data with `validator` tags on the struct it is read i
 `modules/contracts/input` holds the one validator, with `input.TOML` and `input.JSON`, which read, refuse unknown keys
 and check in one call. The struct that is read SHOULD be the one the code uses, not one copied into it.
 
-Contract results are turned into Go values and back only by `modules/contracts/wire`. A handler returns its value and a
-`*types.Error`. `wire.Take` opens a result that was received, and `wire.Answer` or `wire.Done` makes the one to return.
+Contract results are turned into Go values and back only by `modules/contracts/wire`. A handler returns its value and an
+`error`. `wire.Take` opens a result that was received, and `wire.Answer` or `wire.Done` makes the one to return.
 
 ## Scripts
 

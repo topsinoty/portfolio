@@ -7,12 +7,12 @@ import (
 
 type System interface {
 	loader.Kernel
-	Initialize(epoch, policy string, capacity values.Capacity) values.Failure
-	Halt(epoch string) values.Failure
-	Run(budget uint64) (bool, values.Failure)
-	Abandon(call string) values.Failure
-	Receive() (values.Asked, bool, values.Failure)
-	Answer(call string, outcome []byte) values.Failure
-	Probe() (values.Probed, values.Failure)
-	Now() (uint64, values.Failure)
+	Initialize(epoch, policy string, capacity values.Capacity) error
+	Halt(epoch string) error
+	Run(budget uint64) (bool, error)
+	Abandon(call string) error
+	Receive() (values.Asked, bool, error)
+	Answer(call string, outcome []byte) error
+	Probe() (values.Probed, error)
+	Now() (uint64, error)
 }

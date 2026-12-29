@@ -13,52 +13,52 @@ import (
 func open(role types.Contract, terminal bool) wire.Named {
 	var key types.ID
 
-	failure := change(func(next *displaymanager.Desk) *types.Error {
+	err := change(func(next *displaymanager.Desk) error {
 		key = next.Open(role, terminal)
 
 		return nil
 	})
 
-	return wire.Answer[wire.Named](key, failure)
+	return wire.Answer[wire.Named](key, err)
 }
 
 func place(height types.Amount, key types.ID, width types.Amount, x, y int32) wire.Unit {
-	return wire.Done(change(func(next *displaymanager.Desk) *types.Error {
+	return wire.Done(change(func(next *displaymanager.Desk) error {
 		return next.Place(key, x, y, width, height)
 	}))
 }
 
 func minimize(key types.ID, minimized bool) wire.Unit {
-	return wire.Done(change(func(next *displaymanager.Desk) *types.Error {
+	return wire.Done(change(func(next *displaymanager.Desk) error {
 		return next.Minimize(key, minimized)
 	}))
 }
 
 func focus(key types.ID) wire.Unit {
-	return wire.Done(change(func(next *displaymanager.Desk) *types.Error {
+	return wire.Done(change(func(next *displaymanager.Desk) error {
 		return next.Focus(key)
 	}))
 }
 
 func shut(key types.ID) wire.Unit {
-	if failure := stop(key); failure != nil {
-		return wire.Done(failure)
+	if err := stop(key); err != nil {
+		return wire.Done(err)
 	}
 
-	return wire.Done(change(func(next *displaymanager.Desk) *types.Error {
+	return wire.Done(change(func(next *displaymanager.Desk) error {
 		return next.Close(key)
 	}))
 }
 
 func draft(input string, key types.ID) wire.Unit {
-	return wire.Done(change(func(next *displaymanager.Desk) *types.Error {
-		found, failure := next.Terminal(key)
+	return wire.Done(change(func(next *displaymanager.Desk) error {
+		found, err := next.Terminal(key)
 
-		if failure == nil {
+		if err == nil {
 			found.Input = input
 		}
 
-		return failure
+		return err
 	}))
 }
 

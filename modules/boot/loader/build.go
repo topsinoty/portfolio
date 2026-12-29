@@ -1,24 +1,28 @@
 package loader
 
-import "topsinoty.com/modules/contracts/values"
+import (
+	"errors"
+
+	"topsinoty.com/modules/contracts/values"
+)
 
 type binding struct {
 	Import
 	provider string
 }
 
-func (loader *Loader) build(module string, path map[string]bool, kernel Kernel) (Instance, values.Failure) {
+func (loader *Loader) build(module string, path map[string]bool, kernel Kernel) (Instance, error) {
 	stage, known := loader.Staged[module]
 
 	if !known {
-		return Instance{}, values.Rejected(values.Missing)
+		return Instance{}, values.Missing
 	}
 
 	manifest := stage.Manifest
-	bindings, failure := loader.bind(module, manifest.Imports, path, kernel)
+	bindings, err := loader.bind(module, manifest.Imports, path, kernel)
 
-	if failure.Failed {
-		return Instance{}, failure
+	if err != nil {
+		return Instance{}, err
 	}
 
 	staged := values.Staged{
@@ -30,22 +34,18 @@ func (loader *Loader) build(module string, path map[string]bool, kernel Kernel) 
 		Roles:   loader.roles(module, manifest),
 	}
 
-	if failure := kernel.Stage(staged); failure.Failed {
-		return Instance{}, failure
+	if err := kernel.Stage(staged); err != nil {
+		return Instance{}, err
 	}
 
-	process, thread, failure := kernel.Spawn(module)
+	process, thread, err := kernel.Spawn(module)
 
-	if failure.Failed {
-		return Instance{}, failure
+	if err != nil {
+		return Instance{}, err
 	}
 
-	if failure := loader.admit(process, staged, bindings, kernel); failure.Failed {
-		if killed := kernel.Kill(process); killed.Failed {
-			return Instance{}, killed
-		}
-
-		return Instance{}, failure
+	if err := loader.admit(process, staged, bindings, kernel); err != nil {
+		return Instance{}, errors.Join(kernel.Kill(process), err)
 	}
 
 	instance := Instance{
@@ -57,7 +57,7 @@ func (loader *Loader) build(module string, path map[string]bool, kernel Kernel) 
 
 	instance.depend(bindings)
 
-	return instance, values.Failure{}
+	return instance, nil
 }
 
 func (loader *Loader) bind(
@@ -65,30 +65,30 @@ func (loader *Loader) bind(
 	imports []Import,
 	path map[string]bool,
 	kernel Kernel,
-) ([]binding, values.Failure) {
+) ([]binding, error) {
 	var bindings []binding
 
 	for _, found := range imports {
-		facility, failure := loader.facility(found.Contract.Service, module)
+		facility, err := loader.facility(found.Contract.Service, module)
 
-		if failure.Failed {
-			return bindings, failure
+		if err != nil {
+			return bindings, err
 		}
 
-		provider, failure := loader.provider(found, facility, path, kernel)
+		provider, err := loader.provider(found, facility, path, kernel)
 
-		if failure.Failed && !*found.Optional {
-			return bindings, failure
+		if err != nil && !*found.Optional {
+			return bindings, err
 		}
 
-		if failure.Failed {
+		if err != nil {
 			provider = values.AbsentProvider
 		}
 
 		bindings = append(bindings, binding{Import: found, provider: provider})
 	}
 
-	return bindings, values.Failure{}
+	return bindings, nil
 }
 
 func (loader *Loader) provider(
@@ -96,17 +96,17 @@ func (loader *Loader) provider(
 	facility string,
 	path map[string]bool,
 	kernel Kernel,
-) (string, values.Failure) {
+) (string, error) {
 	for _, live := range []string{local(found.Contract.Service), facility, loader.published(found.Contract)} {
 		if live != "" {
-			return live, values.Failure{}
+			return live, nil
 		}
 	}
 
-	candidate, failure := loader.candidate(found.Contract)
+	candidate, err := loader.candidate(found.Contract)
 
-	if failure.Failed {
-		return "", failure
+	if err != nil {
+		return "", err
 	}
 
 	return loader.activateWithin(candidate, path, kernel)
@@ -125,19 +125,19 @@ func (loader *Loader) admit(
 	staged values.Staged,
 	bindings []binding,
 	kernel Kernel,
-) values.Failure {
-	if failure := loader.grant(process, staged, kernel); failure.Failed {
-		return failure
+) error {
+	if err := loader.grant(process, staged, kernel); err != nil {
+		return err
 	}
 
-	if failure := loader.link(process, bindings, kernel); failure.Failed {
-		return failure
+	if err := loader.link(process, bindings, kernel); err != nil {
+		return err
 	}
 
 	return kernel.Resume(process)
 }
 
-func (loader *Loader) grant(process string, staged values.Staged, kernel Kernel) values.Failure {
+func (loader *Loader) grant(process string, staged values.Staged, kernel Kernel) error {
 	for _, need := range staged.Needs {
 		if !loader.Approved.Allows(staged.Roles, need.Target, need.Action) {
 			continue
@@ -149,34 +149,34 @@ func (loader *Loader) grant(process string, staged values.Staged, kernel Kernel)
 			Action:  need.Action,
 		}
 
-		if _, failure := kernel.Grant(right); failure.Failed {
-			return failure
+		if _, err := kernel.Grant(right); err != nil {
+			return err
 		}
 	}
 
-	return values.Failure{}
+	return nil
 }
 
-func (loader *Loader) link(process string, bindings []binding, kernel Kernel) values.Failure {
+func (loader *Loader) link(process string, bindings []binding, kernel Kernel) error {
 	for _, bound := range bindings {
 		target := bound.provider
 
 		if !values.Served(target) {
-			located, failure := loader.Locate(target)
+			located, err := loader.Locate(target)
 
-			if failure.Failed {
-				return failure
+			if err != nil {
+				return err
 			}
 
 			target = located
 		}
 
-		if failure := kernel.Link(process, target, bound.Alias, bound.Contract); failure.Failed {
-			return failure
+		if err := kernel.Link(process, target, bound.Alias, bound.Contract); err != nil {
+			return err
 		}
 	}
 
-	return values.Failure{}
+	return nil
 }
 
 func (instance *Instance) depend(bindings []binding) {

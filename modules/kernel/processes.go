@@ -6,6 +6,7 @@ import (
 	"go.bytecodealliance.org/cm"
 
 	"topsinoty.com/modules/contracts"
+	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/contracts/wire"
 	"topsinoty.com/os/share/contracts/provide/process"
 	"topsinoty.com/os/share/contracts/types"
@@ -19,26 +20,26 @@ type (
 )
 
 func spawn(module types.ID) spawned {
-	started, thread, failure := service.Spawn(string(module))
+	started, thread, err := service.Spawn(string(module))
 
 	return wire.Answer[spawned](
 		process.SpawnOutput{Process: types.ID(started), Thread: types.ID(thread)},
-		wire.Refusal(failure),
+		err,
 	)
 }
 
 func inspect(target types.ID) inspected {
-	state, failure := service.Inspect(string(target))
+	state, err := service.Inspect(string(target))
 
-	return wire.Answer[inspected](types.State(state), wire.Refusal(failure))
+	return wire.Answer[inspected](types.State(state), err)
 }
 
 func wait(target types.ID) waited {
-	ended, failure := service.Wait(string(target))
+	ended, err := service.Wait(string(target))
 
 	return wire.Answer[waited](
 		process.WaitOutput{End: types.End(ended.End), Code: wire.Optional(ended.Code)},
-		wire.Refusal(failure),
+		err,
 	)
 }
 
@@ -51,19 +52,19 @@ func init() {
 	})
 
 	process.Exports.Resume = contracts.Serve1(func(target types.ID) wire.Unit {
-		return wire.Finished(service.Resume(string(target)))
+		return wire.Done(service.Resume(string(target)))
 	})
 
 	process.Exports.Suspend = contracts.Serve1(func(target types.ID) wire.Unit {
-		return wire.Finished(service.Suspend(string(target)))
+		return wire.Done(service.Suspend(string(target)))
 	})
 
 	process.Exports.Kill = contracts.Serve1(func(target types.ID) wire.Unit {
-		return wire.Finished(service.Kill(string(target)))
+		return wire.Done(service.Kill(string(target)))
 	})
 
 	process.Exports.Yield = contracts.Serve0(func() wire.Unit { return wire.Done(nil) })
 	process.Exports.Origin = contracts.Serve0(func() origin {
-		return cm.Err[origin](*wire.Rejected(types.ReasonMissing))
+		return wire.Answer[origin](process.OriginOutput{}, values.Missing)
 	})
 }

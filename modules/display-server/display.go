@@ -6,6 +6,7 @@ import (
 	"go.bytecodealliance.org/cm"
 
 	"topsinoty.com/modules/contracts"
+	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/contracts/wire"
 	"topsinoty.com/modules/display-server/display-server"
 	"topsinoty.com/os/share/contracts/call/presentation"
@@ -14,12 +15,12 @@ import (
 )
 
 func present(focused cm.Option[types.ID], terminals types.Terminals, windows types.Windows) wire.Unit {
-	if failure := allowed("os.display#Display", "Present"); failure != nil {
-		return wire.Done(failure)
+	if err := allowed("os.display#Display", "Present"); err != nil {
+		return wire.Done(err)
 	}
 
 	if !displayserver.Complete(windows, terminals, (*string)(focused.Some())) {
-		return wire.Done(wire.Rejected(types.ReasonInvalid))
+		return wire.Done(values.Invalid)
 	}
 
 	return presentation.Show(focused, terminals, windows)

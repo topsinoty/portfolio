@@ -1,13 +1,14 @@
 package loader
 
 import (
+	"errors"
 	"maps"
 	"slices"
 
 	"topsinoty.com/modules/contracts/values"
 )
 
-func (loader *Loader) Sweep(kernel Kernel) values.Failure {
+func (loader *Loader) Sweep(kernel Kernel) error {
 	var gone []string
 
 	for _, id := range slices.Sorted(maps.Keys(loader.Instances)) {
@@ -30,12 +31,12 @@ func (loader *Loader) Sweep(kernel Kernel) values.Failure {
 			continue
 		}
 
-		if failure := kernel.Suspend(instance.Process); failure.Failed {
-			return failure
+		if err := kernel.Suspend(instance.Process); err != nil {
+			return err
 		}
 	}
 
-	return values.Failure{}
+	return nil
 }
 
 func (loader *Loader) Ready(instance string, kernel Kernel) bool {
@@ -64,40 +65,38 @@ func (loader *Loader) required(instance string) bool {
 	return false
 }
 
-func (loader *Loader) Deactivate(instance string, kernel Kernel) values.Failure {
+func (loader *Loader) Deactivate(instance string, kernel Kernel) error {
 	found, known := loader.Instances[instance]
 
 	if !known {
-		return values.Rejected(values.Missing)
+		return values.Missing
 	}
 
 	if loader.required(instance) {
-		return values.Rejected(values.Busy)
+		return values.Busy
 	}
 
-	if failure := kernel.Retarget(found.Process, values.AbsentProvider); failure.Failed {
-		return failure
+	if err := kernel.Retarget(found.Process, values.AbsentProvider); err != nil {
+		return err
 	}
 
 	delete(loader.Instances, instance)
 
-	return values.Failure{}
+	return nil
 }
 
-func (loader *Loader) Drain(kernel Kernel) values.Failure {
-	var refused values.Failure
+func (loader *Loader) Drain(kernel Kernel) error {
+	var refused error
 
 	for len(loader.Instances) > 0 {
 		free := slices.DeleteFunc(slices.Sorted(maps.Keys(loader.Instances)), loader.consumed)
 
 		if len(free) == 0 {
-			return values.Rejected(values.Busy)
+			return values.Busy
 		}
 
 		for _, instance := range free {
-			if failure := stop(loader.Instances[instance].Process, kernel); failure.Failed {
-				refused = failure
-			}
+			refused = errors.Join(refused, stop(loader.Instances[instance].Process, kernel))
 
 			delete(loader.Instances, instance)
 		}

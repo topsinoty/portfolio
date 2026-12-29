@@ -42,15 +42,15 @@ func Test_b05_a_provider_calls_the_kernel_and_the_loader_before_it_is_ready(t *t
 func Test_b04_two_candidates_without_a_choice_conflict_and_a_choice_starts_only_that_one(t *testing.T) {
 	controller, platform := &boot.Controller{}, &fake{}
 	requested := seeded(t, artifact(t, []imported{}, 0), artifact(t, []imported{}, 64))
-	_, failure := controller.Start(trapSettings(t, trapPolicy), requested, platform.system())
-	test.Expect(t, failure, "CONFLICT")
+	_, err := controller.Start(trapSettings(t, trapPolicy), requested, platform.system())
+	test.Expect(t, err, "CONFLICT")
 
 	if platform.domains != 0 {
 		t.Fatal(platform.domains)
 	}
 
-	chosen, manifest, _, failure := admitting(t).Inspect(requested.Seeds[1])
-	test.Expect(t, failure, "ok")
+	chosen, manifest, _, err := admitting(t).Inspect(requested.Seeds[1])
+	test.Expect(t, err, "ok")
 
 	requested.Choices = []boot.Choice{{Role: requested.Roles[0], Artifact: chosen}}
 	started(t, controller, trapSettings(t, trapPolicy), requested, platform)
@@ -63,8 +63,8 @@ func Test_b04_two_candidates_without_a_choice_conflict_and_a_choice_starts_only_
 func Test_f04_d02_a_role_is_filled_by_contract_whatever_its_package_is_called(t *testing.T) {
 	controller, platform := &boot.Controller{}, &fake{}
 	seed := packed(t, "a-differently-named-file-server", filesRole, []imported{}, 0)
-	_, manifest, _, failure := admitting(t).Inspect(seed)
-	test.Expect(t, failure, "ok")
+	_, manifest, _, err := admitting(t).Inspect(seed)
+	test.Expect(t, err, "ok")
 
 	if manifest.Name != "a-differently-named-file-server" {
 		t.Fatal(manifest.Name)
@@ -125,8 +125,8 @@ func inspected(t *testing.T, policyText string) []answer {
 	for _, text := range platform.answers {
 		var decoded answer
 
-		if failure := json.Unmarshal([]byte(text), &decoded); failure != nil {
-			t.Fatal(failure)
+		if err := json.Unmarshal([]byte(text), &decoded); err != nil {
+			t.Fatal(err)
 		}
 
 		answers = append(answers, decoded)

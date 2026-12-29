@@ -15,13 +15,13 @@ func Test_s05_each_program_invocation_runs_in_a_process_of_its_own_that_ends_wit
 	loading, booted, platform := fresh(), epoch(t), &fake{}
 	loading.Approved[libauthpol.Rule{Role: "demo#B", Target: loader.Program, Action: "Run"}] = true
 	program, _ := loading.Load(artifact(spec{name: "program", exports: []string{"Program"}, threads: 2}))
-	loading.Load(artifact(spec{
+	stage(t, loading, spec{
 		name:    "shell",
 		imports: []imported{{service: "Program"}},
 		exports: []string{"B"},
 		needs:   []values.Need{{Target: loader.Program, Action: "Run"}},
 		threads: 4,
-	}))
+	})
 
 	instance, _ := loading.Require(contract("B"), system(booted, platform))
 
@@ -30,12 +30,12 @@ func Test_s05_each_program_invocation_runs_in_a_process_of_its_own_that_ends_wit
 	for range 2 {
 		caller, _ := live(booted).ForkThread(kernel.Loader, consumer, "shell#main", []byte("{}"), platform)
 
-		failure := live(
+		err := live(
 			booted,
 		).Route(consumer, caller, iface("Program"), "Run", []byte(`{"arguments":["", "x", ""],"program":"program"}`), platform)
 
-		if failure.Failed {
-			t.Fatal(failure.String())
+		if err != nil {
+			t.Fatal(err)
 		}
 	}
 
@@ -101,16 +101,16 @@ func Test_s05_each_program_invocation_runs_in_a_process_of_its_own_that_ends_wit
 func Test_s05_a_name_no_program_or_several_programs_carry_is_refused_without_a_process(t *testing.T) {
 	loading, booted, platform := fresh(), epoch(t), &fake{}
 	loading.Approved[libauthpol.Rule{Role: "demo#B", Target: loader.Program, Action: "Run"}] = true
-	loading.Load(artifact(spec{name: "twin", exports: []string{"Program"}, threads: 2}))
-	loading.Load(artifact(spec{name: "twin", exports: []string{"Program", "C"}, threads: 2}))
-	loading.Load(artifact(spec{name: "service", exports: []string{"D"}, threads: 2}))
-	loading.Load(artifact(spec{
+	stage(t, loading, spec{name: "twin", exports: []string{"Program"}, threads: 2})
+	stage(t, loading, spec{name: "twin", exports: []string{"Program", "C"}, threads: 2})
+	stage(t, loading, spec{name: "service", exports: []string{"D"}, threads: 2})
+	stage(t, loading, spec{
 		name:    "shell",
 		imports: []imported{{service: "Program"}},
 		exports: []string{"B"},
 		needs:   []values.Need{{Target: loader.Program, Action: "Run"}},
 		threads: 4,
-	}))
+	})
 
 	instance, _ := loading.Require(contract("B"), system(booted, platform))
 	consumer, _ := loading.Locate(instance)
@@ -118,9 +118,10 @@ func Test_s05_a_name_no_program_or_several_programs_carry_is_refused_without_a_p
 	caller, _ := live(booted).ForkThread(kernel.Loader, consumer, "shell#main", []byte("{}"), platform)
 
 	for name, want := range map[string]string{"absent": "MISSING", "service": "MISSING", "twin": "CONFLICT", "": "MISSING"} {
-		live(
-			booted,
-		).Route(consumer, caller, iface("Program"), "Run", []byte(`{"arguments":[],"program":"`+name+`"}`), platform)
+		payload := []byte(`{"arguments":[],"program":"` + name + `"}`)
+		routed := live(booted).Route(consumer, caller, iface("Program"), "Run", payload, platform)
+		test.Expect(t, routed, "ok")
+
 		before := platform.domains
 		platform.answers = nil
 		service := system(booted, platform)
@@ -137,14 +138,14 @@ func Test_s05_a_name_no_program_or_several_programs_carry_is_refused_without_a_p
 
 func Test_s05_other_exports_of_a_program_keep_their_shared_process(t *testing.T) {
 	loading, booted, platform := fresh(), epoch(t), &fake{}
-	loading.Load(artifact(spec{name: "both", exports: []string{"Program", "B"}, threads: 2}))
-	loading.Load(artifact(spec{
+	stage(t, loading, spec{name: "both", exports: []string{"Program", "B"}, threads: 2})
+	stage(t, loading, spec{
 		name:    "consumer",
 		imports: []imported{{service: "B"}},
 		exports: []string{"C"},
 		needs:   []values.Need{{Target: "demo#B", Action: "Call"}},
 		threads: 4,
-	}))
+	})
 
 	instance, _ := loading.Require(contract("C"), system(booted, platform))
 	caller, _ := loading.Locate(instance)
@@ -152,10 +153,10 @@ func Test_s05_other_exports_of_a_program_keep_their_shared_process(t *testing.T)
 	shared, _ := loading.Locate(serving)
 	thread, _ := live(booted).ForkThread(kernel.Loader, caller, "consumer#main", []byte("{}"), platform)
 
-	failure := live(booted).Route(caller, thread, iface("B"), "Call", []byte("{}"), platform)
+	err := live(booted).Route(caller, thread, iface("B"), "Call", []byte("{}"), platform)
 
-	if failure.Failed {
-		t.Fatal(failure.String())
+	if err != nil {
+		t.Fatal(err)
 	}
 
 	if _, waiting, _ := system(booted, platform).Receive(); waiting {
@@ -171,12 +172,12 @@ func Test_s05_other_exports_of_a_program_keep_their_shared_process(t *testing.T)
 
 func Test_s05_d01_a_launched_program_runs_after_launch_returns_and_its_result_is_taken_once(t *testing.T) {
 	loading, booted, platform := fresh(), epoch(t), &fake{}
-	loading.Load(artifact(spec{name: "program", exports: []string{"Program"}, threads: 2}))
+	stage(t, loading, spec{name: "program", exports: []string{"Program"}, threads: 2})
 
 	service := system(booted, platform)
 	asked := []byte(`{"arguments":[],"program":"program"}`)
-	process, failure := loading.Launch(asked, service)
-	test.Expect(t, failure, "ok")
+	process, err := loading.Launch(asked, service)
+	test.Expect(t, err, "ok")
 
 	if finished, _ := loading.Finished(service); len(finished) > 0 {
 		t.Fatal(finished)
@@ -194,31 +195,33 @@ func Test_s05_d01_a_launched_program_runs_after_launch_returns_and_its_result_is
 		t.Fatal(again)
 	}
 
-	_, failure = loading.Launch([]byte(`{"arguments":[],"program":"absent"}`), service)
-	test.Expect(t, failure, "MISSING")
+	_, err = loading.Launch([]byte(`{"arguments":[],"program":"absent"}`), service)
+	test.Expect(t, err, "MISSING")
 }
 
 func Test_d01_cancel_stops_only_a_launched_program_that_still_runs(t *testing.T) {
 	loading, booted, platform := fresh(), epoch(t), &fake{}
-	loading.Load(artifact(spec{name: "program", exports: []string{"Program"}, threads: 2}))
-	loading.Load(artifact(spec{name: "service", exports: []string{"B"}}))
+	stage(t, loading, spec{name: "program", exports: []string{"Program"}, threads: 2})
+	stage(t, loading, spec{name: "service", exports: []string{"B"}, threads: 1})
 
 	service := system(booted, platform)
 	instance, _ := loading.Require(contract("B"), service)
-	other, _ := loading.Locate(instance)
-	_, failure := loading.Cancel(other, service)
-	test.Expect(t, failure, "MISSING")
+	other, err := loading.Locate(instance)
+	test.Expect(t, err, "ok")
+
+	_, err = loading.Cancel(other, service)
+	test.Expect(t, err, "MISSING")
 
 	process, _ := loading.Launch([]byte(`{"arguments":[],"program":"program"}`), service)
-	_, failure = loading.Cancel(process, service)
-	test.Expect(t, failure, "ok")
+	_, err = loading.Cancel(process, service)
+	test.Expect(t, err, "ok")
 
 	if ended, _ := service.Wait(process); ended.End != values.Killed || len(loading.Faulted(service)) > 0 {
 		t.Fatal(ended)
 	}
 
-	_, failure = loading.Cancel(process, service)
-	test.Expect(t, failure, "MISSING")
+	_, err = loading.Cancel(process, service)
+	test.Expect(t, err, "MISSING")
 
 	if finished, _ := loading.Finished(service); len(finished) != 1 {
 		t.Fatal(finished)
