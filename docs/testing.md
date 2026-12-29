@@ -20,15 +20,18 @@ Run every check through `mise exec node@26.15.1 pnpm@12.28.0 python@3.12 --`.
 
 - A fresh clone needs the network once. Run `mise install`, then `pnpm install`. Its `postinstall` generates the
   Go bindings of every contract, builds every component in `modules/` and `tools/`, and
-  derives the policy. After that, the checks run offline.
+  derives the policy. The first `pnpm check` also downloads the Python packages of the docs and the CV page builder.
+  After that, the checks run offline.
+- `pnpm install` generates nothing when the dependencies are already current. After pulling changes, run
+  `pnpm generate`.
 - A Go module is built with TinyGo, a Rust crate with Cargo. `tools/pack` packs a module with a `manifest.toml` into
   `build/artifact.wasm`; the bootloader and the kernel, which have none, are transpiled to `build/index.js`.
 - Each twin in `docs/examples/<name>/<language>/` has its own `manifest.toml` declaring the contract it serves. The
   build makes it with componentize-js and packs it with that manifest, so the platform and service tests run the same
   cases on both (F03).
-- `pnpm check` validates the contracts, generates everything again, rebuilds the components its platform tests load, and builds `dist/`
+- `pnpm check` validates the contracts, generates everything again, and builds `dist/`
   to check its links.
-- `pnpm evidence`, after `pnpm check`, runs the Rust, Go, service and platform tests, builds `dist/`, runs the browser suites and files each outcome under every rule ID
+- `pnpm evidence`, after `pnpm check`, builds `dist/`, runs the Rust, Go, service, platform and browser tests and files each outcome under every rule ID
   its test name carries, in `build/conformance/report.json`. It fails on a failed or skipped test and on any rule
   without passing evidence. A test name carries only the rules the test checks.
 - `pnpm test` reads `dist/`, so run `pnpm build` first. It serves `dist/` as plain files on any free port, apart from
@@ -56,7 +59,7 @@ A test is code to maintain, so each one earns its place. Add a test only when al
 - Test a service through its contract, in `test/services/`. The test loads the packed module on its own, answers the
   operations it imports and checks what its own operations return, so it holds for any language. The same cases also
   run on every build in `docs/examples/<name>/<language>/` whose manifest exports that contract.
-- Keep a unit test inside a module only for behaviour its contract cannot show.
+- Write a unit test in a module's `test/` only for behaviour its contract cannot show.
 - Name a test after the behaviour it checks.
 - When behaviour changes or is removed, change or delete its tests in the same commit.
 - Before review, revert a fix, confirm its test fails, then restore the fix.

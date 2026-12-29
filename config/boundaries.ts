@@ -8,7 +8,6 @@ const packages = readdirSync("modules", { withFileTypes: true })
 const entries = packages.map((name) => ({
   target: ["./os/**", "./scripts/**", "./config/**", "./test/**"],
   from: `./modules/${name}`,
-  except: ["./build/index.js"],
   message: `Import ${name} through a contract it exports`,
 }));
 

@@ -8,7 +8,7 @@
     "postinstall": "pnpm generate",
     "generate": "python3 scripts/contracts/contracts.py && node --import ./config/modules.ts scripts/build/wasm.ts && node --import ./config/modules.ts scripts/build/plan.ts",
     "dev": "pnpm build && pnpm start",
-    "build": "node --import ./config/modules.ts scripts/build/build.ts",
+    "build": "pnpm generate && node --import ./config/modules.ts scripts/build/build.ts",
     "start": "python3 -m http.server 4390 --bind 127.0.0.1 --directory dist",
     "check": "python3 scripts/check/check.py",
     "format": "prettier --ignore-path .gitignore --ignore-path config/prettierignore --write .",

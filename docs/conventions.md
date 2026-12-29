@@ -24,7 +24,8 @@ follow RFC 2119. Lint enforces what it can (`config/eslint.ts`, `config/boundari
 - **One implementation.** Before writing a behaviour, search for it, not only for its name. Extend the existing code
   or move it to its owner.
 - **The owner is the folder.** Each part is one folder: `os/boot/<part>/` or `modules/<x>/`.
-  Import direction is enforced by `config/boundaries.ts` and Go modules.
+  `config/boundaries.ts` and `pnpm check` enforce the import direction.
+- **One shape per module.** See [Shape of a module](#shape-of-a-module).
 - **Restructure first.** When the current structure would force duplication or a workaround, restructure first, in
   its own commit.
 - **Separate names, not modes.** A caller that needs different behaviour MUST get a separately named function, not a
@@ -39,6 +40,25 @@ follow RFC 2119. Lint enforces what it can (`config/eslint.ts`, `config/boundari
   direct console calls (write to the journal), `null`, and `.then`/`.catch` chains.
 - **Invariants become checks.** A rule that can be a test, lint rule or CI check SHOULD become one, and its prose
   shrinks.
+
+## Shape of a module
+
+Every module in `modules/` has the same shape, so a file's folder says what it may do:
+
+| Place               | Holds                                                                | MUST NOT                                     |
+| ------------------- | -------------------------------------------------------------------- | -------------------------------------------- |
+| `modules/<x>/`      | The manifest, contracts, authority rules, `main.go` and the adapters | Hold logic that could run without the system |
+| `modules/<x>/<x>/`  | The logic, as a Go package of its own                                | Call a contract or serve one                 |
+| `modules/<x>/test/` | The unit tests, which use only what the logic exports                | Need a name exported for the test alone      |
+
+- An adapter turns a contract's call into a call to the logic. It MUST carry the `tinygo.wasm` build tag.
+- A module whose adapters are all it has, such as `reset`, has no logic folder. A module tested only through its
+  contract has no `test/` folder.
+- A part inside a module, such as `modules/boot/loader`, is a logic folder with its own `test/`.
+- `modules/contracts` and `modules/libauthpol` are libraries. Every module may import them, so their root is what they
+  export. No other module may be imported outside a test.
+
+`pnpm check` enforces this with `depguard` (`config/golangci.yaml`) and `scripts/check/check.py`.
 
 ## Types
 

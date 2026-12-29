@@ -1,8 +1,23 @@
 version: '2'
 linters:
   enable:
+    - depguard
     - forbidigo
   settings:
+    depguard:
+      rules:
+        tests:
+          files: ['!**/test/**']
+          deny:
+            - pkg: testing
+              desc: Tests live in the test folder of their part
+        logic:
+          files: ['**/modules/*/*/*.go', '!**/modules/libauthpol/caller/*.go']
+          deny:
+            - pkg: topsinoty.com/os/share/contracts/call
+              desc: Logic never calls out; its part's adapters do
+            - pkg: topsinoty.com/os/share/contracts/provide
+              desc: Logic never serves a contract; its part's adapters do
     forbidigo:
       forbid:
         - pattern: ^(fmt\.Print.*|print|println)$

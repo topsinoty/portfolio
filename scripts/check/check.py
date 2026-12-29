@@ -1,4 +1,4 @@
-"""The gate for every change: generate, check what only reads files side by side, then test, build and check links."""
+"""The gate for every change: build, check what only reads files side by side, then test and check links."""
 
 import json
 import subprocess
@@ -10,6 +10,7 @@ import evidence
 
 LIMITS = {"scripts/**/*.py": 100, "tools/*/src/**/*.rs": 300, "modules/**/*.go": 300, "tools/**/*.go": 300}
 GO = "config/golangci.yaml"
+LIBRARIES = {"contracts", "libauthpol"}
 DOCS = ["uv", "run", "--no-project", "--with-requirements", "scripts/docs/requirements.txt", "--"]
 
 
@@ -21,6 +22,16 @@ def sizes():
                 yield f"{path} exceeds {limit} lines"
             if path.suffix == ".go" and any(line.lstrip().startswith("//") and not line.startswith("//go:") for line in lines):
                 yield f"{path} holds a comment"
+
+
+def layout():
+    for path in Path("modules").glob("*/**/*.go"):
+        part, source = path.parts[1], path.read_text()
+        reached = {line.split('"')[1].split("/")[2] for line in source.splitlines() if '"topsinoty.com/modules/' in line}
+        if "test" not in path.parts and reached - LIBRARIES - {part}:
+            yield f"{path} imports another module instead of its contract"
+        if len(path.parts) == 3 and part not in LIBRARIES and path.name != "main.go" and not source.startswith("//go:build tinygo.wasm"):
+            yield f"{path} is no adapter: move it to modules/{part}/{part}"
 
 
 def modules():
@@ -60,13 +71,12 @@ def require(results):
 
 
 def main():
-    require([(problem, False) for problem in sizes()])
-    require(evidence.run(["pnpm", "generate"]))
+    require([(problem, False) for problem in [*sizes(), *layout()]])
+    require(evidence.run(["pnpm", "build"]))
     with ThreadPoolExecutor(6) as pool:
         require([result for results in pool.map(evidence.run, readers()) for result in results])
     for command in evidence.MODULES:
         require(evidence.run(command))
-    require(evidence.run(["pnpm", "build"]))
     require(evidence.run(links()))
     print("Every check passed.")
 

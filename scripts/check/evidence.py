@@ -66,7 +66,7 @@ def unproven(records):
 
 def main():
     results = run(["python3", "scripts/contracts/contracts.py"], CONTRACTS)
-    for command in [*MODULES, ["pnpm", "build"], BROWSER]:
+    for command in [["pnpm", "build"], *MODULES, BROWSER]:
         results += run(command)
     results.append(("V02: each component in test/failures.toml has failure-injection tests that passed", injected(results)))
     proven = recorded(results)

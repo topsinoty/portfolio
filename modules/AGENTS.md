@@ -1,2 +1,3 @@
 - The core and the system's own services live here, one Go module each; an app is its own repository, `topsinoty/topsi-<id>`.
+- Every module has one shape: adapters and `main.go` in its folder, logic in a folder of the same name, tests in `test/` (docs/conventions.md, Shape of a module).
 - A module owns the Smithy file of each contract it implements, and meets others only through theirs. Go bindings are generated into `os/share/contracts` (docs/rules/index.md).

@@ -16,7 +16,7 @@ source and run the command again.
 | `docs/`, the contracts, the imports in the code | The docs site, with its contract reference, glossary and system diagram    | `pnpm docs`                      |
 | `package.json`, `Cargo.toml`, `go.mod`          | `pnpm-lock.yaml`, `Cargo.lock`, `go.sum`, `go.work.sum`                    | `pnpm install`, `cargo`, `go`    |
 
-`pnpm install` and `pnpm check` run `pnpm generate`, which runs the first three commands above in that order. Only the lock files are in Git, because they pin
+`pnpm build` runs `pnpm generate`, and so do `pnpm check` and an install that changes dependencies. It runs the first three commands above in that order. Only the lock files are in Git, because they pin
 what an install downloads. `modules/contracts/pins.json` is one too: `scripts/contracts/contracts.py` adds each new contract version
 to it, and refuses a version whose contents changed.
 
