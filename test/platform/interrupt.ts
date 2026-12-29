@@ -40,7 +40,7 @@ async function cause(budget: bigint, domain: string, thread: string) {
 }
 
 async function prepare(entry: string, input: unknown, thread: string) {
-  const domain = prepared.parse(await platform.prepare(image, "browser-component")).val;
+  const domain = prepared.parse(await platform.prepare([], image, "browser-component")).val;
 
   opened.add(domain);
   assert.equal(await cause(bounds.interruptTicks, domain, "initial"), "exit");

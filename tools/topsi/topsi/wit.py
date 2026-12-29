@@ -86,7 +86,7 @@ def function(name, operation, shapes):
 
 def package(space, interface, version, shapes):
     owned = {key: shape for key, shape in shapes.items() if namespace(key) == space}
-    lines = [f"package os:{interface}@{version};", "", f"interface {interface} {{", *uses(owned, space)]
+    lines = [f"package {space.split('.')[0]}:{interface}@{version};", "", f"interface {interface} {{", *uses(owned, space)]
     for key, shape in owned.items():
         if shape["type"] == "service":
             lines[2:2] = docs(shape, "")

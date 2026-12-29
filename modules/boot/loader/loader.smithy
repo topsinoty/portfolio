@@ -15,10 +15,11 @@ use os.types#Rejected
 
 /// Admit executable bytes, resolve roles and manage live bindings.
 service Loader {
-    version: "0.5.0"
+    version: "0.6.0"
     operations: [
         Inspect
         Load
+        Approve
         Activate
         Locate
         Require
@@ -56,7 +57,7 @@ operation Inspect {
     }
 }
 
-/// Stage verified bytes for this epoch without execution or grants. The same bytes always give the same module. Refused as Inspect is.
+/// Stage verified bytes for this epoch without execution or grants. The same bytes always give the same module. A module staged here never takes a role or a name from one the plan seeded. Refused with CONFLICT when another staged module has its manifest name, and as Inspect is.
 @idempotent
 operation Load {
     input := {
@@ -65,6 +66,15 @@ operation Load {
     }
 
     output := {
+        @required
+        module: ModuleId
+    }
+}
+
+/// Record that the visitor approves every need the manifest of a loaded module declares. Until then a process of it starts without rights. The deployment's policy never applies to such a module, and this never applies to a seed. Processes already running keep the rights they have. Refused with MISSING for a module that is not staged.
+@idempotent
+operation Approve {
+    input := {
         @required
         module: ModuleId
     }

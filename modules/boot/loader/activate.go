@@ -2,13 +2,20 @@ package loader
 
 import "github.com/topsinoty/topsi-lib/go/values"
 
-type activating map[string]bool
-
-func (loader *Loader) Require(role values.Contract) (instance string, err error) {
-	return loader.require(activating{}, role)
+type activating struct {
+	path    map[string]bool
+	started []string
 }
 
-func (loader *Loader) require(path activating, role values.Contract) (instance string, err error) {
+func newActivating() *activating {
+	return &activating{path: map[string]bool{}}
+}
+
+func (loader *Loader) Require(role values.Contract) (instance string, err error) {
+	return loader.require(newActivating(), role)
+}
+
+func (loader *Loader) require(attempt *activating, role values.Contract) (instance string, err error) {
 	if instance, found := loader.services.providerOf(role); found {
 		return instance, nil
 	}
@@ -19,29 +26,32 @@ func (loader *Loader) require(path activating, role values.Contract) (instance s
 		return "", err
 	}
 
-	return loader.activate(path, module)
+	return loader.activate(attempt, module)
 }
 
-func (loader *Loader) activate(path activating, module string) (instance string, err error) {
+func (loader *Loader) activate(attempt *activating, module string) (instance string, err error) {
 	if instance, found := loader.services.instanceOf(module); found {
 		return instance, nil
 	}
 
-	if path[module] {
+	if attempt.path[module] {
 		return "", values.Conflict
 	}
 
-	path[module] = true
+	attempt.path[module] = true
 
-	defer delete(path, module)
+	defer delete(attempt.path, module)
 
-	started, err := loader.start(path, module)
+	started, err := loader.start(attempt, module, "")
 
 	if err != nil {
 		return "", err
 	}
 
-	return loader.services.publish(started), nil
+	instance = loader.services.publish(started)
+	attempt.started = append(attempt.started, instance)
+
+	return instance, nil
 }
 
 func (loader *Loader) Ready(instance string) bool {

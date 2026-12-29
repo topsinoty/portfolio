@@ -11,7 +11,7 @@ type Requester struct {
 
 func (loader *Loader) ServeRequests(now uint64) (served bool, err error) {
 	for {
-		if err := loader.services.retireEnded(); err != nil {
+		if err := loader.suspendConsumersOfEnded(); err != nil {
 			return served, err
 		}
 
@@ -49,11 +49,15 @@ func (requester Requester) Inspect(artifact []byte) (Stage, error) {
 }
 
 func (requester Requester) Load(artifact []byte) (Stage, error) {
-	return requester.loader.staging.Load(artifact)
+	return requester.loader.staging.add(artifact)
+}
+
+func (requester Requester) Approve(module string) error {
+	return requester.loader.staging.approve(module)
 }
 
 func (requester Requester) Activate(module string) (instance string, err error) {
-	return requester.loader.activate(activating{}, module)
+	return requester.loader.activate(newActivating(), module)
 }
 
 func (requester Requester) Require(role values.Contract) (instance string, err error) {
@@ -77,11 +81,17 @@ func (requester Requester) StartReplacing(instance string, artifact []byte) erro
 }
 
 func (requester Requester) ListReleases() []values.Contract {
-	return requester.loader.staging.releases()
+	var contracts []values.Contract
+
+	for _, release := range requester.loader.staging.releases() {
+		contracts = append(contracts, release.Contract)
+	}
+
+	return contracts
 }
 
 func (requester Requester) GetRelease(contract values.Contract) (Release, error) {
-	return requester.loader.staging.release(contract)
+	return releaseOf(requester.loader.staging.releases(), contract)
 }
 
 func (requester Requester) Open(application string) (process string, err error) {
@@ -105,7 +115,7 @@ func (requester Requester) Input(process, text string, entered bool) error {
 }
 
 func (requester Requester) ForwardToProgram(program string) error {
-	started, err := requester.loader.startNamed(program, programService)
+	started, err := requester.loader.startNamed(program, ProgramService)
 
 	if err != nil {
 		return err
@@ -115,7 +125,7 @@ func (requester Requester) ForwardToProgram(program string) error {
 }
 
 func (requester Requester) Launch(program string, arguments []byte) (process string, err error) {
-	started, err := requester.loader.startNamed(program, programService)
+	started, err := requester.loader.startNamed(program, ProgramService)
 
 	if err != nil {
 		return "", err

@@ -42,7 +42,7 @@ func Test_b10_the_built_policy_is_what_the_shipped_seeds_declare_for_the_roles_t
 	test.Expect(t, err, "ok")
 
 	if !reflect.DeepEqual(found.Policy, decided(t, shipped(t, "os/etc/policy.json"))) ||
-		len(found.Roles) != 6 || len(found.Choices) != 2 {
+		len(found.Roles) != 7 || len(found.Choices) != 2 {
 		t.Fatal(found)
 	}
 

@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/topsinoty/topsi-lib/go/test"
 	"github.com/topsinoty/topsi-lib/go/values"
@@ -58,12 +59,12 @@ func Test_m01_a_manifest_missing_or_blanking_any_stated_field_is_invalid(t *test
 
 	text := manifest(stated, image)
 	bundles := [][]byte{bundle("B"), bundle("A")}
-	test.Expect(t, admitted(loading, loader.Pack(image, []byte(text), bundles)), "ok")
+	test.Expect(t, admitted(loading, component.Pack(image, []byte(text), bundles)), "ok")
 
 	refused := func(changed string) {
 		t.Helper()
 
-		if admitted(loading, loader.Pack(image, []byte(changed), bundles)) != values.Invalid {
+		if admitted(loading, component.Pack(image, []byte(changed), bundles)) != values.Invalid {
 			t.Error(changed)
 		}
 	}
@@ -100,10 +101,10 @@ func Test_m02_c04_a_missing_or_self_pinned_bundle_is_invalid(t *testing.T) {
 	loading := newStaging()
 	image := component.Image([]string{}, []string{iface("A")}, 0)
 	text := manifest(specA, image)
-	test.Expect(t, admitted(loading, loader.Pack(image, []byte(text), [][]byte{})), "INVALID")
+	test.Expect(t, admitted(loading, component.Pack(image, []byte(text), [][]byte{})), "INVALID")
 	forged := strings.ReplaceAll(text, contract("A").Pin, values.Pin([]byte("forged")))
-	test.Expect(t, admitted(loading, loader.Pack(image, []byte(forged), [][]byte{[]byte("forged")})), "INVALID")
-	test.Expect(t, admitted(loading, loader.Pack(image, []byte(text), [][]byte{bundle("A")})), "ok")
+	test.Expect(t, admitted(loading, component.Pack(image, []byte(forged), [][]byte{[]byte("forged")})), "INVALID")
+	test.Expect(t, admitted(loading, component.Pack(image, []byte(text), [][]byte{bundle("A")})), "ok")
 }
 
 func Test_c03_an_extra_export_or_another_profile_is_refused(t *testing.T) {
@@ -111,12 +112,12 @@ func Test_c03_an_extra_export_or_another_profile_is_refused(t *testing.T) {
 	image := component.Image([]string{}, []string{iface("A"), iface("B")}, 0)
 	test.Expect(
 		t,
-		admitted(loading, loader.Pack(image, []byte(manifest(specA, image)), [][]byte{bundle("A")})),
+		admitted(loading, component.Pack(image, []byte(manifest(specA, image)), [][]byte{bundle("A")})),
 		"INVALID",
 	)
 
 	other := strings.ReplaceAll(manifest(specA, image), "browser-component", "native")
-	test.Expect(t, admitted(loading, loader.Pack(image, []byte(other), [][]byte{bundle("A")})), "UNSUPPORTED")
+	test.Expect(t, admitted(loading, component.Pack(image, []byte(other), [][]byte{bundle("A")})), "UNSUPPORTED")
 }
 
 func Test_l02_two_candidates_conflict_until_a_choice_selects_one(t *testing.T) {
@@ -193,5 +194,15 @@ func Test_l07_a_required_provider_is_busy_and_i01_an_unapproved_need_starts_with
 
 	if rights := loading.kernel.Rights(process); len(rights) > 0 {
 		t.Fatal(rights)
+	}
+}
+
+func Test_m01_an_artifact_that_claims_more_names_than_it_holds_is_invalid_at_once(t *testing.T) {
+	claiming := []byte{0, 'a', 's', 'm', 0x0d, 0, 1, 0, 10, 5, 0xff, 0xff, 0xff, 0xff, 0x07}
+	began := time.Now()
+	test.Expect(t, admitted(newStaging(), claiming), "INVALID")
+
+	if time.Since(began) > time.Second {
+		t.Fatal("kept counting")
 	}
 }

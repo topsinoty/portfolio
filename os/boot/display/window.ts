@@ -108,12 +108,16 @@ function fieldFor(body: HTMLElement, key: string, send: Send) {
   input.autocomplete = "off";
   input.spellcheck = false;
   input.addEventListener("input", () => {
+    delete input.dataset["entered"];
     type(false);
   });
   input.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") {
-      type(true);
+    if (event.key !== "Enter") {
+      return;
     }
+
+    input.dataset["entered"] = "";
+    type(true);
   });
   label.append(input);
   body.append(label);
@@ -145,7 +149,7 @@ function paintSurface(body: HTMLElement, key: string, shown: Shown, send: Send) 
 
   input.setAttribute("aria-label", shown.field.label);
 
-  if (document.activeElement !== input) {
+  if (document.activeElement !== input || input.dataset["entered"] !== undefined) {
     input.value = shown.field.text;
   }
 }

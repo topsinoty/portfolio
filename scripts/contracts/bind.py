@@ -7,24 +7,24 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import bindings
-import contracts
-import folder
 import model
+from topsi import folder, release
+from topsi.manifest import world
 
 
 def bind(module):
-    files, catalog = contracts.generate(model.held(module / "contracts"))
+    files, catalog = release.files(model.held(module / "contracts"))
     [declared] = [path for path in (module / "manifest.toml", module / "world.toml") if path.exists()]
-    write(files, bindings.world("module", tomllib.loads(declared.read_text()), catalog), module / "bindings")
+    write(files, world("module", tomllib.loads(declared.read_text()), catalog), module / "bindings")
 
 
 def types(library):
-    files, _ = contracts.generate(model.held(library / "contracts"))
+    files, _ = release.files(model.held(library / "contracts"))
     write(files, f"world module {{\n    import {bindings.SHARED};\n}}\n", library / "go", "types")
 
 
-def write(files, world, out, only=""):
-    files["wit/worlds.wit"] = f"package module:worlds;\n\n{world}".encode()
+def write(files, text, out, only=""):
+    files["wit/worlds.wit"] = f"package module:worlds;\n\n{text}".encode()
     with TemporaryDirectory() as scratch:
         built = Path(scratch)
         folder.match(built / "contracts", files)

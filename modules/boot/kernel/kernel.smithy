@@ -15,7 +15,7 @@ use os.types#Rejected
 
 /// Privileged mechanisms for isolation, authority, communication and accounting. Every operation but Initialize is refused with CLOSED without a live epoch.
 service Kernel {
-    version: "0.5.0"
+    version: "0.6.0"
     operations: [
         Initialize
         Reserve
@@ -208,10 +208,7 @@ operation Stage {
         module: ModuleId
 
         @required
-        profile: Id
-
-        @required
-        image: Blob
+        image: Image
 
         @required
         limits: Limits
@@ -335,4 +332,21 @@ union Provider {
 
     /// Nothing does. An authorized call answers MISSING.
     absent: Unit
+}
+
+/// What the platform makes a domain from.
+structure Image {
+    @required
+    profile: Id
+
+    @required
+    contents: Blob
+
+    @required
+    bundles: Bundles
+}
+
+/// The bundle of each contract the module's artifact introduced (C04).
+list Bundles {
+    member: Blob
 }

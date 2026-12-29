@@ -1,10 +1,15 @@
 import assert from "node:assert/strict";
 import { contract, ok, refused } from "./support/service.ts";
 
-const imports = { Draw: () => ok(), Recall: () => ok(), Launch: () => ok({ process: "p1" }) };
+const imports = {
+  Draw: () => ok(),
+  Recall: () => ok(),
+  Launch: () => ok({ process: "p1" }),
+  Open: () => refused("MISSING"),
+};
 
 function screen(text: string, line = "") {
-  return { title: "Terminal", text, field: { label: "Command line in /home", text: line } };
+  return { title: "Terminal", text, field: { label: "Command line", text: line } };
 }
 
 function draw(text: string, line = "") {
@@ -41,13 +46,13 @@ await contract(
     assert.deepEqual(await terminal.call("Input", { text: "count  to ten", entered: true }), ok());
     assert.deepEqual(await terminal.call("Input", { text: "next", entered: true }), ok());
     assert.deepEqual(await terminal.call("Finish", { process: "p2", code: 0 }), ok());
-    assert.deepEqual(await terminal.call("Finish", { process: "p1", code: 3 }), ok());
+    assert.deepEqual(await terminal.call("Finish", { process: "p1", code: 3, text: "ten" }), ok());
     assert.deepEqual(await terminal.call("Finish", { process: "p1", code: 3 }), ok());
     assert.deepEqual(terminal.calls, [
       draw("$ count  to ten\n"),
       { operation: "Launch", input: { program: "count", arguments: ["to", "ten"] } },
       draw("$ count  to ten\n", "next"),
-      draw("$ count  to ten\nexit 3\n", "next"),
+      draw("$ count  to ten\nten\nexit 3\n", "next"),
     ]);
   },
 );
@@ -134,5 +139,26 @@ await contract(
     display.recall = () => ok({ surface: screen("$ old\n") });
     assert.deepEqual(await terminal.call("Input", { text: "a", entered: false }), ok());
     assert.deepEqual(terminal.calls.at(-1), draw("$ old\n", "a"));
+  },
+);
+
+await contract(
+  "terminal",
+  "os.application",
+  "S05 S13: a name no program carries opens the application of that name",
+  async (open) => {
+    const terminal = await open({
+      ...imports,
+      Launch: () => refused("MISSING"),
+      Open: () => ok({ key: "w2" }),
+    });
+
+    await terminal.call("Show");
+    assert.deepEqual(await terminal.call("Input", { text: "counter", entered: true }), ok());
+    assert.deepEqual(terminal.calls.slice(-3), [
+      draw("$ counter\n"),
+      { operation: "Launch", input: { program: "counter", arguments: [] } },
+      { operation: "Open", input: { application: "counter" } },
+    ]);
   },
 );

@@ -5,7 +5,7 @@ export function window(key: string) {
 }
 
 export function surface(text: string) {
-  return { title: "Demo", text, field: { label: "Command line in /home", text: "ec" } };
+  return { title: "Demo", text, field: { label: "Command line", text: "ec" } };
 }
 
 type Answer = (input: Record<string, unknown>) => unknown;

@@ -91,7 +91,9 @@ async function boot() {
 }
 
 async function contracts() {
-  const found = await Array.fromAsync(glob("os/share/contracts/{catalog,names,bundles/*}.json"));
+  const found = await Array.fromAsync(
+    glob("os/share/contracts/{{catalog,names}.json,{bundles,smithy,wit/deps}/*}"),
+  );
   const read = found.map(async (path): Promise<[string, Uint8Array]> => [
     `${system}${path.slice("os/share/".length)}`,
     await readFile(path),

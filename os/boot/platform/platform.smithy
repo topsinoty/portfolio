@@ -12,7 +12,7 @@ use os.types#ThreadId
 
 /// Host facilities used by trusted system components only. An operation on a domain is refused with MISSING when the domain is unknown, UNSUPPORTED when it cannot do what is asked, and CLOSED when it does not answer within the transition bound, which stops it.
 service Platform {
-    version: "0.5.0"
+    version: "0.6.0"
     operations: [
         Probe
         Now
@@ -53,7 +53,7 @@ operation Now {
     }
 }
 
-/// Reserve a stopped private domain for one process. Refused with UNSUPPORTED for another execution profile or an image the platform cannot load.
+/// Reserve a stopped private domain for one process. The bundles are the contracts its artifact introduced, which the platform needs to convert its calls. Refused with UNSUPPORTED for another execution profile or an image the platform cannot load.
 operation Prepare {
     input := {
         @required
@@ -61,6 +61,9 @@ operation Prepare {
 
         @required
         image: Blob
+
+        @required
+        bundles: Bundles
     }
 
     output := {
@@ -181,4 +184,8 @@ structure Bounds {
 
     @required
     limits: Limits
+}
+
+list Bundles {
+    member: Blob
 }

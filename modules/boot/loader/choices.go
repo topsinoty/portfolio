@@ -2,6 +2,7 @@ package loader
 
 import (
 	"cmp"
+	"errors"
 	"iter"
 	"maps"
 	"slices"
@@ -49,22 +50,28 @@ func (staging *Staging) moduleFor(role values.Contract) (string, error) {
 		return chosen, nil
 	}
 
-	return staging.onlyModule(func(manifest Manifest) bool {
-		return slices.Contains(manifest.Exports, role)
-	})
+	exports := func(stage Stage) bool { return slices.Contains(stage.Manifest.Exports, role) }
+
+	module, err := staging.onlyModule(func(stage Stage) bool { return stage.origin == seeded && exports(stage) })
+
+	if errors.Is(err, values.Missing) {
+		return staging.onlyModule(exports)
+	}
+
+	return module, err
 }
 
 func (staging *Staging) moduleNamed(name, service string) (string, error) {
-	return staging.onlyModule(func(manifest Manifest) bool {
-		return manifest.Name == name && manifest.exportsService(service)
+	return staging.onlyModule(func(stage Stage) bool {
+		return stage.Manifest.Name == name && stage.Manifest.exportsService(service)
 	})
 }
 
-func (staging *Staging) onlyModule(matches func(Manifest) bool) (string, error) {
+func (staging *Staging) onlyModule(matches func(Stage) bool) (string, error) {
 	var matching []string
 
 	for module, stage := range staging.staged {
-		if matches(stage.Manifest) {
+		if matches(stage) {
 			matching = append(matching, module)
 		}
 	}
@@ -76,7 +83,7 @@ func (staging *Staging) rolesFilledBy(stage Stage) []string {
 	var filled []string
 
 	for _, exported := range stage.Manifest.Exports {
-		if staging.fills(stage.Module, exported.Service) {
+		if filling, err := staging.moduleFor(exported); err == nil && filling == stage.Module {
 			filled = append(filled, exported.Service)
 		}
 	}
@@ -85,7 +92,7 @@ func (staging *Staging) rolesFilledBy(stage Stage) []string {
 }
 
 func (staging *Staging) fills(module, service string) bool {
-	for _, release := range staging.catalog {
+	for _, release := range staging.releases() {
 		if release.Contract.Service != service {
 			continue
 		}

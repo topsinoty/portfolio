@@ -40,6 +40,8 @@ type Loader struct {
 	programs  *programs
 	reports   *reports
 	closed    bool
+
+	superseded []string
 }
 
 func New(
@@ -74,7 +76,7 @@ func (loader *Loader) Locate(instance string) (process string, err error) {
 }
 
 func (loader *Loader) ApplyProcessChanges(now uint64) (moved bool, err error) {
-	if err := loader.services.retireEnded(); err != nil {
+	if err := loader.suspendConsumersOfEnded(); err != nil {
 		return false, err
 	}
 
@@ -89,12 +91,32 @@ func (loader *Loader) ApplyProcessChanges(now uint64) (moved bool, err error) {
 	return reaped || replaced, err
 }
 
+func (loader *Loader) suspendConsumersOfEnded() error {
+	lost := loader.services.retireEnded()
+
+	for _, consumer := range loader.running() {
+		if !slices.ContainsFunc(lost, consumer.requires) || consumer.ended() {
+			continue
+		}
+
+		if err := loader.kernel.Suspend(consumer.id); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
 func (loader *Loader) reap() (moved bool, refused error) {
 	retired := loader.services.reap(loader.reports)
 	closed, unclosed := loader.windows.reap(loader.reports)
 	called := loader.programs.reapCalled(loader.reports)
 	unstopped := loader.programs.reapLaunched(loader.reports)
 	delivered := loader.programs.deliverResults(loader.windows.sendResult)
+
+	loader.superseded = slices.DeleteFunc(loader.superseded, func(module string) bool {
+		return !errors.Is(loader.unload(module), values.Busy)
+	})
 
 	return retired || closed || called || delivered, errors.Join(unclosed, unstopped)
 }

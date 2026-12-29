@@ -34,6 +34,8 @@ type Encoding interface {
 	loader.Encoding
 	Record(category, detail string) []byte
 	IsRecord(payload []byte) bool
+	After(name string) []byte
+	Resumed(output []byte) (name, reason string)
 }
 
 type System interface {

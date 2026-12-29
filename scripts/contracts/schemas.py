@@ -1,6 +1,6 @@
 """Write the encoded form of every contract type as a zod schema, one file for each namespace."""
 
-import wit
+from topsi import wit
 
 SCALARS = {"Blob": "z.string()", "Boolean": "z.boolean()", "Integer": "z.int()", "String": "z.string()", "Unit": "z.strictObject({})"}
 SIMPLE = {"string": "z.string()", "long": "z.int()"}

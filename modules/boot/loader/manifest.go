@@ -64,20 +64,25 @@ func (manifest Manifest) exportsService(service string) bool {
 	})
 }
 
-func (manifest Manifest) pins(bundles [][]byte) bool {
-	pinned := map[values.Contract]bool{}
+func (manifest Manifest) contracts() []values.Contract {
+	named := map[values.Contract]bool{}
 
 	for _, wanted := range manifest.Imports {
-		pinned[wanted.Contract] = true
+		named[wanted.Contract] = true
 	}
 
 	for _, exported := range manifest.Exports {
-		pinned[exported] = true
+		named[exported] = true
 	}
 
+	return slices.Collect(maps.Keys(named))
+}
+
+func (manifest Manifest) pins(bundles [][]byte) bool {
+	pinned := manifest.contracts()
 	expected := map[string]bool{}
 
-	for contract := range pinned {
+	for _, contract := range pinned {
 		expected[contract.Pin] = true
 	}
 

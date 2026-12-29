@@ -3,6 +3,7 @@ import { contracts } from "~/boot/platform/contracts";
 import { startKernel } from "~/boot/platform/kernel";
 import type { Domain } from "~/boot/platform/platform";
 import { Plan, Policy } from "@contracts/boot";
+import { network } from "~/boot/host/network";
 import { storage } from "~/boot/host/storage";
 import { transpiler } from "~/boot/platform/transpile";
 import { browserStore } from "~/boot/host/store";
@@ -124,6 +125,7 @@ async function boot() {
     ...typed,
     facilities: {
       "os.storage#Storage": storage(browserStore(requested.profile)),
+      "os.network#Network": network(Number(bounds.maxPayloadBytes)),
       "os.presentation#Presentation": present,
     },
     transpile,

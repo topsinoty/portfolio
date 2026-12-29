@@ -1,25 +1,23 @@
 """Write one WIT world for the bootloader, each fetched module and each example, and Go bindings of a world."""
 
+import json
 import shutil
 import subprocess
+import sys
 import tomllib
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-import wit
+from topsi import wit
+from topsi.folder import read
+from topsi.manifest import world
 
 BOOT = Path("modules/boot")
 MODULE = "topsinoty.com/os/share/contracts"
 TYPES = "github.com/topsinoty/topsi-lib/go"
+LIBRARY = "0.1.0"
 SHARED = f"os:types/types@{wit.TYPES}"
-GO_MOD = f"module {MODULE}\n\ngo 1.27.5\n\nrequire (\n\t{TYPES} v0.1.0\n\tgo.bytecodealliance.org/cm v0.3.0\n)\n"
-
-
-def world(name, described, catalog):
-    known = {f"{entry['service']}@{entry['version']}": entry["interface"] for entry in catalog}
-    imports = [*described.get("imports", []), *described.get("libraries", [])]
-    lines = [*(f"    import {known[one]};" for one in imports), *(f"    export {known[one]};" for one in described["exports"])]
-    return "\n".join([f"world {name} {{", *lines, "}", ""])
+GO_MOD = f"module {MODULE}\n\ngo 1.27.5\n\nrequire (\n\t{TYPES} v{LIBRARY}\n\tgo.bytecodealliance.org/cm v0.3.0\n)\n"
 
 
 def declared():
@@ -43,10 +41,17 @@ def generate(source, name, out):
         path.write_text(path.read_text().replace('"generated/os/types/types"', f'"{TYPES}/types"'))
 
 
+def released():
+    done = subprocess.run(["go", "mod", "download", "-json", f"{TYPES}@v{LIBRARY}"], check=True, capture_output=True, text=True)
+    return Path(json.loads(done.stdout)["Dir"], "types")
+
+
 def write(source, bindings):
     provided = {reference.split("#")[0].split(".")[1] for reference in tomllib.loads((BOOT / "world.toml").read_text())["exports"]}
     with TemporaryDirectory() as scratch:
         generate(source, BOOT.name, Path(scratch))
+        if read(Path(scratch, "types")) != read(released()):
+            sys.exit(f"os.types is not what {TYPES} v{LIBRARY} holds. Release it with the new types and raise LIBRARY.")
         for folder in Path(scratch).iterdir():
             if folder.name != "types":
                 shutil.copytree(folder, bindings / ("provide" if folder.name in provided else "call") / folder.name)

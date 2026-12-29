@@ -8,6 +8,12 @@ const linked = z.object({ "os:platform/platform": z.record(z.string(), operation
 const event = z.object({ cause: z.string() });
 const trapped = z.object({ operation: z.optional(z.string()), payload: z.instanceof(Uint8Array) });
 
+interface Image {
+  profile: string;
+  contents: Uint8Array;
+  bundles: ReadonlyArray<Uint8Array>;
+}
+
 interface Thread {
   process: string;
   state: "suspended" | "ready" | "waiting" | "terminated";
@@ -33,7 +39,7 @@ function unsupported() {
 
 export function start(imports: unknown) {
   const platform = linked.parse(imports)["os:platform/platform"];
-  const images = new Map<string, { profile: string; image: Uint8Array }>();
+  const images = new Map<string, Image>();
   const domains = new Map<string, string>();
   const threads = new Map<string, Thread>();
   const outcomes = new Map<string, Uint8Array>();
@@ -91,14 +97,8 @@ export function start(imports: unknown) {
     initialize: (_capacity: unknown, epoch: string) => {
       state.epoch = epoch;
     },
-    stage: (
-      image: Uint8Array,
-      _limits: unknown,
-      module: string,
-      _needs: unknown,
-      profile: string,
-    ) => {
-      images.set(module, { profile, image });
+    stage: (image: Image, _limits: unknown, module: string) => {
+      images.set(module, image);
     },
     grant: () => fresh("grant"),
     link: () => undefined,
@@ -138,11 +138,12 @@ export function start(imports: unknown) {
   const process = {
     suspend: unsupported,
     spawn: async (module: string) => {
-      const staged = images.get(module);
+      const image = images.get(module);
+      const prepared = await ask("prepare", image?.bundles, image?.contents, image?.profile);
       const id = fresh("process");
       const thread = fresh("thread");
 
-      domains.set(id, z.string().parse(await ask("prepare", staged?.image, staged?.profile)));
+      domains.set(id, z.string().parse(prepared));
       threads.set(thread, { process: id, state: "suspended" });
 
       return { process: id, thread };

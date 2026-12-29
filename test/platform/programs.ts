@@ -24,11 +24,15 @@ await test("D05 S05: installation is an ordinary program a terminal runs, and Pa
   try {
     const installed = await run(machine, "pkgm install /home/journal.wasm");
 
-    assert.equal(installed.transcript, "$ pkgm install /home/journal.wasm\nexit 0\n");
+    assert.equal(
+      installed.transcript,
+      "$ pkgm install /home/journal.wasm\njournal 0.2.0 is installed. It asks for:\n  os.process#Process Origin\nTo approve that and use it: pkgm allow journal\nexit 0\n",
+    );
     assert.equal(packages(stored).length, 1);
     const misused = await run(machine, "pkgm install one two");
 
-    assert.equal(misused.transcript, "$ pkgm install one two\nexit 2\n");
+    assert.ok(misused.transcript.includes("pkgm allow <name>"));
+    assert.ok(misused.transcript.endsWith("exit 2\n"));
     const unknown = await run(machine, "one");
 
     assert.equal(unknown.transcript, "$ one\nrefused MISSING\n");

@@ -27,6 +27,7 @@ export function loader() {
   const verified = new Map<string, ReturnType<typeof manifest>>();
   const staged = new Set<string>();
   const live = new Set<string>();
+  const approved = new Set<string>();
 
   function find(value: unknown) {
     const found = verified.get(bytes.parse(value).artifact);
@@ -39,6 +40,7 @@ export function loader() {
     verified,
     staged,
     live,
+    approved,
     artifact: (name: string, imports: ReadonlyArray<string> = []) => {
       const artifact = new TextEncoder().encode(`${name} `.repeat(1000)).toBase64();
 
@@ -64,6 +66,17 @@ export function loader() {
         staged.add(found.module);
 
         return ok({ module: found.module });
+      },
+      Approve: (value: unknown) => {
+        const { module } = named.parse(value);
+
+        if (!staged.has(module)) {
+          return refused("MISSING");
+        }
+
+        approved.add(module);
+
+        return ok();
       },
       Activate: (value: unknown) => {
         const { module } = named.parse(value);

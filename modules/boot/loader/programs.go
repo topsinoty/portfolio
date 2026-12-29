@@ -7,7 +7,7 @@ import (
 	"github.com/topsinoty/topsi-lib/go/values"
 )
 
-const programService = "os.program#Program"
+const ProgramService = "os.program#Program"
 
 type programs struct {
 	kernel   Kernel
@@ -33,7 +33,7 @@ func (programs *programs) forward(call string, started *process) error {
 }
 
 func (programs *programs) launch(launcher string, started *process, arguments []byte) error {
-	request := Request{Service: programService, Operation: "Run", Payload: arguments}
+	request := Request{Service: ProgramService, Operation: "Run", Payload: arguments}
 
 	if err := started.send(request); err != nil {
 		return errors.Join(programs.kernel.Kill(started.id), err)

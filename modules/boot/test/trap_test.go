@@ -21,7 +21,7 @@ func Test_b05_a_provider_calls_the_kernel_and_the_loader_before_it_is_ready(t *t
 
 	controller, system := powered(
 		asking(processRole, "Inspect", `{"target":"$thread"}`),
-		asking(loaderRole, "Load", carrying(artifact(t, []imported{}, 4<<20))),
+		asking(loaderRole, "Load", carrying(packed(t, "other", filesRole, []imported{}, 4<<20))),
 	)
 
 	started(t, controller, settingsWith(t, trapPolicy), seeded(t, seed))
@@ -56,7 +56,7 @@ func Test_b04_two_candidates_without_a_choice_conflict_and_a_choice_starts_only_
 	started(t, controller, settingsWith(t, trapPolicy), requested)
 
 	if !slices.Equal(system.Spawned, []string{chosen.Module}) ||
-		values.Pin(system.Staged[chosen.Module].Image) != chosen.Manifest.ImagePin {
+		values.Pin(system.Staged[chosen.Module].Image.Contents) != chosen.Manifest.ImagePin {
 		t.Fatal(system.Spawned)
 	}
 }
@@ -165,7 +165,7 @@ func Test_s02_a_process_inspects_through_the_loader_only_with_an_approved_need_a
 		strings.HasPrefix(found.Module, "sha256:"),
 		found.Manifest.Name == "files",
 		strings.HasPrefix(manifest.ImagePin, "sha256:"),
-		len(manifest.Imports) == 1 && manifest.Imports[0].Alias == "os:loader/loader@0.5.0",
+		len(manifest.Imports) == 1 && manifest.Imports[0].Alias == "os:loader/loader@0.6.0",
 		len(manifest.Imports) == 1 && manifest.Imports[0].Optional != nil && !*manifest.Imports[0].Optional,
 		len(manifest.Exports) == 1 && manifest.Exports[0].Service == "os.files#Files",
 		len(manifest.Needs) == 2 && manifest.Needs[1].Action == "Inspect",

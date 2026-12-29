@@ -8,7 +8,6 @@ import (
 
 	"github.com/topsinoty/topsi-lib/go/values"
 	"topsinoty.com/modules/boot/core"
-	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/boot/loader/test/component"
 )
 
@@ -71,7 +70,7 @@ func packed(t *testing.T, name, service string, imports []imported, padding int)
 		strings.Join(needs, ", "),
 	)
 
-	return loader.Pack(image, []byte(manifest), bundles)
+	return component.Pack(image, []byte(manifest), bundles)
 }
 
 func artifact(t *testing.T, imports []imported, padding int) []byte {

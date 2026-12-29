@@ -138,3 +138,39 @@ await contract(
     assert.equal(host.live.size, 0);
   },
 );
+
+await contract(
+  "pkgm",
+  "os.packages",
+  "S14: only what the visitor allowed is made ready again, in order of name, and one that cannot be is named",
+  async (open) => {
+    const host = loader();
+    const first = await open(host.imports);
+    const damaged = host.artifact("b");
+
+    for (const artifact of [host.artifact("c"), host.artifact("a"), damaged, host.artifact("d")]) {
+      await first.call("Install", artifact);
+    }
+
+    assert.equal(host.approved.size, 0);
+    assert.deepEqual(await first.call("Allow", app), refused("MISSING"));
+
+    for (const name of ["c", "a", "b"]) {
+      assert.deepEqual(await first.call("Allow", { module: `sha256:${name}` }), ok());
+    }
+
+    host.verified.delete(damaged.artifact);
+    host.approved.clear();
+    host.staged.clear();
+    const second = await open(host.imports);
+
+    assert.deepEqual(await second.call("Resume"), ok({ name: "a" }));
+    assert.deepEqual(
+      await second.call("Resume", { after: "a" }),
+      ok({ name: "b", reason: "INVALID" }),
+    );
+    assert.deepEqual(await second.call("Resume", { after: "b" }), ok({ name: "c" }));
+    assert.deepEqual(await second.call("Resume", { after: "c" }), ok());
+    assert.deepEqual(host.approved, new Set(["sha256:a", "sha256:c"]));
+  },
+);

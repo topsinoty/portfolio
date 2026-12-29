@@ -24,6 +24,7 @@ type epoch struct {
 	desktop    values.Contract
 	supervisor values.Contract
 	journal    values.Contract
+	packages   values.Contract
 	reports    reports
 }
 
@@ -52,6 +53,7 @@ func newEpoch(
 		desktop:    plan.role(desktopService),
 		supervisor: plan.role(supervisorService),
 		journal:    plan.role(journalService),
+		packages:   plan.role(packagesService),
 	}
 }
 
@@ -69,6 +71,8 @@ func (live *epoch) start(plan Plan, staging *loader.Staging) error {
 	if err := live.awaitReady(instances); err != nil {
 		return err
 	}
+
+	live.resumePackages()
 
 	if live.desktop.Service == "" {
 		return nil

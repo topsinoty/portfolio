@@ -41,7 +41,7 @@ function decode(payload: Uint8Array): unknown {
 async function start(path: string, namespace: string, imports: Imports) {
   const platform = createPlatform(await nodeHost());
   const image = new Uint8Array(await readFile(path));
-  const domain = prepared.parse(await platform.prepare(image, "browser-component")).val;
+  const domain = prepared.parse(await platform.prepare([], image, "browser-component")).val;
   const calls: Array<{ operation: string; input: Input }> = [];
   const threads = { next: 0 };
 

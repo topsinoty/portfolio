@@ -1,21 +1,23 @@
 """Read the contracts of this repository and of each fetched module, and refuse two that say something else about one shape."""
 
-import json
-import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-
-def read(*options):
-    done = subprocess.run(["smithy", "ast", *options], capture_output=True, text=True, check=False)
-    if done.returncode:
-        sys.exit(f"smithy ast failed:\n{done.stdout}{done.stderr}")
-    return json.loads(done.stdout)["shapes"]
+from topsi.contracts import shapes as read
 
 
 def held(folder):
     return read("--no-config", str(folder))
+
+
+def sources():
+    """One file of each contract: the owner's here, or the first module that holds it."""
+    found = {}
+    for folder in (Path("modules/boot"), Path("os/boot"), *sorted(Path("build/modules").glob("*/contracts"))):
+        for path in sorted(folder.rglob("*.smithy")):
+            found.setdefault(path.name, path)
+    return found.values()
 
 
 def agreed():

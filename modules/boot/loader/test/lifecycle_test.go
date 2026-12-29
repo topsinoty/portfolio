@@ -118,7 +118,7 @@ func Test_c06_changing_any_one_field_of_a_contract_reference_is_refused_never_su
 	loading := newStaging()
 	image := component.Image([]string{}, []string{iface("A")}, 0)
 	exact := manifest(specA, image)
-	test.Expect(t, admitted(loading, loader.Pack(image, []byte(exact), [][]byte{bundle("A")})), "ok")
+	test.Expect(t, admitted(loading, component.Pack(image, []byte(exact), [][]byte{bundle("A")})), "ok")
 
 	found := contract("A")
 
@@ -134,7 +134,7 @@ func Test_c06_changing_any_one_field_of_a_contract_reference_is_refused_never_su
 		}
 
 		changed := strings.Replace(exact, change[0], change[1], 1)
-		test.Expect(t, admitted(loading, loader.Pack(image, []byte(changed), [][]byte{bundle("A")})), "INVALID")
+		test.Expect(t, admitted(loading, component.Pack(image, []byte(changed), [][]byte{bundle("A")})), "INVALID")
 	}
 }
 
@@ -181,5 +181,24 @@ func Test_l10_a_dead_provider_is_withdrawn_its_mandatory_consumers_wait_and_opti
 
 	if successor == instance || loading.kernel.Ended(process) {
 		t.Fatal(successor, instance)
+	}
+}
+
+func Test_l04_l06_a_failed_activation_ends_the_dependencies_it_started_itself(t *testing.T) {
+	loading := assembled(t)
+	loading.stage(t, specA)
+	loading.stage(t, spec{
+		name:    "b",
+		imports: []imported{{service: "A"}, {service: "C"}},
+		exports: []string{"B"},
+		threads: 1,
+	})
+
+	before := loading.kernel.Inventory()
+	_, err := loading.Require(contract("B"))
+	test.Expect(t, err, "MISSING")
+
+	if after := loading.kernel.Inventory(); after != before || len(loading.kernel.Spawned) != 1 {
+		t.Fatal(before, after)
 	}
 }

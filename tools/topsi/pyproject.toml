@@ -1,0 +1,16 @@
+[project]
+name = 'topsi'
+version = '0.1.0'
+description = 'Make, check and pack an app for a topsi OS, in any language'
+requires-python = '>=3.12'
+dependencies = ['tomlkit==0.15.3']
+
+[project.scripts]
+topsi = 'topsi.main:main'
+
+[build-system]
+requires = ['uv_build>=0.9,<1']
+build-backend = 'uv_build'
+
+[tool.uv.build-backend]
+module-root = ''

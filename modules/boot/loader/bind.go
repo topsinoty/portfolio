@@ -8,11 +8,11 @@ type binding struct {
 	provider string
 }
 
-func (loader *Loader) bindImports(path activating, stage Stage) ([]binding, error) {
+func (loader *Loader) bindImports(attempt *activating, stage Stage) ([]binding, error) {
 	var bindings []binding
 
 	for _, wanted := range stage.Manifest.Imports {
-		bound, err := loader.bind(path, stage.Module, wanted)
+		bound, err := loader.bind(attempt, stage.Module, wanted)
 
 		if err != nil {
 			return nil, err
@@ -24,7 +24,7 @@ func (loader *Loader) bindImports(path activating, stage Stage) ([]binding, erro
 	return bindings, nil
 }
 
-func (loader *Loader) bind(path activating, module string, wanted Import) (binding, error) {
+func (loader *Loader) bind(attempt *activating, module string, wanted Import) (binding, error) {
 	service := wanted.Contract.Service
 	linkable, err := loader.mayLinkFacility(module, service)
 
@@ -40,7 +40,7 @@ func (loader *Loader) bind(path activating, module string, wanted Import) (bindi
 		return binding{Import: wanted, provider: PlatformProvider}, nil
 	}
 
-	instance, err := loader.require(path, wanted.Contract)
+	instance, err := loader.require(attempt, wanted.Contract)
 
 	if err == nil {
 		return binding{Import: wanted, instance: instance}, nil
@@ -81,7 +81,7 @@ func systemProvider(service string) string {
 		return KernelProvider
 	case "os.loader#Loader":
 		return LoaderProvider
-	case programService:
+	case ProgramService:
 		return ProgramsProvider
 	}
 

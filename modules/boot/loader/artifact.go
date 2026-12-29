@@ -2,8 +2,6 @@ package loader
 
 import (
 	"bytes"
-	"encoding/binary"
-	"slices"
 
 	"github.com/topsinoty/topsi-lib/go/values"
 )
@@ -21,30 +19,6 @@ var (
 	componentLayer = []byte{0x0d, 0, 1, 0}
 	moduleLayer    = []byte{1, 0, 0, 0}
 )
-
-func Pack(image, manifest []byte, bundles [][]byte) []byte {
-	packed := append(bytes.Clone(image), section(customID, name(manifestSection), manifest)...)
-
-	for _, bundle := range bundles {
-		packed = append(packed, section(customID, name(bundleSection), bundle)...)
-	}
-
-	return packed
-}
-
-func section(id byte, contents ...[]byte) []byte {
-	joined := bytes.Join(contents, []byte{})
-
-	return slices.Concat([]byte{id}, size(len(joined)), joined)
-}
-
-func name(text string) []byte {
-	return append(size(len(text)), text...)
-}
-
-func size(count int) []byte {
-	return binary.AppendUvarint([]byte{}, uint64(count))
-}
 
 type parts struct {
 	manifest []byte

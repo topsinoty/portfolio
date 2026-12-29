@@ -22,6 +22,8 @@ const table = z.record(z.string(), z.string());
 
 export const names = z.object({ operations: table, members: z.record(z.string(), table) });
 
+export const introduced = z.extend(bundle, { interface: z.string(), names });
+
 export type Bundle = z.infer<typeof bundle>;
 export type Names = z.infer<typeof names>;
 

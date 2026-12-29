@@ -1,5 +1,5 @@
 import * as z from "zod/mini";
-import type { Bundle, Names } from "~/boot/platform/codec";
+import { type Bundle, type Names, introduced } from "~/boot/platform/codec";
 import { type Port, connect } from "~/boot/platform/port";
 import type { Settings } from "~/boot/platform/settings";
 
@@ -58,6 +58,23 @@ async function attempt(act: () => Promise<unknown>) {
   }
 }
 
+function merged<T>(tables: ReadonlyArray<Record<string, T>>) {
+  return Object.fromEntries(tables.flatMap((table) => Object.entries(table)));
+}
+
+function described(host: Host, bundles: ReadonlyArray<Uint8Array>) {
+  const own = bundles.map((data) => introduced.parse(JSON.parse(new TextDecoder().decode(data))));
+  const names = [host.names, ...own.map((found) => found.names)];
+
+  return {
+    bundles: merged<Bundle>([host.bundles, ...own.map((found) => ({ [found.interface]: found }))]),
+    names: {
+      operations: merged(names.map(({ operations }) => operations)),
+      members: merged(names.map(({ members }) => members)),
+    },
+  };
+}
+
 export function createPlatform(host: Host) {
   const domains = new Map<string, { domain: Domain; send: ReturnType<typeof connect> }>();
   const counter = { next: 0 };
@@ -109,7 +126,7 @@ export function createPlatform(host: Host) {
         bounds: host.bounds,
       },
     }),
-    prepare: async (image: Uint8Array, profile: string) => {
+    prepare: async (bundles: ReadonlyArray<Uint8Array>, image: Uint8Array, profile: string) => {
       if (profile !== host.profile) {
         return rejected("unsupported");
       }
@@ -122,9 +139,7 @@ export function createPlatform(host: Host) {
         counter.next += 1;
         const id = `domain-${String(counter.next)}`;
 
-        const loaded = await bounded(
-          send("load", { glue, bundles: host.bundles, names: host.names }),
-        );
+        const loaded = await bounded(send("load", { glue, ...described(host, bundles) }));
 
         if (!loaded) {
           domain.terminate();

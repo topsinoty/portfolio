@@ -94,7 +94,7 @@ await test("B08 D03: every user action is committed, and a reload shows the last
   const [first] = await open(stored);
   const app = { application: "terminal" };
   const empty = { title: "Terminal", text: "" };
-  const label = "Command line in /home";
+  const label = "Command line";
 
   assert.ok(last);
   assert.equal(first, last);

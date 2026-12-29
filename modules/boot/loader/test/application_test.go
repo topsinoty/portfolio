@@ -143,3 +143,26 @@ func Test_s05_a_result_for_a_program_that_launched_another_is_dropped(t *testing
 		t.Fatal(loading.kernel.Entered[sent:])
 	}
 }
+
+func Test_l10_an_open_application_waits_when_a_provider_it_requires_ends(t *testing.T) {
+	loading := assembled(t)
+	loading.stage(t, specA)
+	loading.stage(t, spec{name: "desk", exports: []string{"D"}, threads: 1})
+
+	loading.stage(t, spec{
+		name:    "app",
+		imports: []imported{{service: "A"}},
+		exports: []string{"Application"},
+		threads: 1,
+	})
+
+	_, desk := loading.require(t, "D")
+	app := loading.open(t, desk)
+	_, provider := loading.require(t, "A")
+	test.Expect(t, loading.kernel.Crash(provider), "ok")
+	loading.applyChanges(t, 1)
+
+	if !loading.kernel.Suspended(app) {
+		t.Fatal("not suspended")
+	}
+}

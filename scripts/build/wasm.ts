@@ -1,10 +1,10 @@
 import { spawn, type SpawnOptions } from "node:child_process";
 import { once } from "node:events";
-import { glob, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { homedir, tmpdir } from "node:os";
+import { glob, mkdir, readFile, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
 import paths from "node:path";
-import { componentize } from "@bytecodealliance/componentize-js";
 import { componentEmbed, componentNew } from "@bytecodealliance/jco-transpile/wasm-tools";
+import { componentize } from "componentize-qjs";
 import { transform } from "esbuild";
 import { parse } from "smol-toml";
 import * as z from "zod/mini";
@@ -20,6 +20,17 @@ const witPath = paths.resolve("os/share/contracts/wit");
 const library = `${modules}/libauthpol/package.wasm`;
 const layerOffset = 6;
 const separator = "\u{1F}";
+const packer = [
+  "run",
+  "--quiet",
+  "--project",
+  "tools/topsi",
+  "--locked",
+  "topsi",
+  "--system",
+  "os/share",
+  "pack",
+];
 const transpile = [
   "run",
   "--quiet",
@@ -43,7 +54,9 @@ async function run(command: string, parameters: ReadonlyArray<string>, options: 
 }
 
 export async function pack(component: string, manifest: string, artifact: string) {
-  await run("go", ["run", "./tools/pack", component, manifest, artifact]);
+  const folder = paths.dirname(manifest);
+
+  await run("uv", [...packer, component, "--folder", folder, "--out", artifact]);
 }
 
 export async function exampleManifests() {
@@ -53,27 +66,19 @@ export async function exampleManifests() {
 async function buildExample(manifest: string) {
   const folder = paths.dirname(manifest);
   const kind = paths.basename(paths.dirname(folder));
-  const scratch = await mkdtemp(paths.join(tmpdir(), "service-"));
+  const source = await readFile(`${folder}/${kind}.ts`, "utf8");
+  const { code } = await transform(source, { loader: "ts", format: "esm" });
+  const { component } = await componentize({
+    jsSource: code,
+    witPath,
+    world: `module:worlds/${kind}-${paths.basename(folder)}`,
+    stubWasi: true,
+    optSize: true,
+    sync: true,
+  });
 
-  try {
-    const source = await readFile(`${folder}/${kind}.ts`, "utf8");
-    const { code } = await transform(source, { loader: "ts", format: "esm" });
-
-    await writeFile(`${scratch}/${kind}.js`, code);
-
-    const { component } = await componentize({
-      sourcePath: `${scratch}/${kind}.js`,
-      witPath,
-      worldName: `module:worlds/${kind}-${paths.basename(folder)}`,
-      disableFeatures: ["stdio", "random", "clocks", "http", "fetch-event"],
-    });
-
-    await mkdir(`${folder}/build`, { recursive: true });
-    await writeFile(`${folder}/build/package.wasm`, component);
-  } finally {
-    await rm(scratch, { recursive: true, force: true });
-  }
-
+  await mkdir(`${folder}/build`, { recursive: true });
+  await writeFile(`${folder}/build/package.wasm`, component);
   await pack(`${folder}/build/package.wasm`, manifest, `${folder}/build/artifact.wasm`);
 }
 

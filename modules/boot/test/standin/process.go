@@ -27,6 +27,8 @@ type process struct {
 	end       *loader.Ended
 }
 
+var states = [...]string{"SUSPENDED", "READY", "RUNNING", "WAITING", "ACTIVE", "TERMINATED"}
+
 func (found *process) thread() string { return found.id + "-initial" }
 
 func (found *process) starting() bool { return len(found.queue) > 0 && found.queue[0].initial }
@@ -185,7 +187,7 @@ func (kernel *Kernel) serve(request loader.Request) []byte {
 		return values.Encoded(err)
 	}
 
-	return values.Encode(map[string]any{"ok": map[string]string{"state": state.String()}})
+	return values.Encode(map[string]any{"ok": map[string]string{"state": states[state]}})
 }
 
 func (found *process) provider(service string) (string, bool) {

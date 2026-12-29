@@ -61,6 +61,16 @@ func Image(imports, exports []string, padding int) []byte {
 	)
 }
 
+func Pack(image, manifest []byte, bundles [][]byte) []byte {
+	packed := slices.Concat(image, section(customID, name("os-manifest"), manifest))
+
+	for _, bundle := range bundles {
+		packed = append(packed, section(customID, name("os-bundle"), bundle)...)
+	}
+
+	return packed
+}
+
 func section(id byte, contents ...[]byte) []byte {
 	joined := slices.Concat(contents...)
 

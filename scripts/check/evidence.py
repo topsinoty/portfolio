@@ -71,7 +71,7 @@ def unproven(records):
 
 
 def main():
-    results = run(["python3", "scripts/contracts/contracts.py"], CONTRACTS)
+    results = run(["uv", "run", "--quiet", "--project", "tools/topsi", "--locked", "scripts/contracts/contracts.py"], CONTRACTS)
     for command in [["pnpm", "build"], *MODULES, BROWSER]:
         results += run(command)
     results += released()

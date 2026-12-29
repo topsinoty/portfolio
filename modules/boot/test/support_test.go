@@ -47,7 +47,7 @@ func (system *machine) Probe() (core.Probed, error) {
 
 	return core.Probed{
 		Profiles:   []string{"browser-component"},
-		Facilities: []string{"os.presentation#Presentation", "os.storage#Storage"},
+		Facilities: []string{"os.network#Network", "os.presentation#Presentation", "os.storage#Storage"},
 		Bounds:     bounds,
 	}, nil
 }

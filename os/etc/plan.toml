@@ -8,6 +8,7 @@ roles = [
   'os.session#Session',
   'os.displaymanager#DisplayManager',
   'os.supervisor#Supervisor',
+  'os.packages#Packages',
 ]
 choices = [
   { role = 'os.application#Application', artifact = 'terminal' },

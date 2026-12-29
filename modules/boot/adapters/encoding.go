@@ -7,8 +7,6 @@ import (
 	"topsinoty.com/modules/boot/loader"
 )
 
-const programService = "os.program#Program"
-
 type Encoding struct{}
 
 type output = map[string]any
@@ -31,9 +29,17 @@ type typed struct {
 	Entered bool   `json:"entered"`
 }
 
+type resumption struct {
+	After   string `json:"after,omitempty"`
+	Name    string `json:"name,omitempty"`
+	Reason  string `json:"reason,omitempty"`
+	Outcome string `json:"outcome,omitempty"`
+}
+
 type result struct {
 	Process string  `json:"process"`
 	Code    *int32  `json:"code,omitempty"`
+	Text    *string `json:"text,omitempty"`
 	Reason  *string `json:"reason,omitempty"`
 	Outcome *string `json:"outcome,omitempty"`
 }
@@ -46,7 +52,7 @@ func (Encoding) Serve(requester loader.Requester, request loader.Request) (outco
 	}
 
 	switch {
-	case request.Service == programService:
+	case request.Service == loader.ProgramService:
 		return answeredLater(requester.ForwardToProgram(given.Program))
 
 	case request.Operation == "Replace":
@@ -81,6 +87,9 @@ func perform(requester loader.Requester, request loader.Request, given arguments
 	case "Load":
 		stage, err := requester.Load(given.Artifact)
 		return output{"module": stage.Module}, err
+
+	case "Approve":
+		return output{}, requester.Approve(given.Module)
 
 	case "Activate":
 		instance, err := requester.Activate(given.Module)
@@ -137,7 +146,10 @@ func (Encoding) Input(text string, entered bool) []byte {
 }
 
 func (Encoding) Finish(process string, outcome []byte) []byte {
-	var answered struct{ Code *int32 }
+	var answered struct {
+		Code *int32
+		Text *string
+	}
 
 	finished := result{Process: process}
 	payload, err := values.Decode(outcome)
@@ -150,6 +162,7 @@ func (Encoding) Finish(process string, outcome []byte) []byte {
 	default:
 		_ = json.Unmarshal(payload, &answered)
 		finished.Code = answered.Code
+		finished.Text = answered.Text
 	}
 
 	return values.Encode(finished)
@@ -163,4 +176,16 @@ func (Encoding) IsRecord(payload []byte) bool {
 	var fields map[string]json.RawMessage
 
 	return json.Unmarshal(payload, &fields) == nil && fields != nil
+}
+
+func (Encoding) After(name string) []byte {
+	return values.Encode(resumption{After: name})
+}
+
+func (Encoding) Resumed(answer []byte) (name, problem string) {
+	var next resumption
+
+	_ = json.Unmarshal(answer, &next)
+
+	return next.Name, next.Reason + next.Outcome
 }

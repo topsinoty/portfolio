@@ -54,7 +54,7 @@ await test("D01 D05: a hung program leaves the desktop responsive, and closing i
       await kernel.run(50n);
     }
 
-    assert.equal(transcript(machine, other), "$ reset now\nexit 2\n");
+    assert.equal(transcript(machine, other), "$ reset now\nreset takes no arguments\nexit 2\n");
     assert.equal(transcript(machine, key), "$ hang\n");
     const stopped = [once(terminal, "exit"), once(worker, "exit")];
 
@@ -133,7 +133,7 @@ await test("D01 P08: a domain that stops answering is discarded within the trans
   ];
 
   for (const [index, ask] of asks.entries()) {
-    const prepared = await platform.prepare(new Uint8Array(), host.profile);
+    const prepared = await platform.prepare([], new Uint8Array(), host.profile);
     const domain = `domain-${String(index + 1)}`;
 
     assert.deepEqual(prepared, { tag: "ok", val: domain });

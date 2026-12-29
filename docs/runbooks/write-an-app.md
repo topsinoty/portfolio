@@ -4,58 +4,115 @@ type: task
 
 # Write an app
 
-Make a module that runs in the OS without the system knowing it exists. An app is an artifact: its manifest, its image
-and one contract bundle for each contract it names (M02). Admission is the same for
-every module, so an app takes the path the system's own programs take (M04, S05).
+Make an app in any language that builds WebAssembly components, and install it from a link. You need neither this
+repository nor anything from it: the running OS serves its contracts, and `topsi` reads them from there.
 
 ## Prerequisites
 
-- A language that builds the image format the profile declares.
-- A repository of its own.
+- [uv](https://docs.astral.sh/uv/), which runs `topsi`.
+- Your language's tools. The steps below show Go, with [TinyGo](https://tinygo.org),
+  [wit-bindgen-go](https://github.com/bytecodealliance/go-modules) and
+  [wasm-tools](https://github.com/bytecodealliance/wasm-tools), and TypeScript, with esbuild and
+  [componentize-qjs](https://github.com/andreiltd/componentize-qjs).
+- A place to serve one file from, which allows other sites to read it. GitHub Pages does. GitHub release downloads do
+  not.
 
-## Choose what it exports
+```sh
+alias topsi='uvx --from git+https://github.com/topsinoty/portfolio#subdirectory=tools/topsi topsi'
+```
 
-An app that runs as a command exports `os.program#Program` (S05). An app with a window exports
-`os.application#Application` and draws through `os.display#Display` (S12, S13). An app that serves other modules exports
-its own contract. The system trusts only contracts in its own catalog, so add the Smithy file to this repository first.
-No universal lifecycle method is required (M04).
+`topsi` asks the deployed OS. For one that runs elsewhere, set `TOPSI_SYSTEM`, for example to
+`http://127.0.0.1:4390/assets/system`.
 
-## Declare the manifest
+## Make the folder
 
-The manifest binds the profile, the image pin, its import aliases, its exports, the target and action pairs it needs,
-and its resource limits (M01). An import names a role by contract, never the module that provides it. The format is
-the one the profile declares ([Deployment](../deployment.md)).
+```sh
+topsi new notes
+cd notes
+```
+
+This makes a window. `--kind command` makes a command for the terminal, and `--kind service` something other apps call.
+The folder holds `manifest.toml`, which says what the app provides, calls and asks for (M01), `contracts/`, which says what
+each operation does, and `wit/`, which your language's tools read. The world to build for is `module`.
+
+## Use more of the system
+
+```sh
+topsi add files Read Write
+```
+
+This adds the contract and asks for the right to call those two operations. The visitor sees every right you ask for,
+so ask for no more than you call.
+
+An app that calls another app's contract, or brings one of its own, adds the Smithy file by its path or link:
+
+```sh
+topsi add https://example.com/tally.smithy Add      # call it
+topsi add tally.smithy --serve                      # implement it
+```
+
+A contract of your own has a namespace of its own, never `os` (C04), and needs the
+[Smithy CLI](https://smithy.io/2.0/guides/smithy-cli/cli_installation.html).
 
 ## Write the code
 
-Implement the exported operations with the signatures in the [contract reference](../contracts.md). Call
-imported roles only through the links the kernel grants (I01–I07). A failure is one of the
-[failure kinds](../rules/foundation.md#failure-vocabulary).
+Copy one from the [examples](../examples/index.md): `docs/examples/notes/go` or `docs/examples/notes/ts` is a whole app.
+Then build it.
 
-## Pack the artifact
-
-`tools/pack` puts the manifest and the contract bundles into the component, as one file (M02):
+In Go:
 
 ```sh
-go run ./tools/pack component.wasm manifest.toml artifact.wasm
+wit-bindgen-go generate --world module --out bindings --package-root notes/bindings wit
+go mod tidy
+tinygo build -target=wasm-unknown -gc=conservative -no-debug -opt=z -o app.wasm .
 ```
+
+In TypeScript:
+
+```sh
+npx esbuild notes.ts --format=esm --outfile=app.js
+npx componentize-qjs --wit wit --world module --js app.js --sync --opt-size --stub-wasi -o app.wasm
+```
+
+## Pack it
+
+```sh
+topsi check
+topsi pack app.wasm
+```
+
+`check` says what the OS would refuse. `pack` writes `artifact.wasm`, the one file an app is.
 
 ## Install it
 
-In a terminal in the OS, run `pkgm install <path>`, with the path of the artifact in Files. Nothing can put a file
-there yet ([Today](../architecture.md#today)). To ship the module with the system instead, add it to `seeds` in
-`os/etc/plan.toml`.
+Serve `artifact.wasm`, then type in a terminal in the OS:
+
+```text
+pkgm install https://example.com/artifact.wasm
+pkgm allow notes
+notes
+```
+
+`install` shows what the app asks for, and the app has no rights until you allow it (L11). It stays installed, and allowed, after a
+reload (S14). `pkgm list` shows what is installed and `pkgm remove notes` removes it.
 
 ## Check it works
 
-The terminal shows `exit 0` for the install, and the program's name then runs it.
+The window opens, and a note you enter is still there after a reload.
 
 ## Troubleshooting
 
-- `exit 1` means the install was refused: the file is missing, or the artifact does not match its pins or contracts.
-- `exit 2` means the command was typed wrong.
+- `refused MISSING` from `pkgm install` means that nothing answers at that address, or that its server does not let other sites
+  read it.
+- `refused INVALID` means that the file is not what its manifest says. Run `topsi check`, and pack it again.
+- `refused MISSING` for the app's name means that it is not allowed yet.
+- `refused DENIED` from a call means that the manifest does not ask for that operation, or that it is one of the platform's own,
+  such as `os.storage#Storage`, which no installed app may use.
+- `topsi` says that the system has another version of a contract: run `topsi sync`, read what changed in `contracts/` and
+  build again.
 
 ## See also
 
 - [Rules](../rules/index.md)
 - [Contracts](../contracts.md)
+- [Examples](../examples/index.md)

@@ -62,11 +62,14 @@ func (System) Run(budget uint64) (bool, error) {
 
 func (System) Stage(staged loader.Staged) error {
 	return wire.Ended(kernel.Stage(
-		cm.ToList(staged.Image),
+		kernel.Image{
+			Bundles:  kernel.Bundles(cm.ToList(wire.Each(staged.Image.Bundles, cm.ToList[[]byte]))),
+			Contents: cm.ToList(staged.Image.Contents),
+			Profile:  types.ID(staged.Image.Profile),
+		},
 		toLimits(staged.Limits),
 		types.ModuleID(staged.Module),
 		toNeeds(staged.Needs),
-		types.ID(staged.Profile),
 		wire.Ids(staged.Roles),
 	))
 }

@@ -23,7 +23,7 @@ Run every check through `mise exec node@26.15.1 pnpm@12.28.0 python@3.12 --`.
   After that, the checks run offline.
 - `pnpm install` generates nothing when the dependencies are already current. After pulling changes, run
   `pnpm generate`.
-- `tools/pack` packs each fetched module with a `manifest.toml` into an `artifact.wasm`. The bootloader and the kernel,
+- `tools/topsi` packs each fetched module with a `manifest.toml` into an `artifact.wasm`. The bootloader and the kernel,
   which have none, are transpiled to an `index.js`.
 - The unit tests of a module run in its own repository. Its release holds their outcome, and `pnpm evidence` files it
   under the rules with the rest.

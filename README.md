@@ -29,4 +29,5 @@ mise exec node@26.15.1 pnpm@12.28.0 python@3.12 -- pnpm check   # run every chec
 - Getting started: [Run it locally](docs/runbooks/local-dev.md), [Write an app](docs/runbooks/write-an-app.md).
 - Rules and contracts: [Rules](docs/rules/index.md), what the system must do and where each contract lives.
 - How it works: [Foundation](docs/foundation.md), [Architecture](docs/architecture.md).
+- Apps: `tools/topsi` makes, checks and packs one, without this repository.
 - Contributing: [Conventions](docs/conventions.md), [Testing](docs/testing.md).

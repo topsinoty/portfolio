@@ -68,8 +68,7 @@ func Test_l08_a_refused_cleanup_still_answers_every_replacement_and_keeps_the_pr
 
 		instance, _ := loading.require(t, service)
 		test.Expect(t, loading.tell(t, "", "Deactivate", fields{"instance": instance}), "ok")
-		_, err = loading.Require(contract(service))
-		test.Expect(t, err, "CONFLICT")
+		loading.require(t, service)
 	}
 }
 

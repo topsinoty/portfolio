@@ -52,13 +52,13 @@ func Test_l08_replace_is_busy_under_an_exclusive_lease_and_a_failed_candidate_ke
 	other := spec{name: "a3", exports: []string{"A", "B"}, threads: 1}
 	test.Expect(t, loading.tell(t, "", "Replace", fields{"instance": provider, "artifact": artifact(other)}), "INVALID")
 	call = loading.replace(t, provider, successorSpec)
-	loading.applyChanges(t, transition)
+	loading.applyChanges(t, transition-1)
 
 	if _, answered, _ := loading.kernel.Take(call); answered {
 		t.Fatal("answered early")
 	}
 
-	loading.applyChanges(t, transition+1)
+	loading.applyChanges(t, transition)
 	loading.replacement(t, call, "TIMEOUT")
 
 	if _, located := loading.require(t, "A"); located != old || loading.kernel.Provider(consumer, "demo#A") != old {
@@ -170,4 +170,33 @@ func Test_b06_b07_draining_stops_consumers_before_providers_after_any_number_of_
 			t.Error(replacements, stopped)
 		}
 	}
+}
+
+func Test_l08_l11_a_replacement_leaves_one_module_staged_and_holds_nothing_unapproved(t *testing.T) {
+	loading, provider, _, _ := bound(t)
+	needing := successorSpec
+	needing.name = specA.name
+	needing.needs = []loader.Need{{Target: "demo#B", Action: "Call"}}
+	call := loading.replace(t, provider, needing)
+	loading.applyChanges(t, transition)
+	loading.replacement(t, call, "TIMEOUT")
+	call = loading.replace(t, provider, needing)
+	loading.run(t)
+	loading.applyChanges(t, 1)
+	_, process := loading.require(t, "A")
+
+	if rights := loading.kernel.Rights(process); len(rights) != 0 {
+		t.Fatal(rights)
+	}
+
+	successor := loading.replacement(t, call, "ok")
+	again := specA
+	again.name = "a3"
+	call = loading.replace(t, successor, again)
+	loading.run(t)
+	loading.applyChanges(t, 1)
+	loading.replacement(t, call, "ok")
+	loading.run(t)
+	loading.applyChanges(t, 1)
+	test.Expect(t, loading.tell(t, "", "Load", fields{"artifact": artifact(needing)}), "ok")
 }

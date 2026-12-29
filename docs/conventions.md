@@ -43,7 +43,7 @@ follow RFC 2119. Lint enforces what it can (`config/eslint.ts`, `config/boundari
 
 ## Go style
 
-`tools/pack/main.go` is the example to follow.
+`modules/boot/loader/staging.go` is the example to follow.
 
 - **One step, one paragraph.** A blank line separates the steps of a function. One comes before every `if`, `for`,
   `switch` and `return` that follows another statement, and after every statement that spans several lines.
@@ -152,7 +152,7 @@ Python, and otherwise as a TypeScript script run on its own. No Python script on
 - `check/` holds the gate and the evidence report, which run the same test commands.
 - `docs/` holds the MkDocs hook and what it draws.
 
-A script MUST NOT repeat what an installed tool does, and MUST NOT exist only to check another script. `tools/pack` packs each module when the system is built. `tools/transpile` ships with the running OS: the
+A script MUST NOT repeat what an installed tool does, and MUST NOT exist only to check another script. `tools/topsi` is the command an app's author uses, and the build packs each module and writes each contract with the same code. `tools/transpile` ships with the running OS: the
 browser host uses it to turn each image into a module it can run. The build uses the same code.
 
 ## Docs

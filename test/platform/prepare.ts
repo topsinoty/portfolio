@@ -22,7 +22,9 @@ const initializer =
 await test("P03: Prepare makes a stopped domain and an initializer that calls an import runs only on the initial dispatch", async () => {
   const host = await nodeHost();
   const platform = createPlatform({ ...host, transpile: () => Promise.resolve(initializer) });
-  const domain = prepared.parse(await platform.prepare(new Uint8Array(), "browser-component")).val;
+  const domain = prepared.parse(
+    await platform.prepare([], new Uint8Array(), "browser-component"),
+  ).val;
 
   await setTimeout(100);
   const quiet = host.replies.length;
@@ -45,7 +47,7 @@ await test("P06: Discard stops the domain's Worker, refuses every later use and 
   const host = await nodeHost();
   const platform = createPlatform(host);
   const image = new Uint8Array(await readFile("build/modules/journal/artifact.wasm"));
-  const first = prepared.parse(await platform.prepare(image, "browser-component")).val;
+  const first = prepared.parse(await platform.prepare([], image, "browser-component")).val;
 
   event.parse(await platform.dispatch(50n, first, "initial"));
   const worker = host.workers[0];
@@ -57,7 +59,7 @@ await test("P06: Discard stops the domain's Worker, refuses every later use and 
   refused.parse(await platform.receive(first, "initial"));
   refused.parse(await platform.transfer(first, "os.journal#Append", new Uint8Array(), "initial"));
 
-  const second = prepared.parse(await platform.prepare(image, "browser-component")).val;
+  const second = prepared.parse(await platform.prepare([], image, "browser-component")).val;
   const fresh = received.parse(await platform.receive(second, "initial")).val;
 
   assert.notEqual(second, first);

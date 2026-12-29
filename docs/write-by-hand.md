@@ -10,7 +10,7 @@ source and run the command again.
 | Written by hand                                 | Generated from it                                                                                          | Command                          |
 | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | -------------------------------- |
 | `os/etc/modules.toml`                           | `build/modules/`: the pinned release of each module                                                        | `scripts/build/modules.py`       |
-| `*.smithy` here and in those releases           | `os/share/contracts/`: model, bundles, catalog and WIT worlds, for any language                            | `scripts/contracts/contracts.py` |
+| `*.smithy` here and in those releases           | `os/share/contracts/`: model, bundles, catalog, WIT and a copy of the Smithy files, for any language       | `scripts/contracts/contracts.py` |
 | The same files                                  | `os/share/go/`: Go bindings for the bootloader. `build/contracts/`: schemas for the host code and the page | `scripts/contracts/contracts.py` |
 | `modules/boot`, `tools/`, `docs/examples/`      | A `build/` folder in each, and the components in `build/modules/`                                          | `scripts/build/wasm.ts`          |
 | `os/etc/plan.toml`, each manifest               | `os/etc/policy.json`                                                                                       | `scripts/build/plan.ts`          |

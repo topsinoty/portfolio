@@ -14,8 +14,8 @@ await test("I06: a value crosses into a domain only as a copy, and no other doma
   const host = await nodeHost();
   const platform = createPlatform(host);
   const image = new Uint8Array(await readFile("build/modules/journal/artifact.wasm"));
-  const owner = prepared.parse(await platform.prepare(image, "browser-component")).val;
-  const other = prepared.parse(await platform.prepare(image, "browser-component")).val;
+  const owner = prepared.parse(await platform.prepare([], image, "browser-component")).val;
+  const other = prepared.parse(await platform.prepare([], image, "browser-component")).val;
   const secret = new TextEncoder().encode(JSON.stringify({ category: "c", detail: "secret" }));
 
   for (const domain of [owner, other]) {

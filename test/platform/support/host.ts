@@ -3,6 +3,7 @@ import { Worker } from "node:worker_threads";
 import { contracts } from "~/boot/platform/contracts";
 import type { Host } from "~/boot/platform/platform";
 import { Policy } from "@contracts/boot";
+import { network } from "~/boot/host/network";
 import { storage } from "~/boot/host/storage";
 import { transpiler } from "~/boot/platform/transpile";
 
@@ -58,6 +59,7 @@ export async function nodeHost(
     frames,
     stored,
     facilities: {
+      "os.network#Network": network(Number(bounds.maxPayloadBytes)),
       "os.storage#Storage": storage({
         get: (key) => stored.get(key),
         put: (key, data) => stored.set(key, data),

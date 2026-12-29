@@ -85,9 +85,19 @@ func (services *services) retire(instance string) {
 	delete(services.published, instance)
 }
 
-func (services *services) retireEnded() error {
-	var lost []string
+func (services *services) abandon(instances []string) error {
+	var refused error
 
+	for _, instance := range slices.Backward(instances) {
+		refused = errors.Join(refused, services.published[instance].stop())
+
+		delete(services.published, instance)
+	}
+
+	return refused
+}
+
+func (services *services) retireEnded() (lost []string) {
 	for instance, provider := range ordered(services.published) {
 		if provider.ended() {
 			lost = append(lost, instance)
@@ -98,17 +108,7 @@ func (services *services) retireEnded() error {
 		services.retire(instance)
 	}
 
-	for _, consumer := range ordered(services.published) {
-		if !slices.ContainsFunc(lost, consumer.requires) {
-			continue
-		}
-
-		if err := services.kernel.Suspend(consumer.id); err != nil {
-			return err
-		}
-	}
-
-	return nil
+	return lost
 }
 
 func (services *services) withdrawUnused(kept values.Contract) (withdrawn bool, refused error) {

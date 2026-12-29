@@ -1,7 +1,7 @@
 import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { parse } from "@bytecodealliance/jco-transpile/wasm-tools";
+import { componentEmbed, componentNew, parse } from "@bytecodealliance/jco-transpile/wasm-tools";
 import * as z from "zod/mini";
 import { startKernel } from "~/boot/platform/kernel";
 import { pack } from "../../../scripts/build/wasm.ts";
@@ -24,20 +24,25 @@ const envelope = z.object({
   body: z.object({ entry: z.literal("os.journal#Record"), payload: z.instanceof(Uint8Array) }),
 });
 
+export async function component(core: string) {
+  const binary = await parse(core);
+
+  return componentNew(
+    await componentEmbed({
+      binary,
+      witPath: path.resolve("os/share/contracts/wit"),
+      world: "module:worlds/reset",
+    }),
+  );
+}
+
 export async function program(name: string, body: string) {
-  const image = await parse(`(component
-    (core module $m
-      (memory (export "memory") 1)
-      (func (export "realloc") (param i32 i32 i32 i32) (result i32) (i32.const 1024))
-      (func (export "run") (param i32 i32 i32 i32) (result i32) ${body}))
-    (core instance $i (instantiate $m))
-    (type $run (func (param "arguments" (list string)) (param "program" string) (result s32)))
-    (func $run (type $run)
-      (canon lift (core func $i "run") (memory (core memory $i "memory")) (realloc (core func $i "realloc"))))
-    (instance $program (export "run" (func $run)))
-    (export "os:program/program@0.5.0" (instance $program)))`);
+  const image = await component(`(module
+    (memory (export "memory") 1)
+    (func (export "cabi_realloc") (param i32 i32 i32 i32) (result i32) (i32.const 1024))
+    (func (export "os:program/program@0.6.0#run") (param i32 i32 i32 i32) (result i32) ${body}))`);
   const folder = await mkdtemp(path.join(tmpdir(), `${name}-`));
-  const manifest = `name = '${name}'\nversion = '0.1.0'\nimports = []\nexports = ['os.program#Program@0.5.0']\nneeds = []\n\n[limits]\nmemory-bytes = 1048576\nthreads = 2\noutstanding-calls = 2\n`;
+  const manifest = `name = '${name}'\nversion = '0.1.0'\nimports = []\nexports = ['os.program#Program@0.6.0']\nneeds = []\n\n[limits]\nmemory-bytes = 1048576\nthreads = 2\noutstanding-calls = 2\n`;
 
   await writeFile(path.join(folder, "image.wasm"), image);
   await writeFile(path.join(folder, "manifest.toml"), manifest);
@@ -59,8 +64,9 @@ export async function boot(
   choice?: string,
   seed?: Uint8Array,
 ) {
+  const started = extra.includes("pkgm") ? [...services, "packages"] : services;
   const roles = entries.filter((entry) =>
-    services.some((service) => entry.service.startsWith(`os.${service}#`)),
+    started.some((service) => entry.service.startsWith(`os.${service}#`)),
   );
   const seeds = await Promise.all(
     [...base, ...extra].map(
@@ -123,10 +129,10 @@ export async function run(machine: Machine, input: string) {
   return { key, shown: shown(machine), transcript: transcript(machine, key) };
 }
 
-export function records(posted: Array<unknown>) {
+export function records(posted: Array<unknown>, about = '"category":"program"') {
   return posted
     .map((message) => envelope.safeParse(message))
     .filter((found) => found.success)
     .map((found) => new TextDecoder().decode(found.data.body.payload))
-    .filter((payload) => payload.includes('"category":"program"')).length;
+    .filter((payload) => payload.includes(about)).length;
 }

@@ -119,7 +119,7 @@ func (source *reader) typeReference() {
 }
 
 func (source *reader) names(into map[string]bool, imported bool) {
-	for range source.size() {
+	for remaining := source.size(); remaining > 0 && !source.broken; remaining-- {
 		name := source.externName()
 
 		if imported {
