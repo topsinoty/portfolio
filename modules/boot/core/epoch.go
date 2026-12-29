@@ -19,6 +19,7 @@ const (
 type epoch struct {
 	id         string
 	system     System
+	encoding   Encoding
 	loader     *loader.Loader
 	clock      clock
 	desktop    values.Contract
@@ -30,6 +31,7 @@ type epoch struct {
 func newEpoch(
 	id string,
 	system System,
+	encoding Encoding,
 	declared profile,
 	policy Policy,
 	plan Plan,
@@ -45,7 +47,8 @@ func newEpoch(
 	return &epoch{
 		id:         id,
 		system:     system,
-		loader:     loader.New(id, staging, allowed, system),
+		encoding:   encoding,
+		loader:     loader.New(id, staging, allowed, system, encoding),
 		clock:      declared.Clock,
 		desktop:    plan.role(desktopService),
 		supervisor: plan.role(supervisorService),

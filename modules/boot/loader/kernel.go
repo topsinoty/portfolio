@@ -1,27 +1,14 @@
 package loader
 
-import (
-	"errors"
-
-	"topsinoty.com/modules/contracts/values"
-)
+import "topsinoty.com/modules/contracts/values"
 
 const (
 	AbsentProvider   = "absent"
 	KernelProvider   = "kernel"
 	LoaderProvider   = "loader"
 	PlatformProvider = "platform"
-	Programs         = "programs"
+	ProgramsProvider = "programs"
 )
-
-func Served(provider string) bool {
-	switch provider {
-	case AbsentProvider, KernelProvider, LoaderProvider, PlatformProvider, Programs:
-		return true
-	}
-
-	return false
-}
 
 type Staged struct {
 	Module  string
@@ -98,18 +85,4 @@ type Kernel interface {
 	Inspect(target string) (State, error)
 	Wait(process string) (Ended, error)
 	Kill(process string) error
-}
-
-func hasEnded(kernel Kernel, process string) (Ended, bool) {
-	found, err := kernel.Wait(process)
-
-	return found, !errors.Is(err, values.Busy)
-}
-
-func stopRunning(kernel Kernel, process string) error {
-	if _, over := hasEnded(kernel, process); over {
-		return nil
-	}
-
-	return kernel.Kill(process)
 }

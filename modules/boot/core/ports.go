@@ -31,6 +31,12 @@ type Probed struct {
 	Bounds     Bounds
 }
 
+type Encoding interface {
+	loader.Encoding
+	Record(category, detail string) []byte
+	IsRecord(payload []byte) bool
+}
+
 type System interface {
 	loader.Kernel
 	Initialize(epoch, policy string, capacity Capacity) error

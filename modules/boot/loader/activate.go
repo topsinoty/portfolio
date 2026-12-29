@@ -1,20 +1,16 @@
 package loader
 
-import (
-	"slices"
-
-	"topsinoty.com/modules/contracts/values"
-)
+import "topsinoty.com/modules/contracts/values"
 
 type activating map[string]bool
 
-func (loader *Loader) Require(role values.Contract) (string, error) {
-	return loader.requireDuring(activating{}, role)
+func (loader *Loader) Require(role values.Contract) (instance string, err error) {
+	return loader.require(activating{}, role)
 }
 
-func (loader *Loader) requireDuring(path activating, role values.Contract) (string, error) {
-	if id, found := loader.published.providerOf(role); found {
-		return id, nil
+func (loader *Loader) require(path activating, role values.Contract) (instance string, err error) {
+	if instance, found := loader.services.providerOf(role); found {
+		return instance, nil
 	}
 
 	module, err := loader.staging.moduleFor(role)
@@ -23,16 +19,12 @@ func (loader *Loader) requireDuring(path activating, role values.Contract) (stri
 		return "", err
 	}
 
-	return loader.activateDuring(path, module)
+	return loader.activate(path, module)
 }
 
-func (loader *Loader) activate(module string) (string, error) {
-	return loader.activateDuring(activating{}, module)
-}
-
-func (loader *Loader) activateDuring(path activating, module string) (string, error) {
-	if id, found := loader.published.instanceOf(module); found {
-		return id, nil
+func (loader *Loader) activate(path activating, module string) (instance string, err error) {
+	if instance, found := loader.services.instanceOf(module); found {
+		return instance, nil
 	}
 
 	if path[module] {
@@ -49,25 +41,15 @@ func (loader *Loader) activateDuring(path activating, module string) (string, er
 		return "", err
 	}
 
-	return loader.published.publish(started), nil
+	return loader.services.publish(started), nil
 }
 
-func (loader *Loader) Ready(id string) bool {
-	started, err := loader.published.find(id)
+func (loader *Loader) Ready(instance string) bool {
+	provider, err := loader.services.find(instance)
 
-	return err == nil && loader.acceptsCalls(started)
+	return err == nil && provider.acceptsCalls()
 }
 
-func (loader *Loader) acceptsCalls(started *instance) bool {
-	state, err := loader.kernel.Inspect(started.thread)
-
-	return err == nil && state == Waiting
-}
-
-func (loader *Loader) Lost(id string) bool {
-	started, err := loader.published.find(id)
-
-	return err != nil || slices.ContainsFunc(started.dependencies, func(found dependency) bool {
-		return found.required && loader.Lost(found.provider)
-	})
+func (loader *Loader) Lost(instance string) bool {
+	return loader.services.isLost(instance)
 }

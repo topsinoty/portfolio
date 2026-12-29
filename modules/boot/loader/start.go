@@ -6,7 +6,7 @@ import (
 	"topsinoty.com/modules/contracts/values"
 )
 
-func (loader *Loader) start(path activating, module string) (*instance, error) {
+func (loader *Loader) start(path activating, module string) (*process, error) {
 	stage, err := loader.staging.find(module)
 
 	if err != nil {
@@ -32,23 +32,34 @@ func (loader *Loader) start(path activating, module string) (*instance, error) {
 		return nil, err
 	}
 
-	process, thread, err := loader.kernel.Spawn(module)
+	id, thread, err := loader.kernel.Spawn(module)
 
 	if err != nil {
 		return nil, err
 	}
 
-	if err := loader.prepare(process, staged, bindings); err != nil {
-		return nil, errors.Join(loader.kernel.Kill(process), err)
+	if err := loader.prepare(id, staged, bindings); err != nil {
+		return nil, errors.Join(loader.kernel.Kill(id), err)
 	}
 
-	return &instance{
+	return &process{
+		kernel:       loader.kernel,
+		id:           id,
 		module:       module,
-		process:      process,
 		thread:       thread,
 		exports:      stage.Manifest.Exports,
 		dependencies: dependenciesOf(bindings),
 	}, nil
+}
+
+func (loader *Loader) startNamed(name, service string) (*process, error) {
+	module, err := loader.staging.moduleNamed(name, service)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return loader.start(activating{}, module)
 }
 
 func (policy Policy) capped(asked values.Limits) values.Limits {
@@ -94,17 +105,17 @@ func (loader *Loader) grantApproved(process string, staged Staged) error {
 }
 
 func (loader *Loader) link(process string, bound binding) error {
-	target := bound.provider
+	provider := bound.provider
 
-	if !Served(target) {
-		located, err := loader.Locate(target)
+	if bound.instance != "" {
+		located, err := loader.Locate(bound.instance)
 
 		if err != nil {
 			return err
 		}
 
-		target = located
+		provider = located
 	}
 
-	return loader.kernel.Link(process, target, bound.Alias, bound.Contract)
+	return loader.kernel.Link(process, provider, bound.Alias, bound.Contract)
 }

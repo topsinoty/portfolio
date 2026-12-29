@@ -39,7 +39,7 @@ func Test_l07_s03_a_running_program_keeps_its_module_and_the_provider_it_require
 	loading.stage(t, specA)
 	module := loading.stage(t, borrowing("tool", "Program"))
 	provider, _ := loading.require(t, "A")
-	_, err := loading.kernel.Invoke(loader.Programs, loader.Request{Service: programService, Operation: "Run", Payload: []byte(`{"program":"tool"}`)})
+	_, err := loading.kernel.Invoke(loader.ProgramsProvider, loader.Request{Service: programService, Operation: "Run", Payload: []byte(`{"program":"tool"}`)})
 	test.Expect(t, err, "ok")
 
 	_, err = loading.ServeRequests(0)

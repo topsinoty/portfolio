@@ -175,7 +175,7 @@ func toProvider(provider string) kernel.Provider {
 		return kernel.ProviderLoader()
 	case loader.PlatformProvider:
 		return kernel.ProviderPlatform()
-	case loader.Programs:
+	case loader.ProgramsProvider:
 		return kernel.ProviderPrograms()
 	case loader.AbsentProvider:
 		return kernel.ProviderAbsent()

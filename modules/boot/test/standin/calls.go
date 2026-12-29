@@ -39,7 +39,7 @@ func (kernel *Kernel) AskLoader(caller string, request loader.Request) (string, 
 }
 
 func (kernel *Kernel) admit(made *call) error {
-	if made.provider == loader.LoaderProvider || made.provider == loader.Programs {
+	if made.provider == loader.LoaderProvider || made.provider == loader.ProgramsProvider {
 		kernel.inbox = append(kernel.inbox, made)
 		kernel.asked[made.id] = made
 
@@ -150,7 +150,7 @@ func (kernel *Kernel) Answer(id string, outcome []byte) error {
 func (kernel *Kernel) Forward(id, target string) error {
 	waiting, known := kernel.asked[id]
 
-	if !known || waiting.provider != loader.Programs {
+	if !known || waiting.provider != loader.ProgramsProvider {
 		return values.Missing
 	}
 

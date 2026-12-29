@@ -1,7 +1,8 @@
 package loader
 
 import (
-	"iter"
+	"errors"
+	"slices"
 
 	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/libauthpol"
@@ -20,58 +21,46 @@ type Policy struct {
 }
 
 type Loader struct {
-	kernel       Kernel
-	policy       Policy
-	staging      *Staging
-	published    *published
-	unpublished  *unpublished
-	replacements *replacements
-	closed       bool
+	kernel   Kernel
+	encoding Encoding
+	policy   Policy
+	staging  *Staging
+	services *services
+	windows  *windows
+	programs *programs
+	reports  *reports
+	closed   bool
 }
 
-func New(epoch string, staging *Staging, policy Policy, kernel Kernel) *Loader {
+func New(epoch string, staging *Staging, policy Policy, kernel Kernel, encoding Encoding) *Loader {
 	return &Loader{
-		kernel:       kernel,
-		policy:       policy,
-		staging:      staging,
-		published:    &published{epoch: epoch, instances: map[string]*instance{}},
-		unpublished:  &unpublished{kernel: kernel},
-		replacements: &replacements{},
+		kernel:   kernel,
+		encoding: encoding,
+		policy:   policy,
+		staging:  staging,
+		services: &services{kernel: kernel, epoch: epoch, published: map[string]*process{}},
+		windows:  &windows{kernel: kernel, encoding: encoding},
+		programs: &programs{kernel: kernel},
+		reports:  &reports{},
 	}
 }
 
-func (loader *Loader) unload(module string) error {
-	if _, err := loader.staging.find(module); err != nil {
-		return err
-	}
-
-	for user := range loader.running() {
-		if user.module == module {
-			return values.Busy
-		}
-	}
-
-	loader.staging.remove(module)
-
-	return nil
-}
-
-func (loader *Loader) Locate(id string) (process string, err error) {
-	located, err := loader.published.find(id)
+func (loader *Loader) Locate(instance string) (process string, err error) {
+	located, err := loader.services.find(instance)
 
 	if err != nil {
 		return "", err
 	}
 
-	return located.process, nil
+	return located.id, nil
 }
 
 func (loader *Loader) ApplyProcessChanges(now uint64) (moved bool, err error) {
-	if err := loader.withdrawDead(); err != nil {
+	if err := loader.services.retireEnded(); err != nil {
 		return false, err
 	}
 
-	reaped, err := loader.unpublished.reap()
+	reaped, err := loader.reap()
 
 	if err != nil {
 		return false, err
@@ -82,30 +71,50 @@ func (loader *Loader) ApplyProcessChanges(now uint64) (moved bool, err error) {
 	return reaped || replaced, err
 }
 
-func (loader *Loader) TakeReports() []Report {
-	return loader.unpublished.takeReports()
+func (loader *Loader) reap() (moved bool, refused error) {
+	retired := loader.services.reap(loader.reports)
+	closed, unclosed := loader.windows.reap(loader.reports)
+	called := loader.programs.reapCalled(loader.reports)
+	unstopped := loader.programs.reapLaunched(loader.reports)
+	delivered := loader.programs.deliverResults(loader.windows.sendResult)
+
+	return retired || closed || called || delivered, errors.Join(unclosed, unstopped)
 }
 
-func (loader *Loader) running() iter.Seq[*instance] {
-	var started []*instance
+func (loader *Loader) TakeReports() []Report {
+	return loader.reports.take()
+}
 
-	for _, provider := range ordered(loader.published.instances) {
-		started = append(started, provider)
+func (loader *Loader) unload(module string) error {
+	if _, err := loader.staging.find(module); err != nil {
+		return err
 	}
 
-	for _, found := range loader.unpublished.processes {
-		started = append(started, found.instance)
+	if loader.isInUse(func(user *process) bool { return user.module == module }) {
+		return values.Busy
 	}
 
-	for _, waiting := range loader.replacements.waiting {
-		started = append(started, waiting.candidate)
+	loader.staging.remove(module)
+
+	return nil
+}
+
+func (loader *Loader) deactivate(instance string) error {
+	if _, err := loader.services.find(instance); err != nil {
+		return err
 	}
 
-	return func(yield func(*instance) bool) {
-		for _, found := range started {
-			if _, over := hasEnded(loader.kernel, found.process); !over && !yield(found) {
-				return
-			}
-		}
+	if loader.isInUse(func(user *process) bool { return user.requires(instance) }) {
+		return values.Busy
 	}
+
+	return loader.services.withdraw(instance, AbsentProvider)
+}
+
+func (loader *Loader) isInUse(by func(*process) bool) bool {
+	return slices.ContainsFunc(loader.running(), func(user *process) bool { return by(user) && !user.ended() })
+}
+
+func (loader *Loader) running() []*process {
+	return slices.Concat(loader.services.processes(), loader.windows.processes(), loader.programs.processes())
 }

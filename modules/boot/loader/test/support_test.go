@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"topsinoty.com/modules/boot/adapters"
 	"topsinoty.com/modules/boot/core"
 	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/boot/loader/test/component"
@@ -94,7 +95,7 @@ func assembledWith(t *testing.T, policy loader.Policy) *assembly {
 
 	loading := &assembly{staging: newStaging(), result: `{"ok":{}}`}
 	loading.kernel = standin.New(loading.behave)
-	loading.Loader = loader.New("e1", loading.staging, policy, loading.kernel)
+	loading.Loader = loader.New("e1", loading.staging, policy, loading.kernel, adapters.Encoding{})
 	test.Expect(t, loading.kernel.Initialize("e1", "policy", core.Capacity{}), "ok")
 
 	return loading

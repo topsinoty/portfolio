@@ -3,6 +3,7 @@ package boot_test
 import (
 	"testing"
 
+	"topsinoty.com/modules/boot/adapters"
 	"topsinoty.com/modules/boot/core"
 	"topsinoty.com/modules/contracts/test"
 )
@@ -21,7 +22,7 @@ func (system *reentering) Probe() (core.Probed, error) {
 func Test_every_operation_is_busy_while_another_one_runs(t *testing.T) {
 	_, inner := powered()
 	system := &reentering{machine: inner}
-	controller := core.New(system)
+	controller := core.New(system, adapters.Encoding{})
 	entered := false
 
 	system.enter = func() {

@@ -7,6 +7,7 @@ import (
 
 	"github.com/BurntSushi/toml"
 
+	"topsinoty.com/modules/boot/adapters"
 	"topsinoty.com/modules/boot/core"
 	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/contracts/test"
@@ -66,7 +67,7 @@ func Test_b02_v02_a_malformed_setting_prevents_startup_and_never_touches_a_live_
 		given := desktopSettings(t)
 		broken.breaking(&given)
 
-		refusedStart := core.New(system)
+		refusedStart := core.New(system, adapters.Encoding{})
 		_, err := refusedStart.Start(given, emptyPlan())
 		test.Expect(t, err, broken.want)
 		_, err = live.Start(given, emptyPlan())

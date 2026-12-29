@@ -6,7 +6,7 @@ import (
 )
 
 func init() {
-	adapters.Export(core.New(adapters.System{}))
+	adapters.Export(core.New(adapters.System{}, adapters.Encoding{}))
 }
 
 func main() {}

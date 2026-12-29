@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"topsinoty.com/modules/boot/adapters"
 	"topsinoty.com/modules/boot/core"
 	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/boot/test/standin"
@@ -28,7 +29,7 @@ func powered(initial ...string) (*core.Controller, *machine) {
 	system := &machine{initial: initial, names: map[string]string{}}
 	system.Kernel = standin.New(system.behave)
 
-	return core.New(system), system
+	return core.New(system, adapters.Encoding{}), system
 }
 
 func (system *machine) Probe() (core.Probed, error) {

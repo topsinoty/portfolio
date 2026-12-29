@@ -4,6 +4,7 @@ import (
 	"errors"
 	"testing"
 
+	"topsinoty.com/modules/boot/adapters"
 	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/contracts/test"
 	"topsinoty.com/modules/contracts/values"
@@ -37,7 +38,7 @@ func refusing(t *testing.T) (*assembly, *stubborn) {
 
 	loading := assembled(t)
 	kernel := &stubborn{Kernel: loading.kernel}
-	loading.Loader = loader.New("e1", loading.staging, approving(), kernel)
+	loading.Loader = loader.New("e1", loading.staging, approving(), kernel, adapters.Encoding{})
 
 	return loading, kernel
 }

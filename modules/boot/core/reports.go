@@ -85,12 +85,7 @@ func hadNoEffect(err error) bool {
 }
 
 func (live *epoch) record(category, detail string) error {
-	entry := struct {
-		Category string `json:"category"`
-		Detail   string `json:"detail"`
-	}{category, detail}
-
-	_, err := live.call(live.journal, "Record", values.Encode(entry))
+	_, err := live.call(live.journal, "Record", live.encoding.Record(category, detail))
 
 	return err
 }

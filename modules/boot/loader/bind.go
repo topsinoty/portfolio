@@ -4,6 +4,7 @@ import "topsinoty.com/modules/contracts/values"
 
 type binding struct {
 	Import
+	instance string
 	provider string
 }
 
@@ -11,34 +12,45 @@ func (loader *Loader) bindImports(path activating, stage Stage) ([]binding, erro
 	var bindings []binding
 
 	for _, wanted := range stage.Manifest.Imports {
-		linkable, err := loader.mayLinkFacility(stage.Module, wanted.Contract.Service)
+		bound, err := loader.bind(path, stage.Module, wanted)
 
 		if err != nil {
 			return nil, err
 		}
 
-		provider := systemProvider(wanted.Contract.Service)
-
-		switch {
-		case provider != "":
-		case linkable:
-			provider = PlatformProvider
-		default:
-			provider, err = loader.requireDuring(path, wanted.Contract)
-		}
-
-		if err != nil && !*wanted.Optional {
-			return nil, err
-		}
-
-		if err != nil {
-			provider = AbsentProvider
-		}
-
-		bindings = append(bindings, binding{Import: wanted, provider: provider})
+		bindings = append(bindings, bound)
 	}
 
 	return bindings, nil
+}
+
+func (loader *Loader) bind(path activating, module string, wanted Import) (binding, error) {
+	service := wanted.Contract.Service
+	linkable, err := loader.mayLinkFacility(module, service)
+
+	if err != nil {
+		return binding{}, err
+	}
+
+	if provider := systemProvider(service); provider != "" {
+		return binding{Import: wanted, provider: provider}, nil
+	}
+
+	if linkable {
+		return binding{Import: wanted, provider: PlatformProvider}, nil
+	}
+
+	instance, err := loader.require(path, wanted.Contract)
+
+	if err == nil {
+		return binding{Import: wanted, instance: instance}, nil
+	}
+
+	if *wanted.Optional {
+		return binding{Import: wanted, provider: AbsentProvider}, nil
+	}
+
+	return binding{}, err
 }
 
 func (loader *Loader) mayLinkFacility(module, service string) (bool, error) {
@@ -70,7 +82,7 @@ func systemProvider(service string) string {
 	case "os.loader#Loader":
 		return LoaderProvider
 	case programService:
-		return Programs
+		return ProgramsProvider
 	}
 
 	return ""
@@ -80,8 +92,8 @@ func dependenciesOf(bindings []binding) []dependency {
 	var dependencies []dependency
 
 	for _, bound := range bindings {
-		if !Served(bound.provider) {
-			dependencies = append(dependencies, dependency{provider: bound.provider, required: !*bound.Optional})
+		if bound.instance != "" {
+			dependencies = append(dependencies, dependency{instance: bound.instance, required: !*bound.Optional})
 		}
 	}
 

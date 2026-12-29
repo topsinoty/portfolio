@@ -1,7 +1,6 @@
 package core
 
 import (
-	"encoding/json"
 	"strconv"
 
 	"topsinoty.com/modules/contracts/values"
@@ -9,14 +8,15 @@ import (
 
 type Controller struct {
 	system      System
+	encoding    Encoding
 	live        *epoch
 	attempts    uint64
 	quarantined bool
 	busy        bool
 }
 
-func New(system System) *Controller {
-	return &Controller{system: system}
+func New(system System, encoding Encoding) *Controller {
+	return &Controller{system: system, encoding: encoding}
 }
 
 func (boot *Controller) Start(settings Settings, plan Plan) (string, error) {
@@ -64,7 +64,7 @@ func (boot *Controller) Start(settings Settings, plan Plan) (string, error) {
 		return "", err
 	}
 
-	started := newEpoch(id, boot.system, declared, settings.Policy, plan, staging)
+	started := newEpoch(id, boot.system, boot.encoding, declared, settings.Policy, plan, staging)
 
 	if err := started.start(plan, staging); err != nil {
 		boot.quarantined = started.halt() != nil
@@ -90,9 +90,7 @@ func (boot *Controller) Deliver(operation string, input []byte) ([]byte, error) 
 		return nil, values.Closed
 	}
 
-	var fields map[string]json.RawMessage
-
-	if json.Unmarshal(input, &fields) != nil || fields == nil || operation == openDesktop {
+	if operation == openDesktop || !boot.encoding.IsRecord(input) {
 		return nil, values.Invalid
 	}
 

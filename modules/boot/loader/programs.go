@@ -2,109 +2,134 @@ package loader
 
 import (
 	"errors"
+	"slices"
 
 	"topsinoty.com/modules/contracts/values"
 )
 
-const (
-	applicationService = "os.application#Application"
-	programService     = "os.program#Program"
-)
+const programService = "os.program#Program"
 
-func (loader *Loader) runForCall(call, program string) error {
-	started, err := loader.startNamed(program, programService)
+type programs struct {
+	kernel   Kernel
+	called   []*process
+	launched []*launched
+}
 
-	if err != nil {
-		return err
+type launched struct {
+	*process
+	launcher  string
+	reported  bool
+	delivered bool
+}
+
+func (programs *programs) forward(call string, started *process) error {
+	if err := programs.kernel.Forward(call, started.id); err != nil {
+		return errors.Join(programs.kernel.Kill(started.id), err)
 	}
 
-	if err := loader.kernel.Forward(call, started.process); err != nil {
-		return errors.Join(loader.kernel.Kill(started.process), err)
-	}
-
-	loader.unpublished.add(&unpublishedProcess{instance: started, origin: forCall})
+	programs.called = append(programs.called, started)
 
 	return nil
 }
 
-func (loader *Loader) launchProgram(caller, program string, arguments []byte) (process string, err error) {
-	started, err := loader.startNamed(program, programService)
-
-	if err != nil {
-		return "", err
-	}
-
-	launched := &unpublishedProcess{instance: started, origin: byLaunch, owner: caller}
+func (programs *programs) launch(launcher string, started *process, arguments []byte) error {
 	request := Request{Service: programService, Operation: "Run", Payload: arguments}
 
-	if err := loader.unpublished.send(launched, request); err != nil {
-		return "", errors.Join(loader.kernel.Kill(started.process), err)
+	if err := started.send(request); err != nil {
+		return errors.Join(programs.kernel.Kill(started.id), err)
 	}
 
-	loader.unpublished.add(launched)
+	programs.launched = append(programs.launched, &launched{process: started, launcher: launcher})
 
-	return started.process, nil
+	return nil
 }
 
-func (loader *Loader) openWindow(caller, application string) (process string, err error) {
-	started, err := loader.startNamed(application, applicationService)
-
-	if err != nil {
-		return "", err
+func (programs *programs) launchedBy(caller, id string) (*launched, error) {
+	for _, found := range programs.launched {
+		if found.id == id && found.launcher == caller && !found.ended() {
+			return found, nil
+		}
 	}
 
-	loader.unpublished.add(&unpublishedProcess{instance: started, origin: asWindow, owner: caller})
-
-	return started.process, nil
+	return nil, values.Missing
 }
 
-func (loader *Loader) showWindow(caller, process string) error {
-	return loader.sendToWindow(caller, process, "Show", []byte("{}"))
-}
+func (programs *programs) reapCalled(reports *reports) (removed bool) {
+	var running []*process
 
-func (loader *Loader) inputToWindow(caller, process, text string, entered bool) error {
-	typed := struct {
-		Text    string `json:"text"`
-		Entered bool   `json:"entered"`
-	}{text, entered}
+	for _, found := range programs.called {
+		ended, over := endOf(programs.kernel, found.id)
 
-	return loader.sendToWindow(caller, process, "Input", values.Encode(typed))
-}
-
-func (loader *Loader) cancel(caller, process string) error {
-	owned, err := loader.unpublished.ownedBy(caller, process)
-
-	if err != nil {
-		return err
+		if over {
+			reports.add(found, found.unfinished || ended.End == Killed)
+		} else {
+			running = append(running, found)
+		}
 	}
 
-	return loader.unpublished.stop(owned)
+	removed = len(running) < len(programs.called)
+	programs.called = running
+
+	return removed
 }
 
-func (loader *Loader) startNamed(name, service string) (*instance, error) {
-	module, err := loader.staging.moduleNamed(name, service)
+func (programs *programs) reapLaunched(reports *reports) error {
+	var refused error
 
-	if err != nil {
-		return nil, err
+	for _, found := range programs.launched {
+		refused = errors.Join(refused, found.collectOutcomes())
+
+		if _, orphaned := endOf(programs.kernel, found.launcher); orphaned || found.outcome != nil {
+			refused = errors.Join(refused, found.stop())
+		}
+
+		if found.ended() && !found.reported {
+			found.reported = true
+
+			reports.add(found.process, found.unfinished)
+		}
 	}
 
-	return loader.start(activating{}, module)
+	return refused
 }
 
-func (loader *Loader) sendToWindow(caller, process, operation string, payload []byte) error {
-	window, err := loader.unpublished.ownedBy(caller, process)
-
-	if err != nil {
-		return err
+func (programs *programs) deliverResults(send func(*launched) error) (moved bool) {
+	for _, found := range programs.launched {
+		if found.outcome != nil && !found.delivered {
+			found.delivered = !errors.Is(send(found), values.Exhausted)
+			moved = moved || found.delivered
+		}
 	}
 
-	if window.origin != asWindow {
-		return values.Missing
-	}
+	before := len(programs.launched)
 
-	return loader.unpublished.send(window, Request{
-		Service:   applicationService,
-		Operation: operation,
-		Payload:   payload,
+	programs.launched = slices.DeleteFunc(programs.launched, func(found *launched) bool {
+		return found.ended() && (found.outcome == nil || found.delivered)
 	})
+
+	return moved || len(programs.launched) < before
+}
+
+func (programs *programs) stopAll() error {
+	var refused error
+
+	for _, found := range programs.called {
+		refused = errors.Join(refused, found.cutShort())
+	}
+
+	for _, found := range programs.launched {
+		refused = errors.Join(refused, found.stop())
+	}
+
+	return refused
+}
+
+func (programs *programs) processes() []*process {
+	running := slices.Clone(programs.called)
+
+	for _, found := range programs.launched {
+		running = append(running, found.process)
+	}
+
+	return running
 }

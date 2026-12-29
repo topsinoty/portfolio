@@ -9,38 +9,51 @@ import (
 
 type replacement struct {
 	old             string
-	candidate       *instance
+	candidate       *process
 	call            string
 	deadline        uint64
 	previousChoices choices
 }
 
-type replacements struct {
-	waiting []replacement
+func (waiting replacement) settled(now uint64) (settled bool, failure error) {
+	switch {
+	case waiting.candidate.ended():
+		return true, values.Failed
+	case waiting.candidate.acceptsCalls():
+		return true, nil
+	case now > waiting.deadline:
+		return true, values.Timeout
+	}
+
+	return false, nil
 }
 
-func (replacements *replacements) replaces(id string) bool {
-	return slices.ContainsFunc(replacements.waiting, func(made replacement) bool { return made.old == id })
+func (services *services) isReplacing(instance string) bool {
+	return slices.ContainsFunc(services.replacements, func(waiting replacement) bool { return waiting.old == instance })
 }
 
-func (replacements *replacements) add(made replacement) {
-	replacements.waiting = append(replacements.waiting, made)
+func (services *services) waitingReplacements() []replacement {
+	return slices.Clone(services.replacements)
 }
 
-func (replacements *replacements) remove(old string) {
-	replacements.waiting = slices.DeleteFunc(replacements.waiting, func(made replacement) bool {
-		return made.old == old
+func (services *services) awaitReplacement(waiting replacement) {
+	services.replacements = append(services.replacements, waiting)
+}
+
+func (services *services) forgetReplacement(old string) {
+	services.replacements = slices.DeleteFunc(services.replacements, func(waiting replacement) bool {
+		return waiting.old == old
 	})
 }
 
-func (loader *Loader) replace(id string, artifact []byte, call string, now uint64) error {
-	old, err := loader.published.find(id)
+func (loader *Loader) replace(instance string, artifact []byte, call string, now uint64) error {
+	old, err := loader.services.find(instance)
 
 	if err != nil {
 		return err
 	}
 
-	if loader.replacements.replaces(id) {
+	if loader.services.isReplacing(instance) {
 		return values.Busy
 	}
 
@@ -63,8 +76,8 @@ func (loader *Loader) replace(id string, artifact []byte, call string, now uint6
 		return err
 	}
 
-	loader.replacements.add(replacement{
-		old:             id,
+	loader.services.awaitReplacement(replacement{
+		old:             instance,
 		candidate:       candidate,
 		call:            call,
 		deadline:        values.Saturating(now, loader.policy.TransitionTicks),
@@ -81,49 +94,43 @@ func sameContracts(first, second []values.Contract) bool {
 }
 
 func (loader *Loader) concludeReplacements(now uint64) (concluded bool, refused error) {
-	for _, waiting := range slices.Clone(loader.replacements.waiting) {
-		_, over := hasEnded(loader.kernel, waiting.candidate.process)
+	for _, waiting := range loader.services.waitingReplacements() {
+		settled, failure := waiting.settled(now)
 
-		var (
-			successor string
-			failure   error
-		)
-
-		switch {
-		case over:
-			failure = values.Failed
-		case loader.acceptsCalls(waiting.candidate):
-			successor, failure = loader.cutOver(waiting)
-		case now > waiting.deadline:
-			failure = values.Timeout
-		default:
+		if !settled {
 			continue
 		}
 
+		var successor string
+
+		if failure == nil {
+			successor, failure = loader.switchTo(waiting)
+		}
+
 		concluded = true
-		loader.replacements.remove(waiting.old)
+		loader.services.forgetReplacement(waiting.old)
 
 		if failure != nil {
 			loader.staging.restore(waiting.previousChoices)
 
-			refused = errors.Join(refused, stopRunning(loader.kernel, waiting.candidate.process))
+			refused = errors.Join(refused, waiting.candidate.stop())
 		}
 
-		unanswered := loader.reply(waiting.call, output{"replacement": successor}, failure)
-		refused = errors.Join(refused, unanswered)
+		answer := loader.encoding.Replaced(successor, failure)
+		refused = errors.Join(refused, loader.kernel.Answer(waiting.call, answer))
 	}
 
 	return concluded, refused
 }
 
-func (loader *Loader) cutOver(waiting replacement) (successor string, err error) {
-	if err := loader.withdraw(waiting.old, waiting.candidate.process); err != nil {
+func (loader *Loader) switchTo(waiting replacement) (successor string, err error) {
+	if err := loader.services.withdraw(waiting.old, waiting.candidate.id); err != nil {
 		return "", err
 	}
 
-	successor = loader.published.publish(waiting.candidate)
+	successor = loader.services.publish(waiting.candidate)
 
-	for user := range loader.running() {
+	for _, user := range loader.running() {
 		if user != waiting.candidate {
 			user.follow(waiting.old, successor)
 		}
