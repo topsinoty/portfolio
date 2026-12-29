@@ -4,142 +4,128 @@ import (
 	"slices"
 	"testing"
 
-	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/contracts/test"
 	"topsinoty.com/modules/contracts/values"
-	"topsinoty.com/modules/kernel/kernel"
-	"topsinoty.com/modules/libauthpol"
 )
 
+var shell = spec{
+	name:    "shell",
+	imports: []imported{{service: "Program"}},
+	exports: []string{"B"},
+	needs:   []values.Need{{Target: programService, Action: "Run"}},
+	threads: 4,
+}
+
+func (loading *assembly) call(t *testing.T, caller, program string) {
+	t.Helper()
+
+	test.Expect(t, loading.kernel.Ask(caller, values.Request{
+		Service:   programService,
+		Operation: "Run",
+		Payload:   []byte(`{"arguments":["","x",""],"program":"` + program + `"}`),
+	}), "ok")
+
+	served, err := loading.ServeRequests(0)
+	test.Expect(t, err, "ok")
+
+	if !served {
+		t.Fatal("the loader was not asked")
+	}
+}
+
 func Test_s05_each_program_invocation_runs_in_a_process_of_its_own_that_ends_with_its_call(t *testing.T) {
-	loading, booted, platform := assembled(t)
-	loading.Approved[libauthpol.Rule{Role: "demo#B", Target: loader.Program, Action: "Run"}] = true
-	program, _ := loading.Load(artifact(spec{name: "program", exports: []string{"Program"}, threads: 2}))
-	stage(t, loading, spec{
-		name:    "shell",
-		imports: []imported{{service: "Program"}},
-		exports: []string{"B"},
-		needs:   []values.Need{{Target: loader.Program, Action: "Run"}},
-		threads: 4,
-	})
-
-	instance, _ := loading.Require(contract("B"))
-
-	consumer, _ := loading.Locate(instance)
+	loading := assembled(t)
+	loading.result = "malformed"
+	program := loading.stage(t, spec{name: "program", exports: []string{"Program"}, threads: 2})
+	loading.stage(t, shell)
+	_, consumer := loading.require(t, "B")
 
 	for range 2 {
-		caller, _ := live(booted).ForkThread(kernel.Loader, consumer, "shell#main", []byte("{}"), platform)
-
-		err := live(
-			booted,
-		).Route(consumer, caller, iface("Program"), "Run", []byte(`{"arguments":["", "x", ""],"program":"program"}`), platform)
-
-		if err != nil {
-			t.Fatal(err)
-		}
+		loading.call(t, consumer, "program")
 	}
 
-	service := system(booted, platform)
-
-	for range 2 {
-		asked, waiting, _ := service.Receive()
-
-		if !waiting || asked.Service != loader.Program {
-			t.Fatal(asked)
-		}
-
-		test.Expect(t, loading.Run(asked.Call, "program"), "ok")
-	}
-
-	if _, waiting, _ := service.Receive(); waiting || len(loading.Faulted()) > 0 {
+	if _, waiting, _ := loading.kernel.Receive(); waiting || len(loading.TakeReports()) > 0 {
 		t.Fatal("asked again")
 	}
 
-	var providers []string
-
-	for _, call := range live(booted).Calls {
-		providers = append(providers, call.Provider)
+	if alive := loading.kernel.Alive(program); len(alive) != 2 {
+		t.Fatal(alive)
 	}
 
-	if len(providers) != 2 || providers[0] == providers[1] {
-		t.Fatal(providers)
-	}
-
-	if live(booted).Processes[providers[0]].Domain == live(booted).Processes[providers[1]].Domain {
-		t.Fatal("shared domain")
-	}
-
-	for _, found := range loading.Instances {
-		if slices.Contains(providers, found.Process) {
-			t.Fatal(found)
+	for _, entered := range loading.kernel.Entered {
+		if entered.Payload != `{"arguments":["","x",""],"program":"program"}` {
+			t.Fatal(entered)
 		}
 	}
 
-	run(booted, platform)
+	_, err := loading.Require(contract("Program"))
+	test.Expect(t, err, "ok")
 
-	if len(live(booted).Calls) != 0 {
-		t.Fatal(live(booted).Calls)
+	if alive := loading.kernel.Alive(program); len(alive) != 3 {
+		t.Fatal("a called program was published", alive)
 	}
 
-	faulted := loading.Faulted()
+	loading.run(t)
+	loading.applyChanges(t, 1)
 
-	if !slices.Equal(faulted, []string{program, program}) {
-		t.Fatal(faulted)
+	reports := loading.TakeReports()
+
+	if len(reports) != 2 || reports[0].Module != program || !reports[0].Faulted || !reports[1].Faulted {
+		t.Fatal(reports)
 	}
 
-	if faulted := loading.Faulted(); len(faulted) > 0 || len(loading.Unpublished) > 0 {
-		t.Fatal(faulted, loading.Unpublished)
+	if loading.applyChanges(t, 1) || len(loading.TakeReports()) > 0 {
+		t.Fatal("reported again")
 	}
 
-	for _, provider := range providers {
-		if live(booted).Processes[provider].End == nil {
-			t.Fatal(provider)
+	if alive := loading.kernel.Alive(program); len(alive) != 1 {
+		t.Fatal(alive)
+	}
+}
+
+func Test_s05_d05_a_called_program_is_reported_only_when_it_ended_before_it_answered(t *testing.T) {
+	for _, answered := range []bool{true, false} {
+		loading := assembled(t)
+		loading.holding = !answered
+		loading.stage(t, spec{name: "program", exports: []string{"Program"}, threads: 2})
+		loading.stage(t, shell)
+		_, consumer := loading.require(t, "B")
+		loading.call(t, consumer, "program")
+		loading.run(t)
+		test.Expect(t, loading.kernel.Kill(consumer), "ok")
+		loading.applyChanges(t, 1)
+
+		if reports := loading.TakeReports(); (len(reports) == 0) != answered || !answered && reports[0].Faulted {
+			t.Fatal(answered, reports)
 		}
 	}
 }
 
 func Test_s05_a_name_no_program_or_several_programs_carry_is_refused_without_a_process(t *testing.T) {
-	loading, booted, platform := assembled(t)
-	loading.Approved[libauthpol.Rule{Role: "demo#B", Target: loader.Program, Action: "Run"}] = true
-	stage(t, loading, spec{name: "twin", exports: []string{"Program"}, threads: 2})
-	stage(t, loading, spec{name: "twin", exports: []string{"Program", "C"}, threads: 2})
-	stage(t, loading, spec{name: "service", exports: []string{"D"}, threads: 2})
-	stage(t, loading, spec{
-		name:    "shell",
-		imports: []imported{{service: "Program"}},
-		exports: []string{"B"},
-		needs:   []values.Need{{Target: loader.Program, Action: "Run"}},
-		threads: 4,
-	})
-
-	instance, _ := loading.Require(contract("B"))
-	consumer, _ := loading.Locate(instance)
-
-	caller, _ := live(booted).ForkThread(kernel.Loader, consumer, "shell#main", []byte("{}"), platform)
+	loading := assembled(t)
+	loading.stage(t, spec{name: "twin", exports: []string{"Program"}, threads: 2})
+	loading.stage(t, spec{name: "twin", exports: []string{"Program", "C"}, threads: 2})
+	loading.stage(t, spec{name: "service", exports: []string{"D"}, threads: 2})
+	loading.stage(t, shell)
+	_, consumer := loading.require(t, "B")
 
 	for name, want := range map[string]string{"absent": "MISSING", "service": "MISSING", "twin": "CONFLICT", "": "MISSING"} {
-		payload := []byte(`{"arguments":[],"program":"` + name + `"}`)
-		routed := live(booted).Route(consumer, caller, iface("Program"), "Run", payload, platform)
-		test.Expect(t, routed, "ok")
+		spawned := len(loading.kernel.Spawned)
+		loading.kernel.Answers = nil
+		loading.call(t, consumer, name)
 
-		before := platform.domains
-		platform.answers = nil
-		service := system(booted, platform)
-		asked, _, _ := service.Receive()
-		test.Expect(t, loading.Run(asked.Call, name), want)
-		test.Expect(t, service.Answer(asked.Call, []byte(want)), "ok")
+		refused := `{"err":{"rejected":{"reason":"` + want + `"}}}`
 
-		if platform.domains != before || len(live(booted).Calls) > 0 ||
-			!slices.Equal(platform.answers, []string{want}) {
-			t.Fatal(name, platform.domains, platform.answers)
+		if len(loading.kernel.Spawned) != spawned || !slices.Equal(loading.kernel.Answers, []string{refused}) {
+			t.Fatal(name, loading.kernel.Spawned, loading.kernel.Answers)
 		}
 	}
 }
 
 func Test_s05_other_exports_of_a_program_keep_their_shared_process(t *testing.T) {
-	loading, booted, platform := assembled(t)
-	stage(t, loading, spec{name: "both", exports: []string{"Program", "B"}, threads: 2})
-	stage(t, loading, spec{
+	loading := assembled(t)
+	loading.stage(t, spec{name: "both", exports: []string{"Program", "B"}, threads: 2})
+	loading.stage(t, spec{
 		name:    "consumer",
 		imports: []imported{{service: "B"}},
 		exports: []string{"C"},
@@ -147,25 +133,27 @@ func Test_s05_other_exports_of_a_program_keep_their_shared_process(t *testing.T)
 		threads: 4,
 	})
 
-	instance, _ := loading.Require(contract("C"))
-	caller, _ := loading.Locate(instance)
-	serving, _ := loading.Require(contract("B"))
-	shared, _ := loading.Locate(serving)
-	thread, _ := live(booted).ForkThread(kernel.Loader, caller, "consumer#main", []byte("{}"), platform)
+	_, caller := loading.require(t, "C")
+	_, shared := loading.require(t, "B")
+	test.Expect(t, loading.kernel.Ask(caller, values.Request{Service: "demo#B", Operation: "Call"}), "ok")
 
-	err := live(booted).Route(caller, thread, iface("B"), "Call", []byte("{}"), platform)
-
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if _, waiting, _ := system(booted, platform).Receive(); waiting {
+	if _, waiting, _ := loading.kernel.Receive(); waiting {
 		t.Fatal("asked the loader")
 	}
 
-	for _, call := range live(booted).Calls {
-		if call.Provider != shared || call.Handler == "" {
-			t.Fatal(call)
+	if entered := loading.kernel.Entered; len(entered) != 1 || entered[0].Process != shared {
+		t.Fatal(entered)
+	}
+}
+
+func (loading *assembly) finishes() []string {
+	var payloads []string
+
+	for _, entered := range loading.kernel.Entered {
+		if entered.Operation == "Finish" {
+			payloads = append(payloads, entered.Payload)
 		}
 	}
+
+	return payloads
 }

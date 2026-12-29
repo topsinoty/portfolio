@@ -9,8 +9,8 @@ import (
 )
 
 const (
-	ManifestSection = "os-manifest"
-	BundleSection   = "os-bundle"
+	manifestSection = "os-manifest"
+	bundleSection   = "os-bundle"
 	customID        = 0
 	importsID       = 10
 	exportsID       = 11
@@ -23,26 +23,26 @@ var (
 )
 
 func Pack(image, manifest []byte, bundles [][]byte) []byte {
-	packed := append(bytes.Clone(image), Section(customID, Name(ManifestSection), manifest)...)
+	packed := append(bytes.Clone(image), section(customID, name(manifestSection), manifest)...)
 
 	for _, bundle := range bundles {
-		packed = append(packed, Section(customID, Name(BundleSection), bundle)...)
+		packed = append(packed, section(customID, name(bundleSection), bundle)...)
 	}
 
 	return packed
 }
 
-func Section(id byte, contents ...[]byte) []byte {
+func section(id byte, contents ...[]byte) []byte {
 	joined := bytes.Join(contents, []byte{})
 
-	return slices.Concat([]byte{id}, Size(len(joined)), joined)
+	return slices.Concat([]byte{id}, size(len(joined)), joined)
 }
 
-func Name(text string) []byte {
-	return append(Size(len(text)), text...)
+func name(text string) []byte {
+	return append(size(len(text)), text...)
 }
 
-func Size(count int) []byte {
+func size(count int) []byte {
 	return binary.AppendUvarint([]byte{}, uint64(count))
 }
 
@@ -94,14 +94,14 @@ func split(artifact []byte, most int) (parts, error) {
 		case customID:
 			name := contents.name()
 
-			if name != ManifestSection && name != BundleSection {
+			if name != manifestSection && name != bundleSection {
 				break
 			}
 
 			found.image = append(found.image, artifact[kept:start]...)
 			kept = sections.at
 
-			if name == ManifestSection {
+			if name == manifestSection {
 				manifests++
 				found.manifest = contents.rest()
 			} else {

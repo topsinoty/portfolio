@@ -7,31 +7,17 @@ import (
 
 	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/boot/loader/test/component"
+	"topsinoty.com/modules/boot/test/standin"
 	"topsinoty.com/modules/contracts/test"
 	"topsinoty.com/modules/contracts/values"
-	"topsinoty.com/modules/kernel/kernel"
 )
-
-var single = spec{name: "a", exports: []string{"A"}, threads: 1}
 
 const missing = `{"err":{"rejected":{"reason":"MISSING"}}}`
 
-func inventory(epoch *kernel.Epoch) [4]int {
-	alive := 0
-
-	for _, process := range epoch.Processes {
-		if process.End == nil {
-			alive++
-		}
-	}
-
-	return [4]int{alive, len(epoch.Grants), len(epoch.Links), len(epoch.Leases)}
-}
-
 func Test_l03_an_absent_optional_provider_is_observable_and_does_not_block_activation(t *testing.T) {
-	loading, booted, platform := assembled(t)
-	stage(t, loading, single)
-	stage(t, loading, spec{
+	loading := assembled(t)
+	loading.stage(t, specA)
+	loading.stage(t, spec{
 		name:    "b",
 		imports: []imported{{service: "A"}, {service: "C", optional: true}},
 		exports: []string{"B"},
@@ -39,42 +25,37 @@ func Test_l03_an_absent_optional_provider_is_observable_and_does_not_block_activ
 		threads: 1,
 	})
 
-	instance, err := loading.Require(contract("B"))
-	test.Expect(t, err, "ok")
-	test.Expect(
-		t,
-		live(
-			booted,
-		).Route(loading.Instances[instance].Process, loading.Instances[instance].Thread, iface("C"), "Call", []byte("{}"), platform),
-		"ok",
-	)
+	_, process := loading.require(t, "B")
+	loading.run(t)
+	test.Expect(t, loading.kernel.Ask(process, values.Request{Service: "demo#C", Operation: "Call"}), "ok")
 
-	if !slices.Equal(platform.answers, []string{missing}) {
-		t.Fatal(platform.answers)
+	if !slices.Equal(loading.kernel.Answers, []string{missing}) {
+		t.Fatal(loading.kernel.Answers)
 	}
 }
 
 func Test_l05_repeated_activation_returns_the_one_published_instance(t *testing.T) {
-	loading, booted, platform := assembled(t)
-	module, _ := loading.Load(artifact(single))
-	first, _ := loading.Activate(module)
-	after := inventory(live(booted))
-	again, _ := loading.Activate(module)
+	loading := assembled(t)
+	module := loading.stage(t, specA)
+	first, err := loading.ask(t, "", "Activate", fields{"module": module})
+	test.Expect(t, err, "ok")
 
-	required, _ := loading.Require(contract("A"))
+	after := loading.kernel.Inventory()
+	again, err := loading.ask(t, "", "Activate", fields{"module": module})
+	test.Expect(t, err, "ok")
 
-	if again != first || required != first || inventory(live(booted)) != after ||
-		len(loading.Instances) != 1 ||
-		platform.domains != 1 {
-		t.Fatal(first, again, required, inventory(live(booted)), platform.domains)
+	required, _ := loading.require(t, "A")
+
+	if again != first || required != first.Instance || loading.kernel.Inventory() != after || after.Alive != 1 {
+		t.Fatal(first, again, required, loading.kernel.Inventory())
 	}
 }
 
 func Test_l06_a_failed_activation_leaves_no_trace_and_earlier_services_stand(t *testing.T) {
-	loading, booted, platform := assembled(t)
-	stage(t, loading, single)
-	provider, _ := loading.Require(contract("A"))
-	stage(t, loading, spec{
+	loading := assembled(t)
+	loading.stage(t, specA)
+	provider, process := loading.require(t, "A")
+	loading.stage(t, spec{
 		name:    "b",
 		imports: []imported{{service: "A"}},
 		exports: []string{"B"},
@@ -82,78 +63,63 @@ func Test_l06_a_failed_activation_leaves_no_trace_and_earlier_services_stand(t *
 		threads: 1,
 	})
 
-	before := inventory(live(booted))
-	limit := platform.domains
-	platform.refuse = &limit
+	before := loading.kernel.Inventory()
+	loading.kernel.Full = true
 	_, err := loading.Require(contract("B"))
 	test.Expect(t, err, "EXHAUSTED")
 
-	if inventory(live(booted)) != before || len(loading.Instances) != 1 ||
-		loading.Instances[provider] == nil {
-		t.Fatal(inventory(live(booted)), loading.Instances)
+	if after := loading.kernel.Inventory(); after != before || loading.kernel.Ended(process) {
+		t.Fatal(before, after)
 	}
 
-	process, _ := loading.Locate(provider)
-
-	if live(booted).Processes[process].End != nil {
-		t.Fatal("provider ended")
+	if serving, _ := loading.require(t, "A"); serving != provider {
+		t.Fatal(serving)
 	}
 }
 
 func Test_m05_staging_implies_no_process_or_authority_and_a_missing_provider_is_reported(t *testing.T) {
-	loading, booted, platform := assembled(t)
-	_, err := loading.Load(artifact(spec{
+	loading := assembled(t)
+	module := loading.stage(t, spec{
 		name:    "b",
 		imports: []imported{{service: "A"}},
 		exports: []string{"B"},
 		needs:   []values.Need{{Target: "demo#A", Action: "Call"}},
 		threads: 1,
-	}))
+	})
 
-	test.Expect(t, err, "ok")
-
-	if inventory(live(booted)) != [4]int{} {
-		t.Fatal(inventory(live(booted)))
-	}
-
-	_, err = loading.Require(contract("B"))
+	_, err := loading.Require(contract("B"))
 	test.Expect(t, err, "MISSING")
 
-	if inventory(live(booted)) != [4]int{} || platform.domains != 0 || len(loading.Staged) != 1 {
-		t.Fatal(inventory(live(booted)), platform.domains, loading.Staged)
+	if len(loading.kernel.Spawned) > 0 || loading.kernel.Inventory() != (standin.Inventory{}) {
+		t.Fatal(loading.kernel.Spawned)
 	}
+
+	test.Expect(t, loading.tell(t, "", "Unload", fields{"module": module}), "ok")
 }
 
 func Test_m03_m04_a_service_a_command_and_a_driver_are_admitted_from_bytes_alone_by_one_path(t *testing.T) {
-	loading, _, _ := assembled(t)
-	loading.Facilities = append(loading.Facilities, loader.Facility{Service: "demo#F", Role: "demo#C"})
+	policy := approving()
+	policy.Facilities = []loader.Facility{{Service: "demo#F", Role: "demo#C"}}
+	loading := assembledWith(t, policy)
 
-	specs := []spec{
-		{name: "service", exports: []string{"A", "B"}, threads: 1},
-		{name: "command", exports: []string{"D"}, threads: 1},
-		{name: "driver", imports: []imported{{service: "F"}}, exports: []string{"C"}, threads: 1},
-	}
-
-	for _, described := range specs {
-		_, err := loading.Load(artifact(described))
-		test.Expect(t, err, "ok")
-	}
+	loading.stage(t, spec{name: "service", exports: []string{"A", "B"}, threads: 1})
+	loading.stage(t, spec{name: "command", exports: []string{"D"}, threads: 1})
+	loading.stage(t, spec{name: "driver", imports: []imported{{service: "F"}}, exports: []string{"C"}, threads: 1})
 
 	for _, role := range []string{"A", "B", "D", "C"} {
-		_, err := loading.Require(contract(role))
-		test.Expect(t, err, "ok")
+		loading.require(t, role)
 	}
 
-	if len(loading.Instances) != 3 {
-		t.Fatal(loading.Instances)
+	if len(loading.kernel.Spawned) != 3 {
+		t.Fatal(loading.kernel.Spawned)
 	}
 }
 
 func Test_c06_changing_any_one_field_of_a_contract_reference_is_refused_never_substituted(t *testing.T) {
-	loading := loader.NewStaging("browser-component", catalog(), 1<<20)
+	loading := newStaging()
 	image := component.Image([]string{}, []string{iface("A")}, 0)
-	exact := manifest(single, image)
-	test.Expect(t, inspected(loading, loader.Pack(image, []byte(exact), [][]byte{bundle("A")})), "ok")
+	exact := manifest(specA, image)
+	test.Expect(t, admitted(loading, loader.Pack(image, []byte(exact), [][]byte{bundle("A")})), "ok")
 
 	found := contract("A")
 
@@ -169,18 +135,18 @@ func Test_c06_changing_any_one_field_of_a_contract_reference_is_refused_never_su
 		}
 
 		changed := strings.Replace(exact, change[0], change[1], 1)
-		test.Expect(t, inspected(loading, loader.Pack(image, []byte(changed), [][]byte{bundle("A")})), "INVALID")
+		test.Expect(t, admitted(loading, loader.Pack(image, []byte(changed), [][]byte{bundle("A")})), "INVALID")
 	}
 }
 
 func Test_l10_a_dead_provider_is_withdrawn_its_mandatory_consumers_wait_and_optional_ones_progress(
 	t *testing.T,
 ) {
-	loading, booted, platform := assembled(t)
-	stage(t, loading, single)
-	stage(t, loading, spec{name: "b", imports: []imported{{service: "A"}}, exports: []string{"B"}, threads: 1})
+	loading := assembled(t)
+	loading.stage(t, specA)
+	loading.stage(t, spec{name: "b", imports: []imported{{service: "A"}}, exports: []string{"B"}, threads: 1})
 
-	stage(t, loading, spec{
+	loading.stage(t, spec{
 		name:    "c",
 		imports: []imported{{service: "A", optional: true}},
 		exports: []string{"C"},
@@ -188,52 +154,33 @@ func Test_l10_a_dead_provider_is_withdrawn_its_mandatory_consumers_wait_and_opti
 		threads: 1,
 	})
 
-	b, _ := loading.Require(contract("B"))
-	c, _ := loading.Require(contract("C"))
-	a, _ := loading.Require(contract("A"))
-	provider, _ := loading.Locate(a)
-	waiting, _ := loading.Locate(b)
-	independent, _ := loading.Locate(c)
+	_, waiting := loading.require(t, "B")
+	_, independent := loading.require(t, "C")
+	instance, provider := loading.require(t, "A")
+	loading.run(t)
+	test.Expect(t, loading.kernel.Crash(provider), "ok")
+	loading.applyChanges(t, 1)
 
-	test.Expect(t, live(booted).End(provider, values.Faulted, platform), "ok")
-	test.Expect(t, loading.Sweep(), "ok")
-
-	if !live(booted).Processes[waiting].Suspended || live(booted).Processes[independent].Suspended {
+	if !loading.kernel.Suspended(waiting) || loading.kernel.Suspended(independent) {
 		t.Fatal("suspension")
 	}
 
-	for _, link := range live(booted).Links {
-		if link.Provider == provider {
-			t.Fatal(link)
-		}
+	test.Expect(t, loading.kernel.Ask(independent, values.Request{Service: "demo#A", Operation: "Call"}), "ok")
+
+	if !slices.Equal(loading.kernel.Answers, []string{missing}) {
+		t.Fatal(loading.kernel.Answers)
 	}
 
-	test.Expect(
-		t,
-		live(
-			booted,
-		).Route(independent, loading.Instances[c].Thread, iface("A"), "Call", []byte("{}"), platform),
-		"ok",
-	)
-
-	if !slices.Equal(platform.answers, []string{missing}) {
-		t.Fatal(platform.answers)
-	}
-
-	_, err := loading.Locate(a)
+	_, err := loading.Locate(instance)
 	test.Expect(t, err, "MISSING")
 
-	ended, _ := live(booted).Wait(kernel.Loader, provider)
-
-	if ended.End != values.Faulted || ended.Code != nil {
-		t.Fatal(ended)
+	if reports := loading.TakeReports(); len(reports) != 1 || !reports[0].Faulted {
+		t.Fatal(reports)
 	}
 
-	successor, _ := loading.Require(contract("A"))
+	successor, process := loading.require(t, "A")
 
-	process, _ := loading.Locate(successor)
-
-	if successor == a || live(booted).Processes[process].End != nil {
-		t.Fatal(successor, a)
+	if successor == instance || loading.kernel.Ended(process) {
+		t.Fatal(successor, instance)
 	}
 }

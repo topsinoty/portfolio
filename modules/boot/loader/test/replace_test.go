@@ -1,195 +1,173 @@
 package loader_test
 
 import (
-	"errors"
 	"testing"
 
-	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/contracts/test"
 	"topsinoty.com/modules/contracts/values"
-	"topsinoty.com/modules/kernel/kernel"
 )
 
 var (
-	successorSpec = spec{name: "a2", exports: []string{"A"}, threads: 1}
-	consumerSpec  = spec{name: "b", imports: []imported{{service: "A"}}, exports: []string{"B"}, threads: 1}
+	successorSpec = spec{name: "a2", exports: []string{"A"}, threads: 3}
+	consumerSpec  = spec{
+		name:    "b",
+		imports: []imported{{service: "A"}},
+		exports: []string{"B"},
+		needs:   []values.Need{{Target: "demo#A", Action: "Call"}},
+		threads: 1,
+	}
 )
 
-func bound(t *testing.T) (*loader.Loader, *kernel.Kernel, *fake, string, string) {
+func bound(t *testing.T) (loading *assembly, provider, old, consumer string) {
 	t.Helper()
 
-	loading, booted, platform := assembled(t)
-	stage(t, loading, single)
-	stage(t, loading, consumerSpec)
+	loading = assembled(t)
+	loading.stage(t, specA)
+	loading.stage(t, consumerSpec)
+	_, consumer = loading.require(t, "B")
+	provider, old = loading.require(t, "A")
+	loading.run(t)
 
-	_, err := loading.Require(contract("B"))
-	test.Expect(t, err, "ok")
-
-	provider, consumer := "", ""
-
-	for id, found := range loading.Instances {
-		if found.Exports[0].Service == "demo#A" {
-			provider = id
-		}
-	}
-
-	run(booted, platform)
-
-	for _, found := range loading.Instances {
-		if len(found.Required) > 0 {
-			consumer = found.Process
-		}
-	}
-
-	return loading, booted, platform, provider, consumer
-}
-
-func route(epoch *kernel.Epoch, consumer string) string {
-	for found, link := range epoch.Links {
-		if found.Consumer == consumer {
-			return link.Provider
-		}
-	}
-
-	return ""
+	return loading, provider, old, consumer
 }
 
 func Test_l08_replace_is_busy_under_an_exclusive_lease_and_a_failed_candidate_keeps_the_previous_provider(
 	t *testing.T,
 ) {
-	loading, booted, platform, provider, consumer := bound(t)
-	old, _ := loading.Locate(provider)
-	lease, _ := live(booted).Reserve(kernel.Loader, old, "display", 1)
-	alive := inventory(live(booted))[0]
-	test.Expect(t, loading.Replace(provider, artifact(successorSpec), "", 100), "ok")
-	run(booted, platform)
+	loading, provider, old, consumer := bound(t)
+	loading.kernel.Exclusive[old] = true
+	alive := loading.kernel.Inventory().Alive
+	call := loading.replace(t, provider, successorSpec)
+	test.Expect(t, loading.tell(t, "", "Replace", fields{"instance": provider, "artifact": artifact(successorSpec)}), "BUSY")
+	loading.run(t)
+	loading.applyChanges(t, 1)
+	loading.replacement(t, call, "BUSY")
 
-	refused, _ := loading.Settle(1)
-
-	if len(refused) != 1 || !errors.Is(refused[0].Err, values.Busy) || route(live(booted), consumer) != old ||
-		inventory(live(booted))[0] != alive {
-		t.Fatal(refused, live(booted).Processes)
+	if loading.kernel.Provider(consumer, "demo#A") != old || loading.kernel.Inventory().Alive != alive {
+		t.Fatal(loading.kernel.Inventory())
 	}
 
-	test.Expect(t, live(booted).ReleaseLease(kernel.Loader, lease), "ok")
+	delete(loading.kernel.Exclusive, old)
 
 	other := spec{name: "a3", exports: []string{"A", "B"}, threads: 1}
-	test.Expect(t, loading.Replace(provider, artifact(other), "", 100), "INVALID")
-	test.Expect(t, loading.Replace(provider, artifact(successorSpec), "", 100), "ok")
+	test.Expect(t, loading.tell(t, "", "Replace", fields{"instance": provider, "artifact": artifact(other)}), "INVALID")
+	call = loading.replace(t, provider, successorSpec)
+	loading.applyChanges(t, transition)
 
-	settled, _ := loading.Settle(101)
-
-	if len(settled) != 1 || !errors.Is(settled[0].Err, values.Timeout) {
-		t.Fatal(settled)
+	if _, answered, _ := loading.kernel.Take(call); answered {
+		t.Fatal("answered early")
 	}
 
-	located, _ := loading.Locate(provider)
+	loading.applyChanges(t, transition+1)
+	loading.replacement(t, call, "TIMEOUT")
 
-	if route(live(booted), consumer) != old || located != old || len(loading.Choices) > 0 {
-		t.Fatal(located, loading.Choices)
+	if _, located := loading.require(t, "A"); located != old || loading.kernel.Provider(consumer, "demo#A") != old {
+		t.Fatal(located)
 	}
 
-	test.Expect(t, loading.Replace(provider, artifact(successorSpec), "", 100), "ok")
+	call = loading.replace(t, provider, successorSpec)
 
-	if route(live(booted), consumer) != old {
+	if loading.kernel.Provider(consumer, "demo#A") != old {
 		t.Fatal("moved early")
 	}
 
-	run(booted, platform)
-	settled, _ = loading.Settle(1)
-	successor := ""
+	loading.run(t)
+	loading.applyChanges(t, 1)
+	successor := loading.replacement(t, call, "ok")
+	replaced, err := loading.Locate(successor)
+	test.Expect(t, err, "ok")
 
-	for _, found := range settled {
-		if found.Err == nil {
-			successor = found.Replacement
-		}
-	}
-
-	replaced, _ := loading.Locate(successor)
-
-	if replaced == old || route(live(booted), consumer) != replaced {
+	if replaced == old || loading.kernel.Provider(consumer, "demo#A") != replaced {
 		t.Fatal(replaced, old)
 	}
 
-	_, err := loading.Locate(provider)
+	_, err = loading.Locate(provider)
 	test.Expect(t, err, "MISSING")
-	run(booted, platform)
+	loading.run(t)
 
-	providers := 0
-
-	for _, found := range loading.Instances {
-		if found.Exports[0].Service == "demo#A" {
-			providers++
-		}
-
-		for _, bound := range found.Providers {
-			if bound == provider {
-				t.Fatal(found)
-			}
-		}
+	if serving, _ := loading.require(t, "A"); serving != successor || !loading.kernel.Ended(old) {
+		t.Fatal(serving)
 	}
 
-	if providers != 1 || live(booted).Processes[old].End == nil {
-		t.Fatal(providers)
+	test.Expect(t, loading.tell(t, "", "Deactivate", fields{"instance": successor}), "BUSY")
+}
+
+func Test_l08_a_successor_that_ends_before_it_is_ready_fails_the_replacement(t *testing.T) {
+	loading, provider, old, consumer := bound(t)
+	call := loading.replace(t, provider, successorSpec)
+	successor := loading.kernel.Alive(loading.stage(t, successorSpec))[0]
+	test.Expect(t, loading.kernel.Crash(successor), "ok")
+	loading.applyChanges(t, 1)
+	loading.replacement(t, call, "FAILED")
+
+	if _, located := loading.require(t, "A"); located != old || loading.kernel.Provider(consumer, "demo#A") != old {
+		t.Fatal(located)
 	}
 }
 
 func Test_l09_a_delivered_call_drains_on_the_retired_provider_while_new_calls_route_to_the_successor(
 	t *testing.T,
 ) {
-	loading, booted, platform, provider, consumer := bound(t)
-	old, _ := loading.Locate(provider)
-	live(booted).Calls["held"] = &kernel.Call{Consumer: consumer, Provider: old, Delivered: true}
-	test.Expect(
-		t,
-		loading.Replace(provider, artifact(successorSpec), "waiter", 100),
-		"ok",
-	)
+	loading, provider, old, consumer := bound(t)
+	loading.holding = true
+	held, err := loading.kernel.Invoke(old, values.Request{Service: "demo#A", Operation: "Call"})
+	test.Expect(t, err, "ok")
+	loading.run(t)
 
-	run(booted, platform)
+	loading.holding = false
+	call := loading.replace(t, provider, successorSpec)
+	loading.run(t)
+	loading.applyChanges(t, 1)
+	moved, _ := loading.Locate(loading.replacement(t, call, "ok"))
+	loading.run(t)
 
-	settled, _ := loading.Settle(1)
-
-	if len(settled) != 1 || settled[0].Waiter != "waiter" {
-		t.Fatal(settled)
-	}
-
-	moved := route(live(booted), consumer)
-
-	if moved == old || live(booted).Processes[old].End != nil || live(booted).Calls["held"].Provider != old {
+	if loading.kernel.Ended(old) || loading.kernel.Provider(consumer, "demo#A") != moved {
 		t.Fatal(moved, old)
 	}
 
-	delete(live(booted).Calls, "held")
-	run(booted, platform)
+	test.Expect(t, loading.kernel.Ask(consumer, values.Request{Service: "demo#A", Operation: "Call"}), "ok")
 
-	if again, err := loading.Settle(2); err != nil || len(again) > 0 {
-		t.Fatal(again)
+	if entered := loading.kernel.Entered; entered[len(entered)-1].Process != moved {
+		t.Fatal(entered)
 	}
 
-	if live(booted).Processes[old].End == nil || route(live(booted), consumer) != moved {
+	loading.kernel.Released = []string{"hold"}
+	loading.run(t)
+
+	if _, drained, _ := loading.kernel.Take(held); !drained || !loading.kernel.Ended(old) {
 		t.Fatal("retired provider kept")
+	}
+
+	loading.applyChanges(t, 2)
+
+	if reports := loading.TakeReports(); len(reports) > 0 || loading.applyChanges(t, 2) {
+		t.Fatal(reports)
 	}
 }
 
 func Test_b06_b07_draining_stops_consumers_before_providers_after_any_number_of_replacements(t *testing.T) {
 	for replacements := range 12 {
-		loading, booted, platform, provider, _ := bound(t)
+		loading, provider, _, consumer := bound(t)
 
 		for range replacements {
-			test.Expect(t, loading.Replace(provider, artifact(successorSpec), "", 100), "ok")
-			run(booted, platform)
+			call := loading.replace(t, provider, successorSpec)
+			loading.run(t)
+			loading.applyChanges(t, 1)
 
-			settled, err := loading.Settle(1)
-			test.Expect(t, err, "ok")
+			provider = loading.replacement(t, call, "ok")
 
-			provider = settled[0].Replacement
-
-			run(booted, platform)
+			loading.run(t)
 		}
 
-		if err := loading.Drain(); err != nil || inventory(live(booted))[0] > 0 {
-			t.Error(replacements, err, loading.Instances)
+		last, err := loading.Locate(provider)
+		test.Expect(t, err, "ok")
+
+		before := len(loading.kernel.Stopped)
+		test.Expect(t, loading.StopAll(), "ok")
+		stopped := loading.kernel.Stopped[before:]
+
+		if loading.kernel.Inventory().Alive > 0 || len(stopped) != 2 || stopped[0] != consumer || stopped[1] != last {
+			t.Error(replacements, stopped)
 		}
 	}
 }

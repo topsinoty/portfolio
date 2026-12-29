@@ -92,8 +92,7 @@ A module with state and rules of its own has this shape, with `modules/fs` as th
 
 - A module that only passes calls on, or whose state is one value, such as `reset`, `journal` or `terminal`, stays one
   package: `main.go` and a file for each concern. It gets a `core/` when it gets rules worth testing alone.
-- The kernel and the bootloader are core code already: `modules/kernel/kernel`, `modules/boot/boot` and
-  `modules/boot/loader` follow the rules for `core/`.
+- `modules/boot/loader` is a second core inside the bootloader, and follows the rules for `core/`.
 - `modules/contracts` and `modules/libauthpol` are libraries. Every module may import them. No other module may be
   imported outside a test.
 

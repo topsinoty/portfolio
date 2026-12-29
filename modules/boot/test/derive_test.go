@@ -9,7 +9,7 @@ import (
 
 	"github.com/BurntSushi/toml"
 
-	"topsinoty.com/modules/boot/boot"
+	"topsinoty.com/modules/boot/core"
 	"topsinoty.com/modules/contracts/test"
 	"topsinoty.com/modules/contracts/values"
 )
@@ -37,7 +37,8 @@ func shippedSeeds(t *testing.T) ([]byte, [][]byte) {
 
 func Test_b10_the_built_policy_is_what_the_shipped_seeds_declare_for_the_roles_they_fill(t *testing.T) {
 	source, seeds := shippedSeeds(t)
-	found, err := boot.Derive(source, seeds, desktopSettings(t))
+	controller, _ := powered()
+	found, err := controller.Derive(source, seeds, desktopSettings(t))
 	test.Expect(t, err, "ok")
 
 	if !reflect.DeepEqual(found.Policy, decided(t, shipped(t, "os/etc/policy.json"))) ||
@@ -88,11 +89,12 @@ func Test_b10_v02_a_plan_its_seeds_do_not_match_derives_nothing(t *testing.T) {
 	}
 
 	for index, asked := range cases {
-		found, err := boot.Derive(asked.source, asked.seeds, desktopSettings(t))
+		controller, _ := powered()
+		found, err := controller.Derive(asked.source, asked.seeds, desktopSettings(t))
 
 		test.Expect(t, err, asked.want)
 
-		if !reflect.DeepEqual(found, boot.Derived{}) {
+		if !reflect.DeepEqual(found, core.Derived{}) {
 			t.Fatal(index)
 		}
 	}
@@ -119,7 +121,8 @@ func Test_f06_every_value_the_profile_states_is_read(t *testing.T) {
 		stated++
 
 		given.Profile = bytes.Join(slices.Delete(slices.Clone(lines), index, index+1), []byte("\n"))
-		_, err := boot.New((&fake{}).system()).Start(given, emptyPlan())
+		controller, _ := powered()
+		_, err := controller.Start(given, emptyPlan())
 
 		if !errors.Is(err, values.Unsupported) {
 			t.Fatal(string(line), err)

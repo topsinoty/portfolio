@@ -71,15 +71,15 @@ A **rejection** is refusal before the requested effect. An **interruption** ends
 
 Each operation's documentation names the reasons it adds. Any call can also end with one that its route gives:
 
-| Result              | The route gives it when                                                                       |
-| ------------------- | --------------------------------------------------------------------------------------------- |
-| Rejected.INVALID    | An argument breaks its declared type                                                          |
-| Rejected.DENIED     | The caller has no link to the contract, or policy does not approve its need for the operation |
-| Rejected.MISSING    | An optional import has no provider, or its provider ended                                     |
-| Rejected.EXHAUSTED  | The arguments exceed the payload limit, or no thread is left to serve the call                |
-| Rejected.BUSY       | The provider's queue or the caller's limit of outstanding calls is full                       |
-| Rejected.CLOSED     | The route or its provider ended before the call was delivered                                 |
-| Interrupted.UNKNOWN | The provider ended after the call was delivered                                               |
+| Result              | The route gives it when                                                                                |
+| ------------------- | ------------------------------------------------------------------------------------------------------ |
+| Rejected.INVALID    | An argument breaks its declared type                                                                   |
+| Rejected.DENIED     | The caller has no link to the contract, or policy does not approve its need for the operation          |
+| Rejected.MISSING    | An optional import has no provider, or its provider ended                                              |
+| Rejected.EXHAUSTED  | The arguments exceed the payload limit, or no thread is left to serve the call                         |
+| Rejected.BUSY       | The provider's queue, the caller's limit of outstanding calls or the epoch's capacity for them is full |
+| Rejected.CLOSED     | The route or its provider ended before the call was delivered                                          |
+| Interrupted.UNKNOWN | The provider ended after the call was delivered                                                        |
 
 After UNKNOWN, a caller may repeat an operation that its contract marks read-only or idempotent. It repeats any other only
 after it has checked what the first call did (F08).

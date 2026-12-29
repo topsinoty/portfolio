@@ -7,16 +7,15 @@ import (
 
 	"github.com/BurntSushi/toml"
 
-	"topsinoty.com/modules/boot/boot"
+	"topsinoty.com/modules/boot/core"
 	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/contracts/test"
 	"topsinoty.com/modules/contracts/values"
-	"topsinoty.com/modules/kernel/kernel"
 	"topsinoty.com/modules/libauthpol"
 )
 
 func Test_f02_the_core_boots_and_shuts_down_with_no_seeds_and_no_roles(t *testing.T) {
-	controller, platform := powered()
+	controller, system := powered()
 
 	epoch := started(t, controller, desktopSettings(t), emptyPlan())
 
@@ -26,17 +25,16 @@ func Test_f02_the_core_boots_and_shuts_down_with_no_seeds_and_no_roles(t *testin
 
 	test.Expect(t, controller.Shutdown(epoch), "ok")
 
-	if platform.domains != 0 {
-		t.Fatal(platform.domains)
+	if len(system.Spawned) > 0 {
+		t.Fatal(system.Spawned)
 	}
 }
 
 func Test_f06_a_profile_missing_a_mandatory_bound_fails_closed(t *testing.T) {
 	broken := desktopSettings(t)
 	broken.Profile = bytes.Replace(broken.Profile, []byte("interrupt-ticks = 50"), []byte{}, 1)
-	_, err := boot.New((&fake{}).system()).Start(broken, emptyPlan())
-	test.Expect(t, err, "UNSUPPORTED")
-	_, err = boot.New((&fake{interruptTicks: 500}).system()).Start(desktopSettings(t), emptyPlan())
+	controller, _ := powered()
+	_, err := controller.Start(broken, emptyPlan())
 	test.Expect(t, err, "UNSUPPORTED")
 }
 
@@ -44,31 +42,31 @@ func Test_b02_v02_a_malformed_setting_prevents_startup_and_never_touches_a_live_
 	sound := desktopSettings(t)
 
 	cases := []struct {
-		breaking func(*boot.Settings)
+		breaking func(*core.Settings)
 		want     string
 	}{
-		{func(given *boot.Settings) { given.Profile = nil }, "UNSUPPORTED"},
-		{func(given *boot.Settings) { given.Profile = append(given.Profile, "unread = 1\n"...) }, "UNSUPPORTED"},
-		{func(given *boot.Settings) { given.Profile = []byte("id = [") }, "UNSUPPORTED"},
-		{func(given *boot.Settings) { given.Policy = boot.Policy{} }, "INVALID"},
-		{func(given *boot.Settings) { given.Policy.ID = "other" }, "INVALID"},
-		{func(given *boot.Settings) { given.Policy.Approve = []libauthpol.Rule{{Role: "a", Target: "b"}} }, "INVALID"},
-		{func(given *boot.Settings) { given.Policy.Facilities = []loader.Facility{{Service: "a"}} }, "INVALID"},
-		{func(given *boot.Settings) { given.Releases = append(given.Releases, given.Releases[0]) }, "INVALID"},
-		{func(given *boot.Settings) { given.Releases[0].Interface = "" }, "INVALID"},
-		{func(given *boot.Settings) { given.Releases[0].Contract.Version = "" }, "INVALID"},
-		{func(given *boot.Settings) { given.Releases[0].Bundle = nil }, "INVALID"},
-		{func(given *boot.Settings) { given.Releases[0].Bundle = append(given.Releases[0].Bundle, ' ') }, "INVALID"},
+		{func(given *core.Settings) { given.Profile = nil }, "UNSUPPORTED"},
+		{func(given *core.Settings) { given.Profile = append(given.Profile, "unread = 1\n"...) }, "UNSUPPORTED"},
+		{func(given *core.Settings) { given.Profile = []byte("id = [") }, "UNSUPPORTED"},
+		{func(given *core.Settings) { given.Policy = core.Policy{} }, "INVALID"},
+		{func(given *core.Settings) { given.Policy.ID = "other" }, "INVALID"},
+		{func(given *core.Settings) { given.Policy.Approve = []libauthpol.Rule{{Role: "a", Target: "b"}} }, "INVALID"},
+		{func(given *core.Settings) { given.Policy.Facilities = []loader.Facility{{Service: "a"}} }, "INVALID"},
+		{func(given *core.Settings) { given.Releases = append(given.Releases, given.Releases[0]) }, "INVALID"},
+		{func(given *core.Settings) { given.Releases[0].Interface = "" }, "INVALID"},
+		{func(given *core.Settings) { given.Releases[0].Contract.Version = "" }, "INVALID"},
+		{func(given *core.Settings) { given.Releases[0].Bundle = nil }, "INVALID"},
+		{func(given *core.Settings) { given.Releases[0].Bundle = append(given.Releases[0].Bundle, ' ') }, "INVALID"},
 	}
 
-	live, platform := powered()
+	live, system := powered()
 	epoch := started(t, live, sound, emptyPlan())
 
 	for _, broken := range cases {
 		given := desktopSettings(t)
 		broken.breaking(&given)
 
-		refusedStart := boot.New(platform.system())
+		refusedStart := core.New(system)
 		_, err := refusedStart.Start(given, emptyPlan())
 		test.Expect(t, err, broken.want)
 		_, err = live.Start(given, emptyPlan())
@@ -76,8 +74,8 @@ func Test_b02_v02_a_malformed_setting_prevents_startup_and_never_touches_a_live_
 		_, err = refusedStart.Deliver("Focus", []byte("{}"))
 		test.Expect(t, err, "CLOSED")
 
-		if platform.domains != 0 {
-			t.Fatal(platform.domains)
+		if len(system.Spawned) > 0 {
+			t.Fatal(system.Spawned)
 		}
 	}
 
@@ -98,16 +96,16 @@ func Test_b01_b07_a_second_start_conflicts_and_a_stale_epoch_is_closed(t *testin
 }
 
 func Test_b02_b06_an_unrelated_choice_prevents_startup_and_leaves_nothing_running(t *testing.T) {
-	controller, platform := powered()
+	controller, system := powered()
 	files := values.Contract{Service: "os.files#Files", Version: "0.5.0", Pin: "sha256:none"}
 	requested := emptyPlan()
 	requested.Roles = []values.Contract{files}
-	requested.Choices = []boot.Choice{{Role: files, Module: "sha256:unrelated"}}
+	requested.Choices = []core.Choice{{Role: files, Module: "sha256:unrelated"}}
 	_, err := controller.Start(desktopSettings(t), requested)
 	test.Expect(t, err, "INVALID")
 
-	if platform.domains != 0 {
-		t.Fatal(platform.domains)
+	if len(system.Spawned) > 0 {
+		t.Fatal(system.Spawned)
 	}
 
 	_, err = controller.Deliver("Focus", []byte("{}"))
@@ -117,7 +115,8 @@ func Test_b02_b06_an_unrelated_choice_prevents_startup_and_leaves_nothing_runnin
 
 func Test_b02_a_policy_naming_a_facility_the_platform_lacks_prevents_startup(t *testing.T) {
 	policy := `{"id": "desktop", "approve": [], "facilities": [{"service": "os.missing#Screen", "role": "os.display#Display"}]}`
-	_, err := boot.New((&fake{}).system()).Start(trapSettings(t, policy), emptyPlan())
+	controller, _ := powered()
+	_, err := controller.Start(settingsWith(t, policy), emptyPlan())
 	test.Expect(t, err, "UNSUPPORTED")
 }
 
@@ -144,21 +143,31 @@ func Test_d02_deliver_reaches_only_a_live_display_manager_and_never_opens_the_de
 	}
 }
 
-func Test_b03_initialize_establishes_policy_accounting_and_a_control_path_that_progresses_under_saturation(
+func Test_b03_initialize_receives_the_policy_and_the_capacity_the_profile_declares_before_any_seed_is_staged(
 	t *testing.T,
 ) {
-	controller, platform := powered()
-
-	if _, err := platform.system().Kernel.Epoch(); err == nil {
-		t.Fatal("epoch before start")
-	}
-
-	epoch := started(t, controller, desktopSettings(t), emptyPlan())
+	controller, system := powered()
+	test.Expect(t, system.Stage(values.Staged{}), "CLOSED")
+	epoch := started(t, controller, desktopSettings(t), desktopPlan(t))
 
 	var declared struct {
+		Clock struct {
+			Interrupt uint64 `toml:"interrupt-ticks"`
+		} `toml:"clock"`
+
+		Transport struct {
+			Queue   int `toml:"queue-capacity"`
+			Payload int `toml:"max-payload-bytes"`
+		} `toml:"transport"`
+
+		Limits values.Limits `toml:"limits"`
+
 		Capacity struct {
-			Threads  int `toml:"threads"`
-			Reserved int `toml:"control-reserve-threads"`
+			Memory   uint64 `toml:"memory-bytes"`
+			Threads  int    `toml:"threads"`
+			Calls    int    `toml:"outstanding-calls"`
+			Leases   int    `toml:"leases"`
+			Reserved int    `toml:"control-reserve-threads"`
 		} `toml:"capacity"`
 	}
 
@@ -166,50 +175,32 @@ func Test_b03_initialize_establishes_policy_accounting_and_a_control_path_that_p
 		t.Fatal(err)
 	}
 
-	live, _ := platform.system().Kernel.Epoch()
-
-	if live.Policy != "desktop" || live.Capacity.Threads != declared.Capacity.Threads ||
-		declared.Capacity.Reserved == 0 {
-		t.Fatal(live.Policy, live.Capacity)
+	want := values.Capacity{
+		Limits:           declared.Limits,
+		MemoryBytes:      declared.Capacity.Memory,
+		Threads:          declared.Capacity.Threads,
+		OutstandingCalls: declared.Capacity.Calls,
+		Leases:           declared.Capacity.Leases,
+		ControlThreads:   declared.Capacity.Reserved,
+		Queue:            declared.Transport.Queue,
+		MaxPayloadBytes:  declared.Transport.Payload,
+		Budget:           declared.Clock.Interrupt,
 	}
 
-	staged := values.Staged{
-		Module:  "m",
-		Profile: "browser-component",
-		Image:   []byte("i"),
-		Limits:  live.Capacity.Limits,
-	}
-
-	test.Expect(t, platform.system().Stage(staged), "ok")
-
-	spawned := 0
-
-	for {
-		if _, err := live.Spawn(kernel.Loader, staged.Module, platform); err != nil {
-			test.Expect(t, err, "EXHAUSTED")
-
-			break
-		}
-
-		spawned++
-	}
-
-	if spawned != declared.Capacity.Threads-declared.Capacity.Reserved {
-		t.Fatal(spawned)
+	if system.Policy != "desktop" || system.Capacity != want || want.ControlThreads == 0 {
+		t.Fatal(system.Policy, system.Capacity, want)
 	}
 
 	test.Expect(t, controller.Shutdown(epoch), "ok")
-
-	if _, err := platform.system().Kernel.Epoch(); err == nil {
-		t.Fatal("epoch after shutdown")
-	}
+	test.Expect(t, system.Stage(values.Staged{}), "CLOSED")
 }
 
 func Test_a_run_without_a_supervisor_or_journal_drops_its_faults_and_runs_the_kernel(t *testing.T) {
-	controller, platform := powered()
-	started(t, controller, desktopSettings(t), desktopPlan(t))
-	platform.traps = []scriptedTrap{{}}
-	_, err := controller.Deliver("Focus", []byte("{}"))
+	controller, system := powered()
+	requested := desktopPlan(t)
+	system.know(t, requested.Seeds)
+	started(t, controller, desktopSettings(t), requested)
+	_, err := controller.Deliver("crash", []byte("{}"))
 	test.Expect(t, err, "UNKNOWN")
 	_, err = controller.Advance(10)
 	test.Expect(t, err, "ok")

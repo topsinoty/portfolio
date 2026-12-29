@@ -19,39 +19,37 @@ type Stage struct {
 }
 
 type Staging struct {
-	Profile     string
-	Catalog     []Release
-	MaxArtifact int
-	Staged      map[string]*Stage
-	Choices     map[values.Contract]string
+	profile     string
+	catalog     []Release
+	maxArtifact int
+	staged      map[string]Stage
+	choices     choices
 }
 
 func NewStaging(profile string, catalog []Release, maxArtifact int) *Staging {
 	return &Staging{
-		Profile:     profile,
-		Catalog:     catalog,
-		MaxArtifact: maxArtifact,
-		Staged:      map[string]*Stage{},
-		Choices:     map[values.Contract]string{},
+		profile:     profile,
+		catalog:     catalog,
+		maxArtifact: maxArtifact,
+		staged:      map[string]Stage{},
+		choices:     choices{},
 	}
 }
 
-func (staging *Staging) Load(artifact []byte) (string, error) {
-	stage, err := staging.Inspect(artifact)
+func (staging *Staging) Load(artifact []byte) (Stage, error) {
+	stage, err := staging.verify(artifact)
 
 	if err != nil {
-		return "", err
+		return Stage{}, err
 	}
 
-	if _, staged := staging.Staged[stage.Module]; !staged {
-		staging.Staged[stage.Module] = &stage
-	}
+	staging.staged[stage.Module] = stage
 
-	return stage.Module, nil
+	return stage, nil
 }
 
-func (staging *Staging) Inspect(artifact []byte) (Stage, error) {
-	parts, err := split(artifact, staging.MaxArtifact)
+func (staging *Staging) verify(artifact []byte) (Stage, error) {
+	parts, err := split(artifact, staging.maxArtifact)
 
 	if err != nil {
 		return Stage{}, err
@@ -63,29 +61,39 @@ func (staging *Staging) Inspect(artifact []byte) (Stage, error) {
 		return Stage{}, err
 	}
 
-	if manifest.Profile != staging.Profile {
+	if manifest.Profile != staging.profile {
 		return Stage{}, values.Unsupported
 	}
 
-	if manifest.ImagePin != values.Pin(parts.image) || !staging.bundled(manifest, parts.bundles) {
+	if manifest.ImagePin != values.Pin(parts.image) || !manifest.pins(parts.bundles) {
 		return Stage{}, values.Invalid
 	}
 
 	imports := map[string]bool{}
 
-	for _, found := range manifest.Imports {
-		release, err := staging.release(found.Contract)
+	for _, wanted := range manifest.Imports {
+		release, err := staging.release(wanted.Contract)
 
-		if err != nil || release.Interface != found.Alias {
+		if err != nil || release.Interface != wanted.Alias {
 			return Stage{}, values.Invalid
 		}
 
 		imports[release.Interface] = true
 	}
 
-	exports, err := staging.interfaces(manifest.Exports)
+	exports := map[string]bool{}
 
-	if err != nil || !maps.Equal(imports, parts.imports) || !maps.Equal(exports, parts.exports) {
+	for _, exported := range manifest.Exports {
+		release, err := staging.release(exported)
+
+		if err != nil {
+			return Stage{}, values.Invalid
+		}
+
+		exports[release.Interface] = true
+	}
+
+	if !maps.Equal(imports, parts.imports) || !maps.Equal(exports, parts.exports) {
 		return Stage{}, values.Invalid
 	}
 
@@ -96,74 +104,36 @@ func (staging *Staging) Inspect(artifact []byte) (Stage, error) {
 	}, nil
 }
 
-func (staging *Staging) bundled(manifest Manifest, bundles [][]byte) bool {
-	referenced := set(manifest.contracts())
-	pins := map[string]bool{}
-	carried := map[string]bool{}
+func (staging *Staging) find(module string) (Stage, error) {
+	stage, staged := staging.staged[module]
 
-	for contract := range referenced {
-		pins[contract.Pin] = true
+	if !staged {
+		return Stage{}, values.Missing
 	}
 
-	for _, bundle := range bundles {
-		carried[values.Pin(bundle)] = true
-	}
-
-	return len(bundles) == len(referenced) && maps.Equal(carried, pins)
+	return stage, nil
 }
 
-func set[T comparable](items []T) map[T]bool {
-	found := map[T]bool{}
-
-	for _, item := range items {
-		found[item] = true
-	}
-
-	return found
+func (staging *Staging) remove(module string) {
+	delete(staging.staged, module)
 }
 
 func (staging *Staging) release(contract values.Contract) (Release, error) {
-	for _, release := range staging.Catalog {
+	for _, release := range staging.catalog {
 		if release.Contract == contract {
 			return release, nil
 		}
 	}
 
-	return Release{}, values.Invalid
+	return Release{}, values.Missing
 }
 
-func (staging *Staging) interfaces(contracts []values.Contract) (map[string]bool, error) {
-	names := map[string]bool{}
-
-	for _, contract := range contracts {
-		release, err := staging.release(contract)
-
-		if err != nil {
-			return names, err
-		}
-
-		names[release.Interface] = true
-	}
-
-	return names, nil
-}
-
-func (staging *Staging) Releases() []values.Contract {
+func (staging *Staging) releases() []values.Contract {
 	trusted := []values.Contract{}
 
-	for _, release := range staging.Catalog {
+	for _, release := range staging.catalog {
 		trusted = append(trusted, release.Contract)
 	}
 
 	return trusted
-}
-
-func (staging *Staging) Bundle(contract values.Contract) ([]byte, error) {
-	release, err := staging.release(contract)
-
-	if err != nil {
-		return []byte{}, values.Missing
-	}
-
-	return release.Bundle, nil
 }

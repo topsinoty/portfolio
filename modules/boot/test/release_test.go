@@ -5,7 +5,6 @@ import (
 	"slices"
 	"testing"
 
-	"topsinoty.com/modules/boot/boot"
 	"topsinoty.com/modules/contracts/values"
 )
 
@@ -24,26 +23,21 @@ type releaseAnswer struct {
 
 func Test_s01_the_loader_returns_the_exact_bytes_of_each_release_it_lists_and_no_other(t *testing.T) {
 	policy := `{"id": "desktop", "approve": [{"role": "os.files#Files", "target": "os.loader#Loader", "action": "ListReleases"}, {"role": "os.files#Files", "target": "os.loader#Loader", "action": "GetRelease"}], "facilities": []}`
-	reading := release(t, loaderRole)
-	asking := func(operation, payload string) scriptedTrap {
-		return scriptedTrap{alias: reading.Interface, operation: operation, payload: payload}
-	}
-
-	getting := func(contract map[string]string) scriptedTrap {
+	getting := func(contract map[string]string) string {
 		payload, _ := json.Marshal(map[string]any{"contract": contract})
 
-		return asking("GetRelease", string(payload))
+		return asking(loaderRole, "GetRelease", string(payload))
 	}
 
 	var held []values.Contract
 
-	traps := []scriptedTrap{asking("ListReleases", "{}")}
+	asks := []string{asking(loaderRole, "ListReleases", "{}")}
 
 	for _, found := range trusted(t) {
 		contract := found.Contract
 		held = append(held, contract)
-		traps = append(
-			traps,
+		asks = append(
+			asks,
 			getting(map[string]string{
 				"service": contract.Service,
 				"version": contract.Version,
@@ -55,7 +49,7 @@ func Test_s01_the_loader_returns_the_exact_bytes_of_each_release_it_lists_and_no
 	first := held[0]
 
 	refused := []struct {
-		trap scriptedTrap
+		ask  string
 		want string
 	}{
 		{
@@ -73,24 +67,24 @@ func Test_s01_the_loader_returns_the_exact_bytes_of_each_release_it_lists_and_no
 			"MISSING",
 		},
 		{getting(map[string]string{"service": first.Service, "version": first.Version}), "MISSING"},
-		{asking("GetRelease", "{}"), "MISSING"},
+		{asking(loaderRole, "GetRelease", "{}"), "MISSING"},
 	}
 
 	for _, asked := range refused {
-		traps = append(traps, asked.trap)
+		asks = append(asks, asked.ask)
 	}
 
-	platform := &fake{traps: traps}
+	controller, system := powered(asks...)
 	seed := artifact(t, []imported{{loaderRole, []string{"ListReleases", "GetRelease"}}}, 0)
-	started(t, boot.New(platform.system()), trapSettings(t, policy), seeded(t, seed))
+	started(t, controller, settingsWith(t, policy), seeded(t, seed))
 
-	if len(platform.answers) != 1+len(held)+len(refused) {
-		t.Fatal(len(platform.answers))
+	if len(system.Answers) != 1+len(held)+len(refused) {
+		t.Fatal(len(system.Answers))
 	}
 
 	var answers []releaseAnswer
 
-	for _, text := range platform.answers {
+	for _, text := range system.Answers {
 		var decoded releaseAnswer
 
 		if err := json.Unmarshal([]byte(text), &decoded); err != nil {

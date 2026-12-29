@@ -4,41 +4,40 @@ import (
 	"slices"
 	"testing"
 
-	"topsinoty.com/modules/boot/boot"
+	"topsinoty.com/modules/boot/core"
 	"topsinoty.com/modules/contracts/test"
 	"topsinoty.com/modules/contracts/values"
 )
 
-func (stage *actors) alive(name string) []string {
-	epoch, _ := stage.service.Kernel.Epoch()
+func (system *machine) alive(name string) []string {
+	var alive []string
 
-	var found []string
-
-	for id, process := range epoch.Processes {
-		if process.End == nil && stage.acting[process.Domain] == name {
-			found = append(found, id)
+	for module, found := range system.names {
+		if found == name {
+			alive = append(alive, system.Alive(module)...)
 		}
 	}
 
-	return found
+	return alive
 }
 
 func Test_l10_s09_a_role_required_in_the_turn_its_provider_was_killed_starts_a_new_provider(t *testing.T) {
-	controller, stage := acted(t)
+	controller, system := acted(t)
 	app := opened(t, controller)
-	killed := stage.alive("journal")[0]
+	killed := system.alive("journal")[0]
 	role := release(t, journalRole).Contract
 
-	typed(t, controller, app, "Kill:"+string(values.Encode(map[string]string{"process": killed}))+
-		" Require:"+string(values.Encode(map[string]any{"role": role})))
+	kill := asking(processRole, "Kill", string(values.Encode(map[string]string{"process": killed})))
+	require := asking(loaderRole, "Require", string(values.Encode(map[string]any{"role": role})))
+	typed(t, controller, app, kill+" "+require)
 
-	if alive := stage.alive("journal"); len(alive) != 1 || alive[0] == killed {
-		t.Fatal(alive, killed, stage.answers)
+	if alive := system.alive("journal"); len(alive) != 1 || alive[0] == killed {
+		t.Fatal(alive, killed, system.Answers)
 	}
 }
 
 func Test_b05_b06_a_module_that_ends_before_it_is_ready_fails_the_start_at_once(t *testing.T) {
-	plans := map[string]boot.Plan{
+	plans := map[string]core.Plan{
 		"required role": seeded(t, artifact(t, []imported{}, 0)),
 		"provider of a required role": seeded(
 			t,
@@ -48,13 +47,12 @@ func Test_b05_b06_a_module_that_ends_before_it_is_ready_fails_the_start_at_once(
 	}
 
 	for name, requested := range plans {
-		platform := &fake{traps: []scriptedTrap{{}}}
-		controller := boot.New(platform.system())
+		controller, system := powered("crash")
 		_, err := controller.Start(desktopSettings(t), requested)
 		test.Expect(t, err, "FAILED")
 
-		if platform.clock > 100 {
-			t.Fatal(name, platform.clock)
+		if system.Clock > 100 {
+			t.Fatal(name, system.Clock)
 		}
 
 		started(t, controller, desktopSettings(t), emptyPlan())
@@ -62,57 +60,57 @@ func Test_b05_b06_a_module_that_ends_before_it_is_ready_fails_the_start_at_once(
 }
 
 func Test_d05_a_fault_the_journal_refuses_is_recorded_once_when_it_accepts_again(t *testing.T) {
-	controller, stage := acted(t)
+	controller, system := acted(t)
 	app := opened(t, controller)
-	stage.refusing = true
+	system.refusing = true
 	typed(t, controller, app, "crash")
 
-	stage.refusing = false
-	stage.handled = nil
+	system.refusing = false
+	system.Entered = nil
 	advanced(t, controller)
 
-	if got := stage.reports(t); !slices.Equal(got, []string{"app faulted and was stopped"}) {
+	if got := system.reports(t); !slices.Equal(got, []string{"app faulted and was stopped"}) {
 		t.Fatal(got)
 	}
 }
 
 func Test_d05_faults_are_given_up_once_the_journal_has_refused_them_long_enough(t *testing.T) {
-	controller, stage := acted(t)
+	controller, system := acted(t)
 	app := opened(t, controller)
-	stage.refusing = true
+	system.refusing = true
 	typed(t, controller, app, "crash")
 
 	for range 5 {
 		advanced(t, controller)
 	}
 
-	stage.refusing = false
-	stage.handled = nil
+	system.refusing = false
+	system.Entered = nil
 	advanced(t, controller)
 
-	if got := stage.reports(t); len(got) > 0 {
+	if got := system.reports(t); len(got) > 0 {
 		t.Fatal(got)
 	}
 }
 
 func Test_l10_d05_a_crashed_service_is_reported_once_and_a_crashed_journal_is_not_restarted_for_it(t *testing.T) {
-	controller, stage := acted(t)
+	controller, system := acted(t)
 	_, err := controller.Deliver("crash", []byte("{}"))
 	test.Expect(t, err, "UNKNOWN")
 	advanced(t, controller)
 
-	if got := stage.reports(t); !slices.Equal(got, []string{"desk faulted and was stopped"}) {
+	if got := system.reports(t); !slices.Equal(got, []string{"desk faulted and was stopped"}) {
 		t.Fatal(got)
 	}
 
-	stage.crashing = true
+	system.crashing = true
 	app := opened(t, controller)
 	typed(t, controller, app, "crash")
 
-	domains := stage.domains
+	domains := len(system.Spawned)
 	advanced(t, controller)
 
-	if stage.domains != domains || len(stage.alive("journal")) > 0 {
-		t.Fatal(stage.domains, domains)
+	if len(system.Spawned) != domains || len(system.alive("journal")) > 0 {
+		t.Fatal(len(system.Spawned), domains)
 	}
 }

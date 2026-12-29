@@ -6,51 +6,33 @@ import (
 	"topsinoty.com/modules/contracts/values"
 )
 
-type Instance struct {
-	Module    string
-	Process   string
-	Thread    string
-	Exports   []values.Contract
-	Providers []string
-	Required  []string
-}
+type activating map[string]bool
 
 func (loader *Loader) Require(role values.Contract) (string, error) {
-	if live := loader.published(role); live != "" {
-		return live, nil
+	return loader.requireDuring(activating{}, role)
+}
+
+func (loader *Loader) requireDuring(path activating, role values.Contract) (string, error) {
+	if id, found := loader.published.providerOf(role); found {
+		return id, nil
 	}
 
-	module, err := loader.candidate(role)
+	module, err := loader.staging.moduleFor(role)
 
 	if err != nil {
 		return "", err
 	}
 
-	return loader.Activate(module)
+	return loader.activateDuring(path, module)
 }
 
-func (loader *Loader) published(role values.Contract) string {
-	for id, instance := range ordered(loader.Instances) {
-		if slices.Contains(instance.Exports, role) {
-			return id
-		}
-	}
-
-	return ""
+func (loader *Loader) activate(module string) (string, error) {
+	return loader.activateDuring(activating{}, module)
 }
 
-func (loader *Loader) Activate(module string) (string, error) {
-	return loader.activateWithin(module, map[string]bool{})
-}
-
-func (loader *Loader) activateWithin(
-	module string,
-	path map[string]bool,
-) (string, error) {
-	for id, instance := range ordered(loader.Instances) {
-		if instance.Module == module {
-			return id, nil
-		}
+func (loader *Loader) activateDuring(path activating, module string) (string, error) {
+	if id, found := loader.published.instanceOf(module); found {
+		return id, nil
 	}
 
 	if path[module] {
@@ -61,14 +43,31 @@ func (loader *Loader) activateWithin(
 
 	defer delete(path, module)
 
-	instance, err := loader.build(module, path)
+	started, err := loader.start(path, module)
 
 	if err != nil {
 		return "", err
 	}
 
-	id := loader.fresh()
-	loader.Instances[id] = instance
+	return loader.published.publish(started), nil
+}
 
-	return id, nil
+func (loader *Loader) Ready(id string) bool {
+	started, err := loader.published.find(id)
+
+	return err == nil && loader.acceptsCalls(started)
+}
+
+func (loader *Loader) acceptsCalls(started *instance) bool {
+	state, err := loader.kernel.Inspect(started.thread)
+
+	return err == nil && state == values.Waiting
+}
+
+func (loader *Loader) Lost(id string) bool {
+	started, err := loader.published.find(id)
+
+	return err != nil || slices.ContainsFunc(started.dependencies, func(found dependency) bool {
+		return found.required && loader.Lost(found.provider)
+	})
 }

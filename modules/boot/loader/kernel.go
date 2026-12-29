@@ -14,6 +14,8 @@ type Kernel interface {
 	Retarget(from, to string) error
 	Invoke(provider string, request values.Request) (string, error)
 	Take(call string) ([]byte, bool, error)
+	Receive() (values.Asked, bool, error)
+	Answer(call string, outcome []byte) error
 	Forward(call, process string) error
 	Resume(target string) error
 	Suspend(target string) error
@@ -22,22 +24,16 @@ type Kernel interface {
 	Kill(process string) error
 }
 
-func (loader *Loader) serving(thread string) bool {
-	state, err := loader.kernel.Inspect(thread)
-
-	return err == nil && state == values.Waiting
-}
-
-func (loader *Loader) ended(process string) (values.Ended, bool) {
-	found, err := loader.kernel.Wait(process)
+func hasEnded(kernel Kernel, process string) (values.Ended, bool) {
+	found, err := kernel.Wait(process)
 
 	return found, !errors.Is(err, values.Busy)
 }
 
-func (loader *Loader) stop(process string) error {
-	if _, over := loader.ended(process); over {
+func stopRunning(kernel Kernel, process string) error {
+	if _, over := hasEnded(kernel, process); over {
 		return nil
 	}
 
-	return loader.kernel.Kill(process)
+	return kernel.Kill(process)
 }

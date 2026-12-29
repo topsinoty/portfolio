@@ -11,9 +11,9 @@ import (
 const transition = 5000
 
 func Test_b07_shutdown_lets_admitted_work_end_and_starts_nothing_new(t *testing.T) {
-	controller, stage, epoch := operating(t)
+	controller, system, epoch := operating(t)
 	app := opened(t, controller)
-	domains := stage.domains
+	spawned := len(system.Spawned)
 
 	_, err := controller.Deliver("Input", values.Encode(map[string]any{
 		"process": app,
@@ -23,43 +23,43 @@ func Test_b07_shutdown_lets_admitted_work_end_and_starts_nothing_new(t *testing.
 
 	test.Expect(t, err, "ok")
 
-	stage.released = []string{"work"}
-	stage.answers = nil
+	system.Released = []string{"work"}
+	system.Answers = nil
 	test.Expect(t, controller.Shutdown(epoch), "ok")
 
-	if want := []string{`{"err":{"rejected":{"reason":"CLOSED"}}}`}; !slices.Equal(stage.answers, want) {
-		t.Fatal(stage.answers)
+	if want := []string{`{"err":{"rejected":{"reason":"CLOSED"}}}`}; !slices.Equal(system.Answers, want) {
+		t.Fatal(system.Answers)
 	}
 
-	if len(stage.discarded) != domains || stage.domains != domains || len(stage.reports(t)) > 0 {
-		t.Fatal(stage.discarded, stage.domains, stage.reports(t))
+	if len(system.Left) > 0 || len(system.Spawned) != spawned || len(system.reports(t)) > 0 {
+		t.Fatal(system.Left, system.Spawned, system.reports(t))
 	}
 }
 
 func Test_b07_d05_shutdown_ends_work_that_never_finishes_within_the_bound_and_reports_it_once(t *testing.T) {
-	controller, stage, epoch := operating(t)
+	controller, system, epoch := operating(t)
 	app := opened(t, controller)
 	typed(t, controller, app, launching("hang"))
 
-	begun := stage.clock
+	begun := system.Clock
 	test.Expect(t, controller.Shutdown(epoch), "ok")
 
-	if took := stage.clock - begun; took < transition || took > transition+500 {
+	if took := system.Clock - begun; took < transition || took > transition+500 {
 		t.Fatal(took)
 	}
 
-	if len(stage.discarded) != stage.domains {
-		t.Fatal(stage.discarded, stage.domains)
+	if len(system.Left) > 0 {
+		t.Fatal(system.Left)
 	}
 
-	if got := stage.reports(t); !slices.Equal(got, []string{"tool was stopped before it ended"}) {
+	if got := system.reports(t); !slices.Equal(got, []string{"tool was stopped before it ended"}) {
 		t.Fatal(got)
 	}
 }
 
 func Test_b06_b07_an_application_that_cannot_be_cleaned_up_quarantines_the_environment(t *testing.T) {
-	controller, stage, epoch := operating(t)
-	stage.stuck = stage.domain(opened(t, controller))
+	controller, system, epoch := operating(t)
+	system.Stuck = opened(t, controller)
 
 	test.Expect(t, controller.Shutdown(epoch), "BUSY")
 

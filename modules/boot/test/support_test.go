@@ -5,142 +5,108 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"testing"
 
-	"topsinoty.com/modules/boot/boot"
+	"topsinoty.com/modules/boot/core"
 	"topsinoty.com/modules/boot/loader"
+	"topsinoty.com/modules/boot/test/standin"
 	"topsinoty.com/modules/contracts/test"
 	"topsinoty.com/modules/contracts/values"
-	"topsinoty.com/modules/kernel/kernel"
 )
 
-type scriptedTrap struct {
-	alias     string
-	operation string
-	payload   string
-}
-
-type fake struct {
-	clock          uint64
-	domains        int
-	dispatched     int
-	images         [][]byte
-	interruptTicks uint64
-	weaken         func(*values.Bounds)
-	traps          []scriptedTrap
-	pending        []values.Received
-	answers        []string
-	service        *kernel.Service
-}
-
 type machine struct {
-	*kernel.Service
-	platform *fake
+	*standin.Kernel
+	names    map[string]string
+	initial  []string
+	refusing bool
+	crashing bool
+	weaken   func(*values.Bounds)
 }
 
-func (platform *fake) system() machine {
-	if platform.service == nil {
-		platform.service = &kernel.Service{Kernel: &kernel.Kernel{}, Platform: platform}
-	}
+func powered(initial ...string) (*core.Controller, *machine) {
+	system := &machine{initial: initial, names: map[string]string{}}
+	system.Kernel = standin.New(system.behave)
 
-	return machine{Service: platform.service, platform: platform}
+	return core.New(system), system
 }
 
-func (found machine) Now() (uint64, error) {
-	return found.platform.Now()
-}
-
-func (found machine) Probe() (values.Probed, error) {
+func (system *machine) Probe() (values.Probed, error) {
 	bounds := values.Bounds{
 		TicksPerSecond:  1000,
-		InterruptTicks:  max(found.platform.interruptTicks, 1),
-		TransitionTicks: 5000,
+		InterruptTicks:  1,
+		TransitionTicks: transition,
 		MaxPayloadBytes: 50_331_648,
 		Limits:          values.Limits{MemoryBytes: 268_435_456, Threads: 16, OutstandingCalls: 64},
 	}
 
-	if found.platform.weaken != nil {
-		found.platform.weaken(&bounds)
+	if system.weaken != nil {
+		system.weaken(&bounds)
 	}
-
-	facilities := []string{"os.presentation#Presentation", "os.storage#Storage"}
 
 	return values.Probed{
 		Profiles:   []string{"browser-component"},
-		Facilities: facilities,
+		Facilities: []string{"os.presentation#Presentation", "os.storage#Storage"},
 		Bounds:     bounds,
 	}, nil
 }
 
-func (platform *fake) Prepare(_ string, image []byte) (string, error) {
-	platform.images = append(platform.images, image)
-	platform.domains++
+func (system *machine) behave(entered standin.Entered) standin.Behaviour {
+	behaviour := standin.Behaviour{Result: `{"ok":{"code":7}}`}
 
-	return "domain-" + strconv.Itoa(platform.domains), nil
-}
+	switch entered.Operation {
+	case "":
+		if len(system.Spawned) == 0 {
+			behaviour.Steps = system.initial
+		}
 
-func (platform *fake) Dispatch(_, thread string, _ uint64) (values.Dispatched, error) {
-	platform.dispatched++
+		return behaviour
 
-	if len(platform.traps) == 0 {
-		var code int32
+	case "OpenDesktop", "Finish":
+		return behaviour
 
-		return values.Dispatched{Cause: values.Exit, Code: &code}, nil
+	case "Record":
+		if system.crashing {
+			behaviour.Steps = []string{"crash"}
+		}
+
+		if system.refusing {
+			behaviour.Result = `{"err":{"rejected":{"reason":"BUSY"}}}`
+		}
+
+		return behaviour
 	}
 
-	next := platform.traps[0]
-	platform.traps = platform.traps[1:]
-	payload := strings.ReplaceAll(next.payload, "$thread", thread)
-	platform.pending = []values.Received{
-		{Alias: next.alias, Operation: next.operation, Payload: []byte(payload)},
+	var given struct {
+		Text      string   `json:"text"`
+		Arguments []string `json:"arguments"`
 	}
 
-	return values.Dispatched{Cause: values.Trap}, nil
-}
+	_ = json.Unmarshal([]byte(entered.Payload), &given)
 
-func (platform *fake) Receive(string, string) (values.Received, error) {
-	if len(platform.pending) == 0 {
-		return values.Received{Payload: []byte(`{"ok":{}}`)}, nil
+	switch system.names[entered.Module] {
+	case "desk":
+		behaviour.Steps = []string{asking(loaderRole, entered.Operation, entered.Payload)}
+
+		if entered.Operation == "crash" || entered.Operation == "hang" {
+			behaviour.Steps = []string{entered.Operation}
+		}
+
+	case "app":
+		behaviour.Steps = strings.Fields(given.Text)
+
+	case "tool":
+		behaviour.Steps = given.Arguments
+
+	case "files":
+		behaviour.Steps = []string{"hang"}
 	}
 
-	received := platform.pending[0]
-	platform.pending = platform.pending[1:]
-
-	return received, nil
+	return behaviour
 }
 
-func (platform *fake) Transfer(_, _, entry string, payload []byte) error {
-	if entry == "" {
-		platform.answers = append(platform.answers, string(payload))
-	}
-
-	return nil
-}
-
-func (platform *fake) Interrupt(string) error {
-	return nil
-}
-
-func (platform *fake) Discard(string) error {
-	return nil
-}
-
-func (platform *fake) Now() (uint64, error) {
-	platform.clock++
-
-	return platform.clock, nil
-}
-
-func (platform *fake) Access(string, string, []byte) ([]byte, error) {
-	return []byte(`{"ok":{}}`), nil
-}
-
-func powered() (*boot.Controller, *fake) {
-	platform := &fake{}
-
-	return boot.New(platform.system()), platform
+func asking(service, operation, payload string) string {
+	return service + "." + operation + ":" + payload
 }
 
 func shipped(t *testing.T, path string) []byte {
@@ -201,10 +167,10 @@ func admitting(t *testing.T) *loader.Staging {
 	return loader.NewStaging("browser-component", trusted(t), 32<<20)
 }
 
-func decided(t *testing.T, text []byte) boot.Policy {
+func decided(t *testing.T, text []byte) core.Policy {
 	t.Helper()
 
-	var policy boot.Policy
+	var policy core.Policy
 
 	if err := json.Unmarshal(text, &policy); err != nil {
 		t.Fatal(err)
@@ -213,17 +179,17 @@ func decided(t *testing.T, text []byte) boot.Policy {
 	return policy
 }
 
-func desktopSettings(t *testing.T) boot.Settings {
+func desktopSettings(t *testing.T) core.Settings {
 	t.Helper()
 
-	return boot.Settings{
+	return core.Settings{
 		Profile:  shipped(t, "os/etc/profile.toml"),
 		Policy:   decided(t, shipped(t, "os/etc/policy.json")),
 		Releases: trusted(t),
 	}
 }
 
-func trapSettings(t *testing.T, policyText string) boot.Settings {
+func settingsWith(t *testing.T, policyText string) core.Settings {
 	t.Helper()
 	given := desktopSettings(t)
 	given.Policy = decided(t, []byte(policyText))
@@ -231,15 +197,15 @@ func trapSettings(t *testing.T, policyText string) boot.Settings {
 	return given
 }
 
-func emptyPlan() boot.Plan {
-	return boot.Plan{Profile: "browser-component", Policy: "desktop"}
+func emptyPlan() core.Plan {
+	return core.Plan{Profile: "browser-component", Policy: "desktop"}
 }
 
 func started(
 	t *testing.T,
-	controller *boot.Controller,
-	given boot.Settings,
-	requested boot.Plan,
+	controller *core.Controller,
+	given core.Settings,
+	requested core.Plan,
 ) string {
 	t.Helper()
 

@@ -3,92 +3,65 @@ package boot_test
 import (
 	"testing"
 
-	"topsinoty.com/modules/boot/boot"
+	"topsinoty.com/modules/boot/core"
 	"topsinoty.com/modules/libauthpol"
 )
 
-func Test_every_operation_refuses_an_absent_argument_itself(t *testing.T) {
-	asked := []imported{
-		{"os.process#Process", []string{"Inspect", "Suspend", "Resume", "Kill", "Wait", "ForkThread"}},
-		{"os.kernel#Kernel", []string{"Grant", "Revoke", "Reserve", "Release"}},
-		{loaderRole, []string{
-			"Require", "GetRelease", "Locate", "Deactivate", "Cancel",
-			"Activate", "Unload", "Inspect", "Load", "Replace",
-			"Open", "Show", "Input", "Launch",
-		}},
+func Test_every_loader_operation_refuses_an_absent_argument_itself(t *testing.T) {
+	operations := []string{
+		"Require", "GetRelease", "Locate", "Deactivate", "Cancel",
+		"Activate", "Unload", "Inspect", "Load", "Replace",
+		"Open", "Show", "Input", "Launch",
 	}
 
 	half := map[string]string{
-		"ForkThread": `{"process":"p"}`,
-		"Grant":      `{"right":{"subject":"s","target":"t"}}`,
-		"Reserve":    `{"process":"p","resource":"r"}`,
-		"Require":    `{"role":{"service":"s","version":"v"}}`,
-		"Replace":    `{"instance":"i"}`,
-	}
-
-	reasons := map[string]string{
-		"os.process#Process ForkThread": "INVALID",
-		"os.kernel#Kernel Reserve":      "DENIED",
-		"os.kernel#Kernel Release":      "CLOSED",
-		"os.loader#Loader Inspect":      "INVALID",
-		"os.loader#Loader Load":         "INVALID",
+		"Require": `{"role":{"service":"s","version":"v"}}`,
+		"Replace": `{"instance":"i"}`,
 	}
 
 	var (
-		approve    []libauthpol.Rule
-		traps      []scriptedTrap
-		operations []string
-		wants      []string
+		approve []libauthpol.Rule
+		asks    []string
+		wants   []string
 	)
 
-	for _, wanted := range asked {
-		alias := release(t, wanted.service).Interface
+	for _, operation := range operations {
+		approve = append(approve, libauthpol.Rule{Role: filesRole, Target: loaderRole, Action: operation})
 
-		for _, operation := range wanted.actions {
-			want, listed := reasons[wanted.service+" "+operation]
-
-			if !listed {
-				want = "MISSING"
+		for _, payload := range []string{"{}", "{", half[operation]} {
+			if payload == "" {
+				continue
 			}
 
-			approve = append(approve, libauthpol.Rule{
-				Role:   "os.files#Files",
-				Target: wanted.service,
-				Action: operation,
-			})
+			reason := "MISSING"
 
-			for _, payload := range []string{"{}", "{", half[operation]} {
-				if payload == "" {
-					continue
-				}
-
-				reason := want
-
-				if payload == "{" {
-					reason = "INVALID"
-				}
-
-				traps = append(traps, scriptedTrap{alias: alias, operation: operation, payload: payload})
-				operations = append(operations, operation+" "+payload)
-				wants = append(wants, `{"err":{"rejected":{"reason":"`+reason+`"}}}`)
+			if payload == "{" || operation == "Inspect" || operation == "Load" {
+				reason = "INVALID"
 			}
+
+			asks = append(asks, asking(loaderRole, operation, payload))
+			wants = append(wants, `{"err":{"rejected":{"reason":"`+reason+`"}}}`)
 		}
 	}
 
+	asks = append(asks, asking(loaderRole, "ListReleases", "{"))
+	wants = append(wants, `{"err":{"rejected":{"reason":"INVALID"}}}`)
+	approve = append(approve, libauthpol.Rule{Role: filesRole, Target: loaderRole, Action: "ListReleases"})
+
 	given := desktopSettings(t)
-	given.Policy = boot.Policy{ID: "desktop", Approve: approve}
-	platform := &fake{traps: traps}
-	seed := artifact(t, asked, 0)
+	given.Policy = core.Policy{ID: "desktop", Approve: approve}
+	controller, system := powered(asks...)
+	seed := artifact(t, []imported{{loaderRole, append(operations, "ListReleases")}}, 0)
 
-	started(t, boot.New(platform.system()), given, seeded(t, seed))
+	started(t, controller, given, seeded(t, seed))
 
-	if len(platform.answers) != len(operations) {
-		t.Fatal(len(platform.answers), len(operations))
+	if len(system.Answers) != len(asks) {
+		t.Fatal(len(system.Answers), len(asks))
 	}
 
-	for index, answer := range platform.answers {
+	for index, answer := range system.Answers {
 		if answer != wants[index] {
-			t.Error(operations[index], answer)
+			t.Error(asks[index], answer)
 		}
 	}
 }

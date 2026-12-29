@@ -2,9 +2,8 @@ package component
 
 import (
 	"bytes"
+	"encoding/binary"
 	"slices"
-
-	"topsinoty.com/modules/boot/loader"
 )
 
 const (
@@ -24,40 +23,54 @@ const (
 var header = []byte{0, 'a', 's', 'm', 0x0d, 0, 1, 0}
 
 func Image(imports, exports []string, padding int) []byte {
-	imported := [][]byte{loader.Size(len(imports))}
+	imported := [][]byte{size(len(imports))}
 
-	for _, name := range imports {
+	for _, wanted := range imports {
 		imported = append(
 			imported,
 			[]byte{plainName},
-			loader.Name(name),
+			name(wanted),
 			[]byte{instanceKind},
-			loader.Size(0),
+			size(0),
 		)
 	}
 
-	instances := [][]byte{loader.Size(len(exports))}
+	instances := [][]byte{size(len(exports))}
 
-	exported := [][]byte{loader.Size(len(exports))}
+	exported := [][]byte{size(len(exports))}
 
-	for index, name := range exports {
-		instances = append(instances, []byte{fromExports}, loader.Size(0))
+	for index, provided := range exports {
+		instances = append(instances, []byte{fromExports}, size(0))
 		exported = append(
 			exported,
 			[]byte{plainName},
-			loader.Name(name),
+			name(provided),
 			[]byte{instanceKind},
-			loader.Size(len(imports)+index),
+			size(len(imports)+index),
 			[]byte{untyped},
 		)
 	}
 
 	return slices.Concat(
 		header,
-		loader.Section(typesID, loader.Size(1), []byte{instanceType, noDeclarations}),
-		loader.Section(importsID, imported...),
-		loader.Section(instancesID, instances...),
-		loader.Section(exportsID, exported...),
-		loader.Section(customID, loader.Name("padding"), bytes.Repeat([]byte{0}, padding)),
+		section(typesID, size(1), []byte{instanceType, noDeclarations}),
+		section(importsID, imported...),
+		section(instancesID, instances...),
+		section(exportsID, exported...),
+		section(customID, name("padding"), bytes.Repeat([]byte{0}, padding)),
 	)
+}
+
+func section(id byte, contents ...[]byte) []byte {
+	joined := slices.Concat(contents...)
+
+	return slices.Concat([]byte{id}, size(len(joined)), joined)
+}
+
+func name(text string) []byte {
+	return append(size(len(text)), text...)
+}
+
+func size(count int) []byte {
+	return binary.AppendUvarint([]byte{}, uint64(count))
 }

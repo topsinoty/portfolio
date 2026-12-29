@@ -1,6 +1,8 @@
 package loader
 
 import (
+	"maps"
+	"slices"
 	"unicode/utf8"
 
 	"topsinoty.com/modules/contracts/input"
@@ -45,12 +47,34 @@ func (manifest Manifest) exportsTwice() bool {
 	return len(exported) != len(manifest.Exports)
 }
 
-func (manifest Manifest) contracts() []values.Contract {
-	var all []values.Contract
+func (manifest Manifest) exportsService(service string) bool {
+	return slices.ContainsFunc(manifest.Exports, func(exported values.Contract) bool {
+		return exported.Service == service
+	})
+}
 
-	for _, found := range manifest.Imports {
-		all = append(all, found.Contract)
+func (manifest Manifest) pins(bundles [][]byte) bool {
+	pinned := map[values.Contract]bool{}
+
+	for _, wanted := range manifest.Imports {
+		pinned[wanted.Contract] = true
 	}
 
-	return append(all, manifest.Exports...)
+	for _, exported := range manifest.Exports {
+		pinned[exported] = true
+	}
+
+	expected := map[string]bool{}
+
+	for contract := range pinned {
+		expected[contract.Pin] = true
+	}
+
+	carried := map[string]bool{}
+
+	for _, bundle := range bundles {
+		carried[values.Pin(bundle)] = true
+	}
+
+	return len(bundles) == len(pinned) && maps.Equal(carried, expected)
 }

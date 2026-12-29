@@ -1,71 +1,31 @@
 package loader_test
 
 import (
+	"encoding/json"
 	"fmt"
-	"strconv"
 	"strings"
 	"testing"
 
 	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/boot/loader/test/component"
+	"topsinoty.com/modules/boot/test/standin"
 	"topsinoty.com/modules/contracts/test"
 	"topsinoty.com/modules/contracts/values"
-	"topsinoty.com/modules/kernel/kernel"
 	"topsinoty.com/modules/libauthpol"
 )
 
-type fake struct {
-	domains int
-	refuse  *int
-	answers []string
-	entered []string
-	outcome string
-}
+const (
+	programService     = "os.program#Program"
+	applicationService = "os.application#Application"
+	transition         = 100
+)
 
-func (platform *fake) Prepare(string, []byte) (string, error) {
-	if platform.refuse != nil && platform.domains >= *platform.refuse {
-		return "", values.Exhausted
-	}
-
-	platform.domains++
-
-	return "domain-" + strconv.Itoa(platform.domains), nil
-}
-
-func (platform *fake) Dispatch(string, string, uint64) (values.Dispatched, error) {
-	var code int32
-
-	return values.Dispatched{Cause: values.Exit, Code: &code}, nil
-}
-
-func (platform *fake) Receive(string, string) (values.Received, error) {
-	return values.Received{Payload: []byte(platform.outcome)}, nil
-}
-
-func (platform *fake) Transfer(_, _, entry string, payload []byte) error {
-	if entry == "" {
-		platform.answers = append(platform.answers, string(payload))
-	} else {
-		platform.entered = append(platform.entered, entry+" "+string(payload))
-	}
-
-	return nil
-}
-
-func (platform *fake) Interrupt(string) error {
-	return nil
-}
-
-func (platform *fake) Discard(string) error {
-	return nil
-}
-
-func (platform *fake) Now() (uint64, error) {
-	return 0, nil
-}
-
-func (platform *fake) Access(string, string, []byte) ([]byte, error) {
-	return []byte(`{"ok":{}}`), nil
+type assembly struct {
+	*loader.Loader
+	staging *loader.Staging
+	kernel  *standin.Kernel
+	holding bool
+	result  string
 }
 
 func bundle(service string) []byte {
@@ -77,10 +37,10 @@ func contract(service string) values.Contract {
 
 	switch service {
 	case "Program":
-		name = loader.Program
+		name = programService
 
 	case "Application":
-		name = loader.Application
+		name = applicationService
 	}
 
 	return values.Contract{Service: name, Version: "1", Pin: values.Pin(bundle(service))}
@@ -104,67 +64,156 @@ func catalog() []loader.Release {
 	return releases
 }
 
-func fresh(service loader.Kernel) *loader.Loader {
+func newStaging() *loader.Staging {
+	return loader.NewStaging("browser-component", catalog(), 1<<20)
+}
+
+func approving() loader.Policy {
 	approved := libauthpol.Policy{}
 
 	for _, role := range []string{"A", "B", "C", "D", "F"} {
-		for _, target := range []string{"demo#A", "demo#B", "demo#C"} {
-			approved[libauthpol.Rule{Role: "demo#" + role, Target: target, Action: "Call"}] = true
+		for _, target := range []string{"demo#A", "demo#B", "demo#C", programService} {
+			for _, action := range []string{"Call", "Run"} {
+				approved[libauthpol.Rule{Role: "demo#" + role, Target: target, Action: action}] = true
+			}
 		}
 	}
 
-	staging := loader.NewStaging("browser-component", catalog(), 1<<20)
-
-	return loader.New("e1", staging, loader.Policy{Ceiling: ceiling, Approved: approved}, service)
+	return loader.Policy{Ceiling: ceiling, Approved: approved, TransitionTicks: transition}
 }
 
-func assembled(t *testing.T) (*loader.Loader, *kernel.Kernel, *fake) {
+func assembled(t *testing.T) *assembly {
 	t.Helper()
 
-	booted, platform := epoch(t), &fake{}
-
-	return fresh(system(booted, platform)), booted, platform
+	return assembledWith(t, approving())
 }
 
-func stage(t *testing.T, loading interface{ Load([]byte) (string, error) }, described spec) {
+func assembledWith(t *testing.T, policy loader.Policy) *assembly {
 	t.Helper()
 
-	_, err := loading.Load(artifact(described))
+	loading := &assembly{staging: newStaging(), result: `{"ok":{}}`}
+	loading.kernel = standin.New(loading.behave)
+	loading.Loader = loader.New("e1", loading.staging, policy, loading.kernel)
+	test.Expect(t, loading.kernel.Initialize("e1", "policy", values.Capacity{}), "ok")
+
+	return loading
+}
+
+func (loading *assembly) behave(entered standin.Entered) standin.Behaviour {
+	behaviour := standin.Behaviour{Result: loading.result}
+
+	if loading.holding && entered.Operation != "" {
+		behaviour.Steps = []string{"hold"}
+	}
+
+	return behaviour
+}
+
+func (loading *assembly) stage(t *testing.T, described spec) string {
+	t.Helper()
+
+	stage, err := loading.staging.Load(artifact(described))
+	test.Expect(t, err, "ok")
+
+	return stage.Module
+}
+
+func (loading *assembly) require(t *testing.T, service string) (instance, process string) {
+	t.Helper()
+
+	instance, err := loading.Require(contract(service))
+	test.Expect(t, err, "ok")
+	process, err = loading.Locate(instance)
+	test.Expect(t, err, "ok")
+
+	return instance, process
+}
+
+func (loading *assembly) run(t *testing.T) {
+	t.Helper()
+
+	_, err := loading.kernel.Run(50)
 	test.Expect(t, err, "ok")
 }
 
-func epoch(t *testing.T) *kernel.Kernel {
+func (loading *assembly) applyChanges(t *testing.T, now uint64) bool {
 	t.Helper()
 
-	capacity := values.Capacity{
-		Limits:           ceiling,
-		MemoryBytes:      4000,
-		Threads:          64,
-		OutstandingCalls: 64,
-		Leases:           64,
-		ControlThreads:   1,
-		Queue:            4,
-		MaxPayloadBytes:  64,
-		Budget:           50,
-	}
+	moved, err := loading.ApplyProcessChanges(now)
+	test.Expect(t, err, "ok")
 
-	var booted kernel.Kernel
-
-	if err := booted.Initialize(kernel.Controller, "e1", "policy", capacity); err != nil {
-		t.Fatal(err)
-	}
-
-	return &booted
+	return moved
 }
 
-func live(booted *kernel.Kernel) *kernel.Epoch {
-	current, _ := booted.Epoch()
+type fields map[string]any
 
-	return current
+type answer struct {
+	Module      string
+	Instance    string
+	Process     string
+	Replacement string
 }
 
-func system(booted *kernel.Kernel, platform *fake) *kernel.Service {
-	return &kernel.Service{Kernel: booted, Platform: platform}
+func (loading *assembly) request(t *testing.T, caller, operation string, input fields) (call string) {
+	t.Helper()
+
+	call, err := loading.kernel.AskLoader(caller, values.Request{
+		Service:   "os.loader#Loader",
+		Operation: operation,
+		Payload:   values.Encode(input),
+	})
+
+	test.Expect(t, err, "ok")
+	_, err = loading.ServeRequests(0)
+	test.Expect(t, err, "ok")
+
+	return call
+}
+
+func (loading *assembly) outcome(t *testing.T, call string) (answer, error) {
+	t.Helper()
+
+	outcome, answered, _ := loading.kernel.Take(call)
+
+	if !answered {
+		t.Fatal("no answer")
+	}
+
+	var found answer
+
+	output, err := values.Decode(outcome)
+	_ = json.Unmarshal(output, &found)
+
+	return found, err
+}
+
+func (loading *assembly) ask(t *testing.T, caller, operation string, input fields) (answer, error) {
+	t.Helper()
+
+	return loading.outcome(t, loading.request(t, caller, operation, input))
+}
+
+func (loading *assembly) tell(t *testing.T, caller, operation string, input fields) error {
+	t.Helper()
+
+	_, err := loading.ask(t, caller, operation, input)
+
+	return err
+}
+
+func (loading *assembly) replace(t *testing.T, instance string, successor spec) (call string) {
+	t.Helper()
+
+	return loading.request(t, "", "Replace", fields{"instance": instance, "artifact": artifact(successor)})
+}
+
+func (loading *assembly) replacement(t *testing.T, call, want string) string {
+	t.Helper()
+
+	found, err := loading.outcome(t, call)
+	test.Expect(t, err, want)
+
+	return found.Replacement
 }
 
 type imported struct {
@@ -246,14 +295,4 @@ func artifact(described spec) []byte {
 	image := component.Image(imports, exports, 0)
 
 	return loader.Pack(image, []byte(manifest(described, image)), bundles)
-}
-
-func run(booted *kernel.Kernel, platform kernel.Platform) {
-	for {
-		turn, err := live(booted).Turn(platform)
-
-		if err != nil || turn.Idle {
-			return
-		}
-	}
 }

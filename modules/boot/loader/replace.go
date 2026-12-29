@@ -2,165 +2,132 @@ package loader
 
 import (
 	"errors"
-	"maps"
 	"slices"
 
 	"topsinoty.com/modules/contracts/values"
 )
 
-type choice struct {
-	role     values.Contract
-	previous string
+type replacement struct {
+	old             string
+	candidate       *instance
+	call            string
+	deadline        uint64
+	previousChoices choices
 }
 
-type Replacement struct {
-	Old       string
-	Candidate *Instance
-	Waiter    string
-	Deadline  uint64
-	choices   []choice
+type replacements struct {
+	waiting []replacement
 }
 
-type Settled struct {
-	Waiter      string
-	Replacement string
-	Err         error
+func (replacements *replacements) replaces(id string) bool {
+	return slices.ContainsFunc(replacements.waiting, func(made replacement) bool { return made.old == id })
 }
 
-func (loader *Loader) Replace(
-	instance string,
-	artifact []byte,
-	waiter string,
-	deadline uint64,
-) error {
-	old, known := loader.Instances[instance]
+func (replacements *replacements) add(made replacement) {
+	replacements.waiting = append(replacements.waiting, made)
+}
 
-	if !known {
-		return values.Missing
+func (replacements *replacements) remove(old string) {
+	replacements.waiting = slices.DeleteFunc(replacements.waiting, func(made replacement) bool {
+		return made.old == old
+	})
+}
+
+func (loader *Loader) replace(id string, artifact []byte, call string, now uint64) error {
+	old, err := loader.published.find(id)
+
+	if err != nil {
+		return err
 	}
 
-	if slices.ContainsFunc(loader.Replacing, func(found Replacement) bool { return found.Old == instance }) {
+	if loader.replacements.replaces(id) {
 		return values.Busy
 	}
 
-	module, err := loader.Load(artifact)
+	stage, err := loader.staging.Load(artifact)
 
 	if err != nil {
 		return err
 	}
 
-	exports := set(loader.Staged[module].Manifest.Exports)
-
-	if !maps.Equal(exports, set(old.Exports)) {
+	if !sameContracts(stage.Manifest.Exports, old.exports) {
 		return values.Invalid
 	}
 
-	var choices []choice
-
-	for role := range exports {
-		choices = append(choices, choice{role: role, previous: loader.Choices[role]})
-		loader.Choices[role] = module
-	}
-
-	candidate, err := loader.build(module, map[string]bool{})
+	previous := loader.staging.chooseForAll(old.exports, stage.Module)
+	candidate, err := loader.start(activating{}, stage.Module)
 
 	if err != nil {
-		loader.restore(choices)
+		loader.staging.restore(previous)
 
 		return err
 	}
 
-	loader.Replacing = append(loader.Replacing, Replacement{
-		Old:       instance,
-		Candidate: candidate,
-		Waiter:    waiter,
-		Deadline:  deadline,
-		choices:   choices,
+	loader.replacements.add(replacement{
+		old:             id,
+		candidate:       candidate,
+		call:            call,
+		deadline:        values.Saturating(now, loader.policy.TransitionTicks),
+		previousChoices: previous,
 	})
 
 	return nil
 }
 
-func (loader *Loader) restore(choices []choice) {
-	for _, chosen := range choices {
-		if chosen.previous == "" {
-			delete(loader.Choices, chosen.role)
-		} else {
-			loader.Choices[chosen.role] = chosen.previous
-		}
-	}
+func sameContracts(first, second []values.Contract) bool {
+	return len(first) == len(second) && !slices.ContainsFunc(first, func(exported values.Contract) bool {
+		return !slices.Contains(second, exported)
+	})
 }
 
-func (loader *Loader) Settle(now uint64) ([]Settled, error) {
-	var (
-		settled []Settled
-		pending []Replacement
-		refused error
-	)
+func (loader *Loader) concludeReplacements(now uint64) (concluded bool, refused error) {
+	for _, waiting := range slices.Clone(loader.replacements.waiting) {
+		_, over := hasEnded(loader.kernel, waiting.candidate.process)
 
-	for _, waiting := range loader.Replacing {
-		process := waiting.Candidate.Process
-		_, over := loader.ended(process)
-
-		result := Settled{Waiter: waiting.Waiter}
+		var (
+			successor string
+			failure   error
+		)
 
 		switch {
 		case over:
-			result.Err = values.Failed
-		case loader.serving(waiting.Candidate.Thread):
-			result.Replacement, result.Err = loader.cutOver(waiting.Old, waiting.Candidate)
-		case now > waiting.Deadline:
-			result.Err = values.Timeout
+			failure = values.Failed
+		case loader.acceptsCalls(waiting.candidate):
+			successor, failure = loader.cutOver(waiting)
+		case now > waiting.deadline:
+			failure = values.Timeout
 		default:
-			pending = append(pending, waiting)
-
 			continue
 		}
 
-		if result.Err != nil {
-			loader.restore(waiting.choices)
+		concluded = true
+		loader.replacements.remove(waiting.old)
 
-			refused = errors.Join(refused, loader.stop(process))
+		if failure != nil {
+			loader.staging.restore(waiting.previousChoices)
+
+			refused = errors.Join(refused, stopRunning(loader.kernel, waiting.candidate.process))
 		}
 
-		settled = append(settled, result)
+		unanswered := loader.reply(waiting.call, output{"replacement": successor}, failure)
+		refused = errors.Join(refused, unanswered)
 	}
 
-	loader.Replacing = pending
-
-	return settled, refused
+	return concluded, refused
 }
 
-func (loader *Loader) cutOver(old string, candidate *Instance) (string, error) {
-	previous, known := loader.Instances[old]
-
-	if !known {
-		return "", values.Missing
-	}
-
-	if err := loader.kernel.Retarget(previous.Process, candidate.Process); err != nil {
+func (loader *Loader) cutOver(waiting replacement) (successor string, err error) {
+	if err := loader.withdraw(waiting.old, waiting.candidate.process); err != nil {
 		return "", err
 	}
 
-	loader.unpublish(old)
-
-	id := loader.fresh()
+	successor = loader.published.publish(waiting.candidate)
 
 	for user := range loader.running() {
-		if user == candidate {
-			continue
-		}
-
-		for _, providers := range [][]string{user.Providers, user.Required} {
-			for index, provider := range providers {
-				if provider == old {
-					providers[index] = id
-				}
-			}
+		if user != waiting.candidate {
+			user.follow(waiting.old, successor)
 		}
 	}
 
-	loader.Instances[id] = candidate
-
-	return id, nil
+	return successor, nil
 }

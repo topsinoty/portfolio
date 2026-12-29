@@ -4,100 +4,121 @@ import (
 	"strings"
 	"testing"
 
-	"topsinoty.com/modules/contracts/test"
 	"topsinoty.com/modules/contracts/values"
-	"topsinoty.com/modules/kernel/kernel"
 )
 
+func Test_r01_r02_reservations_never_overcommit_and_a_lease_releases_once(t *testing.T) {
+	machine := booted(t)
+	first := machine.spawn()
+	second := machine.spawn()
+	reserve := func(process started, resource string, amount uint64, want string) string {
+		lease, err := machine.Reserve(process.id, resource, amount)
+		machine.expect(err, want)
+
+		return lease
+	}
+
+	reserve(first, values.Memory, 0, "INVALID")
+	reserve(first, values.Memory, 1000, "ok")
+	reserve(first, values.Memory, 1, "EXHAUSTED")
+	reserve(second, values.Memory, 600, "EXHAUSTED")
+	reserve(first, "display", 2, "INVALID")
+
+	lease := reserve(first, "display", 1, "ok")
+	reserve(second, "display", 1, "BUSY")
+	machine.expect(machine.Release(lease), "ok")
+	machine.expect(machine.Release(lease), "CLOSED")
+	reserve(second, "display", 1, "ok")
+	reserve(started{id: "e1:process:absent"}, "other", 1, "MISSING")
+}
+
 func Test_r03_each_lease_lives_until_its_holder_ends_and_the_last_end_reclaims_everything(t *testing.T) {
-	machine, platform := booted(t), scripted()
+	machine := booted(t)
+	first, second, grant := machine.linked()
+	other := machine.spawn()
+	leases := map[string]string{}
 
-	first, second, _ := linked(t, machine, platform)
+	for _, holder := range []started{first, second} {
+		lease, err := machine.Reserve(holder.id, values.Memory, 500)
+		machine.expect(err, "ok")
 
-	for _, holder := range []string{first, second} {
-		_, err := current(machine).Reserve(kernel.Loader, holder, values.Memory, 500)
-		test.Expect(t, err, "ok")
+		leases[holder.id] = lease
 	}
 
-	test.Expect(t, current(machine).Kill(kernel.Loader, first, platform), "ok")
+	machine.expect(machine.Kill(first.id), "ok")
+	machine.expect(machine.Release(leases[first.id]), "CLOSED")
+	machine.expect(machine.Unlink(first.id, "echo"), "MISSING")
+	machine.expect(machine.Revoke(grant), "MISSING")
 
-	if reserved := current(machine).Reserved(values.Memory); reserved != 500 {
-		t.Fatal(reserved)
-	}
+	_, err := machine.Reserve(other.id, values.Memory, 1000)
+	machine.expect(err, "ok")
+	_, err = machine.Reserve(second.id, values.Memory, 1)
+	machine.expect(err, "EXHAUSTED")
+	_, err = machine.Reserve(first.id, values.Memory, 1)
+	machine.expect(err, "CLOSED")
 
-	for _, lease := range current(machine).Leases {
-		if lease.Process != second {
-			t.Fatal(lease)
+	machine.expect(machine.Kill(second.id), "ok")
+	machine.expect(machine.Release(leases[second.id]), "CLOSED")
+	_, err = machine.Reserve(machine.spawn().id, values.Memory, 500)
+	machine.expect(err, "ok")
+}
+
+func Test_r03_a_finished_call_leaves_no_thread_behind_and_a_forked_thread_stays_terminated(t *testing.T) {
+	machine := booted(t)
+	provider := machine.serving()
+	forked, err := machine.ForkThread(provider.id, "work")
+	machine.expect(err, "ok")
+	machine.drain()
+
+	for range 20 {
+		_, finished := machine.invoke(provider, "{}")
+		call, withdrawn := machine.invoke(provider, "{}")
+		machine.expect(machine.Abandon(call), "CANCELLED")
+		machine.drain()
+
+		for _, thread := range []string{finished, withdrawn} {
+			_, err := machine.Inspect(thread)
+			machine.expect(err, "MISSING")
 		}
 	}
 
-	test.Expect(t, current(machine).Kill(kernel.Loader, second, platform), "ok")
-
-	live := current(machine)
-
-	if live.Reserved(values.Memory) != 0 || len(live.Links) > 0 || len(live.Grants) > 0 {
-		t.Fatal(live.Leases, live.Links, live.Grants)
-	}
+	machine.expect(machine.Resume(forked), "CLOSED")
 }
 
 func Test_r04_kill_completes_with_every_ordinary_quota_exhausted(t *testing.T) {
-	machine, platform := booted(t), scripted()
-	staged := values.Staged{Module: "m", Profile: "browser-component", Image: []byte("i"), Limits: limits()}
-	test.Expect(t, current(machine).Stage(kernel.Loader, staged), "ok")
+	machine := booted(t)
 
-	var processes []string
+	fill := func() []started {
+		var processes []started
 
-	for {
-		process, err := current(machine).Spawn(kernel.Loader, staged.Module, platform)
-
-		if err != nil {
-			break
+		for range capacity().Threads - capacity().ControlThreads {
+			processes = append(processes, machine.spawn())
 		}
 
-		processes = append(processes, process)
-	}
+		_, _, err := machine.Spawn("module")
+		machine.expect(err, "EXHAUSTED")
+		_, err = machine.ForkThread(processes[0].id, "work")
+		machine.expect(err, "EXHAUSTED")
 
-	first := processes[0]
-
-	for !reserving(machine, first) {
-	}
-
-	for {
-		_, err := current(machine).ForkThread(kernel.Loader, first, "work", []byte("{}"), platform)
-
-		if err != nil {
-			break
+		for range 10 {
+			_, err := machine.Reserve(processes[0].id, values.Memory, 100)
+			machine.expect(err, "ok")
 		}
+
+		_, err = machine.Reserve(processes[0].id, values.Memory, 100)
+		machine.expect(err, "EXHAUSTED")
+
+		return processes
 	}
 
-	_, err := current(machine).Reserve(kernel.Caller{Process: first}, first, values.Memory, 100)
-	test.Expect(t, err, "EXHAUSTED")
-
-	if len(processes) < 2 {
-		t.Fatal(processes)
-	}
-
-	for _, process := range processes {
-		test.Expect(t, current(machine).Kill(kernel.Loader, process, platform), "ok")
-
-		ended, _ := current(machine).Wait(kernel.Loader, process)
-
-		if ended.End != values.Killed || ended.Code != nil {
-			t.Fatal(ended)
+	for range 2 {
+		for _, process := range fill() {
+			machine.expect(machine.Kill(process.id), "ok")
+			machine.ends(values.Killed, process)
 		}
 	}
 
-	if current(machine).Reserved(values.Memory) != 0 || current(machine).LiveThreads() != 0 {
-		t.Fatal(current(machine).Leases, current(machine).LiveThreads())
-	}
-
-	if process := spawn(t, machine, platform); !strings.HasPrefix(process, "e1:") {
+	if process := machine.spawn(); !strings.HasPrefix(process.id, "e1:") {
 		t.Fatal(process)
 	}
-}
-
-func reserving(machine *kernel.Kernel, process string) bool {
-	_, err := current(machine).Reserve(kernel.Loader, process, values.Memory, 100)
-
-	return err != nil
 }

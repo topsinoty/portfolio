@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"topsinoty.com/modules/boot/boot"
+	"topsinoty.com/modules/boot/core"
 	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/boot/loader/test/component"
 	"topsinoty.com/modules/contracts/values"
@@ -80,7 +80,7 @@ func artifact(t *testing.T, imports []imported, padding int) []byte {
 	return packed(t, "files", filesRole, imports, padding)
 }
 
-func filling(t *testing.T, service string, seeds ...[]byte) boot.Plan {
+func filling(t *testing.T, service string, seeds ...[]byte) core.Plan {
 	t.Helper()
 
 	requested := emptyPlan()
@@ -90,13 +90,13 @@ func filling(t *testing.T, service string, seeds ...[]byte) boot.Plan {
 	return requested
 }
 
-func seeded(t *testing.T, seeds ...[]byte) boot.Plan {
+func seeded(t *testing.T, seeds ...[]byte) core.Plan {
 	t.Helper()
 
 	return filling(t, filesRole, seeds...)
 }
 
-func desktopPlan(t *testing.T) boot.Plan {
+func desktopPlan(t *testing.T) core.Plan {
 	t.Helper()
 
 	return filling(t, desktopRole, packed(t, "desk", desktopRole, []imported{}, 0))

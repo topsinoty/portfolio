@@ -1,109 +1,94 @@
 package kernel_test
 
 import (
-	"maps"
-	"slices"
 	"testing"
 
-	"topsinoty.com/modules/contracts/test"
 	"topsinoty.com/modules/contracts/values"
-	"topsinoty.com/modules/kernel/kernel"
 )
 
-func admitted(machine *kernel.Kernel, platform kernel.Platform, caller string) string {
-	for {
-		turn, err := current(machine).Turn(platform)
+func (machine *machine) held(consumer started) string {
+	machine.t.Helper()
+	machine.platform.trap(consumer.thread, "echo", "Say", `{"n":1}`)
+	machine.stepUntil(func() bool { return len(machine.platform.entries) > 0 })
 
-		if err != nil || turn.Idle {
-			return ""
-		}
+	handler := machine.lastEntered()
+	machine.platform.script[handler] = yielding(2)
+	machine.platform.results[handler] = `{"ok":{"n":1}}`
 
-		for _, id := range slices.Sorted(maps.Keys(current(machine).Calls)) {
-			if call := current(machine).Calls[id]; call.CallerThread == caller && call.Handler != "" {
-				return call.Handler
-			}
-		}
-	}
+	return handler
 }
 
 func Test_l09_a_call_admitted_before_cutover_drains_on_the_old_provider_and_a_later_call_runs_on_the_successor(
 	t *testing.T,
 ) {
-	machine, platform := booted(t), scripted()
-	consumer, old, _ := linked(t, machine, platform)
-	successor := spawn(t, machine, platform)
-	test.Expect(t, current(machine).Resume(kernel.Loader, successor), "ok")
-	first := initial(machine, consumer)
-	platform.script[first] = []values.Dispatched{{Cause: values.Trap}}
-	platform.traps[first] = []values.Received{{Alias: "echo", Operation: "Say", Payload: []byte(`{"n":1}`)}}
-	held := admitted(machine, platform, first)
-	platform.script[held] = []values.Dispatched{{Cause: values.Yield}, {Cause: values.Yield}}
-	platform.results[held] = []byte(`{"ok":{"n":1}}`)
+	machine := booted(t)
+	consumer, old, _ := machine.linked()
+	successor := machine.running()
+	held := machine.held(consumer)
+	machine.expect(machine.Retarget(old.id, successor.id), "ok")
 
-	test.Expect(t, current(machine).Retarget(kernel.Caller{Process: consumer}, old, successor), "DENIED")
-	test.Expect(t, current(machine).Retarget(kernel.Loader, old, successor), "ok")
-	second, _ := current(machine).ForkThread(kernel.Loader, consumer, "demo#Run", []byte("{}"), platform)
-	platform.script[second] = []values.Dispatched{{Cause: values.Trap}}
-	platform.traps[second] = []values.Received{{Alias: "echo", Operation: "Say", Payload: []byte(`{"n":2}`)}}
-	later := admitted(machine, platform, second)
-	platform.results[later] = []byte(`{"ok":{"n":2}}`)
+	second, err := machine.ForkThread(consumer.id, "demo#Run")
+	machine.expect(err, "ok")
+	machine.platform.trap(second, "echo", "Say", `{"n":2}`)
+	machine.stepUntil(func() bool { return len(machine.platform.entries) > 2 })
 
-	if current(machine).Threads[held].Process != old || current(machine).Threads[later].Process != successor {
-		t.Fatal(held, later)
+	later := machine.lastEntered()
+	machine.platform.results[later] = `{"ok":{"n":2}}`
+
+	if from, to := machine.platform.entriesOf(held)[0], machine.platform.entriesOf(later)[0]; from.domain != old.domain ||
+		to.domain != successor.domain {
+		t.Fatal(from, to)
 	}
 
-	drain(machine, platform)
+	machine.drain()
+	machine.same(machine.platform.answered[consumer.thread], []string{`{"ok":{"n":1}}`})
+	machine.same(machine.platform.answered[second], []string{`{"ok":{"n":2}}`})
 
-	if got := platform.answers(first); !slices.Equal(got, []string{`{"ok":{"n":1}}`}) {
-		t.Fatal(got)
-	}
-
-	if got := platform.answers(second); !slices.Equal(got, []string{`{"ok":{"n":2}}`}) {
-		t.Fatal(got)
-	}
-
-	runs := 0
-
-	for _, thread := range platform.dispatched {
-		if thread == held {
-			runs++
-		}
-	}
-
-	if runs < 3 {
+	if runs := machine.platform.runs(held); runs != 3 {
 		t.Fatal(runs)
 	}
 }
 
 func Test_l07_l09_l10_a_withdrawn_provider_drains_its_admitted_call_and_a_later_call_is_missing(t *testing.T) {
-	machine, platform := booted(t), scripted()
-	consumer, old, _ := linked(t, machine, platform)
-	_, err := current(machine).Reserve(kernel.Loader, old, "display", 1)
-	test.Expect(t, err, "ok")
+	machine := booted(t)
+	consumer, old, _ := machine.linked()
+	lease, err := machine.Reserve(old.id, "display", 1)
+	machine.expect(err, "ok")
+	machine.held(consumer)
+	machine.expect(machine.Retarget(old.id, values.AbsentProvider), "ok")
 
-	first := initial(machine, consumer)
-	platform.script[first] = []values.Dispatched{{Cause: values.Trap}}
-	platform.traps[first] = []values.Received{{Alias: "echo", Operation: "Say", Payload: []byte(`{"n":1}`)}}
-	held := admitted(machine, platform, first)
-	platform.script[held] = []values.Dispatched{{Cause: values.Yield}, {Cause: values.Yield}}
-	platform.results[held] = []byte(`{"ok":{"n":1}}`)
+	machine.same([]string{machine.ask(consumer, "echo", "Say", "{}")}, []string{missing})
+	machine.same(machine.platform.answered[consumer.thread], []string{`{"ok":{"n":1}}`})
+	machine.ends(values.Killed, old)
+	machine.expect(machine.Release(lease), "CLOSED")
+}
 
-	test.Expect(t, current(machine).Retarget(kernel.Loader, old, values.AbsentProvider), "ok")
+func Test_l08_l09_retarget_is_busy_under_an_exclusive_lease_and_then_ends_the_old_provider(t *testing.T) {
+	machine := booted(t)
+	_, old, _ := machine.linked()
+	successor := machine.spawn()
+	lease, err := machine.Reserve(old.id, "display", 1)
+	machine.expect(err, "ok")
+	machine.expect(machine.Retarget(old.id, successor.id), "BUSY")
+	machine.expect(machine.Release(lease), "ok")
+	machine.expect(machine.Retarget(old.id, successor.id), "ok")
+	machine.drain()
 
-	second, _ := current(machine).ForkThread(kernel.Loader, consumer, "demo#Run", []byte("{}"), platform)
-	platform.script[second] = []values.Dispatched{{Cause: values.Trap}}
-	platform.traps[second] = []values.Received{{Alias: "echo", Operation: "Say", Payload: []byte(`{"n":2}`)}}
-	drain(machine, platform)
+	machine.ends(values.Killed, old)
+	machine.expect(machine.Retarget(old.id, successor.id), "MISSING")
+	_, err = machine.Wait(successor.id)
+	machine.expect(err, "BUSY")
+}
 
-	if got := platform.answers(first); !slices.Equal(got, []string{`{"ok":{"n":1}}`}) {
-		t.Fatal(got)
-	}
+func Test_l07_a_withdrawn_provider_ends_without_waiting_for_a_call_its_caller_gave_up(t *testing.T) {
+	machine := booted(t)
+	provider := machine.serving()
+	hung, running := machine.invoke(provider, "{}")
+	machine.platform.script[running] = yielding(100)
+	machine.stepUntilEntered(running)
+	machine.expect(machine.Abandon(hung), "UNKNOWN")
+	machine.expect(machine.Retarget(provider.id, values.AbsentProvider), "ok")
+	machine.step()
 
-	if got := platform.answers(second); !slices.Equal(got, []string{`{"err":{"rejected":{"reason":"MISSING"}}}`}) {
-		t.Fatal(got)
-	}
-
-	if current(machine).Processes[old].End == nil || len(current(machine).Leases) > 0 {
-		t.Fatal(current(machine).Processes[old], current(machine).Leases)
-	}
+	machine.ends(values.Killed, provider)
 }

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"topsinoty.com/modules/boot/boot"
+	"topsinoty.com/modules/boot/core"
 	"topsinoty.com/modules/contracts/test"
 	"topsinoty.com/modules/contracts/values"
 )
@@ -18,61 +18,62 @@ func Test_b05_a_provider_calls_the_kernel_and_the_loader_before_it_is_ready(t *t
 		0,
 	)
 
-	platform := &fake{traps: []scriptedTrap{
-		{"os:process/process@0.5.0", "Inspect", `{"target":"$thread"}`},
-		{"os:loader/loader@0.5.0", "Load", carrying(artifact(t, []imported{}, 4<<20))},
-	}}
+	controller, system := powered(
+		asking(processRole, "Inspect", `{"target":"$thread"}`),
+		asking(loaderRole, "Load", carrying(artifact(t, []imported{}, 4<<20))),
+	)
 
-	started(t, boot.New(platform.system()), trapSettings(t, trapPolicy), seeded(t, seed))
+	started(t, controller, settingsWith(t, trapPolicy), seeded(t, seed))
 
-	if len(platform.answers) < 2 || platform.answers[0] != `{"ok":{"state":"WAITING"}}` {
-		t.Fatal(platform.answers)
+	if len(system.Answers) < 2 || system.Answers[0] != `{"ok":{"state":"WAITING"}}` {
+		t.Fatal(system.Answers)
 	}
 
-	if !strings.HasPrefix(platform.answers[1], `{"ok":{"module":"sha256:`) {
-		t.Fatal(platform.answers[1][:min(80, len(platform.answers[1]))])
+	if !strings.HasPrefix(system.Answers[1], `{"ok":{"module":"sha256:`) {
+		t.Fatal(system.Answers[1][:min(80, len(system.Answers[1]))])
 	}
 
-	if platform.domains != 1 {
-		t.Fatal(platform.domains)
+	if len(system.Spawned) != 1 {
+		t.Fatal(system.Spawned)
 	}
 }
 
 func Test_b04_two_candidates_without_a_choice_conflict_and_a_choice_starts_only_that_one(t *testing.T) {
-	controller, platform := powered()
+	controller, system := powered()
 	requested := seeded(t, artifact(t, []imported{}, 0), artifact(t, []imported{}, 64))
-	_, err := controller.Start(trapSettings(t, trapPolicy), requested)
+	_, err := controller.Start(settingsWith(t, trapPolicy), requested)
 	test.Expect(t, err, "CONFLICT")
 
-	if platform.domains != 0 {
-		t.Fatal(platform.domains)
+	if len(system.Spawned) != 0 {
+		t.Fatal(system.Spawned)
 	}
 
-	chosen, err := admitting(t).Inspect(requested.Seeds[1])
+	chosen, err := admitting(t).Load(requested.Seeds[1])
 	test.Expect(t, err, "ok")
 
-	requested.Choices = []boot.Choice{{Role: requested.Roles[0], Module: chosen.Module}}
-	started(t, controller, trapSettings(t, trapPolicy), requested)
+	requested.Choices = []core.Choice{{Role: requested.Roles[0], Module: chosen.Module}}
+	started(t, controller, settingsWith(t, trapPolicy), requested)
 
-	if len(platform.images) != 1 || values.Pin(platform.images[0]) != chosen.Manifest.ImagePin {
-		t.Fatal(len(platform.images))
+	if !slices.Equal(system.Spawned, []string{chosen.Module}) ||
+		values.Pin(system.Staged[chosen.Module].Image) != chosen.Manifest.ImagePin {
+		t.Fatal(system.Spawned)
 	}
 }
 
 func Test_f04_d02_a_role_is_filled_by_contract_whatever_its_package_is_called(t *testing.T) {
-	controller, platform := powered()
+	controller, system := powered()
 	seed := packed(t, "a-differently-named-file-server", filesRole, []imported{}, 0)
-	found, err := admitting(t).Inspect(seed)
+	found, err := admitting(t).Load(seed)
 	test.Expect(t, err, "ok")
 
 	if found.Manifest.Name != "a-differently-named-file-server" {
 		t.Fatal(found.Manifest.Name)
 	}
 
-	started(t, controller, trapSettings(t, trapPolicy), seeded(t, seed))
+	started(t, controller, settingsWith(t, trapPolicy), seeded(t, seed))
 
-	if platform.domains != 1 {
-		t.Fatal(platform.domains)
+	if len(system.Spawned) != 1 {
+		t.Fatal(system.Spawned)
 	}
 }
 
@@ -111,16 +112,16 @@ func inspected(t *testing.T, policyText string) []answer {
 	seed := artifact(t, []imported{{loaderRole, []string{"Load", "Inspect"}}}, 0)
 	damaged := slices.Clone(seed)
 	damaged[len(seed)/4] ^= 1
-	platform := &fake{traps: []scriptedTrap{
-		{"os:loader/loader@0.5.0", "Inspect", carrying(seed)},
-		{"os:loader/loader@0.5.0", "Inspect", carrying(damaged)},
-	}}
+	controller, system := powered(
+		asking(loaderRole, "Inspect", carrying(seed)),
+		asking(loaderRole, "Inspect", carrying(damaged)),
+	)
 
-	started(t, boot.New(platform.system()), trapSettings(t, policyText), seeded(t, seed))
+	started(t, controller, settingsWith(t, policyText), seeded(t, seed))
 
 	var answers []answer
 
-	for _, text := range platform.answers {
+	for _, text := range system.Answers {
 		var decoded answer
 
 		if err := json.Unmarshal([]byte(text), &decoded); err != nil {

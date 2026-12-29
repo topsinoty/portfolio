@@ -10,48 +10,26 @@ import (
 )
 
 func Test_s12_only_the_module_bound_to_the_role_may_link_a_facility(t *testing.T) {
-	loading, booted, _ := assembled(t)
-	loading.Facilities = append(loading.Facilities, loader.Facility{Service: "demo#F", Role: "demo#A"})
-	loading.Approved[libauthpol.Rule{Role: "demo#A", Target: "demo#F", Action: "Show"}] = true
+	policy := approving()
+	policy.Facilities = []loader.Facility{{Service: "demo#F", Role: "demo#A"}}
+	loading := assembledWith(t, policy)
 	driving := func(name string, exports ...string) spec {
-		return spec{
-			name:    name,
-			imports: []imported{{service: "F"}},
-			exports: exports,
-			needs:   []values.Need{{Target: "demo#F", Action: "Show"}},
-			threads: 1,
-		}
+		return spec{name: name, imports: []imported{{service: "F"}}, exports: exports, threads: 1}
 	}
 
-	driver, _ := loading.Load(artifact(driving("driver", "A")))
-	stage(t, loading, driving("app", "B"))
-
-	posing, _ := loading.Load(artifact(driving("posing", "A", "C")))
-
-	if driver == posing {
-		t.Fatal(driver)
-	}
-
-	loading.Choices[contract("A")] = driver
+	driver := loading.stage(t, driving("driver", "A"))
+	loading.stage(t, driving("app", "B"))
+	loading.stage(t, driving("posing", "A", "C"))
+	test.Expect(t, loading.staging.Choose(contract("A"), driver), "ok")
 
 	for _, role := range []string{"B", "C"} {
 		_, err := loading.Require(contract(role))
 		test.Expect(t, err, "DENIED")
 	}
 
-	required, err := loading.Require(contract("A"))
-	test.Expect(t, err, "ok")
+	_, process := loading.require(t, "A")
 
-	process, _ := loading.Locate(required)
-	linked := ""
-
-	for route, link := range live(booted).Links {
-		if route.Consumer == process {
-			linked = link.Provider
-		}
-	}
-
-	if linked != values.PlatformProvider {
+	if linked := loading.kernel.Provider(process, "demo#F"); linked != values.PlatformProvider {
 		t.Fatal(linked)
 	}
 }
@@ -59,8 +37,9 @@ func Test_s12_only_the_module_bound_to_the_role_may_link_a_facility(t *testing.T
 func Test_i01_a_need_is_granted_at_start_only_to_the_module_bound_to_the_role_it_is_approved_for(
 	t *testing.T,
 ) {
-	loading, booted, _ := assembled(t)
-	loading.Approved = libauthpol.Policy{{Role: "demo#A", Target: "demo#Kernel", Action: "Grant"}: true}
+	policy := approving()
+	policy.Approved = libauthpol.Policy{{Role: "demo#A", Target: "demo#Kernel", Action: "Grant"}: true}
+	loading := assembledWith(t, policy)
 	granting := func(name string, export string) spec {
 		return spec{
 			name:    name,
@@ -70,24 +49,14 @@ func Test_i01_a_need_is_granted_at_start_only_to_the_module_bound_to_the_role_it
 		}
 	}
 
-	stage(t, loading, granting("granter", "A"))
-	stage(t, loading, granting("app", "B"))
+	loading.stage(t, granting("granter", "A"))
+	loading.stage(t, granting("app", "B"))
 
-	holds := func(role string) bool {
-		instance, _ := loading.Require(contract(role))
+	for role, want := range map[string]int{"A": 1, "B": 0} {
+		_, process := loading.require(t, role)
 
-		process, _ := loading.Locate(instance)
-
-		for _, right := range live(booted).Grants {
-			if process != "" && right.Subject == process {
-				return true
-			}
+		if rights := loading.kernel.Rights(process); len(rights) != want {
+			t.Fatal(role, rights)
 		}
-
-		return false
-	}
-
-	if holds("B") || !holds("A") {
-		t.Fatal("grants")
 	}
 }

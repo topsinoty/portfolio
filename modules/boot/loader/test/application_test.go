@@ -2,154 +2,144 @@ package loader_test
 
 import (
 	"slices"
-	"strings"
 	"testing"
 
-	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/contracts/test"
 	"topsinoty.com/modules/contracts/values"
 )
 
-func (platform *fake) finishes() int {
-	count := 0
+func windowed(t *testing.T, loading *assembly) (desk, app string) {
+	t.Helper()
+	loading.stage(t, spec{name: "desk", exports: []string{"D"}, threads: 1})
+	loading.stage(t, spec{name: "app", exports: []string{"Application"}, threads: 4})
+	loading.stage(t, spec{name: "program", exports: []string{"Program"}, threads: 3})
 
-	for _, entry := range platform.entered {
-		if strings.HasPrefix(entry, "os.application#Finish ") {
-			count++
-		}
-	}
+	_, desk = loading.require(t, "D")
 
-	return count
+	return desk, loading.open(t, desk)
 }
 
-func windowed(t *testing.T, loading *loader.Loader) (string, string) {
+func (loading *assembly) launch(t *testing.T, caller string) string {
 	t.Helper()
-	stage(t, loading, spec{name: "desk", exports: []string{"D"}, threads: 1})
-	stage(t, loading, spec{name: "app", exports: []string{"Application"}, threads: 4})
-	stage(t, loading, spec{name: "program", exports: []string{"Program"}, threads: 3})
 
-	instance, err := loading.Require(contract("D"))
-	test.Expect(t, err, "ok")
-	desk, err := loading.Locate(instance)
-	test.Expect(t, err, "ok")
-	app, err := loading.Open(desk, "app")
+	launched, err := loading.ask(t, caller, "Launch", fields{"program": "program"})
 	test.Expect(t, err, "ok")
 
-	return desk, app
+	return launched.Process
+}
+
+func (loading *assembly) open(t *testing.T, caller string) string {
+	t.Helper()
+
+	opened, err := loading.ask(t, caller, "Open", fields{"application": "app"})
+	test.Expect(t, err, "ok")
+
+	return opened.Process
 }
 
 func Test_s05_d01_a_launched_program_runs_after_launch_returns_and_its_result_is_sent_once(t *testing.T) {
-	loading, booted, platform := assembled(t)
+	loading := assembled(t)
 	_, app := windowed(t, loading)
+	loading.result = "malformed"
+	process := loading.launch(t, app)
+	loading.result = `{"ok":{}}`
 
-	process, err := loading.Launch(app, "program", []byte("{}"))
-	test.Expect(t, err, "ok")
-
-	if moved, _ := loading.Reap(); moved || platform.finishes() > 0 {
-		t.Fatal(platform.entered)
+	if loading.applyChanges(t, 1) || len(loading.finishes()) > 0 {
+		t.Fatal(loading.kernel.Entered)
 	}
 
-	run(booted, platform)
+	loading.run(t)
 
-	moved, err := loading.Reap()
-	test.Expect(t, err, "ok")
+	want := []string{`{"process":"` + process + `","outcome":"FAILED"}`}
 
-	want := `os.application#Finish {"process":"` + process + `","outcome":"FAILED"}`
-
-	if !moved || !slices.Contains(platform.entered, want) {
-		t.Fatal(platform.entered)
+	if !loading.applyChanges(t, 1) || !slices.Equal(loading.finishes(), want) {
+		t.Fatal(loading.kernel.Entered)
 	}
 
-	if moved, _ := loading.Reap(); moved || platform.finishes() != 1 {
-		t.Fatal(platform.entered)
+	if loading.applyChanges(t, 1) || len(loading.finishes()) != 1 {
+		t.Fatal(loading.kernel.Entered)
 	}
 
-	_, err = loading.Launch(app, "absent", []byte("{}"))
-	test.Expect(t, err, "MISSING")
+	test.Expect(t, loading.tell(t, app, "Launch", fields{"program": "absent"}), "MISSING")
 }
 
 func Test_d01_cancel_stops_only_a_launched_program_that_still_runs(t *testing.T) {
-	loading, booted, platform := assembled(t)
+	loading := assembled(t)
 	desk, app := windowed(t, loading)
-	service := system(booted, platform)
+	test.Expect(t, loading.tell(t, app, "Cancel", fields{"process": desk}), "MISSING")
 
-	test.Expect(t, loading.Cancel(app, desk), "MISSING")
+	process := loading.launch(t, app)
+	test.Expect(t, loading.tell(t, desk, "Cancel", fields{"process": process}), "MISSING")
+	test.Expect(t, loading.tell(t, app, "Cancel", fields{"process": process}), "ok")
 
-	process, _ := loading.Launch(app, "program", []byte("{}"))
-	test.Expect(t, loading.Cancel(desk, process), "MISSING")
-	test.Expect(t, loading.Cancel(app, process), "ok")
+	ended, err := loading.kernel.Wait(process)
+	test.Expect(t, err, "ok")
 
-	if ended, _ := service.Wait(process); ended.End != values.Killed || len(loading.Faulted()) > 0 {
+	if ended.End != values.Killed {
 		t.Fatal(ended)
 	}
 
-	test.Expect(t, loading.Cancel(app, process), "MISSING")
+	test.Expect(t, loading.tell(t, app, "Cancel", fields{"process": process}), "MISSING")
 
 	for range 2 {
-		_, err := loading.Reap()
-		test.Expect(t, err, "ok")
+		loading.applyChanges(t, 1)
 	}
 
-	if stopped := loading.Stopped(); platform.finishes() != 1 || len(stopped) != 1 || len(loading.Stopped()) > 0 {
-		t.Fatal(platform.entered, stopped)
+	reports := loading.TakeReports()
+
+	if len(loading.finishes()) != 1 || len(reports) != 1 || reports[0].Faulted || len(loading.TakeReports()) > 0 {
+		t.Fatal(loading.kernel.Entered, reports)
 	}
 }
 
 func Test_d05_a_call_that_ended_just_before_the_stop_is_not_unfinished_work(t *testing.T) {
-	loading, booted, platform := assembled(t)
-	platform.outcome = `{"ok":{}}`
+	loading := assembled(t)
 	desk, app := windowed(t, loading)
-	test.Expect(t, loading.Show(desk, app), "ok")
-	run(booted, platform)
-	test.Expect(t, loading.Cancel(desk, app), "ok")
+	test.Expect(t, loading.tell(t, desk, "Show", fields{"process": app}), "ok")
+	loading.run(t)
+	test.Expect(t, loading.tell(t, desk, "Cancel", fields{"process": app}), "ok")
+	loading.applyChanges(t, 1)
 
-	if stopped := loading.Stopped(); len(stopped) > 0 {
-		t.Fatal(stopped)
+	if reports := loading.TakeReports(); len(reports) > 0 {
+		t.Fatal(reports)
 	}
 }
 
 func Test_l06_s13_a_failed_open_leaves_nothing_behind(t *testing.T) {
-	loading, booted, platform := assembled(t)
+	loading := assembled(t)
 	desk, _ := windowed(t, loading)
-	before := inventory(live(booted))
-	limit := platform.domains
-	platform.refuse = &limit
+	before := loading.kernel.Inventory()
+	loading.kernel.Full = true
 
-	_, err := loading.Open(desk, "app")
-	test.Expect(t, err, "EXHAUSTED")
+	test.Expect(t, loading.tell(t, desk, "Open", fields{"application": "app"}), "EXHAUSTED")
 
-	if inventory(live(booted)) != before {
-		t.Fatal(inventory(live(booted)))
+	if after := loading.kernel.Inventory(); after != before {
+		t.Fatal(before, after)
 	}
 }
 
 func Test_l07_s13_a_drain_ends_applications_and_launched_programs(t *testing.T) {
-	loading, booted, platform := assembled(t)
+	loading := assembled(t)
 	_, app := windowed(t, loading)
-	_, err := loading.Launch(app, "program", []byte("{}"))
-	test.Expect(t, err, "ok")
-	test.Expect(t, loading.Drain(), "ok")
+	loading.launch(t, app)
+	test.Expect(t, loading.StopAll(), "ok")
 
-	if alive := inventory(live(booted))[0]; alive != 0 {
-		t.Fatal(alive, platform.entered)
+	if alive := loading.kernel.Inventory().Alive; alive != 0 {
+		t.Fatal(alive)
 	}
 }
 
 func Test_s05_a_result_for_a_program_that_launched_another_is_dropped(t *testing.T) {
-	loading, _, platform := assembled(t)
+	loading := assembled(t)
 	_, app := windowed(t, loading)
-	first, err := loading.Launch(app, "program", []byte("{}"))
-	test.Expect(t, err, "ok")
+	first := loading.launch(t, app)
+	second := loading.launch(t, first)
+	test.Expect(t, loading.tell(t, first, "Cancel", fields{"process": second}), "ok")
 
-	second, err := loading.Launch(first, "program", []byte("{}"))
-	test.Expect(t, err, "ok")
-	test.Expect(t, loading.Cancel(first, second), "ok")
+	sent := len(loading.kernel.Entered)
+	loading.applyChanges(t, 1)
 
-	sent := len(platform.entered)
-	_, err = loading.Reap()
-	test.Expect(t, err, "ok")
-
-	if len(platform.entered) != sent {
-		t.Fatal(platform.entered[sent:])
+	if len(loading.kernel.Entered) != sent {
+		t.Fatal(loading.kernel.Entered[sent:])
 	}
 }

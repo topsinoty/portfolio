@@ -32,79 +32,88 @@ func (kernel *stubborn) Wait(process string) (values.Ended, error) {
 	return kernel.Kernel.Wait(process)
 }
 
+func refusing(t *testing.T) (*assembly, *stubborn) {
+	t.Helper()
+
+	loading := assembled(t)
+	kernel := &stubborn{Kernel: loading.kernel}
+	loading.Loader = loader.New("e1", loading.staging, approving(), kernel)
+
+	return loading, kernel
+}
+
 func Test_l08_a_refused_cleanup_still_answers_every_replacement_and_keeps_the_previous_choice(t *testing.T) {
-	service := &stubborn{Kernel: system(epoch(t), &fake{})}
-	loading := fresh(service)
-	stage(t, loading, single)
-	stage(t, loading, spec{name: "b", exports: []string{"B"}, threads: 1})
+	loading, kernel := refusing(t)
+	loading.stage(t, specA)
+	loading.stage(t, spec{name: "b", exports: []string{"B"}, threads: 1})
+	loading.require(t, "A")
+	loading.require(t, "B")
 
-	successors := map[string]spec{
-		"A": successorSpec,
-		"B": {name: "b2", exports: []string{"B"}, threads: 1},
-	}
+	instance, _ := loading.require(t, "A")
+	first := loading.replace(t, instance, successorSpec)
+	instance, _ = loading.require(t, "B")
+	second := loading.replace(t, instance, spec{name: "b2", exports: []string{"B"}, threads: 1})
 
-	for role, successor := range successors {
-		instance, err := loading.Require(contract(role))
-		test.Expect(t, err, "ok")
-		test.Expect(t, loading.Replace(instance, artifact(successor), role, 10), "ok")
-	}
-
-	service.refusals = 1
-	settled, err := loading.Settle(11)
+	kernel.refusals = 1
+	_, err := loading.ApplyProcessChanges(transition + 1)
 	test.Expect(t, err, "BUSY")
 
-	if len(settled) != 2 || len(loading.Replacing) > 0 || len(loading.Choices) > 0 {
-		t.Fatal(settled, loading.Replacing, loading.Choices)
-	}
+	loading.replacement(t, first, "TIMEOUT")
+	loading.replacement(t, second, "TIMEOUT")
 
-	for _, found := range settled {
-		test.Expect(t, found.Err, "TIMEOUT")
+	for _, service := range []string{"A", "B"} {
+		_, err := loading.staging.Offered(contract(service).Service)
+		test.Expect(t, err, "ok")
+
+		instance, _ := loading.require(t, service)
+		test.Expect(t, loading.tell(t, "", "Deactivate", fields{"instance": instance}), "ok")
+		_, err = loading.Require(contract(service))
+		test.Expect(t, err, "CONFLICT")
 	}
 }
 
 func Test_s05_d01_a_refused_cleanup_still_reports_every_finished_program_once(t *testing.T) {
-	booted, platform := epoch(t), &fake{}
-	service := &stubborn{Kernel: system(booted, platform)}
-	loading := fresh(service)
+	loading, kernel := refusing(t)
 	_, app := windowed(t, loading)
 
+	loading.launch(t, app)
+	loading.launch(t, app)
+	loading.run(t)
+
+	kernel.refusals = 2
+
+	if _, err := loading.ApplyProcessChanges(1); !errors.Is(err, values.Busy) {
+		t.Fatal(err)
+	}
+
 	for range 2 {
-		_, err := loading.Launch(app, "program", []byte("{}"))
-		test.Expect(t, err, "ok")
+		if finishes := loading.finishes(); len(finishes) != 2 {
+			t.Fatal(finishes)
+		}
+
+		loading.applyChanges(t, 1)
 	}
 
-	run(booted, platform)
-
-	service.refusals = 2
-	_, err := loading.Reap()
-
-	if !errors.Is(err, values.Busy) || platform.finishes() != 2 {
-		t.Fatal(err, platform.entered)
-	}
-
-	_, err = loading.Reap()
-	test.Expect(t, err, "ok")
-
-	if platform.finishes() != 2 {
-		t.Fatal(platform.entered)
+	if alive := loading.kernel.Inventory().Alive; alive != 2 {
+		t.Fatal("a refused stop was not repeated", alive)
 	}
 }
 
 func Test_l03_l04_an_optional_import_that_failed_does_not_hide_why_a_later_one_fails(t *testing.T) {
-	loading, _, _ := assembled(t)
-	stage(t, loading, spec{
+	loading := assembled(t)
+	loading.stage(t, spec{
 		name:    "d",
 		imports: []imported{{service: "F"}},
 		exports: []string{"D"},
 		threads: 1,
 	})
-	stage(t, loading, spec{
+	loading.stage(t, spec{
 		name:    "b",
 		imports: []imported{{service: "D", optional: true}, {service: "C"}},
 		exports: []string{"B"},
 		threads: 1,
 	})
-	stage(t, loading, spec{
+	loading.stage(t, spec{
 		name:    "c",
 		imports: []imported{{service: "D"}},
 		exports: []string{"C"},
