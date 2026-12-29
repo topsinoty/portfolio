@@ -1,4 +1,4 @@
-package main
+package boot
 
 import (
 	"encoding/json"
@@ -22,10 +22,10 @@ type writtenPlan struct {
 	} `toml:"choices"`
 }
 
-type derived struct {
-	roles   []values.Contract
-	choices []choice
-	policy  []byte
+type Derived struct {
+	Roles   []values.Contract
+	Choices []Choice
+	Policy  []byte
 }
 
 func parsePlan(source []byte) (writtenPlan, values.Failure) {
@@ -37,17 +37,17 @@ func parsePlan(source []byte) (writtenPlan, values.Failure) {
 	return written, values.Failure{}
 }
 
-func derive(source []byte, seeds [][]byte, given settings) (derived, values.Failure) {
-	var found derived
+func Derive(source []byte, seeds [][]byte, given Settings) (Derived, values.Failure) {
+	var found Derived
 	written, failure := parsePlan(source)
 	if failure.Failed {
 		return found, failure
 	}
-	declared, failure := parseProfile(given.profile)
+	declared, failure := parseProfile(given.Profile)
 	if failure.Failed {
 		return found, failure
 	}
-	catalog, failure := parseCatalog(given.catalog, given.bundles)
+	catalog, failure := parseCatalog(given.Catalog, given.Bundles)
 	if failure.Failed {
 		return found, failure
 	}
@@ -82,21 +82,21 @@ func derive(source []byte, seeds [][]byte, given settings) (derived, values.Fail
 			return found, values.Rejected(values.Invalid)
 		}
 		loading.Choices[role] = module
-		found.choices = append(found.choices, choice{role: role, artifact: module})
+		found.Choices = append(found.Choices, Choice{Role: role, Artifact: module})
 	}
 	for _, service := range append(written.Roles, written.Terminal) {
 		role, failure := loading.Offered(service)
 		if failure.Failed {
 			return found, failure
 		}
-		found.roles = append(found.roles, role)
+		found.Roles = append(found.Roles, role)
 	}
-	found.roles = found.roles[:len(written.Roles)]
+	found.Roles = found.Roles[:len(written.Roles)]
 	approved, facilities := loading.Derive(modules)
 	text, malformed := json.MarshalIndent(policyEntry{ID: written.Policy, Approve: &approved, Facilities: &facilities}, "", "  ")
 	if malformed != nil {
 		return found, values.Rejected(values.Invalid)
 	}
-	found.policy = append(text, '\n')
+	found.Policy = append(text, '\n')
 	return found, values.Failure{}
 }

@@ -1,4 +1,4 @@
-package main
+package boot
 
 import (
 	"topsinoty.com/modules/boot/loader"
@@ -82,7 +82,7 @@ func done(failure values.Failure) (any, values.Failure) {
 	return output{}, failure
 }
 
-func (boot *controller) answer(operation string, given arguments, system System) (any, values.Failure) {
+func (boot *Controller) answer(operation string, given arguments, system System) (any, values.Failure) {
 	switch operation {
 	case "Require":
 		role, failure := reference(given.Role)

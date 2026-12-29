@@ -1,13 +1,16 @@
-package main
+package boot_test
 
 import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
 
+	"topsinoty.com/modules/boot/boot"
+	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/contracts/values"
 	"topsinoty.com/modules/kernel/kernel"
 )
@@ -21,6 +24,8 @@ type scriptedTrap struct {
 type fake struct {
 	clock          uint64
 	domains        int
+	dispatched     int
+	images         [][]byte
 	interruptTicks uint64
 	weaken         func(*values.Bounds)
 	traps          []scriptedTrap
@@ -60,12 +65,14 @@ func (found machine) Probe() (values.Probed, values.Failure) {
 	return values.Probed{Profiles: []string{"browser-component"}, Facilities: facilities, Bounds: bounds}, values.Failure{}
 }
 
-func (platform *fake) Prepare(string, []byte) (string, values.Failure) {
+func (platform *fake) Prepare(_ string, image []byte) (string, values.Failure) {
+	platform.images = append(platform.images, image)
 	platform.domains++
 	return "domain-" + strconv.Itoa(platform.domains), values.Failure{}
 }
 
 func (platform *fake) Dispatch(_, thread string, _ uint64) (values.Dispatched, values.Failure) {
+	platform.dispatched++
 	if len(platform.traps) == 0 {
 		var code int32
 		return values.Dispatched{Cause: values.Exit, Code: &code}, values.Failure{}
@@ -79,7 +86,7 @@ func (platform *fake) Dispatch(_, thread string, _ uint64) (values.Dispatched, v
 
 func (platform *fake) Receive(string, string) (values.Received, values.Failure) {
 	if len(platform.pending) == 0 {
-		return values.Received{Payload: []byte{}}, values.Failure{}
+		return values.Received{Payload: []byte(`{"ok":{}}`)}, values.Failure{}
 	}
 	received := platform.pending[0]
 	platform.pending = platform.pending[1:]
@@ -136,43 +143,61 @@ func shipped(t *testing.T, path string) []byte {
 	return text
 }
 
-func desktopSettings(t *testing.T) settings {
+func trusted(t *testing.T) []loader.Release {
 	t.Helper()
-	catalog := shipped(t, "os/share/contracts/catalog.json")
-	var releases []struct {
+	var entries []struct {
+		values.Contract
 		Interface string `json:"interface"`
 	}
-	if failure := json.Unmarshal(catalog, &releases); failure != nil {
+	if failure := json.Unmarshal(shipped(t, "os/share/contracts/catalog.json"), &entries); failure != nil {
 		t.Fatal(failure)
 	}
-	var bundles [][]byte
-	for _, release := range releases {
-		bundles = append(bundles, shipped(t, "os/share/contracts/bundles/"+filepath.Base(release.Interface)+".json"))
+	var releases []loader.Release
+	for _, entry := range entries {
+		bundle := shipped(t, "os/share/contracts/bundles/"+filepath.Base(entry.Interface)+".json")
+		releases = append(releases, loader.Release{Contract: entry.Contract, Interface: entry.Interface, Bundle: bundle})
 	}
-	return settings{profile: shipped(t, "os/etc/profile.toml"), policy: shipped(t, "os/etc/policy.json"), catalog: catalog, bundles: bundles}
+	return releases
 }
 
-func trapSettings(t *testing.T, policyText string) settings {
+func release(t *testing.T, service string) loader.Release {
+	t.Helper()
+	releases := trusted(t)
+	at := slices.IndexFunc(releases, func(found loader.Release) bool { return found.Contract.Service == service })
+	if at < 0 {
+		t.Fatal(service)
+	}
+	return releases[at]
+}
+
+func admitting(t *testing.T) *loader.Loader {
+	t.Helper()
+	return loader.New("browser-component", trusted(t), 32<<20)
+}
+
+func desktopSettings(t *testing.T) boot.Settings {
+	t.Helper()
+	var bundles [][]byte
+	for _, found := range trusted(t) {
+		bundles = append(bundles, found.Bundle)
+	}
+	return boot.Settings{Profile: shipped(t, "os/etc/profile.toml"), Policy: shipped(t, "os/etc/policy.json"), Catalog: shipped(t, "os/share/contracts/catalog.json"), Bundles: bundles}
+}
+
+func trapSettings(t *testing.T, policyText string) boot.Settings {
 	t.Helper()
 	given := desktopSettings(t)
-	given.policy = []byte(policyText)
+	given.Policy = []byte(policyText)
 	return given
 }
 
-func configured(t *testing.T) *controller {
-	t.Helper()
-	boot := &controller{}
-	expect(t, boot.configure(desktopSettings(t)), "ok")
-	return boot
+func emptyPlan() boot.Plan {
+	return boot.Plan{Profile: "browser-component", Policy: "desktop"}
 }
 
-func emptyPlan() plan {
-	return plan{profile: "browser-component", policy: "desktop"}
-}
-
-func started(t *testing.T, boot *controller, given settings, requested plan, platform *fake) string {
+func started(t *testing.T, controller *boot.Controller, given boot.Settings, requested boot.Plan, platform *fake) string {
 	t.Helper()
-	epoch, failure := boot.start(given, requested, platform.system())
+	epoch, failure := controller.Start(given, requested, platform.system())
 	expect(t, failure, "ok")
 	return epoch
 }

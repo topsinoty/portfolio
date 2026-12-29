@@ -1,4 +1,4 @@
-package main
+package boot_test
 
 import (
 	"encoding/json"
@@ -6,59 +6,58 @@ import (
 	"strings"
 	"testing"
 
+	"topsinoty.com/modules/boot/boot"
+	"topsinoty.com/modules/boot/loader"
 	"topsinoty.com/modules/contracts/values"
 )
 
 func Test_b05_a_provider_calls_the_kernel_and_the_loader_before_it_is_ready(t *testing.T) {
-	boot := &controller{}
-	seed := artifact([]imported{{"os.process#Process", "process"}, {"os.loader#Loader", "loader"}}, 0)
+	controller := &boot.Controller{}
+	seed := artifact(t, []imported{{"os.process#Process", []string{"Inspect"}}, {loaderRole, []string{"Load"}}}, 0)
 	platform := &fake{traps: []scriptedTrap{
 		{"os:process/process@0.4.2", "Inspect", `{"target":"$thread"}`},
-		{"os:loader/loader@0.4.1", "Load", carrying(artifact([]imported{}, 4<<20))},
+		{"os:loader/loader@0.4.1", "Load", carrying(artifact(t, []imported{}, 4<<20))},
 	}}
-	started(t, boot, trapSettings(t, trapPolicy), seeded(seed), platform)
+	started(t, controller, trapSettings(t, trapPolicy), seeded(t, seed), platform)
 	if len(platform.answers) < 2 || platform.answers[0] != `{"ok":{"state":"WAITING"}}` {
 		t.Fatal(platform.answers)
 	}
 	if !strings.HasPrefix(platform.answers[1], `{"ok":{"module":"sha256:`) {
 		t.Fatal(platform.answers[1][:min(80, len(platform.answers[1]))])
 	}
-	if len(boot.loader.Staged) != 2 || platform.domains != 1 {
-		t.Fatal(len(boot.loader.Staged), platform.domains)
+	if platform.domains != 1 {
+		t.Fatal(platform.domains)
 	}
 }
 
 func Test_b04_two_candidates_without_a_choice_conflict_and_a_choice_starts_only_that_one(t *testing.T) {
-	boot, platform := &controller{}, &fake{}
-	requested := seeded(artifact([]imported{}, 0), artifact([]imported{}, 64))
-	_, failure := boot.start(trapSettings(t, trapPolicy), requested, platform.system())
+	controller, platform := &boot.Controller{}, &fake{}
+	requested := seeded(t, artifact(t, []imported{}, 0), artifact(t, []imported{}, 64))
+	_, failure := controller.Start(trapSettings(t, trapPolicy), requested, platform.system())
 	expect(t, failure, "CONFLICT")
-	if len(boot.loader.Instances) != 0 {
-		t.Fatal(boot.loader.Instances)
+	if platform.domains != 0 {
+		t.Fatal(platform.domains)
 	}
-	chosen, _, _, _ := boot.loader.Inspect(requested.seeds[1])
-	requested.choices = []choice{{role: filesRole(), artifact: chosen}}
-	started(t, boot, trapSettings(t, trapPolicy), requested, platform)
-	var modules []string
-	for _, instance := range boot.loader.Instances {
-		modules = append(modules, instance.Module)
-	}
-	if !slices.Equal(modules, []string{chosen}) {
-		t.Fatal(modules, chosen)
+	chosen, manifest, _, failure := admitting(t).Inspect(requested.Seeds[1])
+	expect(t, failure, "ok")
+	requested.Choices = []boot.Choice{{Role: requested.Roles[0], Artifact: chosen}}
+	started(t, controller, trapSettings(t, trapPolicy), requested, platform)
+	if len(platform.images) != 1 || loader.Pin(platform.images[0]) != manifest.ImagePin {
+		t.Fatal(len(platform.images))
 	}
 }
 
 func Test_f04_d02_a_role_is_filled_by_contract_whatever_its_package_is_called(t *testing.T) {
-	boot := configured(t)
-	seed := packedAs("a-differently-named-file-server", []imported{}, 0)
-	_, manifest, _, failure := boot.loader.Inspect(seed)
+	controller, platform := &boot.Controller{}, &fake{}
+	seed := packed(t, "a-differently-named-file-server", filesRole, []imported{}, 0)
+	_, manifest, _, failure := admitting(t).Inspect(seed)
 	expect(t, failure, "ok")
 	if manifest.Name != "a-differently-named-file-server" {
 		t.Fatal(manifest.Name)
 	}
-	started(t, boot, trapSettings(t, trapPolicy), seeded(seed), &fake{})
-	if len(boot.loader.Instances) != 1 {
-		t.Fatal(boot.loader.Instances)
+	started(t, controller, trapSettings(t, trapPolicy), seeded(t, seed), platform)
+	if platform.domains != 1 {
+		t.Fatal(platform.domains)
 	}
 }
 
@@ -89,15 +88,15 @@ type answer struct {
 
 func inspected(t *testing.T, policyText string) []answer {
 	t.Helper()
-	boot := &controller{}
-	seed := artifact([]imported{{"os.loader#Loader", "loader"}}, 0)
+	controller := &boot.Controller{}
+	seed := artifact(t, []imported{{loaderRole, []string{"Load", "Inspect"}}}, 0)
 	damaged := slices.Clone(seed)
 	damaged[len(seed)/4] ^= 1
 	platform := &fake{traps: []scriptedTrap{
 		{"os:loader/loader@0.4.1", "Inspect", carrying(seed)},
 		{"os:loader/loader@0.4.1", "Inspect", carrying(damaged)},
 	}}
-	started(t, boot, trapSettings(t, policyText), seeded(seed), platform)
+	started(t, controller, trapSettings(t, policyText), seeded(t, seed), platform)
 	var answers []answer
 	for _, text := range platform.answers {
 		var decoded answer

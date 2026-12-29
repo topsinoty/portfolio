@@ -1,4 +1,4 @@
-package main
+package boot
 
 import (
 	"maps"
@@ -8,7 +8,7 @@ import (
 	"topsinoty.com/modules/contracts/values"
 )
 
-func (boot *controller) unwind(system System) {
+func (boot *Controller) unwind(system System) {
 	instances := slices.Sorted(maps.Keys(boot.loader.Instances))
 	for _, instance := range slices.Backward(instances) {
 		boot.quarantined = boot.loader.Deactivate(instance, system).Failed || boot.quarantined
@@ -23,7 +23,7 @@ func (boot *controller) unwind(system System) {
 	boot.started = []string{}
 }
 
-func (boot *controller) shutdown(epoch string, system System) values.Failure {
+func (boot *Controller) Shutdown(epoch string, system System) values.Failure {
 	if boot.epoch == "" || boot.epoch != epoch {
 		return values.Rejected(values.Closed)
 	}
@@ -34,7 +34,7 @@ func (boot *controller) shutdown(epoch string, system System) values.Failure {
 	return values.Failure{}
 }
 
-func (boot *controller) run(budget uint64, system System) (bool, values.Failure) {
+func (boot *Controller) run(budget uint64, system System) (bool, values.Failure) {
 	now, failure := system.Now()
 	if failure.Failed {
 		return false, failure
@@ -59,7 +59,7 @@ func (boot *controller) run(budget uint64, system System) (bool, values.Failure)
 	}
 }
 
-func (boot *controller) settle(system System) (bool, values.Failure) {
+func (boot *Controller) settle(system System) (bool, values.Failure) {
 	now, failure := system.Now()
 	if failure.Failed {
 		return false, failure

@@ -1,4 +1,4 @@
-package main
+package boot
 
 import (
 	"encoding/json"
@@ -43,7 +43,7 @@ func blob(artifact *[]byte) ([]byte, values.Failure) {
 	return *artifact, values.Failure{}
 }
 
-func (boot *controller) serveAll(system System) (bool, values.Failure) {
+func (boot *Controller) serveAll(system System) (bool, values.Failure) {
 	served := false
 	for {
 		asked, waiting, failure := system.Receive()
@@ -57,7 +57,7 @@ func (boot *controller) serveAll(system System) (bool, values.Failure) {
 	}
 }
 
-func (boot *controller) serve(asked values.Asked, system System) values.Failure {
+func (boot *Controller) serve(asked values.Asked, system System) values.Failure {
 	var given arguments
 	_ = json.Unmarshal(asked.Payload, &given)
 	var value any
@@ -87,7 +87,7 @@ func reply(call string, value any, failure values.Failure, system System) values
 	return system.Answer(call, payload)
 }
 
-func (boot *controller) replace(waiter string, given arguments, system System) values.Failure {
+func (boot *Controller) replace(waiter string, given arguments, system System) values.Failure {
 	now, failure := system.Now()
 	if failure.Failed {
 		return failure

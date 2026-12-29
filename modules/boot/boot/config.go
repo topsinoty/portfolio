@@ -1,4 +1,4 @@
-package main
+package boot
 
 import (
 	"bytes"
@@ -10,11 +10,11 @@ import (
 	"topsinoty.com/modules/libauthpol"
 )
 
-type settings struct {
-	profile []byte
-	policy  []byte
-	catalog []byte
-	bundles [][]byte
+type Settings struct {
+	Profile []byte
+	Policy  []byte
+	Catalog []byte
+	Bundles [][]byte
 }
 
 type profile struct {

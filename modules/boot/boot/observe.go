@@ -1,4 +1,4 @@
-package main
+package boot
 
 import (
 	"encoding/json"
@@ -16,8 +16,8 @@ const (
 
 var empty = []byte("{}")
 
-func role(requested plan, service string) values.Contract {
-	for _, found := range requested.roles {
+func role(requested Plan, service string) values.Contract {
+	for _, found := range requested.Roles {
 		if found.Service == service {
 			return found
 		}
@@ -25,7 +25,7 @@ func role(requested plan, service string) values.Contract {
 	return values.Contract{}
 }
 
-func (boot *controller) call(role values.Contract, operation string, input []byte, system System) (json.RawMessage, values.Failure) {
+func (boot *Controller) call(role values.Contract, operation string, input []byte, system System) (json.RawMessage, values.Failure) {
 	var output json.RawMessage
 	now, failure := system.Now()
 	if failure.Failed {
@@ -63,7 +63,7 @@ func (boot *controller) call(role values.Contract, operation string, input []byt
 	return output, failure
 }
 
-func (boot *controller) observe(category, detail string, system System) values.Failure {
+func (boot *Controller) observe(category, detail string, system System) values.Failure {
 	if boot.journal.Service == "" {
 		return values.Failure{}
 	}
@@ -71,7 +71,7 @@ func (boot *controller) observe(category, detail string, system System) values.F
 	return failure
 }
 
-func (boot *controller) openDesktop(system System) values.Failure {
+func (boot *Controller) openDesktop(system System) values.Failure {
 	if boot.desktop.Service == "" {
 		return values.Failure{}
 	}
@@ -79,7 +79,7 @@ func (boot *controller) openDesktop(system System) values.Failure {
 	return failure
 }
 
-func (boot *controller) investigate(system System) values.Failure {
+func (boot *Controller) investigate(system System) values.Failure {
 	if boot.supervisor.Service == "" {
 		return values.Failure{}
 	}
@@ -87,7 +87,7 @@ func (boot *controller) investigate(system System) values.Failure {
 	return failure
 }
 
-func (boot *controller) report(system System) {
+func (boot *Controller) report(system System) {
 	faults := boot.faults
 	boot.faults = []string{}
 	if boot.journal.Service == "" {
@@ -95,13 +95,11 @@ func (boot *controller) report(system System) {
 	}
 	for _, fault := range faults {
 		detail := map[string]string{"category": "program", "detail": fault}
-		if _, failure := boot.call(boot.journal, "Record", values.Encode(detail), system); failure.Failed {
-			boot.missed++
-		}
+		_, _ = boot.call(boot.journal, "Record", values.Encode(detail), system)
 	}
 }
 
-func (boot *controller) deliver(operation string, input []byte, system System) ([]byte, values.Failure) {
+func (boot *Controller) Deliver(operation string, input []byte, system System) ([]byte, values.Failure) {
 	if boot.epoch == "" {
 		return []byte{}, values.Rejected(values.Closed)
 	}
@@ -115,10 +113,8 @@ func (boot *controller) deliver(operation string, input []byte, system System) (
 	return boot.call(boot.desktop, operation, input, system)
 }
 
-func (boot *controller) advance(budget uint64, system System) (bool, values.Failure) {
-	if boot.investigate(system).Failed {
-		boot.missed++
-	}
+func (boot *Controller) Advance(budget uint64, system System) (bool, values.Failure) {
+	_ = boot.investigate(system)
 	boot.report(system)
 	more, failure := boot.run(budget, system)
 	boot.finish(system)
@@ -159,15 +155,13 @@ func reasonOf(failure values.Failure) string {
 	return failure.Reason.String()
 }
 
-func (boot *controller) finish(system System) {
+func (boot *Controller) finish(system System) {
 	finished := boot.finished
 	boot.finished = []loader.Launched{}
 	if boot.desktop.Service == "" {
 		return
 	}
 	for _, found := range finished {
-		if _, failure := boot.call(boot.desktop, "Finish", values.Encode(resulting(found)), system); failure.Failed {
-			boot.missed++
-		}
+		_, _ = boot.call(boot.desktop, "Finish", values.Encode(resulting(found)), system)
 	}
 }

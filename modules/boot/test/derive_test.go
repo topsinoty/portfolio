@@ -1,18 +1,25 @@
-package main
+package boot_test
 
 import (
 	"bytes"
 	"encoding/json"
+	"slices"
 	"testing"
 
 	"github.com/BurntSushi/toml"
+	"topsinoty.com/modules/boot/boot"
+	"topsinoty.com/modules/libauthpol"
 )
 
 func shippedSeeds(t *testing.T) ([]byte, [][]byte) {
 	t.Helper()
 	source := shipped(t, "os/etc/plan.toml")
-	written, failure := parsePlan(source)
-	expect(t, failure, "ok")
+	var written struct {
+		Seeds []string `toml:"seeds"`
+	}
+	if failure := toml.Unmarshal(source, &written); failure != nil {
+		t.Fatal(failure)
+	}
 	var seeds [][]byte
 	for _, name := range written.Seeds {
 		seeds = append(seeds, shipped(t, "modules/"+name+"/build/artifact.wasm"))
@@ -22,16 +29,18 @@ func shippedSeeds(t *testing.T) ([]byte, [][]byte) {
 
 func Test_b10_the_built_policy_is_what_the_shipped_seeds_declare_for_the_roles_they_fill(t *testing.T) {
 	source, seeds := shippedSeeds(t)
-	found, failure := derive(source, seeds, desktopSettings(t))
+	found, failure := boot.Derive(source, seeds, desktopSettings(t))
 	expect(t, failure, "ok")
-	if !bytes.Equal(found.policy, shipped(t, "os/etc/policy.json")) || len(found.roles) != 6 || len(found.choices) != 1 {
-		t.Fatal(string(found.policy))
+	if !bytes.Equal(found.Policy, shipped(t, "os/etc/policy.json")) || len(found.Roles) != 6 || len(found.Choices) != 1 {
+		t.Fatal(string(found.Policy))
 	}
-	var declared policyEntry
-	if failure := json.Unmarshal(found.policy, &declared); failure != nil {
+	var declared struct {
+		Approve []libauthpol.Rule `json:"approve"`
+	}
+	if failure := json.Unmarshal(found.Policy, &declared); failure != nil {
 		t.Fatal(failure)
 	}
-	for _, rule := range *declared.Approve {
+	for _, rule := range declared.Approve {
 		if rule.Role == "os.program#Program" && rule.Target != "os.session#Session" {
 			t.Fatal(rule)
 		}
@@ -62,8 +71,8 @@ func Test_b10_v02_a_plan_its_seeds_do_not_match_derives_nothing(t *testing.T) {
 		{swap("profile = 'browser-component'", "profile = 'other'"), seeds, "UNSUPPORTED"},
 	}
 	for index, asked := range cases {
-		found, failure := derive(asked.source, asked.seeds, desktopSettings(t))
-		if reason(failure) != asked.want || len(found.policy) > 0 {
+		found, failure := boot.Derive(asked.source, asked.seeds, desktopSettings(t))
+		if reason(failure) != asked.want || len(found.Policy) > 0 {
 			t.Fatal(index, reason(failure))
 		}
 	}
@@ -78,9 +87,20 @@ func Test_b10_start_grants_only_what_the_policy_it_receives_approves(t *testing.
 }
 
 func Test_f06_every_value_the_profile_states_is_read(t *testing.T) {
-	var entry profileEntry
-	meta, failure := toml.Decode(string(shipped(t, "os/etc/profile.toml")), &entry)
-	if failure != nil || len(meta.Undecoded()) > 0 {
-		t.Fatal(failure, meta.Undecoded())
+	given := desktopSettings(t)
+	lines := bytes.Split(given.Profile, []byte("\n"))
+	stated := 0
+	for index, line := range lines {
+		if !bytes.Contains(line, []byte(" = ")) {
+			continue
+		}
+		stated++
+		given.Profile = bytes.Join(slices.Delete(slices.Clone(lines), index, index+1), []byte("\n"))
+		if _, failure := (&boot.Controller{}).Start(given, emptyPlan(), (&fake{}).system()); reason(failure) != "UNSUPPORTED" {
+			t.Fatal(string(line), reason(failure))
+		}
+	}
+	if stated == 0 {
+		t.Fatal("the profile states nothing")
 	}
 }

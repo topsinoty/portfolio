@@ -1,4 +1,4 @@
-package main
+package boot_test
 
 import (
 	"os"
@@ -11,7 +11,7 @@ import (
 	"topsinoty.com/modules/boot/loader"
 )
 
-const root = "../.."
+const root = "../../.."
 
 func Test_f05_v01_the_trusted_base_lists_each_privilege_owner_and_enforcement_and_every_owner_exists(t *testing.T) {
 	_, table, found := strings.Cut(string(shipped(t, "docs/deployment.md")), "## Trusted base")
@@ -39,19 +39,19 @@ func Test_f05_v01_the_trusted_base_lists_each_privilege_owner_and_enforcement_an
 }
 
 func Test_f01_every_built_service_crosses_components_only_through_catalog_contracts(t *testing.T) {
-	boot := configured(t)
-	folders, failure := os.ReadDir("..")
+	admission := admitting(t)
+	folders, failure := os.ReadDir("../..")
 	if failure != nil {
 		t.Fatal(failure)
 	}
 	var admitted []string
 	for _, folder := range folders {
-		base := filepath.Join("..", folder.Name())
+		base := filepath.Join("../..", folder.Name())
 		if _, missing := os.Stat(filepath.Join(base, "manifest.toml")); missing != nil {
 			continue
 		}
 		artifact, _ := os.ReadFile(filepath.Join(base, "build/artifact.wasm"))
-		_, manifest, _, refused := boot.loader.Inspect(artifact)
+		_, manifest, _, refused := admission.Inspect(artifact)
 		expect(t, refused, "ok")
 		admitted = append(admitted, manifest.Name)
 	}
@@ -63,11 +63,11 @@ func Test_f01_every_built_service_crosses_components_only_through_catalog_contra
 }
 
 func Test_f03_the_journal_built_by_cargo_and_by_componentize_js_is_admitted_alike(t *testing.T) {
-	boot := configured(t)
+	admission := admitting(t)
 	var manifests []loader.Manifest
 	for _, path := range []string{"modules/journal/build/artifact.wasm", "docs/examples/journal/ts/build/artifact.wasm"} {
 		artifact, _ := os.ReadFile(filepath.Join(root, path))
-		_, manifest, _, refused := boot.loader.Inspect(artifact)
+		_, manifest, _, refused := admission.Inspect(artifact)
 		expect(t, refused, "ok")
 		manifests = append(manifests, manifest)
 	}

@@ -1,4 +1,4 @@
-package main
+package boot
 
 import (
 	"maps"
@@ -9,20 +9,20 @@ import (
 	"topsinoty.com/modules/contracts/values"
 )
 
-type choice struct {
-	role     values.Contract
-	artifact string
+type Choice struct {
+	Role     values.Contract
+	Artifact string
 }
 
-type plan struct {
-	profile string
-	policy  string
-	roles   []values.Contract
-	choices []choice
-	seeds   [][]byte
+type Plan struct {
+	Profile string
+	Policy  string
+	Roles   []values.Contract
+	Choices []Choice
+	Seeds   [][]byte
 }
 
-type controller struct {
+type Controller struct {
 	profile     profile
 	policy      policy
 	loader      *loader.Loader
@@ -35,19 +35,18 @@ type controller struct {
 	started     []string
 	quarantined bool
 	attempts    uint64
-	missed      uint64
 }
 
-func (boot *controller) configure(given settings) values.Failure {
-	declared, failure := parseProfile(given.profile)
+func (boot *Controller) configure(given Settings) values.Failure {
+	declared, failure := parseProfile(given.Profile)
 	if failure.Failed {
 		return failure
 	}
-	decided, failure := parsePolicy(given.policy)
+	decided, failure := parsePolicy(given.Policy)
 	if failure.Failed {
 		return failure
 	}
-	catalog, failure := parseCatalog(given.catalog, given.bundles)
+	catalog, failure := parseCatalog(given.Catalog, given.Bundles)
 	if failure.Failed {
 		return failure
 	}
@@ -56,7 +55,7 @@ func (boot *controller) configure(given settings) values.Failure {
 	return values.Failure{}
 }
 
-func (boot *controller) validate(requested plan, system System) values.Failure {
+func (boot *Controller) validate(requested Plan, system System) values.Failure {
 	probed, failure := system.Probe()
 	if failure.Failed {
 		return failure
@@ -67,27 +66,27 @@ func (boot *controller) validate(requested plan, system System) values.Failure {
 		}
 	}
 	bounds, capacity := probed.Bounds, boot.profile.capacity
-	if requested.profile != boot.profile.id || !slices.Contains(probed.Profiles, requested.profile) ||
+	if requested.Profile != boot.profile.id || !slices.Contains(probed.Profiles, requested.Profile) ||
 		bounds.TicksPerSecond != boot.profile.ticksPerSecond || bounds.InterruptTicks > capacity.Budget ||
 		bounds.TransitionTicks > boot.profile.transitionTicks || bounds.MaxPayloadBytes < capacity.MaxPayloadBytes ||
 		bounds.Limits.MemoryBytes < capacity.Limits.MemoryBytes || bounds.Limits.Threads < capacity.Limits.Threads ||
 		bounds.Limits.OutstandingCalls < capacity.Limits.OutstandingCalls {
 		return values.Rejected(values.Unsupported)
 	}
-	if requested.policy != boot.policy.id {
+	if requested.Policy != boot.policy.id {
 		return values.Rejected(values.Invalid)
 	}
 	roles := map[values.Contract]bool{}
-	for _, chosen := range requested.choices {
-		roles[chosen.role] = true
+	for _, chosen := range requested.Choices {
+		roles[chosen.Role] = true
 	}
-	if len(roles) != len(requested.choices) {
+	if len(roles) != len(requested.Choices) {
 		return values.Rejected(values.Conflict)
 	}
 	return values.Failure{}
 }
 
-func (boot *controller) start(given settings, requested plan, system System) (string, values.Failure) {
+func (boot *Controller) Start(given Settings, requested Plan, system System) (string, values.Failure) {
 	if boot.epoch != "" {
 		return "", values.Rejected(values.Conflict)
 	}
@@ -106,7 +105,7 @@ func (boot *controller) start(given settings, requested plan, system System) (st
 		return "", failure
 	}
 	epoch := "epoch-" + strconv.FormatUint(now, 10) + "-" + strconv.FormatUint(boot.attempts, 10)
-	if failure := system.Initialize(epoch, requested.policy, boot.profile.capacity); failure.Failed {
+	if failure := system.Initialize(epoch, requested.Policy, boot.profile.capacity); failure.Failed {
 		return "", failure
 	}
 	boot.epoch = epoch
@@ -122,26 +121,24 @@ func (boot *controller) start(given settings, requested plan, system System) (st
 		boot.unwind(system)
 		return "", failure
 	}
-	if boot.observe("boot", "epoch "+epoch+" operational", system).Failed {
-		boot.missed++
-	}
+	_ = boot.observe("boot", "epoch "+epoch+" operational", system)
 	return epoch, values.Failure{}
 }
 
-func (boot *controller) bringUp(requested plan, system System) values.Failure {
-	for _, seed := range requested.seeds {
+func (boot *Controller) bringUp(requested Plan, system System) values.Failure {
+	for _, seed := range requested.Seeds {
 		if _, failure := boot.loader.Load(seed); failure.Failed {
 			return failure
 		}
 	}
-	for _, chosen := range requested.choices {
-		stage, staged := boot.loader.Staged[chosen.artifact]
-		if !staged || !slices.Contains(stage.Manifest.Exports, chosen.role) {
+	for _, chosen := range requested.Choices {
+		stage, staged := boot.loader.Staged[chosen.Artifact]
+		if !staged || !slices.Contains(stage.Manifest.Exports, chosen.Role) {
 			return values.Rejected(values.Invalid)
 		}
-		boot.loader.Choices[chosen.role] = chosen.artifact
+		boot.loader.Choices[chosen.Role] = chosen.Artifact
 	}
-	for _, required := range requested.roles {
+	for _, required := range requested.Roles {
 		instance, failure := boot.loader.Require(required, system)
 		if failure.Failed {
 			return failure
@@ -168,6 +165,6 @@ func (boot *controller) bringUp(requested plan, system System) values.Failure {
 	return values.Failure{}
 }
 
-func (boot *controller) ready(system System) bool {
+func (boot *Controller) ready(system System) bool {
 	return !slices.ContainsFunc(boot.started, func(instance string) bool { return !boot.loader.Ready(instance, system) })
 }
