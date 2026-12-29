@@ -11,10 +11,14 @@ import * as z from "zod/mini";
 
 const target = "wasm32-unknown-unknown";
 const chosen = z.object({ kernel: z.string() });
+const names = z.array(z.string());
+const declared = z.object({ libraries: z._default(names, []) });
 
 const examples = "docs/examples";
 const modules = "build/modules";
 const witPath = paths.resolve("os/share/contracts/wit");
+const library = `${modules}/libauthpol/package.wasm`;
+const layerOffset = 6;
 const separator = "\u{1F}";
 const transpile = [
   "run",
@@ -96,9 +100,24 @@ async function transpiled(component: string, image: string) {
   await run("cargo", [...transpile, component, image]);
 }
 
+async function compose(name: string, wasm: string, output: string, declaration: string) {
+  const { libraries } = declared.parse(parse(await readFile(declaration, "utf8")));
+  const binary = await readFile(wasm);
+  const world = `module:worlds/${name}`;
+  const isCore = binary.readUInt16LE(layerOffset) === 0;
+  const component = isCore
+    ? await componentNew(await componentEmbed({ binary, witPath, world }))
+    : binary;
+
+  await writeFile(output, component);
+
+  if (libraries.length > 0) {
+    await run("wac", ["plug", output, "--plug", library, "-o", output]);
+  }
+}
+
 async function buildBoot() {
   const build = "modules/boot/build";
-  const library = `${modules}/libauthpol/package.wasm`;
 
   await mkdir(build, { recursive: true });
   await run("tinygo", [
@@ -112,31 +131,32 @@ async function buildBoot() {
     "./modules/boot",
   ]);
 
-  const binary = await readFile(`${build}/core.wasm`);
-  const world = "module:worlds/boot";
-  const component = await componentNew(await componentEmbed({ binary, witPath, world }));
-
-  await writeFile(`${build}/alone.wasm`, component);
-  await run("wac", [
-    "plug",
-    `${build}/alone.wasm`,
-    "--plug",
-    library,
-    "-o",
-    `${build}/package.wasm`,
-  ]);
+  await compose("boot", `${build}/core.wasm`, `${build}/package.wasm`, "modules/boot/world.toml");
   await transpiled(`${build}/package.wasm`, `${build}/index.js`);
 }
 
-async function packModule(manifest: string) {
+async function composeModule(declaration: string) {
+  const folder = paths.dirname(declaration);
+
+  await compose(
+    paths.basename(folder),
+    `${folder}/module.wasm`,
+    `${folder}/package.wasm`,
+    declaration,
+  );
+}
+
+async function buildModule(manifest: string) {
   const folder = paths.dirname(manifest);
 
+  await composeModule(manifest);
   await pack(`${folder}/package.wasm`, manifest, `${folder}/artifact.wasm`);
 }
 
 async function kernelImage() {
   const { kernel } = chosen.parse(parse(await readFile("os/etc/plan.toml", "utf8")));
 
+  await composeModule(`${modules}/${kernel}/world.toml`);
   await transpiled(`${modules}/${kernel}/package.wasm`, `${modules}/${kernel}/index.js`);
 }
 
@@ -144,11 +164,12 @@ async function buildWasm() {
   const manifests = await exampleManifests();
   const fetched = await Array.fromAsync(glob(`${modules}/*/manifest.toml`));
 
+  await composeModule(`${modules}/libauthpol/world.toml`);
   await Promise.all([
     buildTranspiler(),
     buildBoot(),
     kernelImage(),
-    ...fetched.map(async (manifest) => packModule(manifest)),
+    ...fetched.map(async (manifest) => buildModule(manifest)),
     ...manifests.map(async (manifest) => buildExample(manifest)),
   ]);
 }

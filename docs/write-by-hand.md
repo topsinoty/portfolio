@@ -12,7 +12,7 @@ source and run the command again.
 | `os/etc/modules.toml`                           | `build/modules/`: the pinned release of each module                                                        | `scripts/build/modules.py`       |
 | `*.smithy` here and in those releases           | `os/share/contracts/`: model, bundles, catalog and WIT worlds, for any language                            | `scripts/contracts/contracts.py` |
 | The same files                                  | `os/share/go/`: Go bindings for the bootloader. `build/contracts/`: schemas for the host code and the page | `scripts/contracts/contracts.py` |
-| `modules/boot`, `tools/`, `docs/examples/`      | A `build/` folder in each, and the artifacts in `build/modules/`                                           | `scripts/build/wasm.ts`          |
+| `modules/boot`, `tools/`, `docs/examples/`      | A `build/` folder in each, and the components in `build/modules/`                                          | `scripts/build/wasm.ts`          |
 | `os/etc/plan.toml`, each manifest               | `os/etc/policy.json`                                                                                       | `scripts/build/plan.ts`          |
 | `os/`, `modules/`                               | `dist/`, the static files served to browsers                                                               | `pnpm build`                     |
 | `docs/`, the contracts, the imports in the code | The docs site, with its contract reference, glossary and system diagram                                    | `pnpm docs`                      |

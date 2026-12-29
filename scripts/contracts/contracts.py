@@ -2,26 +2,18 @@
 
 import hashlib
 import json
-import subprocess
-import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import bindings
 import folder
+import model
 import pins
 import schemas
 import wit
 
 OUT = Path("os/share")
 SCHEMAS = Path("build/contracts")
-
-
-def model(*sources):
-    done = subprocess.run(["smithy", "ast", *sources], capture_output=True, text=True, check=False)
-    if done.returncode:
-        sys.exit(f"smithy ast failed:\n{done.stdout}{done.stderr}")
-    return json.loads(done.stdout)["shapes"]
 
 
 def targets(shape):
@@ -73,10 +65,9 @@ def generate(shapes):
 
 
 def main():
-    shapes = model()
+    shapes = model.agreed()
     files, catalog = generate(shapes)
     pins.keep(catalog)
-    pins.match(files)
     files["catalog.json"] = json.dumps(catalog, indent=2).encode() + b"\n"
     files["wit/worlds.wit"] = bindings.worlds(catalog).encode()
     with TemporaryDirectory() as scratch:
