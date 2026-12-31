@@ -10,7 +10,7 @@ import * as z from "zod/mini";
 import { origin, system } from "./support.ts";
 
 const examples = path.resolve("docs/examples");
-const cli = ["run", "--quiet", "--project", path.resolve("build/topsi"), "--locked", "topsi"];
+const oscli = process.env["OSCLI"] ?? "oscli";
 const served = new Map<string, Uint8Array>();
 const elsewhere = createServer((request, response) => {
   cookies.push(request.headers.cookie);
@@ -28,23 +28,28 @@ const { port } = z.object({ port: z.number() }).parse(elsewhere.address());
 
 export const address = `http://127.0.0.1:${String(port)}`;
 
-async function run(folder: string, command: string, ...words: ReadonlyArray<string>) {
+async function run(
+  folder: string,
+  command: string,
+  words: ReadonlyArray<string>,
+  {
+    answers = "",
+    environment = {},
+  }: { answers?: string; environment?: Record<string, string> } = {},
+) {
   const child = spawn(command, words, {
     cwd: folder,
-    env: { ...process.env, GOWORK: "off" },
-    stdio: ["ignore", "ignore", "pipe"],
+    env: { ...process.env, GOWORK: "off", ...environment },
+    stdio: ["pipe", "ignore", "pipe"],
   });
   const said: Array<string> = [];
 
+  child.stdin.end(answers);
   child.stderr.setEncoding("utf8").on("data", (text: string) => {
     said.push(text);
   });
   await once(child, "close");
   assert.equal(child.exitCode, 0, `${command} ${words.join(" ")}: ${said.join("")}`);
-}
-
-async function topsi(folder: string, ...words: ReadonlyArray<string>) {
-  await run(folder, "uv", ...cli, ...words);
 }
 
 export async function goModule(folder: string, example: string) {
@@ -53,17 +58,15 @@ export async function goModule(folder: string, example: string) {
   await Promise.all(
     files.map(async (file) => copyFile(`${examples}/${example}/${file}`, path.join(folder, file))),
   );
-  await run(
-    folder,
-    "wit-bindgen-go",
+  await run(folder, "wit-bindgen-go", [
     ..."generate --world module --out bindings --package-root".split(" "),
     `${path.basename(folder)}/bindings`,
     "wit",
-  );
+  ]);
   await run(
     folder,
     "tinygo",
-    ..."build -target=wasm-unknown -gc=conservative -no-debug -opt=z -o app.wasm .".split(" "),
+    "build -target=wasm-unknown -gc=conservative -no-debug -opt=z -o app.wasm .".split(" "),
   );
 }
 
@@ -77,28 +80,36 @@ export async function typescriptModule(folder: string, example: string) {
   await run(
     folder,
     path.resolve("node_modules/.bin/componentize-qjs"),
-    ..."--wit wit --js app.js -n module --sync --opt-size --stub-wasi -o app.wasm".split(" "),
+    "--wit wit --js app.js -n module --sync --opt-size --stub-wasi -o app.wasm".split(" "),
   );
 }
 
-export async function app(
-  name: string,
-  kind: string,
-  build: (folder: string) => Promise<void>,
-  ...contract: ReadonlyArray<string>
-) {
+export async function project(name: string, ...remotes: ReadonlyArray<ReadonlyArray<string>>) {
   const parent = await mkdtemp(path.join(tmpdir(), "apps-"));
   const folder = path.join(parent, name);
+  const os = `${origin}${system}`.slice(0, -1);
+  const environment = { XDG_CONFIG_HOME: parent };
+  const oscliIn = async (where: string, words: ReadonlyArray<string>) =>
+    run(where, oscli, words, { environment });
 
-  await topsi(parent, "new", name, "--kind", kind);
+  await oscliIn(parent, ["system", os]);
 
-  if (contract.length > 0) {
-    await topsi(folder, "add", ...contract);
+  for (const remote of [["system", os], ...remotes]) {
+    await oscliIn(parent, ["remote", "add", ...remote]);
   }
 
-  await build(folder);
-  await topsi(folder, "check");
-  await topsi(folder, "--system", `${origin}${system}`, "check");
-  await topsi(folder, "pack", "app.wasm");
-  served.set(`/${name}.wasm`, await readFile(path.join(folder, "artifact.wasm")));
+  await run(parent, oscli, ["new"], { answers: `${name}\nn\n\n\n\nn\n`, environment });
+
+  return { folder, os: async (...words: ReadonlyArray<string>) => oscliIn(folder, words) };
+}
+
+export async function pack(made: {
+  folder: string;
+  os: (...words: ReadonlyArray<string>) => Promise<void>;
+}) {
+  await made.os("pack", "app.wasm");
+  served.set(
+    `/${path.basename(made.folder)}.wasm`,
+    await readFile(path.join(made.folder, "artifact.wasm")),
+  );
 }

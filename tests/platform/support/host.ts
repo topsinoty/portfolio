@@ -2,7 +2,6 @@ import { readFile } from "node:fs/promises";
 import { Worker } from "node:worker_threads";
 import { contracts } from "~/boot/platform/contracts";
 import type { Host } from "~/boot/platform/platform";
-import { Policy } from "@contracts/boot";
 import { network } from "~/boot/host/network";
 import { storage } from "~/boot/host/storage";
 import { transpiler } from "~/boot/platform/transpile";
@@ -37,11 +36,7 @@ export async function nodeHost(
   const kernel: unknown = await import(
     new URL("../../../build/modules/kernel/index.js", import.meta.url).href
   );
-  const profile = await read("os/etc/profile.toml");
-  const approved = Policy.parse(JSON.parse(await readFile("os/etc/policy.json", "utf8")));
-  const { releases, ...typed } = await contracts(async (path) =>
-    read(`os/share/contracts/${path}`),
-  );
+  const typed = await contracts(async (path) => read(`os/share/contracts/${path}`));
   const workers: Array<Worker> = [];
   const replies: Array<unknown> = [];
   const posted: Array<unknown> = [];
@@ -50,7 +45,6 @@ export async function nodeHost(
   return {
     profile: "browser-component",
     kernel,
-    settings: { profile, policy: approved, releases },
     bounds,
     ...typed,
     workers,
@@ -59,7 +53,10 @@ export async function nodeHost(
     frames,
     stored,
     facilities: {
-      "os.network#Network": network(Number(bounds.maxPayloadBytes)),
+      "os.network#Network": network(
+        Number(bounds.maxPayloadBytes),
+        new URL("../../../dist/assets/system/", import.meta.url),
+      ),
       "os.storage#Storage": storage({
         get: (key) => stored.get(key),
         put: (key, data) => stored.set(key, data),

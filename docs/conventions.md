@@ -16,7 +16,7 @@ follow RFC 2119. Lint enforces what it can (`config/eslint.ts`, `config/boundari
   cannot meet.
 - **Libraries before helpers.** Where no native API fits, code SHOULD use a widely used, maintained library
   (RPC, argument parsing, components) instead of its own ([Dependencies](#dependencies)).
-- **Classes for stateful owners.** A part that holds state behind methods, such as the loader, the journal or a
+- **Classes for stateful owners.** A part that holds state behind methods, such as the kernel, the journal or a
   transcript, MUST be a class. Pure transforms MUST stay functions. A closure factory MUST NOT stand in
   for a class.
 - **Dependency injection.** Code SHOULD use ports and adapters. A component declares the smallest structural contract
@@ -43,7 +43,7 @@ follow RFC 2119. Lint enforces what it can (`config/eslint.ts`, `config/boundari
 
 ## Go style
 
-`modules/boot/loader/staging.go` is the example to follow.
+`git show 36b5e9f:tools/pack/main.go` is the example to follow.
 
 - **One step, one paragraph.** A blank line separates the steps of a function. One comes before every `if`, `for`,
   `switch` and `return` that follows another statement, and after every statement that spans several lines.
@@ -92,13 +92,12 @@ A module with state and rules of its own has this shape, with `topsi-fs` as the 
 
 - A module that only passes calls on, or whose state is one value, such as `topsi-reset`, `topsi-journal` or `topsi-terminal`, stays one
   package: `main.go` and a file for each concern. It gets a `core/` when it gets rules worth testing alone.
-- `modules/boot/loader` is a second core inside the bootloader, and follows the rules for `core/`.
 - `topsinoty/topsi-lib` holds the Go code that a Go module needs: failures, the conversion to and from the bindings, and the
   check of outside data. A module in another language never needs it. A type that one or two modules use MUST stay in
   them.
 - No module may import another, or know which language it is written in. What modules share is a contract. A provider
-  that holds nothing, such as `topsi-libauthpol`, MAY be joined into the component that calls it: the caller names its
-  contract under `libraries` in its manifest, and the build joins them.
+  that holds nothing, such as `topsi-libauthpol`, still runs as a process of its own, and its callers import its
+  contract like any other.
 
 `pnpm check` enforces the import direction with `depguard` (`config/golangci.yaml`) and `scripts/check/check.py`. Review
 checks the rest.
@@ -122,7 +121,7 @@ checks the rest.
   contract.
 - Host code and packages MUST be typed against the bindings the build generates from the contracts,
   never against a package's build.
-- Host code MUST reach a module only through a contract it exports, linked by the Loader (L01–L10). A package's host
+- Host code MUST reach a module only through a contract it exports, routed by the kernel (Q07). A package's host
   adapter lives in `os/` with its owner.
 - Import host code from the OS root, for example `~/boot/platform/kernel`.
 
@@ -148,11 +147,11 @@ TypeScript is a host adapter only and MUST NOT own package logic. Tooling is wri
 Python, and otherwise as a TypeScript script run on its own. No Python script only starts TypeScript. `scripts/` has one folder per job:
 
 - `contracts/` generates everything built from the Smithy files. `bind.py` writes the Go of a module's own repository.
-- `build/` fetches the pinned modules, builds the bootloader and `tools/`, the policy and `dist/`.
+- `build/` fetches the pinned modules, builds the bootloader, `tools/` and `dist/`.
 - `check/` holds the gate and the evidence report, which run the same test commands.
 - `docs/` holds the MkDocs hook and what it draws.
 
-A script MUST NOT repeat what an installed tool does, and MUST NOT exist only to check another script. `tools/topsi` is the command an app's author uses, and the build packs each module and writes each contract with the same code. `tools/transpile` ships with the running OS: the
+A script MUST NOT repeat what an installed tool does, and MUST NOT exist only to check another script. The build packs each module and writes each contract with `tools/topsi`. An app's author uses `oscli`, from `topsinoty/oscli`. `tools/transpile` ships with the running OS: the
 browser host uses it to turn each image into a module it can run. The build uses the same code.
 
 ## Docs

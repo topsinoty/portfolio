@@ -31,7 +31,7 @@ function joined(chunks: ReadonlyArray<Uint8Array>) {
   return whole;
 }
 
-export function network(largest: number) {
+export function network(largest: number, base: URL) {
   const downloads = new Map<string, Download>();
   let issued = 0;
 
@@ -87,7 +87,7 @@ export function network(largest: number) {
   }
 
   function open(address: string) {
-    const parsed = URL.parse(address);
+    const parsed = URL.parse(address, base);
 
     if (!parsed) {
       return refused("INVALID");

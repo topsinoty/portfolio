@@ -32,7 +32,7 @@
 :ContractRelease a owl:Class ;
     rdfs:subClassOf dul:InformationObject ;
     skos:prefLabel "Contract release"@en ;
-    skos:definition "One version of a contract with the exact bytes of its bundle, which its pin identifies (C04). The loader trusts only the releases that the deployment gives to Boot Start."@en .
+    skos:definition "One version of a contract with the exact bytes of its bundle, which its pin identifies (C04). A pin names a contract and grants nothing."@en .
 
 :Distro a owl:Class ;
     rdfs:subClassOf dul:InformationObject ;
@@ -47,12 +47,44 @@
 :Boot a owl:Class ;
     rdfs:subClassOf dul:Workflow ;
     skos:prefLabel "Boot"@en ;
-    skos:definition "The procedure that establishes one operational system epoch."@en .
+    skos:definition "The procedure that hands one epoch's seeds to the kernel."@en .
+
+:Bootloader a owl:Class ;
+    rdfs:subClassOf dul:Agent ;
+    skos:prefLabel "Bootloader"@en ;
+    skos:hiddenLabel "boot controller"@en ;
+    skos:definition "The program that runs boot, as GRUB does: the host runs it with the addresses of the profile and the seeds, it reads them through Network, calls Kernel.Initialize once and returns (B03)."@en .
+
+:Plan a owl:Class ;
+    rdfs:subClassOf dul:Plan ;
+    skos:prefLabel "Plan"@en ;
+    skos:definition "What a deployment starts: the kernel, the profile, the seeds, and the init with its arguments."@en .
+
+:Seed a owl:Class ;
+    rdfs:subClassOf dul:InformationObject ;
+    skos:prefLabel "Seed"@en ;
+    skos:definition "A module the host supplies with the boot image, because it is needed before Packages can install anything. Kernel.Initialize stages it with the needs its manifest declares (K10)."@en .
+
+:Init a owl:Class ;
+    rdfs:subClassOf dul:Agent ;
+    skos:prefLabel "Init"@en ;
+    skos:definition "The first process, which the kernel spawns from the seed the plan names and which carries out the plan's arguments (S16). Supervisor fills it."@en .
+
+:Staging a owl:Class ;
+    rdfs:subClassOf dul:Process ;
+    skos:prefLabel "Staging"@en ;
+    skos:definition "Holding a module's image, limits, needs and served services in the kernel so that it can be spawned. It is the one point of consent: a process gets the needs its module was staged with (K09)."@en .
+
+:Spawn a owl:Class ;
+    rdfs:subClassOf dul:Process ;
+    skos:prefLabel "Spawn"@en ;
+    skos:hiddenLabel "launch"@en ;
+    skos:definition "Starting a process of a staged module as a child of the caller, as exec does (K01, K08)."@en .
 
 :Application a owl:Class ;
     rdfs:subClassOf dul:Agent ;
     skos:prefLabel "Application"@en ;
-    skos:definition "A program with a window. Each window has a process of its own (S13)."@en .
+    skos:definition "A program that has a window, which it got with its first Display call, and that pulls its events from Display. Each window has a process of its own (S13)."@en .
 
 :Surface a owl:Class ;
     rdfs:subClassOf dul:InformationObject ;
@@ -62,7 +94,7 @@
 :Terminal a owl:Class ;
     rdfs:subClassOf dul:Agent ;
     skos:prefLabel "Terminal"@en ;
-    skos:definition "The application that takes a typed command line, launches the program it names and shows the transcript of what ran."@en .
+    skos:definition "The application that takes a typed command line, spawns the program it names, waits for it and shows the transcript of what ran."@en .
 
 :Transcript a owl:Class ;
     rdfs:subClassOf dul:InformationObject ;
@@ -118,7 +150,7 @@
 :Host a owl:Class ;
     rdfs:subClassOf dul:PhysicalObject ;
     skos:prefLabel "Host"@en ;
-    skos:definition "Code that adapts the browser to the platform or the page. It implements no package policy (D01)."@en .
+    skos:definition "Code that adapts the browser to the platform or the page, as firmware does. It starts the kernel and the bootloader and implements no package policy (D01)."@en .
 
 :Interface a owl:Class ;
     rdfs:subClassOf dul:Description ;
@@ -130,15 +162,10 @@
     skos:prefLabel "Provider"@en ;
     skos:definition "A live instance that supplies a service."@en .
 
-:Loader a owl:Class ;
-    rdfs:subClassOf dul:Agent ;
-    skos:prefLabel "Loader"@en ;
-    skos:definition "The component that turns verified module artifacts into linked, executable instances."@en .
-
 :Program a owl:Class ;
     rdfs:subClassOf dul:InformationObject ;
     skos:prefLabel "Program"@en ;
-    skos:definition "A module exposing an invocable command entry."@en .
+    skos:definition "A module that serves the Program contract, whose Run the kernel calls once as main when the module is spawned (K08)."@en .
 
 :Command a owl:Class ;
     rdfs:subClassOf dul:InformationObject ;
@@ -148,7 +175,7 @@
 :Package a owl:Class ;
     rdfs:subClassOf dul:InformationObject ;
     skos:prefLabel "Package"@en ;
-    skos:definition "An artifact under an installation policy."@en .
+    skos:definition "An artifact that Packages keeps."@en .
 
 :Module a owl:Class ;
     rdfs:subClassOf dul:InformationObject ;
@@ -158,17 +185,22 @@
 :Pkgm a owl:Class ;
     rdfs:subClassOf dul:Agent ;
     skos:prefLabel "pkgm"@en ;
-    skos:definition "The module that installs artifacts as a program and serves the Packages and Catalog roles (D05)."@en .
+    skos:definition "The module that serves Packages: it keeps installed artifacts and stages the ones the visitor allowed. Its pkgm command installs from a terminal (D05)."@en .
 
 :App a owl:Class ;
     rdfs:subClassOf dul:Agent ;
     skos:prefLabel "App"@en ;
     skos:definition "An application kept in its own repository and installed as an artifact. It runs as its own process with only what it was granted."@en .
 
+:Remote a owl:Class ;
+    rdfs:subClassOf dul:InformationObject ;
+    skos:prefLabel "Remote"@en ;
+    skos:definition "An address that serves a catalog of contracts with their Smithy files, from which an app's author takes the contracts the app calls or serves (C04)."@en .
+
 :Core a owl:Class ;
     rdfs:subClassOf dul:Agent ;
     skos:prefLabel "Core"@en ;
-    skos:definition "The portable core: Platform, Boot, Kernel with Process, and Loader."@en .
+    skos:definition "The portable core: Platform, Boot, and Kernel with Process."@en .
 
 :BuildTooling a owl:Class ;
     rdfs:subClassOf dul:Collection ;
@@ -183,7 +215,7 @@
 :Window a owl:Class ;
     rdfs:subClassOf dul:InformationObject ;
     skos:prefLabel "Window"@en ;
-    skos:definition "A framed place on the desktop that shows one role."@en .
+    skos:definition "A framed place on the desktop that shows one application."@en .
 
 :Focus a owl:Class ;
     rdfs:subClassOf dul:Quality ;
@@ -198,7 +230,7 @@
 :Grant a owl:Class ;
     rdfs:subClassOf dul:Description ;
     skos:prefLabel "Grant"@en ;
-    skos:definition "A bounded right the kernel gives a process to call a target and action. It can be revoked."@en .
+    skos:definition "A right to call a target and action that a process holds because its module was staged with the need. It lasts the process's whole life."@en .
 
 :Revision a owl:Class ;
     rdfs:subClassOf dul:InformationObject ;

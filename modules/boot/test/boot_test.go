@@ -1,207 +1,106 @@
 package boot_test
 
 import (
-	"bytes"
+	"slices"
 	"strings"
 	"testing"
 
-	"github.com/BurntSushi/toml"
-
-	"github.com/topsinoty/topsi-lib/go/test"
 	"github.com/topsinoty/topsi-lib/go/values"
-	"topsinoty.com/modules/boot/adapters"
-	"topsinoty.com/modules/boot/core"
-	"topsinoty.com/modules/boot/loader"
 )
 
-func Test_f02_the_core_boots_and_shuts_down_with_no_seeds_and_no_roles(t *testing.T) {
-	controller, system := powered()
+const journalAddress = "https://site/seeds/journal.wasm"
 
-	epoch := started(t, controller, desktopSettings(t), emptyPlan())
+func Test_b03_b09_the_seeds_read_through_network_reach_the_kernel_in_one_initialize(t *testing.T) {
+	boot, called := powered(served(t, map[string][]byte{journalAddress: packed(journalManifest)}), nil)
 
-	if !strings.HasPrefix(epoch, "epoch-") {
-		t.Fatal(epoch)
+	code, text := boot.Run(command(journalAddress))
+
+	if code != 0 || text != "" || len(called.handovers) != 1 {
+		t.Fatal(code, text, called.handovers)
 	}
 
-	test.Expect(t, controller.Shutdown(epoch), "ok")
+	handover := called.handovers[0]
+	seed := handover.Seeds[0]
 
-	if len(system.Spawned) > 0 {
-		t.Fatal(system.Spawned)
+	if handover.Epoch != "epoch-1" || handover.Init != "journal" ||
+		!slices.Equal(handover.Arguments, []string{"--start", "fs"}) {
+		t.Fatal(handover)
+	}
+
+	if handover.Capacity.Threads != 512 || handover.Capacity.Budget != 50 || handover.Capacity.Limits.Threads != 16 {
+		t.Fatal(handover.Capacity)
+	}
+
+	if seed.Module != "journal" || seed.Profile != "browser-component" ||
+		!slices.Equal(seed.Serves, []string{"os.journal#Journal"}) {
+		t.Fatal(seed)
+	}
+
+	if len(seed.Needs) != 1 || seed.Needs[0].Action != "Origin" || seed.Limits.OutstandingCalls != 4 {
+		t.Fatal(seed)
 	}
 }
 
-func Test_f06_a_profile_missing_a_mandatory_bound_fails_closed(t *testing.T) {
-	broken := desktopSettings(t)
-	broken.Profile = bytes.Replace(broken.Profile, []byte("interrupt-ticks = 50"), []byte{}, 1)
-	controller, _ := powered()
-	_, err := controller.Start(broken, emptyPlan())
-	test.Expect(t, err, "UNSUPPORTED")
+func Test_b01_b06_a_refused_initialize_ends_the_run_with_the_kernels_outcome(t *testing.T) {
+	for _, refusal := range []error{values.Conflict, values.Missing} {
+		boot, called := powered(served(t, nil), refusal)
+
+		code, text := boot.Run(command())
+
+		if code != 1 || !strings.Contains(text, refusal.Error()) || len(called.handovers) != 1 {
+			t.Fatal(code, text)
+		}
+	}
 }
 
-func Test_b02_v02_a_malformed_setting_prevents_startup_and_never_touches_a_live_epoch(t *testing.T) {
-	sound := desktopSettings(t)
+func Test_b12_wrong_arguments_give_the_usage_and_reach_no_kernel(t *testing.T) {
+	boot, called := powered(served(t, nil), nil)
 
-	cases := []struct {
-		breaking func(*core.Settings)
-		want     string
-	}{
-		{func(given *core.Settings) { given.Profile = nil }, "UNSUPPORTED"},
-		{func(given *core.Settings) { given.Profile = append(given.Profile, "unread = 1\n"...) }, "UNSUPPORTED"},
-		{func(given *core.Settings) { given.Profile = []byte("id = [") }, "UNSUPPORTED"},
-		{func(given *core.Settings) { given.Policy = core.Policy{} }, "INVALID"},
-		{func(given *core.Settings) { given.Policy.ID = "other" }, "INVALID"},
-		{func(given *core.Settings) { given.Policy.Approve = []loader.Rule{{Role: "a", Target: "b"}} }, "INVALID"},
-		{func(given *core.Settings) { given.Policy.Facilities = []loader.Facility{{Service: "a"}} }, "INVALID"},
-		{func(given *core.Settings) { given.Releases = append(given.Releases, given.Releases[0]) }, "INVALID"},
-		{func(given *core.Settings) { given.Releases[0].Interface = "" }, "INVALID"},
-		{func(given *core.Settings) { given.Releases[0].Contract.Version = "" }, "INVALID"},
-		{func(given *core.Settings) { given.Releases[0].Bundle = nil }, "INVALID"},
-		{func(given *core.Settings) { given.Releases[0].Bundle = append(given.Releases[0].Bundle, ' ') }, "INVALID"},
-	}
+	for _, arguments := range [][]string{
+		{"--epoch", "epoch-1", "--profile", profileAddress},
+		{"--profile", profileAddress, "--init", "journal"},
+		{"--epoch", "epoch-1", "--init", "journal", "--unknown"},
+	} {
+		code, text := boot.Run(arguments)
 
-	live, system := powered()
-	epoch := started(t, live, sound, emptyPlan())
-
-	for _, broken := range cases {
-		given := desktopSettings(t)
-		broken.breaking(&given)
-
-		refusedStart := core.New(system, adapters.Encoding{})
-		_, err := refusedStart.Start(given, emptyPlan())
-		test.Expect(t, err, broken.want)
-		_, err = live.Start(given, emptyPlan())
-		test.Expect(t, err, "CONFLICT")
-		_, err = refusedStart.Deliver("Focus", []byte("{}"))
-		test.Expect(t, err, "CLOSED")
-
-		if len(system.Spawned) > 0 {
-			t.Fatal(system.Spawned)
+		if code != 2 || !strings.HasPrefix(text, "usage: ") {
+			t.Fatal(arguments, code, text)
 		}
 	}
 
-	test.Expect(t, live.Shutdown(epoch), "ok")
-}
-
-func Test_b01_b07_a_second_start_conflicts_and_a_stale_epoch_is_closed(t *testing.T) {
-	controller, _ := powered()
-	epoch := started(t, controller, desktopSettings(t), emptyPlan())
-	_, err := controller.Start(desktopSettings(t), emptyPlan())
-	test.Expect(t, err, "CONFLICT")
-	test.Expect(t, controller.Shutdown(epoch), "ok")
-	test.Expect(t, controller.Shutdown(epoch), "CLOSED")
-
-	if next := started(t, controller, desktopSettings(t), emptyPlan()); next == epoch {
-		t.Fatal(next)
+	if len(called.handovers) != 0 {
+		t.Fatal(called.handovers)
 	}
 }
 
-func Test_b02_b06_an_unrelated_choice_prevents_startup_and_leaves_nothing_running(t *testing.T) {
-	controller, system := powered()
-	files := values.Contract{Service: "os.files#Files", Version: "0.5.0", Pin: "sha256:none"}
-	requested := emptyPlan()
-	requested.Roles = []values.Contract{files}
-	requested.Choices = []core.Choice{{Role: files, Module: "sha256:unrelated"}}
-	_, err := controller.Start(desktopSettings(t), requested)
-	test.Expect(t, err, "INVALID")
+func Test_b12_a_seed_without_a_manifest_or_unread_ends_the_run_naming_it(t *testing.T) {
+	broken := "https://site/seeds/broken.wasm"
+	absent := "https://site/seeds/absent.wasm"
+	boot, called := powered(served(t, map[string][]byte{broken: header}), nil)
 
-	if len(system.Spawned) > 0 {
-		t.Fatal(system.Spawned)
+	for _, address := range []string{broken, absent} {
+		code, text := boot.Run(command(address))
+
+		if code != 1 || !strings.Contains(text, address) {
+			t.Fatal(code, text)
+		}
 	}
 
-	_, err = controller.Deliver("Focus", []byte("{}"))
-	test.Expect(t, err, "CLOSED")
-	started(t, controller, desktopSettings(t), emptyPlan())
-}
-
-func Test_b02_a_policy_naming_a_facility_the_platform_lacks_prevents_startup(t *testing.T) {
-	policy := `{"id": "desktop", "approve": [], "facilities": [{"service": "os.missing#Screen", "role": "os.display#Display"}]}`
-	controller, _ := powered()
-	_, err := controller.Start(settingsWith(t, policy), emptyPlan())
-	test.Expect(t, err, "UNSUPPORTED")
-}
-
-func Test_d02_deliver_reaches_only_a_live_display_manager_and_never_opens_the_desktop(t *testing.T) {
-	controller, _ := powered()
-	_, err := controller.Deliver("Focus", []byte("{}"))
-	test.Expect(t, err, "CLOSED")
-	started(t, controller, desktopSettings(t), emptyPlan())
-
-	attempts := []struct {
-		operation string
-		input     string
-		want      string
-	}{
-		{"OpenDesktop", "{}", "INVALID"},
-		{"Finish", "{}", "MISSING"},
-		{"Focus", "[1]", "INVALID"},
-		{"Focus", "{}", "MISSING"},
-	}
-
-	for _, attempt := range attempts {
-		_, err := controller.Deliver(attempt.operation, []byte(attempt.input))
-		test.Expect(t, err, attempt.want)
+	if len(called.handovers) != 0 {
+		t.Fatal(called.handovers)
 	}
 }
 
-func Test_b03_initialize_receives_the_policy_and_the_capacity_the_profile_declares_before_any_seed_is_staged(
-	t *testing.T,
-) {
-	controller, system := powered()
-	test.Expect(t, system.Stage(loader.Staged{}), "CLOSED")
-	epoch := started(t, controller, desktopSettings(t), desktopPlan(t))
+func Test_b12_the_bootloader_hands_over_a_seed_whose_pin_needs_and_profile_it_does_not_check(t *testing.T) {
+	odd := strings.NewReplacer(
+		`profile = "browser-component"`, `profile = "elsewhere"`,
+		`action = "Origin"`, `action = "Anything"`,
+	).Replace(journalManifest)
+	boot, called := powered(served(t, map[string][]byte{journalAddress: packed(odd)}), nil)
 
-	var declared struct {
-		Clock struct {
-			Interrupt uint64 `toml:"interrupt-ticks"`
-		} `toml:"clock"`
+	code, text := boot.Run(command(journalAddress))
 
-		Transport struct {
-			Queue   int `toml:"queue-capacity"`
-			Payload int `toml:"max-payload-bytes"`
-		} `toml:"transport"`
-
-		Limits loader.Limits `toml:"limits"`
-
-		Capacity struct {
-			Memory   uint64 `toml:"memory-bytes"`
-			Threads  int    `toml:"threads"`
-			Calls    int    `toml:"outstanding-calls"`
-			Leases   int    `toml:"leases"`
-			Reserved int    `toml:"control-reserve-threads"`
-		} `toml:"capacity"`
+	if code != 0 || called.handovers[0].Seeds[0].Profile != "elsewhere" {
+		t.Fatal(code, text)
 	}
-
-	if err := toml.Unmarshal(shipped(t, "os/etc/profile.toml"), &declared); err != nil {
-		t.Fatal(err)
-	}
-
-	want := core.Capacity{
-		Limits:           declared.Limits,
-		MemoryBytes:      declared.Capacity.Memory,
-		Threads:          declared.Capacity.Threads,
-		OutstandingCalls: declared.Capacity.Calls,
-		Leases:           declared.Capacity.Leases,
-		ControlThreads:   declared.Capacity.Reserved,
-		Queue:            declared.Transport.Queue,
-		MaxPayloadBytes:  declared.Transport.Payload,
-		Budget:           declared.Clock.Interrupt,
-	}
-
-	if system.Policy != "desktop" || system.Capacity != want || want.ControlThreads == 0 {
-		t.Fatal(system.Policy, system.Capacity, want)
-	}
-
-	test.Expect(t, controller.Shutdown(epoch), "ok")
-	test.Expect(t, system.Stage(loader.Staged{}), "CLOSED")
-}
-
-func Test_a_run_without_a_supervisor_or_journal_drops_its_faults_and_runs_the_kernel(t *testing.T) {
-	controller, system := powered()
-	requested := desktopPlan(t)
-	system.know(t, requested.Seeds)
-	started(t, controller, desktopSettings(t), requested)
-	_, err := controller.Deliver("crash", []byte("{}"))
-	test.Expect(t, err, "UNKNOWN")
-	_, err = controller.Advance(10)
-	test.Expect(t, err, "ok")
 }

@@ -11,6 +11,7 @@ nav:
   - Home: index.md
   - Getting started:
       - Run it locally: runbooks/local-dev.md
+      - How an app works: apps.md
       - Write an app: runbooks/write-an-app.md
   - Rules and contracts:
       - Overview: rules/index.md
@@ -19,7 +20,6 @@ nav:
       - Platform: rules/platform.md
       - Boot: rules/boot.md
       - Kernel: rules/kernel.md
-      - Loader: rules/loader.md
       - Services: rules/services.md
       - Deployment, desktop and CV: rules/deployment.md
       - Conformance: rules/conformance.md

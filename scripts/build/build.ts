@@ -3,11 +3,17 @@ import paths from "node:path";
 import { build } from "esbuild";
 import { parse } from "smol-toml";
 import * as z from "zod/mini";
-import { derivedPlan } from "@scripts/build/plan";
 import { pages } from "@scripts/build/pages";
 
-const named = z.object({ profile: z.string(), policy: z.string() });
+const written = z.object({
+  kernel: z.string(),
+  application: z.string(),
+  seeds: z.array(z.string()),
+  init: z.string(),
+  arguments: z.array(z.string()),
+});
 const profile = z.object({
+  id: z.string(),
   clock: z.object({
     "interrupt-ticks": z.number(),
     "ticks-per-second": z.number(),
@@ -55,10 +61,15 @@ function json(value: unknown) {
 }
 
 async function boot() {
-  const { kernel, application, seeds: names, roles, choices } = await derivedPlan();
-  const { profile: declared, policy } = named.parse(await toml("os/etc/plan.toml"));
+  const {
+    kernel,
+    application,
+    seeds,
+    init,
+    arguments: given,
+  } = written.parse(await toml("os/etc/plan.toml"));
   const image = `images/${kernel}.js`;
-  const { clock, limits, transport } = profile.parse(await toml("os/etc/profile.toml"));
+  const { id, clock, limits, transport } = profile.parse(await toml("os/etc/profile.toml"));
   const bounds = {
     interruptTicks: clock["interrupt-ticks"],
     limits: {
@@ -70,21 +81,19 @@ async function boot() {
     ticksPerSecond: clock["ticks-per-second"],
     transitionTicks: clock["transition-ticks"],
   };
-  const seeds = names.map((seed) => `seeds/${seed}.wasm`);
+  const plan = { seeds: seeds.map((seed) => `modules/${seed}.wasm`), init, arguments: given };
+  const artifacts = await Array.fromAsync(glob("build/modules/*/artifact.wasm"));
 
   return [
-    [
-      `${system}system.json`,
-      json({ bounds, kernel: image, plan: { profile: declared, policy, roles, choices, seeds } }),
-    ],
+    [`${system}system.json`, json({ bounds, kernel: image, profile: id, plan })],
     [`${system}${image}`, await readFile(`build/modules/${kernel}/index.js`)],
-    [`${system}profile.toml`, await readFile("os/etc/profile.toml")],
-    [`${system}policy.json`, await readFile("os/etc/policy.json")],
+    [`${system}profile.toml`, await readFile("os/share/profile.toml")],
+    [`${system}types.smithy`, await readFile("os/share/types.smithy")],
     [`${system}desktop.json`, json({ application })],
     ...(await Promise.all(
-      names.map(async (seed): Promise<[string, Uint8Array]> => [
-        `${system}seeds/${seed}.wasm`,
-        await readFile(`build/modules/${seed}/artifact.wasm`),
+      artifacts.map(async (path): Promise<[string, Uint8Array]> => [
+        `${system}modules/${paths.basename(paths.dirname(path))}.wasm`,
+        await readFile(path),
       ]),
     )),
   ] satisfies Array<[string, Uint8Array]>;

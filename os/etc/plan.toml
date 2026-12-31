@@ -1,26 +1,28 @@
 kernel = 'kernel'
-profile = 'browser-component'
-policy = 'desktop'
-roles = [
-  'os.journal#Journal',
-  'os.display#Display',
-  'os.files#Files',
-  'os.session#Session',
-  'os.displaymanager#DisplayManager',
-  'os.supervisor#Supervisor',
-  'os.packages#Packages',
-]
-choices = [
-  { role = 'os.application#Application', artifact = 'terminal' },
-  { role = 'os.program#Program', artifact = 'reset' },
-]
-seeds = [
+application = 'terminal'
+seeds = ['libauthpol', 'journal', 'supervisor', 'fs', 'pkgm']
+init = 'supervisor'
+arguments = [
+  '--start',
+  'libauthpol',
+  '--start',
   'journal',
-  'supervisor',
+  '--start',
   'fs',
-  'display-server',
-  'display-manager',
-  'terminal',
+  '--start',
   'pkgm',
-  'reset'
+  '--resume',
+  '--install',
+  'modules/display-server.wasm',
+  '--install',
+  'modules/display-manager.wasm',
+  '--install',
+  'modules/terminal.wasm',
+  '--install',
+  'modules/reset.wasm',
+  '--start',
+  'display-server',
+  '--start',
+  'display-manager',
+  '--open-desktop',
 ]

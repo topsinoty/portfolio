@@ -31,7 +31,7 @@ interface Thread {
   entry?: string;
   payload?: Uint8Array;
   started: boolean;
-  trap?: { alias: string; id: string; payload: Uint8Array };
+  trap?: { service: string; id: string; payload: Uint8Array };
   answer?: Uint8Array;
   resume?: (outcome: Outcome) => void;
   proceed?: (value: undefined) => void;
@@ -45,7 +45,7 @@ async function settle(event: Promise<Event>, done: (event: Event) => void) {
 export function serveDomain(port: Port) {
   type Root = Record<string, Record<string, Callable>>;
   const threads = new Map<string, Thread>();
-  const models = new Map<string, Model>();
+  const models = new Map<string, Model & { service: string }>();
   const state: {
     root: Root;
     settle: (event: Event) => void;
@@ -72,7 +72,7 @@ export function serveDomain(port: Port) {
     return performance.now() < state.deadline ? undefined : expire();
   }
 
-  function trap(alias: string, model: Model, id: string) {
+  function trap(model: Model & { service: string }, id: string) {
     return async (...values: ReadonlyArray<unknown>) => {
       const thread = threads.get(state.current);
       const answered = Promise.withResolvers<Outcome>();
@@ -81,7 +81,7 @@ export function serveDomain(port: Port) {
       state.stray ||= !thread;
 
       if (thread) {
-        thread.trap = { alias, id, payload };
+        thread.trap = { service: model.service, id, payload };
         thread.resume = answered.resolve;
       }
 
@@ -95,7 +95,7 @@ export function serveDomain(port: Port) {
     return Object.fromEntries(
       [...models].map(([alias, model]) => {
         const methods = operations(model).map((id) => {
-          const method: [string, Callable] = [script(model, id), trap(alias, model, id)];
+          const method: [string, Callable] = [script(model, id), trap(model, id)];
 
           return method;
         });
@@ -186,7 +186,7 @@ export function serveDomain(port: Port) {
         state.settle(done);
       });
     } else if (thread.resume && thread.answer) {
-      const found = models.get(thread.trap?.alias ?? "");
+      const found = models.values().find(({ service }) => service === thread.trap?.service);
 
       if (found) {
         thread.resume(decodeOutcome(found, thread.trap?.id ?? "", thread.answer));
@@ -209,7 +209,7 @@ export function serveDomain(port: Port) {
       const source = `data:text/javascript;base64,${new TextEncoder().encode(message.glue).toBase64()}`;
 
       for (const [alias, found] of Object.entries(message.bundles)) {
-        models.set(alias, { shapes: found.shapes, names: message.names });
+        models.set(alias, { service: found.service, shapes: found.shapes, names: message.names });
       }
 
       loaded.resolve(glue.parse(await import(source)).start);
@@ -221,7 +221,7 @@ export function serveDomain(port: Port) {
 
       if (thread && trapped) {
         return {
-          alias: trapped.alias,
+          alias: trapped.service,
           operation: trapped.id.split("#", 2)[1],
           payload: trapped.payload,
         };

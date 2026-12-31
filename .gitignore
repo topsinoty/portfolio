@@ -5,7 +5,6 @@
 /modules/*/build
 /tools/*/build
 /docs/examples/*/*/build
-/os/etc/policy.json
 /os/share
 __pycache__/
 .venv/

@@ -7,27 +7,27 @@ type: reference
 What the system must do. Each rule has an ID, what it requires and how it is accepted. Tests carry the IDs of the rules
 they check, and docs cite an ID instead of repeating the rule.
 
-| Page                                        | Rules                                              |
-| ------------------------------------------- | -------------------------------------------------- |
-| [Foundation](foundation.md)                 | F: ownership, the trusted base and failures        |
-| [Contracts and modules](contracts.md)       | C: contracts. M: manifests and artifacts           |
-| [Platform](platform.md)                     | P: domains, dispatch, clocks and facilities        |
-| [Boot](boot.md)                             | B: starting, rolling back and shutting down        |
-| [Kernel](kernel.md)                         | K: execution. I: isolation. Q: calls. R: resources |
-| [Loader](loader.md)                         | L: loading, linking and replacing modules          |
-| [Services](services.md)                     | S: what each service owes its callers              |
-| [Deployment, desktop and CV](deployment.md) | D: the desktop. U: the static CV                   |
-| [Conformance](conformance.md)               | V: evidence and review                             |
+| Page                                        | Rules                                                                                |
+| ------------------------------------------- | ------------------------------------------------------------------------------------ |
+| [Foundation](foundation.md)                 | F: ownership, privileges and failures                                                |
+| [Contracts and modules](contracts.md)       | C: contracts. M: manifests and artifacts                                             |
+| [Platform](platform.md)                     | P: domains, dispatch, clocks and facilities                                          |
+| [Boot](boot.md)                             | B: handing the seeds to the kernel                                                   |
+| [Kernel](kernel.md)                         | K: execution, staging and spawning. I: isolation. Q: calls and routing. R: resources |
+| [Services](services.md)                     | S: what each service owes its callers                                                |
+| [Deployment, desktop and CV](deployment.md) | D: the desktop. U: the static CV                                                     |
+| [Conformance](conformance.md)               | V: evidence and review                                                               |
 
 ## Contracts
 
-A contract is a Smithy file, and it lives beside the code of the module that implements it. What stays in this repository MUST NOT need a contract file of a module that can leave it. Two cases differ:
+A contract is a Smithy file, and it lives beside the code of the module that implements it. A repository that uses a
+contract of another module holds a copy of it, and the build refuses two texts of one version (C07). Two cases differ:
 
-- A contract that many modules implement lives with the module that calls it. `Program` is in `modules/boot/loader`,
-  because the loader runs programs, and `Kernel` is in `modules/boot/kernel`, because the plan can name another kernel.
-- A type that several contracts use is in the namespace `os.types`, in the folder that defines its meaning:
-  `modules/boot/types.smithy`, or `os/boot/host/types.smithy` for what the page draws. Any other type is in the file of
-  the one contract that uses it.
+- A contract that any module may implement lives with the module that gives it meaning. `Kernel`, `Process` and
+  `Program` are in `topsi-kernel`, because the kernel serves the first two and calls Program as main, and the plan can
+  name another kernel that serves the same contracts.
+- A type that several contracts use is in the namespace `os.types`, in `topsi-lib/contracts/types.smithy`, or in
+  `os/boot/host/types.smithy` for what the page draws. Any other type is in the file of the one contract that uses it.
 
 [Contracts](../contracts.md) lists every operation.
 

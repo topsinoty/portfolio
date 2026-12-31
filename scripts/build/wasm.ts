@@ -11,13 +11,10 @@ import * as z from "zod/mini";
 
 const target = "wasm32-unknown-unknown";
 const chosen = z.object({ kernel: z.string() });
-const names = z.array(z.string());
-const declared = z.object({ libraries: z._default(names, []) });
 
 const examples = "docs/examples";
 const modules = "build/modules";
 const witPath = paths.resolve("os/share/contracts/wit");
-const library = `${modules}/libauthpol/package.wasm`;
 const layerOffset = 6;
 const separator = "\u{1F}";
 const packer = [
@@ -105,8 +102,7 @@ async function transpiled(component: string, image: string) {
   await run("cargo", [...transpile, component, image]);
 }
 
-async function compose(name: string, wasm: string, output: string, declaration: string) {
-  const { libraries } = declared.parse(parse(await readFile(declaration, "utf8")));
+async function compose(name: string, wasm: string, output: string) {
   const binary = await readFile(wasm);
   const world = `module:worlds/${name}`;
   const isCore = binary.readUInt16LE(layerOffset) === 0;
@@ -115,10 +111,6 @@ async function compose(name: string, wasm: string, output: string, declaration: 
     : binary;
 
   await writeFile(output, component);
-
-  if (libraries.length > 0) {
-    await run("wac", ["plug", output, "--plug", library, "-o", output]);
-  }
 }
 
 async function buildBoot() {
@@ -136,19 +128,14 @@ async function buildBoot() {
     "./modules/boot",
   ]);
 
-  await compose("boot", `${build}/core.wasm`, `${build}/package.wasm`, "modules/boot/world.toml");
+  await compose("boot", `${build}/core.wasm`, `${build}/package.wasm`);
   await transpiled(`${build}/package.wasm`, `${build}/index.js`);
 }
 
 async function composeModule(declaration: string) {
   const folder = paths.dirname(declaration);
 
-  await compose(
-    paths.basename(folder),
-    `${folder}/module.wasm`,
-    `${folder}/package.wasm`,
-    declaration,
-  );
+  await compose(paths.basename(folder), `${folder}/module.wasm`, `${folder}/package.wasm`);
 }
 
 async function buildModule(manifest: string) {
@@ -174,7 +161,6 @@ async function buildWasm() {
   const fetched = await Array.fromAsync(glob(`${modules}/*/manifest.toml`));
 
   await installToolchain();
-  await composeModule(`${modules}/libauthpol/world.toml`);
   await Promise.all([
     buildTranspiler(),
     buildBoot(),

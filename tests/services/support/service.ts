@@ -18,12 +18,19 @@ const declared = z.object({ exports: z.array(z.string()) });
 type Input = z.infer<typeof input>;
 type Imports = Record<string, (value: Input) => unknown>;
 
+interface Started {
+  call: (operation: string, value: Input) => Promise<unknown>;
+  stop: () => Promise<void>;
+}
+
+type Service = Started & { calls: Array<{ operation: string; input: Input }> };
+
 export function ok(output: unknown = {}): unknown {
   return { ok: output };
 }
 
 export function called(...roles: ReadonlyArray<string>) {
-  return { Origin: () => ok({ process: "p1", tick: 1, roles }) };
+  return { Origin: () => ok({ process: "p1", module: "m1", tick: 1, roles }) };
 }
 
 export function refused(reason: string): unknown {
@@ -38,11 +45,18 @@ function decode(payload: Uint8Array): unknown {
   return JSON.parse(new TextDecoder().decode(payload));
 }
 
-async function start(path: string, namespace: string, imports: Imports) {
+async function start(path: string, namespace: string, imports: Imports): Promise<Service> {
   const platform = createPlatform(await nodeHost());
   const image = new Uint8Array(await readFile(path));
   const domain = prepared.parse(await platform.prepare([], image, "browser-component")).val;
   const calls: Array<{ operation: string; input: Input }> = [];
+  const authority: { policy?: Started } = {};
+
+  async function decided(value: Input) {
+    authority.policy ??= await start("build/modules/libauthpol/artifact.wasm", "os.policy", {});
+
+    return authority.policy.call("Check", value);
+  }
   const threads = { next: 0 };
 
   async function dispatch(thread: string) {
@@ -57,15 +71,15 @@ async function start(path: string, namespace: string, imports: Imports) {
     const trapped = received.parse(await platform.receive(domain, thread)).val;
     const operation = trapped.operation ?? "";
     const value = input.parse(decode(trapped.payload));
-    const serve = imports[operation];
+    const serve = operation === "Check" ? decided : imports[operation];
 
     assert.ok(serve, `${namespace} called ${operation}, which this test does not offer`);
 
-    if (operation !== "Origin") {
+    if (operation !== "Origin" && operation !== "Check") {
       calls.push({ operation, input: value });
     }
 
-    await platform.transfer(domain, undefined, encode(serve(value)), thread);
+    await platform.transfer(domain, undefined, encode(await serve(value)), thread);
   }
 
   async function run(thread: string): Promise<unknown> {
@@ -96,11 +110,12 @@ async function start(path: string, namespace: string, imports: Imports) {
 
       return run(thread);
     },
-    stop: async () => platform.discard(domain),
+    stop: async () => {
+      await platform.discard(domain);
+      await authority.policy?.stop();
+    },
   };
 }
-
-type Service = Awaited<ReturnType<typeof start>>;
 
 export async function contract(
   module: string,

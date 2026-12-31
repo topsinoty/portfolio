@@ -23,7 +23,6 @@ export async function contracts(read: (path: string) => Promise<Uint8Array>) {
   ]);
 
   return {
-    releases,
     bundles: Object.fromEntries(shapes),
     names: names.parse(decoded(await read("names.json"))),
   };

@@ -4,7 +4,6 @@ import { save, system, window } from "./support/desktop.ts";
 import { contract, ok, refused } from "./support/service.ts";
 
 const demo = { application: "demo" };
-const opened = z.object({ ok: z.object({ key: z.string() }) });
 const placed = z.looseObject({
   key: z.string(),
   minimized: z.boolean(),
@@ -16,10 +15,8 @@ const snapshot = z.object({
   focused: z.optional(z.string()),
 });
 const shown = z.object({ snapshot });
-
-function key(answer: unknown) {
-  return opened.parse(answer).ok;
-}
+const shownEvent = { tag: "shown" };
+const closedEvent = { tag: "closed" };
 
 type Calls = ReadonlyArray<{ operation: string; input: unknown }>;
 
@@ -35,55 +32,9 @@ function saved(calls: Calls) {
   return shown.parse(inputs(calls, "Save").at(-1)).snapshot;
 }
 
-await contract(
-  "display-manager",
-  "os.displaymanager",
-  "D03 S12: actions keep keys, geometry, stacking and focus, and a refused one changes nothing",
-  async (open) => {
-    const manager = await open(system().imports);
-    const frame = () => saved(manager.calls);
-
-    assert.deepEqual(await manager.call("OpenDesktop"), ok());
-
-    const first = key(await manager.call("Open", demo));
-    const second = key(await manager.call("Open", demo));
-
-    assert.notEqual(first.key, second.key);
-    assert.equal(frame().focused, second.key);
-    assert.equal(frame().revision, "r1");
-    await manager.call("Minimize", { ...first, minimized: true });
-    assert.equal(frame().focused, second.key);
-    await manager.call("Focus", first);
-    assert.deepEqual(
-      frame().windows.map((item) => item.key),
-      [second.key, first.key],
-    );
-    assert.equal(frame().windows.at(-1)?.minimized, false);
-    assert.equal(frame().focused, first.key);
-
-    const place = { x: -5, y: 7, width: 300, height: 200 };
-
-    assert.deepEqual(await manager.call("Place", { ...first, ...place }), ok());
-    assert.deepEqual(frame().windows.at(-1), {
-      ...first,
-      ...place,
-      ...demo,
-      minimized: false,
-      process: "p1",
-    });
-
-    const before = manager.calls.length;
-
-    assert.deepEqual(
-      await manager.call("Place", { ...first, ...place, width: 0 }),
-      refused("INVALID"),
-    );
-    assert.deepEqual(await manager.call("Focus", { key: "none" }), refused("MISSING"));
-    assert.equal(manager.calls.length, before);
-    await manager.call("Minimize", { ...first, minimized: true });
-    assert.equal(frame().focused, undefined);
-  },
-);
+function restoring(...windows: ReadonlyArray<Record<string, unknown>>) {
+  return () => ok({ snapshot: { revision: "r7", windows } });
+}
 
 await contract(
   "display-manager",
@@ -107,59 +58,40 @@ await contract(
 await contract(
   "display-manager",
   "os.displaymanager",
-  "D01 S13: closing cancels the application, and a new window never takes an open window's key",
+  "S04 S12: OpenDesktop is DENIED to any caller but the init, and opens nothing",
   async (open) => {
-    const { answers, imports } = system();
+    const { imports, caller } = system();
     const manager = await open(imports);
 
-    await manager.call("OpenDesktop");
-    const first = key(await manager.call("Open", demo));
-    const second = key(await manager.call("Open", demo));
-
-    assert.deepEqual(await manager.call("Close", first), ok());
-    assert.equal(names(manager.calls.slice(-2)), "Cancel Save");
-    assert.deepEqual(await manager.call("Close", first), refused("MISSING"));
-    assert.deepEqual(inputs(manager.calls, "Cancel"), [{ process: "p1" }]);
-    assert.deepEqual(
-      saved(manager.calls).windows.map((item) => item.key),
-      [second.key],
-    );
-    assert.equal(saved(manager.calls).focused, second.key);
-
-    const third = key(await manager.call("Open", demo));
-
-    assert.notEqual(third.key, second.key);
-    answers.cancel = () => refused("MISSING");
-    assert.deepEqual(await manager.call("Close", third), ok());
+    caller.roles = ["os.program#Program"];
+    assert.deepEqual(await manager.call("OpenDesktop"), refused("DENIED"));
+    assert.deepEqual(manager.calls, []);
   },
 );
 
 await contract(
   "display-manager",
   "os.displaymanager",
-  "S13: a window is saved with its process before its application is shown",
+  "S13: Open starts the application with no arguments and leaves its window to the display server",
   async (open) => {
-    const { imports } = system();
-    const manager = await open(imports);
+    const manager = await open(system().imports);
 
     await manager.call("OpenDesktop");
-    assert.equal(names(manager.calls), "Restore Save");
-    await manager.call("Open", demo);
-    assert.equal(names(manager.calls.slice(2)), "Open Save Show");
-    assert.deepEqual(inputs(manager.calls, "Open"), [demo]);
-    assert.equal(saved(manager.calls).windows.at(0)?.process, "p1");
-    assert.deepEqual(inputs(manager.calls, "Show"), [{ process: "p1" }]);
+    const before = manager.calls.length;
 
+    assert.deepEqual(await manager.call("Open", demo), ok());
+    assert.deepEqual(manager.calls.slice(before), [
+      { operation: "Spawn", input: { module: "demo", arguments: [] } },
+    ]);
     assert.deepEqual(await manager.call("Open", { application: "gone" }), refused("MISSING"));
-    assert.equal(manager.calls.at(-1)?.operation, "Open");
-    assert.equal(manager.calls.length, 6);
+    assert.equal(names(manager.calls.slice(before)), "Spawn Spawn");
   },
 );
 
 await contract(
   "display-manager",
   "os.displaymanager",
-  "D04 S12: OpenDesktop opens every application once and keeps and reports the window of a missing one",
+  "D04 S12: OpenDesktop starts each window's application once, sends it shown, and keeps and reports the window of a missing one",
   async (open) => {
     const { answers, imports } = system();
     const windows = [{ ...window("w1"), application: "gone" }, window("w2")];
@@ -168,7 +100,7 @@ await contract(
     const manager = await open(imports);
 
     assert.deepEqual(await manager.call("OpenDesktop"), ok());
-    assert.equal(names(manager.calls), "Restore Open Record Open Save Show");
+    assert.equal(names(manager.calls), "Restore Spawn Record Spawn Save Send");
     assert.deepEqual(inputs(manager.calls, "Record"), [
       { category: "desktop", detail: "gone of window w1 was not opened: refused MISSING" },
     ]);
@@ -177,11 +109,117 @@ await contract(
       windows: [windows[0], { ...windows[1], process: "p1" }],
       focused: "w1",
     });
-    assert.deepEqual(inputs(manager.calls, "Show"), [{ process: "p1" }]);
+    assert.deepEqual(inputs(manager.calls, "Send"), [{ process: "p1", event: shownEvent }]);
     assert.deepEqual(await manager.call("OpenDesktop"), ok());
     assert.equal(manager.calls.length, 6);
-    await manager.call("Input", { key: "w1", text: "a", entered: false });
-    assert.equal(names(manager.calls.slice(6)), "Open");
+  },
+);
+
+await contract(
+  "display-manager",
+  "os.displaymanager",
+  "D03 S12: actions keep keys, geometry, stacking and focus, and a refused one changes nothing",
+  async (open) => {
+    const { answers, imports } = system();
+    const manager = await open(imports);
+    const frame = () => saved(manager.calls);
+
+    answers.restore = restoring(window("w1"), window("w2"));
+    await manager.call("OpenDesktop");
+    await manager.call("Minimize", { key: "w1", minimized: true });
+    await manager.call("Focus", { key: "w1" });
+    assert.deepEqual(
+      frame().windows.map((item) => item.key),
+      ["w2", "w1"],
+    );
+    assert.equal(frame().windows.at(-1)?.minimized, false);
+    assert.equal(frame().focused, "w1");
+
+    const place = { x: -5, y: 7, width: 300, height: 200 };
+
+    assert.deepEqual(await manager.call("Place", { key: "w1", ...place }), ok());
+    assert.deepEqual(frame().windows.at(-1), { ...window("w1"), ...place, process: "p1" });
+
+    const before = manager.calls.length;
+
+    assert.deepEqual(
+      await manager.call("Place", { key: "w1", ...place, width: 0 }),
+      refused("INVALID"),
+    );
+    assert.equal(manager.calls.length, before);
+    await manager.call("Minimize", { key: "w1", minimized: true });
+    assert.equal(frame().focused, undefined);
+  },
+);
+
+await contract(
+  "display-manager",
+  "os.displaymanager",
+  "D01 S13: Close sends closed to the window's process, stops it and forgets the window",
+  async (open) => {
+    const { answers, imports } = system();
+    const manager = await open(imports);
+
+    answers.restore = restoring(window("w1"), window("w2"));
+    await manager.call("OpenDesktop");
+    const before = manager.calls.length;
+
+    assert.deepEqual(await manager.call("Close", { key: "w1" }), ok());
+    assert.equal(names(manager.calls.slice(before)), "Send Kill Save");
+    assert.deepEqual(manager.calls[before]?.input, { process: "p1", event: closedEvent });
+    assert.deepEqual(
+      saved(manager.calls).windows.map((item) => item.key),
+      ["w2"],
+    );
+    answers.restore = () => ok({ snapshot: saved(manager.calls) });
+    assert.deepEqual(await manager.call("Close", { key: "w1" }), refused("MISSING"));
+    answers.kill = () => refused("MISSING");
+    assert.deepEqual(await manager.call("Close", { key: "w2" }), ok());
+    assert.deepEqual(saved(manager.calls).windows, []);
+  },
+);
+
+await contract(
+  "display-manager",
+  "os.displaymanager",
+  "S13: Input goes to the window's process, and one that ended is started again and sent it once",
+  async (open) => {
+    const { answers, imports } = system();
+    const manager = await open(imports);
+
+    answers.restore = restoring(window("w1"));
+    answers.send = ({ process, event }) => {
+      const typed = z.object({ val: z.object({ text: z.string() }) }).safeParse(event);
+      const text = typed.success ? typed.data.val.text : "";
+
+      if (text === "full") {
+        return refused("EXHAUSTED");
+      }
+
+      return process === "p1" && text === "late" ? refused("MISSING") : ok();
+    };
+    await manager.call("OpenDesktop");
+    const before = manager.calls.length;
+    const typed = { text: "ec", entered: false };
+
+    assert.deepEqual(await manager.call("Input", { key: "w1", ...typed }), ok());
+    assert.deepEqual(manager.calls.slice(before), [
+      { operation: "Send", input: { process: "p1", event: { tag: "input", val: typed } } },
+    ]);
+    assert.deepEqual(
+      await manager.call("Input", { key: "w1", ...typed, text: "full" }),
+      refused("EXHAUSTED"),
+    );
+
+    const late = { text: "late", entered: true };
+
+    assert.deepEqual(await manager.call("Input", { key: "w1", ...late }), ok());
+    assert.equal(names(manager.calls.slice(before + 2)), "Send Spawn Save Send Send");
+    assert.equal(saved(manager.calls).windows.at(0)?.process, "p2");
+    assert.deepEqual(manager.calls.at(-1)?.input, {
+      process: "p2",
+      event: { tag: "input", val: late },
+    });
   },
 );
 
@@ -193,124 +231,42 @@ await contract(
     const { answers, imports, conflict } = system();
     const manager = await open(imports);
 
-    answers.restore = () => ok({ snapshot: { revision: "r7", windows: [window("w1")] } });
+    answers.restore = restoring(window("w1"));
     answers.save = () => refused("EXHAUSTED");
     assert.deepEqual(await manager.call("OpenDesktop"), refused("EXHAUSTED"));
     assert.deepEqual(await manager.call("Focus", { key: "w1" }), refused("CLOSED"));
-    assert.deepEqual(inputs(manager.calls, "Show"), []);
+    assert.deepEqual(inputs(manager.calls, "Send"), []);
+    answers.save = save;
     conflict();
     assert.deepEqual(await manager.call("OpenDesktop"), ok());
-    assert.equal(inputs(manager.calls, "Open").length, 1);
-    assert.deepEqual(inputs(manager.calls, "Show"), [{ process: "p1" }]);
+    assert.equal(inputs(manager.calls, "Spawn").length, 1);
+    assert.deepEqual(inputs(manager.calls, "Send"), [{ process: "p1", event: shownEvent }]);
   },
 );
 
 await contract(
   "display-manager",
   "os.displaymanager",
-  "S13: Input goes to the window's process, and one that ended is opened again and sent it once",
-  async (open) => {
-    const { answers, imports } = system();
-    const manager = await open(imports);
-
-    answers.input = ({ process, text }) => {
-      if (text === "full") {
-        return refused("EXHAUSTED");
-      }
-
-      return process === "p1" && text === "late" ? refused("MISSING") : ok();
-    };
-
-    const typed = { text: "ec", entered: false };
-
-    await manager.call("OpenDesktop");
-    const first = key(await manager.call("Open", demo));
-    const before = manager.calls.length;
-
-    assert.deepEqual(await manager.call("Input", { ...first, ...typed }), ok());
-    assert.deepEqual(manager.calls.slice(before), [
-      { operation: "Input", input: { process: "p1", ...typed } },
-    ]);
-    assert.deepEqual(
-      await manager.call("Input", { ...first, ...typed, text: "full" }),
-      refused("EXHAUSTED"),
-    );
-    assert.equal(manager.calls.length, before + 2);
-
-    const late = { text: "late", entered: true };
-
-    assert.deepEqual(await manager.call("Input", { ...first, ...late }), ok());
-    assert.equal(names(manager.calls.slice(before + 2)), "Input Open Save Show Input");
-    assert.equal(saved(manager.calls).windows.at(0)?.process, "p2");
-    assert.deepEqual(manager.calls.at(-1)?.input, { process: "p2", ...late });
-    assert.deepEqual(await manager.call("Input", { key: "none", ...late }), refused("MISSING"));
-  },
-);
-
-await contract(
-  "display-manager",
-  "os.displaymanager",
-  "D03 V02: an action whose commit is refused is never shown",
-  async (open) => {
-    const { answers, imports } = system();
-    const manager = await open(imports);
-
-    await manager.call("OpenDesktop");
-    answers.save = () => refused("EXHAUSTED");
-    assert.deepEqual(await manager.call("Open", demo), refused("EXHAUSTED"));
-    assert.deepEqual(manager.calls.at(-1), { operation: "Cancel", input: { process: "p1" } });
-    assert.deepEqual(inputs(manager.calls, "Show"), []);
-    answers.save = save;
-    await manager.call("Open", demo);
-    assert.deepEqual(
-      saved(manager.calls).windows.map(({ process }) => process),
-      ["p2"],
-    );
-  },
-);
-
-await contract(
-  "display-manager",
-  "os.displaymanager",
-  "S11 V02: an action refused CONFLICT is applied again to the session that replaced it",
+  "S11 S13 V02: an action on a window the display server committed is applied to that session",
   async (open) => {
     const { answers, imports, conflict } = system();
     const manager = await open(imports);
 
+    answers.restore = restoring(window("w1"));
     await manager.call("OpenDesktop");
-    const first = key(await manager.call("Open", demo));
-
-    conflict();
-    const before = manager.calls.length;
-    const second = key(await manager.call("Open", demo));
-
-    assert.equal(second.key, first.key);
-    assert.equal(names(manager.calls.slice(before)), "Open Save Restore Cancel Save Show");
-    assert.deepEqual(inputs(manager.calls, "Cancel"), [{ process: "p1" }]);
-    assert.deepEqual(
-      saved(manager.calls).windows.map(({ process }) => process),
-      ["p2"],
-    );
-
     answers.restore = () =>
-      ok({ snapshot: { revision: "r9", windows: [window(second.key), window("w5")] } });
-    conflict();
-    assert.deepEqual(await manager.call("Focus", second), ok());
-    assert.deepEqual(saved(manager.calls), {
-      revision: "r9",
-      windows: [window("w5"), { ...window(second.key), process: "p2" }],
-      focused: second.key,
+      ok({ snapshot: { revision: "r9", windows: [{ ...window("w1"), process: "p1" }, { ...window("w5"), process: "p9" }] } });
+    assert.deepEqual(await manager.call("Minimize", { key: "w5", minimized: true }), ok());
+    assert.deepEqual(saved(manager.calls).windows.at(-1), {
+      ...window("w5"),
+      minimized: true,
+      process: "p9",
     });
-    assert.equal(inputs(manager.calls, "Cancel").length, 1);
 
     answers.restore = () => ok();
     conflict();
-    assert.deepEqual(
-      await manager.call("Minimize", { ...second, minimized: true }),
-      refused("MISSING"),
-    );
-    assert.equal(manager.calls.at(-1)?.operation, "Save");
+    assert.deepEqual(await manager.call("Focus", { key: "w1" }), refused("MISSING"));
     assert.deepEqual(saved(manager.calls).windows, []);
-    assert.deepEqual(inputs(manager.calls, "Cancel").at(-1), { process: "p2" });
+    assert.deepEqual(inputs(manager.calls, "Kill").slice(-2), [{ process: "p1" }, { process: "p9" }]);
   },
 );

@@ -28,7 +28,7 @@ your browser.
 ### Run
 
 - Boot from a declared profile and plan, starting each role by its contract.
-- Isolate every process in its own domain, and grant contracts only through links.
+- Isolate every process in its own domain, and give it only the needs its module was staged with.
 - Run a program without holding the desktop, and stop it by closing its window.
 - Keep the session in one saved state and restore it exactly on reload, until Exit.
 - Clear the desktop with `reset`.

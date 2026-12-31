@@ -7,17 +7,15 @@ const process = z.object({ process: z.string() });
 export const role = { service: "os.files#Files", version: "0.5.0", pin: "sha256:files" };
 
 export function processes(caller: string, state = "ACTIVE") {
-  const origin = { process: caller, tick: 0, roles: [] };
+  const origin = { process: caller, module: "m1", tick: 0, roles: [role.service] };
   const states = new Map([[caller, state]]);
   const ends = new Map<string, string>();
-  const serving = { process: caller };
   const cleanup = { isStuck: false };
 
   return {
     origin,
     states,
     ends,
-    serving,
     cleanup,
     imports: {
       Origin: () => ok(origin),
@@ -46,8 +44,7 @@ export function processes(caller: string, state = "ACTIVE") {
 
         return end === undefined ? refused("BUSY") : ok({ end });
       },
-      Require: () => ok({ instance: "files" }),
-      Locate: () => ok(serving),
+      Spawn: () => ok({ process: "files", thread: "t1" }),
       Record: () => ok(),
     },
   };

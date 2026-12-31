@@ -10,8 +10,9 @@ const restored = z.object({ ok: z.object({ snapshot: record }) });
 const written = z.object({ windows: z.array(z.unknown()) });
 const revised = z.object({ revision: z.string().check(z.minLength(1)) });
 const saved = z.object({ ok: revised });
+const shown = z.object({ views: z.array(z.object({ window: z.object({ key: z.string() }) })) });
 const manager = { process: "p1", roles: ["os.displaymanager#DisplayManager"] };
-const app = { process: "p2", roles: ["os.application#Application"] };
+const app = { process: "p2", roles: ["os.program#Program"] };
 const live = { ...window("a"), process: app.process };
 
 function snapshot(focused = "a") {
@@ -22,12 +23,13 @@ function setup() {
   const { stored, Get, Put } = store();
   const caller = { ...manager };
   const imports = {
-    Origin: () => ok({ ...caller, tick: 1 }),
+    Origin: () => ok({ module: "m1", ...caller, tick: 1 }),
     Get,
     Put,
     Checkpoint: () => ok({ revision: "files-1" }),
     Restore: () => ok(),
     Show: () => ok(),
+    Wake: () => ok(),
   };
 
   return { stored, caller, imports };
@@ -166,7 +168,7 @@ await contract(
 await contract(
   "display-server",
   "os.session",
-  "S11 S12 F08: after a Save that ends UNKNOWN, a window it removed is MISSING and stores nothing",
+  "S11 S13 F08: after a Save that ends UNKNOWN, the process of a window it removed draws in a new window",
   async (open) => {
     const { stored, caller, imports } = setup();
     const { Put: keep } = imports;
@@ -187,15 +189,13 @@ await contract(
 
     assert.deepEqual(await session.call("Save", { snapshot: closed }), put.answer);
     put.answer = ok();
-    const before = new Map(stored);
-
+    session.calls.length = 0;
     Object.assign(caller, app);
+    assert.deepEqual(await session.call("Draw", { surface: surface("held") }, "os.display"), ok());
     assert.deepEqual(
-      await session.call("Draw", { surface: surface("held") }, "os.display"),
-      refused("MISSING"),
+      shown.parse(session.calls.at(-1)?.input).views.map((view) => view.window.key),
+      ["b", "w1"],
     );
-    assert.deepEqual(stored, before);
-    assert.ok(session.calls.every(({ operation }) => operation !== "Show"));
   },
 );
 

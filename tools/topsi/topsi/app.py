@@ -89,7 +89,8 @@ class App:
                 "limits": limits,
             }
         ).encode()
-        bundles = [component.section("os-bundle", contracts.bundle(entry)) for entry in [*imports, *exports]]
+        introduced = [entry for entry in [*imports, *exports] if not entry["service"].startswith(release.SYSTEM)]
+        bundles = [component.section("os-bundle", contracts.bundle(entry)) for entry in introduced]
         return b"".join([made, component.section("os-manifest", text), *bundles]), release.pin(text)
 
 

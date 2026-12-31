@@ -2,7 +2,6 @@ import * as z from "zod/mini";
 import { contracts } from "~/boot/platform/contracts";
 import { startKernel } from "~/boot/platform/kernel";
 import type { Domain } from "~/boot/platform/platform";
-import { Plan, Policy } from "@contracts/boot";
 import { network } from "~/boot/host/network";
 import { storage } from "~/boot/host/storage";
 import { transpiler } from "~/boot/platform/transpile";
@@ -20,8 +19,10 @@ const system = z.object({
     ticksPerSecond: tick,
     transitionTicks: tick,
   }),
-  plan: z.extend(Plan, { seeds: files }),
+  profile: z.string(),
+  plan: z.object({ seeds: files, init: z.string(), arguments: files }),
 });
+const displayManager = "os.displaymanager#DisplayManager";
 const action = z.object({ operation: z.string(), input: z.record(z.string(), z.unknown()) });
 
 function here(path: string) {
@@ -105,36 +106,51 @@ async function pump(kernel: Awaited<ReturnType<typeof startKernel>>, budget: big
   }
 }
 
+function command(plan: z.infer<typeof system>["plan"]) {
+  return [
+    "--epoch",
+    `epoch-${crypto.randomUUID()}`,
+    "--profile",
+    "profile.toml",
+    ...plan.seeds.flatMap((seed) => ["--seed", seed]),
+    "--init",
+    plan.init,
+    "--",
+    ...plan.arguments,
+  ];
+}
+
 async function boot() {
   const {
     bounds,
     kernel: artifact,
-    plan: requested,
+    profile,
+    plan,
   } = system.parse(JSON.parse(await text("system.json")));
   const image: unknown = await import(here("boot.js").href);
   const chosen: unknown = await import(here(artifact).href);
   const transpile = await transpiler(await import(here("transpile.js").href));
-  const profile = await bytes("profile.toml");
-  const approved = Policy.parse(JSON.parse(await text("policy.json")));
-  const { releases, ...typed } = await contracts(async (path) => bytes(`contracts/${path}`));
+  const typed = await contracts(async (path) => bytes(`contracts/${path}`));
   const host = {
-    profile: requested.profile,
+    profile,
     kernel: chosen,
-    settings: { profile, policy: approved, releases },
     bounds,
     ...typed,
     facilities: {
-      "os.storage#Storage": storage(browserStore(requested.profile)),
-      "os.network#Network": network(Number(bounds.maxPayloadBytes)),
+      "os.storage#Storage": storage(browserStore(profile)),
+      "os.network#Network": network(Number(bounds.maxPayloadBytes), here("")),
       "os.presentation#Presentation": present,
     },
     transpile,
     spawn,
   };
   const kernel = await startKernel(host, image);
-  const seeds = await Promise.all(requested.seeds.map(async (seed) => bytes(seed)));
+  const { code, text: told } = await kernel.boot(command(plan));
 
-  await kernel.start({ ...requested, seeds });
+  if (code !== 0) {
+    throw new Error(told);
+  }
+
   void pump(kernel, bounds.interruptTicks);
 
   return kernel;
@@ -148,7 +164,7 @@ async function deliver(data: unknown) {
   try {
     const kernel = await booted;
 
-    await kernel.deliver(operation, input);
+    await kernel.deliver(displayManager, operation, input);
     waiting.wake();
   } catch {
     postMessage({ refused: operation });

@@ -18,7 +18,7 @@ function setup() {
   const { stored, Get, Put } = store();
   const caller = { process: "p1", roles: ["os.program#Program", "os.session#Session"] };
 
-  return { stored, caller, imports: { Get, Put, Origin: () => ok({ ...caller, tick: 1 }) } };
+  return { stored, caller, imports: { Get, Put, Origin: () => ok({ module: "m1", ...caller, tick: 1 }) } };
 }
 
 await contract(

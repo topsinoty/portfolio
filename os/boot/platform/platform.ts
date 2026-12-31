@@ -1,7 +1,6 @@
 import * as z from "zod/mini";
 import { type Bundle, type Names, introduced } from "~/boot/platform/codec";
 import { type Port, connect } from "~/boot/platform/port";
-import type { Settings } from "~/boot/platform/settings";
 
 export interface Domain extends Port {
   terminate(): void;
@@ -18,7 +17,6 @@ export interface Bounds {
 export interface Host {
   profile: string;
   kernel: unknown;
-  settings: Settings;
   bounds: Bounds;
   bundles: Record<string, Bundle>;
   names: Names;

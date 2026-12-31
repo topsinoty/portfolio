@@ -103,7 +103,7 @@ const deployed = z.looseObject({ plan: seeded });
 await test("D01: with a program hung, another terminal still answers, and closing the window ends its Worker", async () => {
   const hang = await program("hang", "(loop $again (br $again)) (i32.const 0)");
   const shipped = deployed.parse(JSON.parse(await readFile(`dist${system}system.json`, "utf8")));
-  const plan = { ...shipped.plan, seeds: [...shipped.plan.seeds, "seeds/hang.wasm"] };
+  const plan = { ...shipped.plan, seeds: [...shipped.plan.seeds, "modules/hang.wasm"] };
 
   await withBrowser(async (browser) => {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -111,7 +111,7 @@ await test("D01: with a program hung, another terminal still answers, and closin
     await page.route(`**${system}system.json`, async (route) =>
       route.fulfill({ json: { ...shipped, plan } }),
     );
-    await page.route(`**${system}seeds/hang.wasm`, async (route) =>
+    await page.route(`**${system}modules/hang.wasm`, async (route) =>
       route.fulfill({ body: Buffer.from(hang.artifact), contentType: "application/wasm" }),
     );
     await enter(page);

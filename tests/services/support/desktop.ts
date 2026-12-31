@@ -13,29 +13,30 @@ type Answer = (input: Record<string, unknown>) => unknown;
 export const save: Answer = () => ok({ revision: "r1" });
 
 export function system() {
-  const started = { count: 0 };
+  const spawned = { count: 0 };
 
-  function start() {
-    started.count += 1;
+  function spawn() {
+    spawned.count += 1;
 
-    return ok({ process: `p${String(started.count)}` });
+    return ok({ process: `p${String(spawned.count)}`, thread: "t1" });
   }
 
-  const answers: Record<"restore" | "save" | "open" | "input" | "cancel", Answer> = {
+  const answers: Record<"restore" | "save" | "spawn" | "send" | "kill", Answer> = {
     restore: () => ok(),
     save,
-    open: ({ application }) => (application === "gone" ? refused("MISSING") : start()),
-    input: () => ok(),
-    cancel: () => ok(),
+    spawn: ({ module }) => (module === "gone" ? refused("MISSING") : spawn()),
+    send: () => ok(),
+    kill: () => ok(),
   };
+  const caller = { process: "init", module: "supervisor", roles: ["os.supervisor#Supervisor"] };
   const imports: Record<string, Answer> = {
+    Origin: () => ok({ ...caller, tick: 1 }),
     Record: () => ok(),
     Restore: (input) => answers.restore(input),
     Save: (input) => answers.save(input),
-    Open: (input) => answers.open(input),
-    Show: () => ok(),
-    Input: (input) => answers.input(input),
-    Cancel: (input) => answers.cancel(input),
+    Spawn: (input) => answers.spawn(input),
+    Send: (input) => answers.send(input),
+    Kill: (input) => answers.kill(input),
   };
 
   function conflict() {
@@ -46,5 +47,5 @@ export function system() {
     };
   }
 
-  return { answers, imports, conflict };
+  return { answers, imports, conflict, caller };
 }

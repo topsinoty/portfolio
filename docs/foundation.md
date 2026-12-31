@@ -24,9 +24,9 @@ Topsinoty presents a CV that stands on its own, and lets anyone run and change t
   system code downloads until the visitor chooses Enter system. The system may take visible time to load; the static
   version is the fast path.
 - **It is a real system.** The stateful version runs only code from its own tree or installation, and its parts meet
-  only through interfaces. It boots like one: the boot controller runs the plan, starting the core and then each
-  role the plan names (B01–B07).
-- **Each part has one owner.** The owner of a file is its folder, and each role is filled by the module the plan chooses.
+  only through interfaces. It boots like one: the host loads the kernel, the bootloader hands it the seeds as GRUB
+  does (B03), and the init carries out the plan (S16).
+- **Each part has one owner.** The owner of a file is its folder, and each service by the one module that serves it (Q07).
   Ownership is decided by design, never by omission.
 - **One drawer.** Only Display writes to the page (D02). Every other part hands it state.
 - **One journal.** Every part writes to the Journal service (S10). No part keeps its own log.
@@ -54,10 +54,15 @@ Topsinoty presents a CV that stands on its own, and lets anyone run and change t
 - **The client is free.** A visitor may change, replace or break anything in their own copy. Inside the tab, the
   system does not defend itself against its own client ([Code conventions](conventions.md#code)).
 - **Publishing happens only through review and CI** on the repository. Nothing in the client can publish.
-- **Boundaries inside the tab exist for authority and recovery,** not secrecy. A link grants what it reaches, and a
+- **There is no trusted part.** Everything runs in the visitor's browser and has no access to a server, so no module
+  is trusted over another and nothing checks where a module came from. A pin names a contract exactly; it is identity,
+  not trust (C04).
+- **The visitor's Allow is the only consent.** An installed module gets no right until the visitor allows what its
+  manifest asks for (S14), and then exactly that. The plan is the same consent for the seeds that ship.
+- **Boundaries inside the tab exist for authority and recovery,** not secrecy. A grant allows what it names, and a
   domain contains what crashes.
-- **Secrets stay in memory.** A token the visitor provides is held by one service process and handed out only through
-  a link. It is never saved and is gone after a reload. Identity has no contract yet; these rules define its place.
+- **Secrets stay in memory.** A token the visitor provides is held by one service process and handed out only in
+  answer to a call. It is never saved and is gone after a reload. Identity has no contract yet; these rules define its place.
 
 ## See also
 

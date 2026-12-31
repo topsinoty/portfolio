@@ -1,22 +1,20 @@
 import * as z from "zod/mini";
+import { decodeOutcome, encodeArguments, operations, script } from "~/boot/platform/calls";
 import { type Host, createPlatform } from "~/boot/platform/platform";
-import { Choices, type Plan, Policy } from "@contracts/boot";
-import { Contracts } from "@contracts/types";
 
 const call = z.custom<(...values: ReadonlyArray<unknown>) => Promise<unknown>>(
   (value) => typeof value === "function",
 );
-const boot = z.object({ start: call, shutdown: call, deliver: call, run: call, derive: call });
-const derived = z.object({ roles: Contracts, choices: Choices, policy: Policy });
-const exported = z.object({ boot });
-const operations = z.record(z.string(), call);
-const kernels = z.object({ kernel: operations, process: operations });
+const exported = z.object({ program: z.object({ run: call }) });
+const ran = z.object({ code: z.number(), text: z.string() });
+const kernels = z.object({ kernel: z.record(z.string(), call) });
+const driven = z.object({ run: call, deliver: call, halt: call });
 const refusal = z.object({ payload: z.unknown() });
 const image = z.object({
   start: z.custom<(imports: unknown) => Promise<unknown>>((value) => typeof value === "function"),
 });
 
-function linked(service: z.infer<typeof operations>) {
+function linked(service: z.infer<typeof kernels>["kernel"]) {
   const wrapped = Object.entries(service).map(([name, operation]) => {
     const forward = async (...values: ReadonlyArray<unknown>) => {
       try {
@@ -38,18 +36,37 @@ function linked(service: z.infer<typeof operations>) {
   return Object.fromEntries(wrapped);
 }
 
-export async function startKernel(host: Host, module: unknown) {
-  type Requested = Omit<z.infer<typeof Plan>, "seeds"> & { seeds: ReadonlyArray<Uint8Array> };
+function facility(host: Host, service: string) {
+  const found = Object.values(host.bundles).find((bundle) => bundle.service === service);
+  const serve = host.facilities[service];
 
+  if (!found || !serve) {
+    throw new Error(`The host does not offer ${service}`);
+  }
+
+  const model = { shapes: found.shapes, names: host.names };
+  const methods = operations(model).map((id) => {
+    const method = async (...values: ReadonlyArray<unknown>) => {
+      const operation = id.slice(id.indexOf("#") + 1);
+
+      return decodeOutcome(model, id, await serve(operation, encodeArguments(model, id, values)));
+    };
+
+    return [script(model, id), method] satisfies [string, unknown];
+  });
+
+  return Object.fromEntries(methods);
+}
+
+export async function startKernel(host: Host, bootloader: unknown) {
   const platform = { "os:platform/platform": createPlatform(host) };
-  const kernel = kernels.parse(await image.parse(host.kernel).start(platform));
+  const { kernel } = kernels.parse(await image.parse(host.kernel).start(platform));
   const imports = {
-    ...platform,
-    "os:kernel/kernel": linked(kernel.kernel),
-    "os:process/process": linked(kernel.process),
+    "os:kernel/kernel": linked(kernel),
+    "os:network/network": facility(host, "os.network#Network"),
   };
-  const root = exported.parse(await image.parse(module).start(imports));
-  const { settings } = host;
+  const control = driven.parse(kernel);
+  const root = exported.parse(await image.parse(bootloader).start(imports));
   const lane = { last: Promise.resolve() };
 
   async function serial<T>(act: () => Promise<T>) {
@@ -65,34 +82,20 @@ export async function startKernel(host: Host, module: unknown) {
     }
   }
 
-  async function run(budget: bigint) {
-    return serial(async () => ({ more: z.boolean().parse(await root.boot.run(budget)) }));
-  }
-
   return {
-    start: async (requested: Requested) =>
-      serial(async () =>
-        z
-          .string()
-          .parse(
-            await root.boot.start(requested, settings.policy, settings.profile, settings.releases),
-          ),
-      ),
-    derive: async (source: Uint8Array, seeds: ReadonlyArray<Uint8Array>) =>
-      serial(async () =>
-        derived.parse(await root.boot.derive(settings.profile, settings.releases, seeds, source)),
-      ),
-    shutdown: async (epoch: string) =>
+    boot: async (command: ReadonlyArray<string>) =>
+      serial(async () => ran.parse(await root.program.run(command))),
+    run: async (budget: bigint) =>
+      serial(async () => ({ more: z.boolean().parse(await control.run(budget)) })),
+    deliver: async (service: string, operation: string, input: Record<string, unknown>) =>
       serial(async () => {
-        await root.boot.shutdown(epoch);
-      }),
-    deliver: async (operation: string, input: Record<string, unknown>) =>
-      serial(async () => {
-        const encoded = new TextEncoder().encode(JSON.stringify(input));
-        const output = z.instanceof(Uint8Array).parse(await root.boot.deliver(encoded, operation));
+        const payload = new TextEncoder().encode(JSON.stringify(input));
 
-        return z.unknown().parse(JSON.parse(new TextDecoder().decode(output)));
+        await control.deliver(operation, payload, service);
       }),
-    run,
+    halt: async (epoch: string) =>
+      serial(async () => {
+        await control.halt(epoch);
+      }),
   };
 }

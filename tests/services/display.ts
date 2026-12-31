@@ -4,7 +4,7 @@ import { contract, ok, refused } from "./support/service.ts";
 import { store } from "./support/store.ts";
 
 const manager = { process: "p1", roles: ["os.displaymanager#DisplayManager"] };
-const roles = ["os.application#Application"];
+const roles = ["os.program#Program"];
 const a = window("a");
 const b = window("b");
 const saved = { revision: "", windows: [b, { ...a, process: "p2" }], focused: "a" };
@@ -15,7 +15,7 @@ function setup() {
   const files = { checkpoint: () => ok({ revision: "files-1" }) };
   const storage = { put: Put };
   const imports = {
-    Origin: () => ok({ ...caller, tick: 1 }),
+    Origin: () => ok({ module: "m1", ...caller, tick: 1 }),
     Get,
     Put: (value: unknown) => storage.put(value),
     Checkpoint: () => files.checkpoint(),
@@ -92,7 +92,7 @@ await contract(
 await contract(
   "display-server",
   "os.display",
-  "S12 V02: a process without a window is MISSING, and a role the policy does not allow is DENIED",
+  "S04 S12 V02: a role the policy does not allow is DENIED and changes nothing",
   async (open) => {
     const { stored, caller, imports } = setup();
     const display = await open(imports);
@@ -102,16 +102,9 @@ await contract(
 
     assert.equal(before.size, 1);
     display.calls.length = 0;
-    const attempts = [
-      { process: "p3", roles, reason: "MISSING" },
-      { process: "p2", roles: manager.roles, reason: "DENIED" },
-    ];
-
-    for (const { reason, ...origin } of attempts) {
-      Object.assign(caller, origin);
-      assert.deepEqual(await display.call("Draw", { surface: surface("") }), refused(reason));
-      assert.deepEqual(await display.call("Recall"), refused(reason));
-    }
+    Object.assign(caller, { process: "p2", roles: manager.roles });
+    assert.deepEqual(await display.call("Draw", { surface: surface("") }), refused("DENIED"));
+    assert.deepEqual(await display.call("Recall"), refused("DENIED"));
 
     assert.deepEqual(display.calls, []);
     assert.deepEqual(stored, before);

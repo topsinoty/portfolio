@@ -49,7 +49,7 @@ await contract(
     const host = processes("p1");
     const supervisor = await open(host.imports);
 
-    host.serving.process = "p2";
+    host.origin.roles = [];
     assert.deepEqual(await supervisor.call("Watch", { ...self, role }), refused("DENIED"));
   },
 );
@@ -120,7 +120,7 @@ await contract(
       { operation: "Suspend", input: { target: "p1" } },
       { operation: "Kill", input: { process: "p1" } },
       { operation: "Wait", input: { process: "p1" } },
-      { operation: "Require", input: { role } },
+      { operation: "Spawn", input: { module: "m1", arguments: [] } },
     ]);
     assert.equal(count(supervisor.calls, "Record"), 1);
   },
@@ -147,7 +147,7 @@ await contract(
 
       host.origin.tick = 10;
       await supervisor.call("Investigate");
-      assert.equal(count(supervisor.calls, "Require"), 1);
+      assert.equal(count(supervisor.calls, "Spawn"), 0);
       assert.equal(count(supervisor.calls, "Kill"), host === gone ? 0 : 1);
       assert.equal(count(supervisor.calls, "Record"), 1);
     }
@@ -167,14 +167,13 @@ await contract(
       const process = `p${String(round)}`;
 
       Object.assign(host.origin, { process, tick: round * 100 });
-      host.serving.process = process;
       host.states.set(process, "ACTIVE");
       await supervisor.call("Watch", { ...self, process, role });
-      const before = count(supervisor.calls, "Require");
+      const before = count(supervisor.calls, "Spawn");
 
       host.origin.tick += 10;
       await supervisor.call("Investigate");
-      restarts.push(count(supervisor.calls, "Require") - before);
+      restarts.push(count(supervisor.calls, "Spawn") - before);
     }
 
     assert.deepEqual(restarts, [1, 1, 1, 0, 0]);
@@ -219,7 +218,7 @@ await contract(
       "p1 missed its deadline while active; ended killed; os.files#Files restarted as files",
     );
     assert.equal(count(supervisor.calls, "Kill"), 1);
-    assert.equal(count(supervisor.calls, "Require"), 2);
+    assert.equal(count(supervisor.calls, "Spawn"), 1);
   },
 );
 
@@ -229,10 +228,10 @@ await contract(
   "S09: a refused restart uses none of the three",
   async (open) => {
     const host = processes("p0");
-    const loader = { isRefusing: false };
+    const kernel = { isRefusing: false };
     const supervisor = await open({
       ...host.imports,
-      Require: () => (loader.isRefusing ? refused("MISSING") : ok({ instance: "files" })),
+      Spawn: () => (kernel.isRefusing ? refused("MISSING") : ok({ process: "files", thread: "t1" })),
     });
     const restarts: Array<number> = [];
 
@@ -240,16 +239,15 @@ await contract(
       const process = `p${String(round)}`;
 
       Object.assign(host.origin, { process, tick: round * 100 });
-      host.serving.process = process;
       host.states.set(process, "ACTIVE");
       await supervisor.call("Watch", { ...self, process, role });
-      const before = count(supervisor.calls, "Require");
+      const before = count(supervisor.calls, "Spawn");
 
-      loader.isRefusing = round === 0;
+      kernel.isRefusing = round === 0;
       host.origin.tick += 10;
       await supervisor.call("Investigate");
-      loader.isRefusing = false;
-      restarts.push(count(supervisor.calls, "Require") - before);
+      kernel.isRefusing = false;
+      restarts.push(count(supervisor.calls, "Spawn") - before);
     }
 
     assert.deepEqual(restarts, [1, 1, 1, 1, 0]);
