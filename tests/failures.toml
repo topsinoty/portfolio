@@ -74,7 +74,6 @@ tests = [
 tests = [
   'D01 D05: a hung program leaves the desktop responsive, and closing its window stops, cleans up and reports it once',
   'D05: a crashed program is stopped, cleaned up and reported to the journal once',
-  'D05: with no Program provider a command is refused, and nothing installs it by another path',
 ]
 
 [libauthpol]

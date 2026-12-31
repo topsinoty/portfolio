@@ -6,8 +6,8 @@ the same after a reload, because `show` reads it back with `display.recall`.
 ```sh
 oscli new                         # name: counter; leave the contracts empty; no contract of its own
 cd counter
-oscli serve application           # the OS calls show when the window opens, input as text is typed
-oscli call display Draw Recall    # what it calls, and the operations it asks permission for
+oscli serve program                    # run loops on display.next until the window closes
+oscli call display Next Draw Recall    # what it calls, and the operations it asks permission for
 ```
 
 Copy `ts/` or `go/` into the folder, build it as [Write an app](../../runbooks/write-an-app.md#build-it) shows,

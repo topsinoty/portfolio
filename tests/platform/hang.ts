@@ -4,23 +4,14 @@ import { test } from "node:test";
 import * as z from "zod/mini";
 import { createPlatform } from "~/boot/platform/platform";
 import { bounds, nodeHost } from "./support/host.ts";
-import {
-  boot,
-  program,
-  records,
-  reset,
-  settle,
-  shown,
-  submit,
-  transcript,
-} from "./support/programs.ts";
+import { boot, program, records, settle, shown, submit, transcript } from "./support/programs.ts";
 
 const responsive = 1000;
 const session = z.object({ windows: z.array(z.unknown()) });
 
 await test("D01 D05: a hung program leaves the desktop responsive, and closing its window stops, cleans up and reports it once", async () => {
   const hang = await program("hang", "(loop $again (br $again)) (i32.const 0)");
-  const machine = await boot(new Map(), ["pkgm", "reset"], reset, hang.artifact);
+  const machine = await boot(new Map(), [hang.artifact]);
 
   try {
     const { kernel, host } = machine;
@@ -58,7 +49,7 @@ await test("D01 D05: a hung program leaves the desktop responsive, and closing i
     assert.equal(transcript(machine, key), "$ hang\n");
     const stopped = [once(terminal, "exit"), once(worker, "exit")];
 
-    await kernel.deliver("Close", { key });
+    await machine.deliver("Close", { key });
     await Promise.all(stopped);
     pumping.live = false;
     await pumped;
@@ -69,12 +60,12 @@ await test("D01 D05: a hung program leaves the desktop responsive, and closing i
     );
     assert.equal(records(host.posted), 1);
   } finally {
-    await machine.kernel.shutdown(machine.epoch);
+    await machine.halt();
   }
 });
 
 await test("S11 D05: an action after a program replaced the session builds on the new session", async () => {
-  const machine = await boot(new Map(), ["pkgm", "reset"], reset);
+  const machine = await boot(new Map());
 
   try {
     const key = await submit(machine, "reset");
@@ -90,11 +81,11 @@ await test("S11 D05: an action after a program replaced the session builds on th
       turns += 1;
     }
 
-    await assert.rejects(machine.kernel.deliver("Focus", { key }));
+    await machine.deliver("Focus", { key });
     await settle(machine);
     assert.deepEqual(shown(machine), []);
   } finally {
-    await machine.kernel.shutdown(machine.epoch);
+    await machine.halt();
   }
 });
 

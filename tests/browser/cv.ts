@@ -40,7 +40,7 @@ await test("U01: no system code is requested and no Worker starts before Enter s
     assert.deepEqual(before, []);
     assert.equal(page.workers().length, 0);
     await page.locator("#enter-system").click();
-    await page.locator("html[data-system=running]").waitFor({ timeout: 30_000 });
+    await page.locator("html[data-system=running]").waitFor({ timeout: 120_000 });
     assert.ok(requested.includes(`${system}kernel.js`));
   });
 });

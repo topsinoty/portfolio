@@ -25,7 +25,7 @@ export function system() {
     restore: () => ok(),
     save,
     spawn: ({ module }) => (module === "gone" ? refused("MISSING") : spawn()),
-    send: () => ok(),
+    send: () => ok({ waiting: true }),
     kill: () => ok(),
   };
   const caller = { process: "init", module: "supervisor", roles: ["os.supervisor#Supervisor"] };

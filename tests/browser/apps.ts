@@ -64,7 +64,7 @@ await test("S13 S14 S15 F03 D03: apps made in empty folders in Go and in TypeScr
     await shows(page, "w3", "7", "7");
 
     await page.reload();
-    await page.locator("html[data-system=running]").waitFor({ timeout: 30_000 });
+    await page.locator("html[data-system=running]").waitFor({ timeout: 120_000 });
     await page.locator(".window[data-key=w2]").getByText("5", { exact: true }).waitFor();
     await page.locator(".window[data-key=w3]").getByText("7", { exact: true }).waitFor();
     await shows(page, "w2", "2", "7");

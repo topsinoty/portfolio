@@ -51,12 +51,13 @@ with small `[limits]`. Raise them if the app needs more.
 
 ## Choose what it serves and calls
 
-A window serves `application` and calls `display`:
+A window serves `program` and calls `display`. Its window opens on its first Display call, and `Next` waits for the
+next event: shown, input or closed.
 
 ```sh
 cd counter
-oscli serve application
-oscli call display Draw Recall
+oscli serve program
+oscli call display Next Draw Recall
 ```
 
 `call` also asks permission for the operations named after the contract, as needs in `manifest.toml`. The visitor sees

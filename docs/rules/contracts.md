@@ -16,7 +16,7 @@ type: reference
 | Artifact           | The finished representation of a manifest, image and referenced bundles.                              |
 | Module ID          | Verified identity of the complete manifest, which binds the image and all contract pins.              |
 | Instance           | One process of a module, with fresh runtime identity and authority.                                   |
-| Package            | An artifact that Packages keeps.                                                                      |
+| Package            | An artifact that pkgm keeps.                                                                          |
 | Installation       | Retention of an artifact for later use.                                                               |
 | Program            | A module that serves os.program#Program, whose Run the kernel calls as main (K08).                    |
 | Application        | A program that has a window, which it got with its first Display call (S13).                          |

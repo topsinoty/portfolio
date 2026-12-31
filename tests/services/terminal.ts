@@ -87,6 +87,7 @@ await contract(
       window([shown, typed("nothing"), typed(""), typed("a")], {
         Spawn: () => spawns.shift(),
         Wait: () => ok({ end: "KILLED" }),
+        Record: () => ok(),
       }),
     );
 

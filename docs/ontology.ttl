@@ -63,7 +63,7 @@
 :Seed a owl:Class ;
     rdfs:subClassOf dul:InformationObject ;
     skos:prefLabel "Seed"@en ;
-    skos:definition "A module the host supplies with the boot image, because it is needed before Packages can install anything. Kernel.Initialize stages it with the needs its manifest declares (K10)."@en .
+    skos:definition "A module the host supplies with the boot image, because it is needed before pkgm can install anything. Kernel.Initialize stages it with the needs its manifest declares (K10)."@en .
 
 :Init a owl:Class ;
     rdfs:subClassOf dul:Agent ;
@@ -175,7 +175,7 @@
 :Package a owl:Class ;
     rdfs:subClassOf dul:InformationObject ;
     skos:prefLabel "Package"@en ;
-    skos:definition "An artifact that Packages keeps."@en .
+    skos:definition "An artifact that pkgm keeps."@en .
 
 :Module a owl:Class ;
     rdfs:subClassOf dul:InformationObject ;
@@ -185,7 +185,7 @@
 :Pkgm a owl:Class ;
     rdfs:subClassOf dul:Agent ;
     skos:prefLabel "pkgm"@en ;
-    skos:definition "The module that serves Packages: it keeps installed artifacts and stages the ones the visitor allowed. Its pkgm command installs from a terminal (D05)."@en .
+    skos:definition "The program that keeps installed artifacts and stages the ones the visitor allowed. It runs one command and ends; init runs it at boot and a terminal runs it for the visitor (S02, D05)."@en .
 
 :App a owl:Class ;
     rdfs:subClassOf dul:Agent ;

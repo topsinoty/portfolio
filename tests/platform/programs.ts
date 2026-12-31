@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { boot, program, records, reset, run, settle, submit } from "./support/programs.ts";
+import { parse } from "smol-toml";
+import * as z from "zod/mini";
+import { boot, program, records, run, settle, submit, transcript } from "./support/programs.ts";
+
+const journal = z
+  .looseObject({ version: z.string() })
+  .parse(parse(await readFile("build/modules/journal/manifest.toml", "utf8")));
+const installedAtBoot = 4;
 
 function tree(artifact: Uint8Array) {
   const file = Buffer.from(artifact).toString("base64");
@@ -16,19 +23,19 @@ function packages(stored: ReadonlyMap<string, string>) {
     .toArray();
 }
 
-await test("D05 S05: installation is an ordinary program a terminal runs, and Packages retains what it installs", async () => {
+await test("D05 S05: installation is an ordinary program a terminal runs, and pkgm keeps what it installs", async () => {
   const artifact = new Uint8Array(await readFile("build/modules/journal/artifact.wasm"));
   const stored = new Map([["files/tree", tree(artifact)]]);
-  const machine = await boot(stored, ["pkgm", "reset"], reset);
+  const machine = await boot(stored);
 
   try {
     const installed = await run(machine, "pkgm install /home/journal.wasm");
 
     assert.equal(
       installed.transcript,
-      "$ pkgm install /home/journal.wasm\njournal 0.2.0 is installed. It asks for:\n  os.process#Process Origin\nTo approve that and use it: pkgm allow journal\nexit 0\n",
+      `$ pkgm install /home/journal.wasm\njournal ${journal.version} is installed. It asks for:\n  os.process#Process Origin\nTo approve that and use it: pkgm allow journal\nexit 0\n`,
     );
-    assert.equal(packages(stored).length, 1);
+    assert.equal(packages(stored).length, installedAtBoot + 1);
     const misused = await run(machine, "pkgm install one two");
 
     assert.ok(misused.transcript.includes("pkgm allow <name>"));
@@ -37,13 +44,13 @@ await test("D05 S05: installation is an ordinary program a terminal runs, and Pa
 
     assert.equal(unknown.transcript, "$ one\nrefused MISSING\n");
   } finally {
-    await machine.kernel.shutdown(machine.epoch);
+    await machine.halt();
   }
 });
 
 await test("S02: two installations at the same moment both remain", async () => {
   const files = await Promise.all(
-    ["journal", "reset"].map(async (name) => {
+    ["journal", "libauthpol"].map(async (name) => {
       const file = await readFile(`build/modules/${name}/artifact.wasm`);
 
       return `"/home/${name}.wasm":"${file.toString("base64")}"`;
@@ -51,55 +58,47 @@ await test("S02: two installations at the same moment both remain", async () => 
   );
   const home = Buffer.from(`{"/":null,"/home":null,${files.join(",")}}`).toString("base64");
   const stored = new Map([["files/tree", home]]);
-  const machine = await boot(stored, ["pkgm", "reset"], reset);
+  const machine = await boot(stored);
 
   try {
-    await submit(machine, "pkgm install /home/journal.wasm");
-    await submit(machine, "pkgm install /home/reset.wasm");
-    await settle(machine);
-    assert.equal(packages(stored).length, 2);
+    const keys = [
+      await submit(machine, "pkgm install /home/journal.wasm"),
+      await submit(machine, "pkgm install /home/libauthpol.wasm"),
+    ];
+
+    while (keys.some((key) => !transcript(machine, key).includes("exit "))) {
+      await settle(machine);
+    }
+
+    assert.equal(packages(stored).length, installedAtBoot + 2);
   } finally {
-    await machine.kernel.shutdown(machine.epoch);
-  }
-});
-
-await test("D05: with no Program provider a command is refused, and nothing installs it by another path", async () => {
-  const stored = new Map<string, string>();
-  const machine = await boot(stored, []);
-
-  try {
-    const { transcript } = await run(machine, "pkgm install /home/journal.wasm");
-
-    assert.equal(transcript, "$ pkgm install /home/journal.wasm\nrefused MISSING\n");
-    assert.deepEqual(packages(stored), []);
-  } finally {
-    await machine.kernel.shutdown(machine.epoch);
+    await machine.halt();
   }
 });
 
 await test("D05: reset is an ordinary program, and the desktop shows the empty session it commits", async () => {
-  const machine = await boot(new Map(), ["pkgm", "reset"], reset);
+  const machine = await boot(new Map());
 
   try {
     const { shown } = await run(machine, "reset");
 
     assert.deepEqual(shown, []);
   } finally {
-    await machine.kernel.shutdown(machine.epoch);
+    await machine.halt();
   }
 });
 
 await test("D05: a crashed program is stopped, cleaned up and reported to the journal once", async () => {
   const crash = await program("crash", "unreachable");
-  const machine = await boot(new Map(), [], crash.id, crash.artifact);
+  const machine = await boot(new Map(), [crash.artifact]);
 
   try {
-    const { transcript } = await run(machine, "crash");
+    const crashed = await run(machine, "crash");
 
-    assert.equal(transcript, "$ crash\ninterrupted UNKNOWN\n");
+    assert.equal(crashed.transcript, "$ crash\nfaulted\n");
     await settle(machine);
     assert.equal(records(machine.host.posted), 1);
   } finally {
-    await machine.kernel.shutdown(machine.epoch);
+    await machine.halt();
   }
 });

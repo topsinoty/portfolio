@@ -4,7 +4,7 @@ type: reference
 
 # Boot rules
 
-**Boot** is the procedure. The **bootloader** is the program that runs it, as GRUB does. A **plan** names the kernel, the profile, the seeds, and the init with its arguments. A **seed** is a module the host supplies with the boot image, because it is needed before Packages can install anything: storage, Packages and Supervisor, and what they call. The **init** is the seed the kernel starts first, which carries out the plan (S16). An **epoch** is one startup attempt and its resulting period of operation.
+**Boot** is the procedure. The **bootloader** is the program that runs it, as GRUB does. A **plan** names the kernel, the profile, the seeds, and the init with its arguments. A **seed** is a module the host supplies with the boot image, because it is needed before pkgm can install anything: storage, pkgm and Supervisor, and what they call. The **init** is the seed the kernel starts first, which carries out the plan (S16). An **epoch** is one startup attempt and its resulting period of operation.
 
 The host starts the kernel the plan names, then runs the bootloader's Program.Run with the command line `--epoch <id> --profile <address> --seed <address>... --init <module> -- <init's arguments>`. The host gives the bootloader os.network#Network directly, as firmware gives GRUB the disk. The bootloader reads the profile and each seed through it, hands every seed to Kernel.Initialize once and returns. It has no contract of its own: the kernel stages the seeds and starts the init (K10), and the init decides what runs.
 

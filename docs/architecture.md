@@ -30,7 +30,6 @@ that the visitor installs ([Service rules](rules/services.md)).
 | Display, Session     | `topsi-display-server`                                    | Own Worker                  |
 | DisplayManager       | `topsi-display-manager`, or another module the plan seeds | Own Worker                  |
 | Applications         | `topsi-terminal`, and installed applications              | Own Workers, one per window |
-| Packages             | `topsi-pkgm`, also the program that installs              | Own Worker                  |
 | Journal              | `topsi-journal`                                           | Own Worker                  |
 | Init, Supervisor     | `topsi-supervisor`                                        | Own Worker                  |
 | Programs             | `topsi-pkgm`, `topsi-reset` and installed programs        | Own Workers                 |

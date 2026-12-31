@@ -29,10 +29,6 @@ export function ok(output: unknown = {}): unknown {
   return { ok: output };
 }
 
-export function called(...roles: ReadonlyArray<string>) {
-  return { Origin: () => ok({ process: "p1", module: "m1", tick: 1, roles }) };
-}
-
 export function refused(reason: string): unknown {
   return { err: { rejected: { reason } } };
 }

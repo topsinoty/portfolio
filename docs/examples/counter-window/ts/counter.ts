@@ -1,4 +1,4 @@
-import { draw, next, recall, type Surface } from "os:display/display@0.6.0";
+import { draw, next, recall, type Surface } from "os:display/display@0.7.0";
 
 const state = { count: 0 };
 

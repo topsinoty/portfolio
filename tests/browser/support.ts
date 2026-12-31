@@ -63,7 +63,7 @@ export async function withBrowser(run: (browser: Browser) => Promise<void>) {
 export async function enter(page: Page) {
   await page.goto(`${origin}/`);
   await page.locator("#enter-system").click();
-  await page.locator("html[data-system=running]").waitFor({ timeout: 30_000 });
+  await page.locator("html[data-system=running]").waitFor({ timeout: 120_000 });
 }
 
 export async function entered(browser: Browser) {

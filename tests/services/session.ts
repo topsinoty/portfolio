@@ -29,6 +29,7 @@ function setup() {
     Restore: () => ok(),
     Show: () => ok(),
     Wake: () => ok(),
+    Kill: () => ok(),
   };
 
   return { stored, caller, imports };

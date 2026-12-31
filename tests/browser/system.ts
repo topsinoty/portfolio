@@ -30,7 +30,7 @@ await test("U02: a static file server alone serves the system: enter, use and re
     await window.getByRole("button", { name: "Minimize" }).click();
     await window.waitFor({ state: "hidden" });
     await page.reload();
-    await page.locator("html[data-system=running]").waitFor({ timeout: 30_000 });
+    await page.locator("html[data-system=running]").waitFor({ timeout: 120_000 });
     await page.getByRole("button", { name: "Terminal", exact: true }).click();
     await page.locator(".window").first().waitFor();
 

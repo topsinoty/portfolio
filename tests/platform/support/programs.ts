@@ -1,20 +1,23 @@
 import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { componentEmbed, componentNew, parse } from "@bytecodealliance/jco-transpile/wasm-tools";
+import {
+  componentEmbed,
+  componentNew,
+  parse as text,
+} from "@bytecodealliance/jco-transpile/wasm-tools";
+import { parse } from "smol-toml";
 import * as z from "zod/mini";
 import { startKernel } from "~/boot/platform/kernel";
 import { pack } from "../../../scripts/build/wasm.ts";
 import { nodeHost } from "./host.ts";
 
-const catalog = z.array(z.object({ service: z.string(), version: z.string(), pin: z.string() }));
-const services = ["journal", "display", "files", "session", "displaymanager"];
-const base = ["journal", "display-server", "fs", "display-manager", "terminal"];
-const entries = catalog.parse(
-  JSON.parse(await readFile("os/share/contracts/catalog.json", "utf8")),
+const plan = z
+  .object({ seeds: z.array(z.string()), init: z.string(), arguments: z.array(z.string()) })
+  .parse(parse(await readFile("os/etc/plan.toml", "utf8")));
+const bootloader: unknown = await import(
+  new URL("../../../modules/boot/build/index.js", import.meta.url).href
 );
-const command = entries.find((entry) => entry.service === "os.program#Program");
-export const reset = await readFile("build/modules/reset/artifact.id", "utf8");
 const window = z.object({ key: z.string() });
 const surface = z.object({ text: z.string() });
 const view = z.object({ window, surface: z.nullish(surface) });
@@ -25,7 +28,7 @@ const envelope = z.object({
 });
 
 export async function component(core: string) {
-  const binary = await parse(core);
+  const binary = await text(core);
 
   return componentNew(
     await componentEmbed({
@@ -58,36 +61,66 @@ export async function program(name: string, body: string) {
   };
 }
 
-export async function boot(
-  stored: Map<string, string>,
-  extra: Array<string>,
-  choice?: string,
-  seed?: Uint8Array,
-) {
-  const started = extra.includes("pkgm") ? [...services, "packages"] : services;
-  const roles = entries.filter((entry) =>
-    started.some((service) => entry.service.startsWith(`os.${service}#`)),
-  );
-  const seeds = await Promise.all(
-    [...base, ...extra].map(
-      async (name) => new Uint8Array(await readFile(`build/modules/${name}/artifact.wasm`)),
-    ),
+function address(contents: Uint8Array) {
+  return `data:application/wasm;base64,${contents.toBase64()}`;
+}
+
+async function built(name: string) {
+  const contents = await readFile(`build/modules/${name}/artifact.wasm`);
+
+  return address(new Uint8Array(contents));
+}
+
+export async function boot(stored: Map<string, string>, programs: ReadonlyArray<Uint8Array> = []) {
+  const settings = await readFile("os/share/profile.toml");
+  const seeds = await Promise.all(plan.seeds.map(async (name) => ["--seed", await built(name)]));
+  const installs = programs.map((artifact) => [
+    "--run",
+    `pkgm install --allow ${address(artifact)}`,
+  ]);
+  const resumed = plan.arguments.indexOf("pkgm resume") + 1;
+  const planned = await Promise.all(
+    plan.arguments.map(async (argument) => {
+      const words = await Promise.all(
+        argument
+          .split(" ")
+          .map(async (word) =>
+            word.startsWith("modules/") ? built(path.basename(word, ".wasm")) : word,
+          ),
+      );
+
+      return words.join(" ");
+    }),
   );
   const host = await nodeHost(stored);
-  const image: unknown = await import(
-    new URL("../../../modules/boot/build/index.js", import.meta.url).href
-  );
-  const kernel = await startKernel(host, image);
-  const choices = choice && command ? [{ role: command, module: choice }] : [];
-  const epoch = await kernel.start({
-    profile: "browser-component",
-    policy: "desktop",
-    roles,
-    choices,
-    seeds: seed ? [...seeds, seed] : seeds,
-  });
+  const kernel = await startKernel(host, bootloader);
+  const epoch = `epoch-${crypto.randomUUID()}`;
 
-  return { host, kernel, epoch };
+  await kernel.boot([
+    "--epoch",
+    epoch,
+    "--profile",
+    `data:text/plain;base64,${new Uint8Array(settings).toBase64()}`,
+    ...seeds.flat(),
+    "--init",
+    plan.init,
+    "--",
+    ...planned.slice(0, resumed),
+    ...installs.flat(),
+    ...planned.slice(resumed),
+  ]);
+  const machine = {
+    host,
+    kernel,
+    epoch,
+    deliver: async (operation: string, input: Record<string, unknown>) =>
+      kernel.deliver("os.displaymanager#DisplayManager", operation, input),
+    halt: async () => kernel.halt(epoch),
+  };
+
+  await settle(machine);
+
+  return machine;
 }
 
 type Machine = Awaited<ReturnType<typeof boot>>;
@@ -103,10 +136,23 @@ export function transcript(machine: Machine, key: string) {
   return shown(machine).find((found) => found.window.key === key)?.surface?.text ?? "";
 }
 
-export async function submit(machine: Machine, input: string) {
-  const { key } = window.parse(await machine.kernel.deliver("Open", { application: "terminal" }));
+export async function open(machine: Machine) {
+  const before = new Set(shown(machine).map((found) => found.window.key));
+  const opened = () => shown(machine).find((found) => !before.has(found.window.key))?.window.key;
 
-  await machine.kernel.deliver("Input", { key, text: input, entered: true });
+  await machine.deliver("Open", { application: "terminal" });
+
+  while (opened() === undefined) {
+    await machine.kernel.run(50n);
+  }
+
+  return opened() ?? "";
+}
+
+export async function submit(machine: Machine, input: string) {
+  const key = await open(machine);
+
+  await machine.deliver("Input", { key, text: input, entered: true });
 
   return key;
 }

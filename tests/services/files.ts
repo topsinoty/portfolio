@@ -211,20 +211,17 @@ await contract(
     const note = { path: "/home/note" };
 
     await files.call("Write", { ...note, data: data("one") });
-    const checkpoint = revision(await files.call("Checkpoint"));
     const before = new Map(stored);
 
-    caller.roles = ["os.packages#Packages"];
-    assert.deepEqual(await files.call("Read", note), ok({ data: data("one") }));
+    caller.roles = ["os.session#Session"];
     const changed = { ...note, data: data("two") };
     const forged = { ...changed, subject: "p2", roles: ["os.program#Program"] };
 
     for (const [operation, value] of [
+      ["Read", note],
       ["Write", changed],
       ["Write", forged],
       ["Chdir", { path: "/home" }],
-      ["Checkpoint", {}],
-      ["Restore", checkpoint],
     ] satisfies Array<[string, Record<string, unknown>]>) {
       assert.deepEqual(await files.call(operation, value), refused("DENIED"));
     }

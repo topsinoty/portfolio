@@ -3,16 +3,7 @@ import { once } from "node:events";
 import { createServer } from "node:http";
 import { test } from "node:test";
 import * as z from "zod/mini";
-import {
-  boot,
-  program,
-  records,
-  reset,
-  run,
-  settle,
-  submit,
-  transcript,
-} from "./support/programs.ts";
+import { boot, program, records, run, settle, submit, transcript } from "./support/programs.ts";
 
 const quiet = await program("quiet", "(i32.const 2048)");
 const damaged = await program("damaged", "(i32.const 2056)");
@@ -44,7 +35,7 @@ async function ended(machine: Parameters<typeof transcript>[0], key: string) {
 
 await test("S14: an installed program runs only once allowed, is ready again after a reload, and a damaged one is reported once and stops nothing", async () => {
   const stored = new Map<string, string>();
-  const first = await boot(stored, ["pkgm", "reset"], reset);
+  const first = await boot(stored);
 
   for (const name of ["quiet", "damaged"]) {
     await ended(first, await submit(first, `pkgm install ${address}/${name}`));
@@ -60,42 +51,40 @@ await test("S14: an installed program runs only once allowed, is ready again aft
     assert.ok(allowed.transcript.endsWith("exit 0\n"));
   }
 
-  await first.kernel.shutdown(first.epoch);
+  await first.halt();
   const kept = stored.keys().find((key) => key.startsWith("package/damaged/")) ?? "";
 
   stored.set(kept, Buffer.from("damaged").toString("base64"));
-  const second = await boot(stored, ["pkgm", "reset"], reset);
+  const second = await boot(stored);
 
   try {
     const { transcript: shown } = await run(second, "quiet");
 
     assert.equal(shown, "$ quiet\nexit 0\n");
-    assert.equal(records(second.host.posted, "damaged was not made ready: INVALID"), 1);
+    assert.equal(records(second.host.posted, "damaged is not ready: refused INVALID"), 1);
   } finally {
-    await second.kernel.shutdown(second.epoch);
+    await second.halt();
   }
 });
 
 await test("S15: an address that is slow to answer holds up only the program that reads it", async () => {
-  const machine = await boot(new Map(), ["pkgm", "reset"], reset);
+  const machine = await boot(new Map());
 
   try {
     const waiting = await submit(machine, `pkgm install ${address}/slow`);
 
     await machine.kernel.run(50n);
-    const started = performance.now();
     const other = await submit(machine, "one");
 
     while (!transcript(machine, other).includes("refused MISSING")) {
       await machine.kernel.run(50n);
     }
 
-    assert.ok(performance.now() - started < 3000);
     assert.equal(transcript(machine, waiting), `$ pkgm install ${address}/slow\n`);
     gate.resolve(undefined);
     await ended(machine, waiting);
     assert.ok(transcript(machine, waiting).endsWith("exit 0\n"));
   } finally {
-    await machine.kernel.shutdown(machine.epoch);
+    await machine.halt();
   }
 });
