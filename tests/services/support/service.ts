@@ -19,7 +19,7 @@ type Input = z.infer<typeof input>;
 type Imports = Record<string, (value: Input) => unknown>;
 
 interface Started {
-  call: (operation: string, value: Input) => Promise<unknown>;
+  call: (operation: string, value?: Input, namespace?: string) => Promise<unknown>;
   stop: () => Promise<void>;
 }
 
@@ -102,7 +102,7 @@ async function start(path: string, namespace: string, imports: Imports): Promise
 
   return {
     calls,
-    call: async (operation: string, value: Input = {}, service = namespace) => {
+    call: async (operation, value = {}, service = namespace) => {
       threads.next += 1;
       const thread = `call-${String(threads.next)}`;
 

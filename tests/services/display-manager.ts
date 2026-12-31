@@ -255,7 +255,15 @@ await contract(
     answers.restore = restoring(window("w1"));
     await manager.call("OpenDesktop");
     answers.restore = () =>
-      ok({ snapshot: { revision: "r9", windows: [{ ...window("w1"), process: "p1" }, { ...window("w5"), process: "p9" }] } });
+      ok({
+        snapshot: {
+          revision: "r9",
+          windows: [
+            { ...window("w1"), process: "p1" },
+            { ...window("w5"), process: "p9" },
+          ],
+        },
+      });
     assert.deepEqual(await manager.call("Minimize", { key: "w5", minimized: true }), ok());
     assert.deepEqual(saved(manager.calls).windows.at(-1), {
       ...window("w5"),
@@ -267,6 +275,9 @@ await contract(
     conflict();
     assert.deepEqual(await manager.call("Focus", { key: "w1" }), refused("MISSING"));
     assert.deepEqual(saved(manager.calls).windows, []);
-    assert.deepEqual(inputs(manager.calls, "Kill").slice(-2), [{ process: "p1" }, { process: "p9" }]);
+    assert.deepEqual(inputs(manager.calls, "Kill").slice(-2), [
+      { process: "p1" },
+      { process: "p9" },
+    ]);
   },
 );

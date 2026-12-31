@@ -1,16 +1,15 @@
 import assert from "node:assert/strict";
+import { ShowInput } from "@contracts/presentation";
+import { SaveOutput, Snapshot } from "@contracts/session";
 import * as z from "zod/mini";
 import { surface, window } from "./support/desktop.ts";
 import { contract, ok, refused } from "./support/service.ts";
 import { store } from "./support/store.ts";
 
-const record = z.looseObject({ revision: z.string() });
-const restored = z.object({ ok: z.object({ snapshot: record }) });
+const restored = z.object({ ok: z.object({ snapshot: Snapshot }) });
 
 const written = z.object({ windows: z.array(z.unknown()) });
-const revised = z.object({ revision: z.string().check(z.minLength(1)) });
-const saved = z.object({ ok: revised });
-const shown = z.object({ views: z.array(z.object({ window: z.object({ key: z.string() }) })) });
+const saved = z.object({ ok: SaveOutput });
 const manager = { process: "p1", roles: ["os.displaymanager#DisplayManager"] };
 const app = { process: "p2", roles: ["os.program#Program"] };
 const live = { ...window("a"), process: app.process };
@@ -170,7 +169,7 @@ await contract(
   "os.session",
   "S11 S13 F08: after a Save that ends UNKNOWN, the process of a window it removed draws in a new window",
   async (open) => {
-    const { stored, caller, imports } = setup();
+    const { caller, imports } = setup();
     const { Put: keep } = imports;
     const put = { answer: ok() };
     const session = await open({
@@ -193,7 +192,7 @@ await contract(
     Object.assign(caller, app);
     assert.deepEqual(await session.call("Draw", { surface: surface("held") }, "os.display"), ok());
     assert.deepEqual(
-      shown.parse(session.calls.at(-1)?.input).views.map((view) => view.window.key),
+      ShowInput.parse(session.calls.at(-1)?.input).views.map((view) => view.window.key),
       ["b", "w1"],
     );
   },

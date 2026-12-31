@@ -13,7 +13,7 @@ const image = await component(`(module
       (local.set $at (i32.and (i32.add (global.get $next) (i32.const 7)) (i32.const -8)))
       (global.set $next (i32.add (local.get $at) (local.get 3)))
       (local.get $at))
-    (func (export "os:program/program@0.6.0#run") (param $list i32) (param $count i32) (param i32 i32) (result i32) (local $index i32) (local $weighted i32)
+    (func (export "os:program/program@0.7.0#run") (param $list i32) (param $count i32) (result i32) (local $index i32) (local $weighted i32)
       (global.set $runs (i32.add (global.get $runs) (i32.const 1)))
       (block $done
         (loop $each
@@ -50,7 +50,7 @@ async function prepare() {
 }
 
 async function run(domain: string, thread: string, values: Array<string>) {
-  const input = encoder.encode(JSON.stringify({ arguments: values, program: "sum" }));
+  const input = encoder.encode(JSON.stringify({ arguments: values }));
 
   await platform.transfer(domain, "os.program#Run", input, thread);
   assert.equal(

@@ -231,7 +231,8 @@ await contract(
     const kernel = { isRefusing: false };
     const supervisor = await open({
       ...host.imports,
-      Spawn: () => (kernel.isRefusing ? refused("MISSING") : ok({ process: "files", thread: "t1" })),
+      Spawn: () =>
+        kernel.isRefusing ? refused("MISSING") : ok({ process: "files", thread: "t1" }),
     });
     const restarts: Array<number> = [];
 

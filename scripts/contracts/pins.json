@@ -39,6 +39,7 @@
   "os.process#Process@0.4.2": "sha256:2092c041e7cf8becd7e0c6d9efdea56f3403cef7f508aef8f6363e438c657f8c",
   "os.process#Process@0.5.0": "sha256:276cdd6a60e68a34bfdb22e276e661a101bd47e21b90070195911a2f62d7fd58",
   "os.process#Process@0.6.0": "sha256:d865773a074c187e08cddc877676fbda39b7b2ca9004c043ade8bccc9010fc2d",
+  "os.process#Process@0.7.0": "sha256:749486accdb67d56159801b751fe55aad91b8a7b5126435bc9da261c33ad55cb",
   "os.program#Program@0.4.1": "sha256:ad97526f86ee46012b9a864082b6e7f3577ed0b8df3cfaae89f9663a733bb9cf",
   "os.program#Program@0.5.0": "sha256:ae8ccece5e67486677f39c9eb55d3f0a3c0ced82e13c336156c6b1f98c67f495",
   "os.program#Program@0.6.0": "sha256:da69f2e9003d4adde2d2bc98d53148ba7142a5d2005d311afb30d274d79a4698",

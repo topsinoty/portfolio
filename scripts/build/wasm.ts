@@ -120,7 +120,7 @@ async function buildBoot() {
   await run("tinygo", [
     "build",
     "-target=wasm-unknown",
-    "-gc=conservative",
+    "-gc=precise",
     "-no-debug",
     "-opt=z",
     "-o",

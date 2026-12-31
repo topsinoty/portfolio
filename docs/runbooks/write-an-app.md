@@ -84,7 +84,7 @@ In Go:
 ```sh
 wit-bindgen-go generate --world module --out bindings --package-root counter/bindings wit
 go mod tidy
-tinygo build -target=wasm-unknown -gc=conservative -no-debug -opt=z -o app.wasm .
+tinygo build -target=wasm-unknown -gc=precise -no-debug -opt=z -o app.wasm .
 ```
 
 In TypeScript, write the types of `wit/` and check them, then build:

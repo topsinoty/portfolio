@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
+import { DescribeOutput } from "@contracts/packages";
+import * as z from "zod/mini";
 import { artifact, sources } from "./support/packages.ts";
 import { called, contract, ok, refused } from "./support/service.ts";
 
 const reset = { module: "reset" };
+const description = z.object({ ok: DescribeOutput });
 const served = {
   "modules/reset.wasm": await artifact("reset"),
   "modules/journal.wasm": await artifact("journal"),
@@ -25,11 +28,13 @@ await contract(
 
     assert.deepEqual(await packages.call("Install", install("modules/reset.wasm")), ok(reset));
     const stored = new Map(host.stored);
-    const fetched = packages.calls.filter(({ operation }) => operation === "Open").length;
+    const fetched = packages.calls.find(({ operation }) => operation === "Open");
 
+    assert.deepEqual(fetched?.input, { address: "modules/reset.wasm" });
+    packages.calls.length = 0;
     assert.deepEqual(await packages.call("Install", install("modules/reset.wasm")), ok(reset));
     assert.deepEqual(host.stored, stored);
-    assert.equal(packages.calls.filter(({ operation }) => operation === "Open").length, fetched);
+    assert.ok(packages.calls.every(({ operation }) => operation !== "Open"));
     assert.deepEqual(await packages.call("ListInstalled"), ok({ modules: ["reset"] }));
     assert.equal(host.staged.size, 0);
   },
@@ -43,7 +48,10 @@ await contract(
     const host = sources(served);
     const packages = await open(host.imports);
 
-    assert.deepEqual(await packages.call("Install", install("/home/visitor/reset.wasm")), ok(reset));
+    assert.deepEqual(
+      await packages.call("Install", install("/home/visitor/reset.wasm")),
+      ok(reset),
+    );
     assert.deepEqual(packages.calls.find(({ operation }) => operation === "Read")?.input, {
       path: "/home/visitor/reset.wasm",
     });
@@ -121,14 +129,15 @@ await contract(
 
     const [journal] = host.stored.keys().filter((key) => key.includes("journal"));
 
-    host.stored.set(journal ?? "", new TextEncoder().encode("damaged").toBase64());
+    assert.ok(journal);
+    host.stored.set(journal, served["modules/damaged.wasm"]);
     host.staged.clear();
     const second = await open(host.imports);
 
     assert.deepEqual(await second.call("Resume"), ok({ name: "journal", reason: "INVALID" }));
     assert.deepEqual(await second.call("Resume", { after: "journal" }), ok({ name: "reset" }));
     assert.deepEqual(await second.call("Resume", { after: "reset" }), ok());
-    assert.deepEqual([...host.staged.keys()], ["reset"]);
+    assert.deepEqual(host.staged.keys().toArray(), ["reset"]);
   },
 );
 
@@ -142,9 +151,9 @@ await contract(
 
     await packages.call("Install", install("modules/reset.wasm"));
     await packages.call("Allow", reset);
-    const described = await packages.call("Describe", reset);
+    const { ok: described } = description.parse(await packages.call("Describe", reset));
 
-    assert.ok(JSON.stringify(described).includes('"name":"reset"'));
+    assert.equal(described.manifest.name, reset.module);
     assert.deepEqual(await packages.call("Remove", reset), ok());
     assert.equal(host.staged.size, 0);
     assert.deepEqual(await packages.call("ListInstalled"), ok({ modules: [] }));
@@ -162,7 +171,10 @@ await contract(
     const host = sources(served);
     const packages = await open({ ...host.imports, ...called() });
 
-    assert.deepEqual(await packages.call("Install", install("modules/reset.wasm")), refused("DENIED"));
+    assert.deepEqual(
+      await packages.call("Install", install("modules/reset.wasm")),
+      refused("DENIED"),
+    );
     assert.deepEqual(await packages.call("Resume"), ok());
     assert.deepEqual(host.stored.size, 0);
   },

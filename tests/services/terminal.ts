@@ -5,8 +5,8 @@ const shown = { tag: "shown" };
 const closed = { tag: "closed" };
 const started = ok({ process: "p1", thread: "t1" });
 
-function typed(text: string, entered = true) {
-  return { tag: "input", val: { text, entered } };
+function typed(text: string, isEntered = true) {
+  return { tag: "input", val: { text, entered: isEntered } };
 }
 
 function screen(text: string, line = "") {

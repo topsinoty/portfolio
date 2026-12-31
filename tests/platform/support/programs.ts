@@ -40,9 +40,9 @@ export async function program(name: string, body: string) {
   const image = await component(`(module
     (memory (export "memory") 1)
     (func (export "cabi_realloc") (param i32 i32 i32 i32) (result i32) (i32.const 1024))
-    (func (export "os:program/program@0.6.0#run") (param i32 i32 i32 i32) (result i32) ${body}))`);
+    (func (export "os:program/program@0.7.0#run") (param i32 i32) (result i32) ${body}))`);
   const folder = await mkdtemp(path.join(tmpdir(), `${name}-`));
-  const manifest = `name = '${name}'\nversion = '0.1.0'\nimports = []\nexports = ['os.program#Program@0.6.0']\nneeds = []\n\n[limits]\nmemory-bytes = 1048576\nthreads = 2\noutstanding-calls = 2\n`;
+  const manifest = `name = '${name}'\nversion = '0.1.0'\nimports = []\nexports = ['os.program#Program@0.7.0']\nneeds = []\n\n[limits]\nmemory-bytes = 1048576\nthreads = 2\noutstanding-calls = 2\n`;
 
   await writeFile(path.join(folder, "image.wasm"), image);
   await writeFile(path.join(folder, "manifest.toml"), manifest);

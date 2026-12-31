@@ -1,99 +1,142 @@
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { test } from "node:test";
+import { type TestContext, test } from "node:test";
+import * as z from "zod/mini";
+import { RunOutput } from "@contracts/program";
 import { startKernel } from "~/boot/platform/kernel";
 import { nodeHost } from "./support/host.ts";
-import * as other from "./support/kernel.ts";
+import { alternateKernel } from "./support/kernel.ts";
 
-const bootloader = "modules/boot/build/index.js";
-
-async function digest(path: string) {
-  return createHash("sha256")
-    .update(await readFile(path))
-    .digest("hex");
-}
+const bootloader: unknown = await import(
+  new URL("../../modules/boot/build/index.js", import.meta.url).href
+);
+const profileText = await readFile("os/share/profile.toml", "utf8");
+const profile = `data:text/plain;base64,${Buffer.from(profileText).toBase64()}`;
+const journal = await address("build/modules/journal/artifact.wasm");
+const closed = { payload: { tag: "rejected", val: { reason: "closed" } } };
+const succeeded = { code: 0, text: "" };
+const received = z.object({ value: z.object({ payload: z.instanceof(Uint8Array) }) });
+const outcome = z.object({ ok: RunOutput });
 
 async function address(path: string) {
   const contents = await readFile(path);
 
-  return `data:application/octet-stream;base64,${contents.toBase64()}`;
+  return `data:application/wasm;base64,${contents.toBase64()}`;
 }
 
-async function command(epoch: string, init: string) {
-  return [
-    "--epoch",
-    epoch,
-    "--profile",
-    await address("os/share/profile.toml"),
-    "--seed",
-    await address("build/modules/journal/artifact.wasm"),
-    "--init",
-    init,
-    "--",
-  ];
+function command(
+  epoch: string,
+  init: string,
+  {
+    settings = profile,
+    seed = journal,
+    args = [],
+  }: { settings?: string; seed?: string; args?: ReadonlyArray<string> } = {},
+) {
+  return ["--epoch", epoch, "--profile", settings, "--seed", seed, "--init", init, "--", ...args];
 }
 
-async function machine(kernel?: unknown) {
+async function machine(context: TestContext) {
   const host = await nodeHost();
-  const image: unknown = await import(new URL(`../../${bootloader}`, import.meta.url).href);
 
-  return { host, system: await startKernel({ ...host, kernel: kernel ?? host.kernel }, image) };
+  context.after(async () => {
+    await Promise.all(host.workers.map(async (worker) => worker.terminate()));
+  });
+
+  return { host, system: await startKernel(host, bootloader) };
 }
 
-await test("B03: the bootloader hands the seeds it reads to the kernel, which starts the init", async () => {
-  const { host, system } = await machine();
+await test("B03 K10: the bootloader hands over the seed and the kernel runs the named init", async (context) => {
+  const { host, system } = await machine(context);
+  const reset = await address("build/modules/reset/artifact.wasm");
 
-  assert.deepEqual(await system.boot(await command("epoch-b03", "journal")), { code: 0, text: "" });
-  await system.run(50n);
+  assert.deepEqual(
+    await system.boot(command("epoch-b03", "reset", { seed: reset, args: ["now"] })),
+    succeeded,
+  );
+  assert.deepEqual(await system.run(1000n), { more: false });
   assert.equal(host.workers.length, 1);
+  const results = host.replies.flatMap((reply) => {
+    const found = received.safeParse(reply);
+
+    return found.success
+      ? [outcome.parse(JSON.parse(new TextDecoder().decode(found.data.value.payload))).ok]
+      : [];
+  });
+
+  assert.deepEqual(results, [{ code: 2, text: "reset takes no arguments" }]);
+  await assert.rejects(system.run(50n), closed);
   await system.halt("epoch-b03");
-  await assert.rejects(system.halt("epoch-b03"));
+  await assert.rejects(system.halt("epoch-b03"), closed);
 });
 
-await test("B01 B06: a second run and an init no seed names end with the kernel's outcome", async () => {
-  const { system: missing } = await machine();
-  const absent = await missing.boot(await command("epoch-b06", "absent"));
+await test("B01: racing bootloader runs start one epoch and the next boot uses its fresh ID", async (context) => {
+  const { host, system } = await machine(context);
+  const epochs = ["epoch-b01", "epoch-b01-again"];
+  const results = await Promise.all(
+    epochs.map(async (epoch) => system.boot(command(epoch, "journal"))),
+  );
 
-  assert.equal(absent.code, 1);
-  assert.ok(absent.text.includes("MISSING"));
-
-  const { system } = await machine();
-
-  const first = await system.boot(await command("epoch-b01", "journal"));
-
-  assert.equal(first.code, 0);
-
-  const again = await system.boot(await command("epoch-b01-again", "journal"));
-
-  assert.equal(again.code, 1);
-  assert.ok(again.text.includes("CONFLICT"));
+  assert.deepEqual(results, [succeeded, { code: 1, text: "Kernel.Initialize: CONFLICT" }]);
+  assert.equal(host.workers.length, 1);
   await system.halt("epoch-b01");
+  assert.deepEqual(await system.boot(command("epoch-b01-again", "journal")), succeeded);
+  await assert.rejects(system.halt("epoch-b01"), closed);
+  await system.halt("epoch-b01-again");
 });
 
-await test("B12: a command line without an init gives the usage", async () => {
-  const { system } = await machine();
-  const written = await command("epoch-b12", "journal");
-  const misused = await system.boot(written.slice(0, -3));
+await test("B06 V02: a missing init leaves no epoch and a corrected run boots", async (context) => {
+  const { host, system } = await machine(context);
 
-  assert.equal(misused.code, 2);
-  assert.ok(misused.text.startsWith("usage: "));
+  assert.deepEqual(await system.boot(command("epoch-b06", "absent")), {
+    code: 1,
+    text: "Kernel.Initialize: MISSING",
+  });
+  assert.equal(host.workers.length, 0);
+  await assert.rejects(system.run(50n), closed);
+  assert.deepEqual(await system.boot(command("epoch-b06-retry", "journal")), succeeded);
+  assert.equal(host.workers.length, 1);
+  await system.halt("epoch-b06-retry");
 });
 
-await test("B09: one plan starts on two different kernels with the same bootloader", async () => {
-  const digests = [];
+await test("F06: a profile without a positive interruption bound is refused before execution", async (context) => {
+  const { host, system } = await machine(context);
+  const settings = `data:text/plain;base64,${Buffer.from(profileText.replace("interrupt-ticks = 50", "interrupt-ticks = 0")).toBase64()}`;
 
-  for (const kernel of [undefined, other]) {
-    const { host, system } = await machine(kernel);
+  assert.deepEqual(await system.boot(command("epoch-f06", "journal", { settings })), {
+    code: 1,
+    text: `${settings}: UNSUPPORTED`,
+  });
+  assert.equal(host.workers.length, 0);
+  await assert.rejects(system.run(50n), closed);
+});
 
-    const booted = await system.boot(await command("epoch-b09", "journal"));
+await test("B12: a seed without a manifest and a command without an init leave no epoch", async (context) => {
+  const { host, system } = await machine(context);
+  const seed = "data:application/wasm;base64,AGFzbQ0AAQA=";
 
-    assert.equal(booted.code, 0);
-    await system.run(50n);
-    assert.ok(host.replies.some((reply) => JSON.stringify(reply).includes('"Origin"')));
-    digests.push(await digest(bootloader));
-    await system.halt("epoch-b09");
-  }
+  assert.deepEqual(await system.boot(command("epoch-b12", "journal", { seed })), {
+    code: 1,
+    text: `${seed}: INVALID`,
+  });
+  assert.deepEqual(await system.boot(command("epoch-b12", "journal").slice(0, -3)), {
+    code: 2,
+    text: "usage: boot --epoch <id> --profile <address> [--seed <address>]... --init <module> -- [argument]...",
+  });
+  assert.equal(host.workers.length, 0);
+  await assert.rejects(system.run(50n), closed);
+});
 
-  assert.equal(new Set(digests).size, 1);
+await test("B09: the same bootloader hands the same plan to two typed kernel components", async (context) => {
+  const { host, system } = await machine(context);
+  const written = command("epoch-b09", "journal", { args: ["", "sentinel"] });
+
+  assert.deepEqual(await system.boot(written), succeeded);
+  assert.deepEqual(await system.run(1000n), { more: false });
+  assert.equal(host.workers.length, 1);
+  await system.halt("epoch-b09");
+  const other = await startKernel({ ...host, kernel: await alternateKernel(host) }, bootloader);
+
+  assert.deepEqual(await other.boot(written), succeeded);
+  assert.deepEqual(await other.run(50n), { more: true });
 });

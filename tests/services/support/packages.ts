@@ -1,22 +1,22 @@
 import { readFile } from "node:fs/promises";
-import * as z from "zod/mini";
+import { ReadInput as FileRead } from "@contracts/files";
+import { StageInput, UnstageInput } from "@contracts/kernel";
+import { OpenInput, ReadInput as NetworkRead } from "@contracts/network";
+import type { Needs } from "@contracts/types";
+import type { infer as Infer } from "zod/mini";
 import { called, ok, refused } from "./service.ts";
 import { store } from "./store.ts";
 
-const address = z.object({ address: z.string() });
-const download = z.object({ download: z.string() });
-const path = z.object({ path: z.string() });
-const seed = z.object({ seed: z.looseObject({ module: z.string(), needs: z.array(z.unknown()) }) });
-const module = z.object({ module: z.string() });
-
 export async function artifact(name: string) {
-  return (await readFile(`build/modules/${name}/artifact.wasm`)).toBase64();
+  const image = await readFile(`build/modules/${name}/artifact.wasm`);
+
+  return image.toBase64();
 }
 
 export function sources(served: Record<string, string>) {
   const { stored, ...storage } = store();
-  const staged = new Map<string, Array<unknown>>();
-  const downloads: Array<string> = [];
+  const staged = new Map<string, Infer<typeof Needs>>();
+  const contents = new Map(Object.entries(served));
 
   return {
     stored,
@@ -25,32 +25,30 @@ export function sources(served: Record<string, string>) {
       ...called("os.program#Program"),
       ...storage,
       Open: (value: unknown) => {
-        const asked = address.parse(value).address;
+        const { address } = OpenInput.parse(value);
 
-        downloads.push(asked);
-
-        return asked in served ? ok({ download: asked }) : refused("MISSING");
+        return contents.has(address) ? ok({ download: address }) : refused("MISSING");
       },
       Read: (value: unknown) => {
-        const parsed = download.safeParse(value);
-        const key = parsed.success ? parsed.data.download : path.parse(value).path;
-        const data = served[key];
+        const network = NetworkRead.safeParse(value);
+        const key = network.success ? network.data.download : FileRead.parse(value).path;
+        const data = contents.get(key);
 
         if (data === undefined) {
           return refused("MISSING");
         }
 
-        return parsed.success ? ok({ data, done: true }) : ok({ data });
+        return ok(network.success ? { data, done: true } : { data });
       },
       Stage: (value: unknown) => {
-        const { module: name, needs } = seed.parse(value).seed;
+        const { seed } = StageInput.parse(value);
 
-        staged.set(name, needs);
+        staged.set(seed.module, seed.needs);
 
         return ok();
       },
       Unstage: (value: unknown) => {
-        staged.delete(module.parse(value).module);
+        staged.delete(UnstageInput.parse(value).module);
 
         return ok();
       },
