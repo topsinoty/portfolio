@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-MODEL = Path(__file__).resolve().parents[2] / "os/share/model.json"
+MODEL = Path(__file__).resolve().parents[2] / "build/model.json"
 DOCUMENTATION = "smithy.api#documentation"
 TYPES = ["| Name | Definition | Meaning |", "| --- | --- | --- |"]
 REPEATABLE = {"smithy.api#readonly": "Read-only.", "smithy.api#idempotent": "Idempotent."}

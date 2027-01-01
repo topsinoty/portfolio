@@ -10,7 +10,7 @@ source and run the command again.
 | Written by hand                                 | Generated from it                                                                                                                           | Command                          |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
 | `os/etc/modules.toml`                           | `build/modules/`: the pinned release of each module                                                                                         | `scripts/build/modules.py`       |
-| `*.smithy` here and in those releases           | `os/share/`: the system the site serves (its profile and types, and `contracts/`, the host's remote), and the model                         | `scripts/contracts/contracts.py` |
+| `*.smithy` here and in those releases           | `os/boot/site/`: the host's remote (its profile and types, and `contracts/`), and `build/model.json`                                        | `scripts/contracts/contracts.py` |
 | The same files                                  | `build/contracts/`: schemas for the host code and the page                                                                                  | `scripts/contracts/contracts.py` |
 | `modules/boot`, `tools/`, `docs/examples/`      | `modules/` in the bootloader and each example, as oscli makes it, `build/` in `tools/transpile`, and the kernel's image in `build/modules/` | `scripts/build/wasm.ts`          |
 | `os/`, `modules/`                               | `dist/`, the static files served to browsers                                                                                                | `pnpm build`                     |
@@ -18,7 +18,7 @@ source and run the command again.
 | `package.json`, `Cargo.toml`, `go.mod`          | `pnpm-lock.yaml`, `Cargo.lock`, `go.sum`, `go.work.sum`                                                                                     | `pnpm install`, `cargo`, `go`    |
 
 `pnpm build` runs `pnpm generate`, and so do `pnpm check` and an install that changes dependencies. It runs the first five commands above in that order. Only the lock files are in Git, because they pin
-what an install downloads, and `os/share/contracts`, the host's published contracts: `oscli publish` adds each new
+what an install downloads, and `os/boot/site/contracts`, the host's published contracts: `oscli publish` adds each new
 version to it and refuses a version whose contents changed, so it is the record of every version, not a copy.
 
 Every other file is written by hand, including the Go in `modules/` and the tools in `tools/`, the TypeScript host code in `os/`, the

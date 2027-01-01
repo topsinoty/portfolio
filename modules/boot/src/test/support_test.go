@@ -12,7 +12,7 @@ import (
 
 const (
 	profileAddress = "https://site/profile.toml"
-	profilePath    = "../../../../os/etc/profile.toml"
+	profilePath    = "../../../../os/boot/profile.toml"
 
 	journalManifest = `name = "journal"
 version = "1"

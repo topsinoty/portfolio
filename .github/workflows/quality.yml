@@ -18,4 +18,4 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm check
-      - run: git diff --exit-code os/share/contracts
+      - run: git diff --exit-code os/boot/site/contracts

@@ -69,7 +69,7 @@ async function boot() {
     arguments: given,
   } = written.parse(await toml("os/etc/plan.toml"));
   const image = `images/${kernel}.js`;
-  const { id, clock, limits, transport } = profile.parse(await toml("os/etc/profile.toml"));
+  const { id, clock, limits, transport } = profile.parse(await toml("os/boot/profile.toml"));
   const bounds = {
     interruptTicks: clock["interrupt-ticks"],
     limits: {
@@ -87,8 +87,8 @@ async function boot() {
   return [
     [`${system}system.json`, json({ bounds, kernel: image, profile: id, plan })],
     [`${system}${image}`, await readFile(`build/modules/${kernel}/index.js`)],
-    [`${system}profile.toml`, await readFile("os/share/profile.toml")],
-    [`${system}types.smithy`, await readFile("os/share/types.smithy")],
+    [`${system}profile.toml`, await readFile("os/boot/site/profile.toml")],
+    [`${system}types.smithy`, await readFile("os/boot/site/types.smithy")],
     [`${system}desktop.json`, json({ application })],
     ...(await Promise.all(
       artifacts.map(async (path): Promise<[string, Uint8Array]> => [
@@ -100,7 +100,7 @@ async function boot() {
 }
 
 async function contracts() {
-  const own = await Array.fromAsync(glob("os/share/contracts/**/*.{json,smithy}"));
+  const own = await Array.fromAsync(glob("os/boot/site/contracts/**/*.{json,smithy}"));
   const owners = await Array.fromAsync(glob("build/modules/*/site/contracts/**/*.{json,smithy}"));
   const served = async (path: string, at: string): Promise<[string, Uint8Array]> => [
     `${system}${at}`,
@@ -108,7 +108,7 @@ async function contracts() {
   ];
 
   return Promise.all([
-    ...own.map(async (path) => served(path, path.slice("os/share/".length))),
+    ...own.map(async (path) => served(path, path.slice("os/boot/site/".length))),
     ...owners.map(async (path) =>
       served(path, `remotes/${path.slice("build/modules/".length).replace("/site/", "/")}`),
     ),

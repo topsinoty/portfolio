@@ -36,7 +36,7 @@ Two cases differ:
 
 1. Change the rule here, or the Smithy file of the contract, before any code.
 2. Give a changed contract a new version. Its owner's published remote records the pin of every version, and
-   `oscli publish` refuses a version whose contents changed (C07). The host's is `os/share/contracts`, kept in Git.
+   `oscli publish` refuses a version whose contents changed (C07). The host's is `os/boot/site/contracts`, kept in Git.
 3. Add or update a failing test that names the rule, then change the code.
 4. Never reuse the ID of a removed rule (V03).
 

@@ -27,7 +27,7 @@ Run every check through `mise exec node@26.15.1 pnpm@12.28.0 python@3.12 --`.
 - The build, the platform tests and the browser tests run `oscli` from `PATH`; the browser tests run `OSCLI` instead
   when it is set. Install it from `topsinoty/oscli`, by its `install.sh`. An example names its remotes by URL; until
   those are served, give oscli local addresses under the same names (`oscli remote add -g kernel ../topsi-kernel/site`).
-  The test programs and each browser test's apps get a config file of their own, pointed at the `os/share` or `dist/`
+  The test programs and each browser test's apps get a config file of their own, pointed at the `os/boot/site` or `dist/`
   being tested.
 - The unit tests of a module run in its own repository, and its release holds their outcome in `tests.tap`.
 - Each twin in `docs/examples/<name>/<language>/` has its own `manifest.toml` declaring the contract it serves. The

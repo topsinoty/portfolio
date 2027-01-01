@@ -16,7 +16,7 @@ def owner(path):
 
 
 def part(path):
-    return "/".join(path.split("/")[: 5 if path.startswith("os/share") else 2])
+    return "/".join(path.split("/")[:2])
 
 
 def imports():

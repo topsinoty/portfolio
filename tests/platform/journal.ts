@@ -10,7 +10,7 @@ const trapped = z.object({ value: z.object({ alias: z.string(), operation: z.str
 const bootloader: unknown = await import(
   new URL("../../modules/boot/modules/index.js", import.meta.url).href
 );
-const settings = await readFile("os/share/profile.toml");
+const settings = await readFile("os/boot/site/profile.toml");
 const profile = `data:text/plain;base64,${settings.toBase64()}`;
 const builds = [
   { origin: "released", path: "build/modules/journal/artifact.wasm" },

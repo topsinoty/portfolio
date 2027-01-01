@@ -1,7 +1,7 @@
-"""Write os/share, what the site serves as the system, and the host's schemas.
+"""Write the host's remote in os/boot/site, the model the docs read, and the host's schemas.
 
-os/share holds profile.toml and types.smithy, and contracts/, the remote of the contracts the host owns, which oscli
-publishes from os/boot and which Git keeps as the record of every version. model.json is for the docs only."""
+The remote holds the host's profile with the pin of its types, the types, and contracts/, which oscli publishes and Git
+keeps as the record of every version."""
 
 import hashlib
 import json
@@ -12,11 +12,12 @@ from pathlib import Path
 import model
 import schemas
 
-OUT = Path("os/share")
-SCHEMAS = Path("build/contracts")
-PROFILE = Path("os/etc/profile.toml")
 HOST = Path("os/boot")
+OUT = HOST / "site"
+PROFILE = HOST / "profile.toml"
 TYPES = HOST / "contracts/types.smithy"
+SCHEMAS = Path("build/contracts")
+MODEL = Path("build/model.json")
 
 
 def main():
@@ -26,8 +27,9 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / TYPES.name).write_bytes(types)
     (OUT / PROFILE.name).write_text(PROFILE.read_text() + pin)
-    (OUT / "model.json").write_text(json.dumps(shapes, sort_keys=True, indent=2, ensure_ascii=False) + "\n")
-    subprocess.run(["oscli", "publish", "../share"], cwd=HOST, check=True)
+    MODEL.parent.mkdir(exist_ok=True)
+    MODEL.write_text(json.dumps(shapes, sort_keys=True, indent=2, ensure_ascii=False) + "\n")
+    subprocess.run(["oscli", "publish", OUT.name], cwd=HOST, check=True)
     shutil.rmtree(SCHEMAS, ignore_errors=True)
     SCHEMAS.mkdir(parents=True)
     for name, data in schemas.files(shapes):

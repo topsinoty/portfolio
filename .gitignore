@@ -4,8 +4,6 @@
 /build
 /modules/*/build
 /tools/*/build
-/os/share/*
-!/os/share/contracts/
 __pycache__/
 .venv/
 

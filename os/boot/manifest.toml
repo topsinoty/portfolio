@@ -10,4 +10,4 @@ threads = 1
 outstanding-calls = 16
 
 [remotes]
-host = '../share'
+host = 'site'

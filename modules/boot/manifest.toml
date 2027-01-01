@@ -10,7 +10,7 @@ threads = 1
 outstanding-calls = 16
 
 [remotes]
-host = '../../os/share'
+host = '../../os/boot/site'
 kernel = '../../build/modules/kernel/site'
 
 [[needs]]
