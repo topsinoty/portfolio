@@ -16,7 +16,7 @@ they check, and docs cite an ID instead of repeating the rule.
 | [Kernel](kernel.md)                         | K: execution, staging and spawning. I: isolation. Q: calls and routing. R: resources |
 | [Services](services.md)                     | S: what each service owes its callers                                                |
 | [Deployment, desktop and CV](deployment.md) | D: the desktop. U: the static CV                                                     |
-| [Conformance](conformance.md)               | V: evidence and review                                                               |
+| [Conformance](conformance.md)               | V: tests and review                                                                  |
 
 ## Contracts
 
@@ -38,11 +38,6 @@ contract of another module holds a copy of it, and the build refuses two texts o
    `scripts/contracts/contracts.py` refuses a version whose contents changed (C07).
 3. Add or update a failing test that names the rule, then change the code.
 4. Never reuse the ID of a removed rule (V03).
-
-## Check the evidence
-
-`pnpm evidence` files each test outcome under the rules its name carries and lists every rule without passing evidence.
-A complete report proves only that each rule has evidence. A person still reviews whether the evidence is good enough.
 
 ## See also
 

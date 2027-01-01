@@ -148,7 +148,7 @@ Python, and otherwise as a TypeScript script run on its own. No Python script on
 
 - `contracts/` generates everything built from the Smithy files. `bind.py` writes the shared Go types of topsi-lib. A module writes its own bindings with `go generate`, from the `modules/wit/` that `oscli sync` made.
 - `build/` fetches the pinned modules, builds the bootloader, `tools/` and `dist/`.
-- `check/` holds the gate and the evidence report, which run the same test commands.
+- `check/` holds the gate.
 - `docs/` holds the MkDocs hook and what it draws.
 
 A script MUST NOT repeat what an installed tool does, and MUST NOT exist only to check another script. The build packs each module and writes each contract with `tools/topsi`. An app's author uses `oscli`, from `topsinoty/oscli`. `tools/transpile` ships with the running OS: the

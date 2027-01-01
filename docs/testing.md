@@ -29,8 +29,7 @@ Run every check through `mise exec node@26.15.1 pnpm@12.28.0 python@3.12 --`.
   those are served, give oscli local addresses under the same names (`oscli remote add -g kernel ../topsi-kernel/site`).
   The test programs and each browser test's apps get a config file of their own, pointed at the `os/share` or `dist/`
   being tested.
-- The unit tests of a module run in its own repository. Its release holds their outcome, and `pnpm evidence` files it
-  under the rules with the rest.
+- The unit tests of a module run in its own repository, and its release holds their outcome in `tests.tap`.
 - Each twin in `docs/examples/<name>/<language>/` has its own `manifest.toml` declaring the contract it serves. The
   build makes it with componentize-qjs and packs it with that manifest, so the platform and service tests run the same
   cases on both (F03).
@@ -38,9 +37,7 @@ Run every check through `mise exec node@26.15.1 pnpm@12.28.0 python@3.12 --`.
   to check its links.
 - The platform and service tests run two files at a time, because they check time limits and each file starts several
   Workers.
-- `pnpm evidence`, after `pnpm check`, builds `dist/`, runs the Rust, Go, service, platform and browser tests and files each outcome under every rule ID
-  its test name carries, in `build/conformance/report.json`. It fails on a failed or skipped test and on any rule
-  without passing evidence. A test name carries only the rules the test checks.
+- A test name carries the IDs of the rules the test checks, and only those.
 - `pnpm test` reads `dist/`, so run `pnpm build` first. It serves `dist/` as plain files on any free port, apart from
   `pnpm start` on 4390. It needs Chromium (`pnpm exec playwright install chromium`). WebKit is not
   run: the system needs JSPI, which WebKit lacks, so its CV shows no Enter system button.
@@ -72,7 +69,7 @@ A test is code to maintain, so each one earns its place. Add a test only when al
 - Before review, revert a fix, confirm its test fails, then restore the fix.
 - Assert the parsed result and the state the user sees. Avoid assertions that pass either way, such as a non-zero
   exit alone or a substring that also appears in broken output.
-- Record each check as evidence for the rule ID it verifies (V01–V04).
+- Name each test with the IDs of the rules it checks (V02, V03).
 
 ## See also
 

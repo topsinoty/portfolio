@@ -6,12 +6,16 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-import evidence
-
 LIMITS = {"scripts/**/*.py": 100, "tools/*/src/**/*.rs": 300, "modules/**/*.go": 300, "tools/**/*.go": 300}
 GO = "config/golangci.yaml"
 OUTSIDE = ("/adapters", "topsinoty.com/os/share/contracts", "topsi-lib/go/types")
 DOCS = ["uv", "run", "--no-project", "--with-requirements", "scripts/docs/requirements.txt", "--"]
+NODE = ["node", "--import", "./config/modules.ts", "--test", "--test-timeout=60000"]
+SUITES = [
+    ["cargo", "test", "--workspace", "--locked"],
+    ["go", "test", "topsinoty.com/..."],
+    [*NODE, "--test-concurrency=2", "tests/platform/*.ts", "tests/services/*.ts"],
+]
 
 
 def sizes():
@@ -73,6 +77,14 @@ def links():
     return ["lychee", *options, "--root-dir", str(Path("dist").resolve()), *pages]
 
 
+def run(command):
+    """Run a command and return its name and whether it passed, showing its output when it failed."""
+    done = subprocess.run(command, capture_output=True, text=True, check=False)
+    if done.returncode:
+        print(done.stdout + done.stderr)
+    return [(" ".join(command), done.returncode == 0)]
+
+
 def require(results):
     failed = [name for name, ok in results if not ok]
     if failed:
@@ -81,12 +93,12 @@ def require(results):
 
 def main():
     require([(problem, False) for problem in [*sizes(), *layout()]])
-    require(evidence.run(["pnpm", "build"]))
+    require(run(["pnpm", "build"]))
     with ThreadPoolExecutor(6) as pool:
-        require([result for results in pool.map(evidence.run, readers()) for result in results])
-    for command in evidence.MODULES:
-        require(evidence.run(command))
-    require(evidence.run(links()))
+        require([result for results in pool.map(run, readers()) for result in results])
+    for command in SUITES:
+        require(run(command))
+    require(run(links()))
     print("Every check passed.")
 
 
