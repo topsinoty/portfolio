@@ -31,10 +31,10 @@ function command(
   {
     settings = profile,
     seed = journal,
-    args = [],
-  }: { settings?: string; seed?: string; args?: ReadonlyArray<string> } = {},
+    handed = [],
+  }: { settings?: string; seed?: string; handed?: ReadonlyArray<string> } = {},
 ) {
-  return ["--epoch", epoch, "--profile", settings, "--seed", seed, "--init", init, "--", ...args];
+  return ["--epoch", epoch, "--profile", settings, "--seed", seed, "--init", init, "--", ...handed];
 }
 
 async function machine(context: TestContext) {
@@ -53,7 +53,7 @@ await test("B03 K10: the bootloader hands over the seed and the kernel runs the 
   const seed = `data:application/wasm;base64,${quiet.artifact.toBase64()}`;
 
   assert.deepEqual(
-    await system.boot(command("epoch-b03", "quiet", { seed, args: ["now"] })),
+    await system.boot(command("epoch-b03", "quiet", { seed, handed: ["now"] })),
     succeeded,
   );
   assert.deepEqual(await system.run(1000n), { more: false });
@@ -131,7 +131,7 @@ await test("B12: a seed without a manifest and a command without an init leave n
 
 await test("B09: the same bootloader hands the same plan to two typed kernel components", async (context) => {
   const { host, system } = await machine(context);
-  const written = command("epoch-b09", "journal", { args: ["", "sentinel"] });
+  const written = command("epoch-b09", "journal", { handed: ["", "sentinel"] });
 
   assert.deepEqual(await system.boot(written), succeeded);
   assert.deepEqual(await system.run(1000n), { more: false });
