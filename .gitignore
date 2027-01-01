@@ -4,7 +4,6 @@
 /build
 /modules/*/build
 /tools/*/build
-/docs/examples/*/*/modules
 /os/share
 __pycache__/
 .venv/

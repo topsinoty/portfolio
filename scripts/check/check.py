@@ -43,6 +43,12 @@ def modules():
     return [f"{folder}/..." for folder in folders if not folder.startswith("./os/")]
 
 
+def ignored():
+    """Each project's own .gitignore, which Prettier reads from that project's folder, and Prettier's own list."""
+    listed = subprocess.run(["git", "ls-files", "--", ".gitignore", "**/.gitignore"], capture_output=True, text=True, check=True)
+    return [word for path in [*listed.stdout.split(), "config/prettierignore"] for word in ("--ignore-path", path)]
+
+
 def readers():
     go = modules()
     pnpm = ["pnpm", "exec"]
@@ -57,7 +63,7 @@ def readers():
         [*pnpm, "eslint", "--config", "config/eslint.ts", "--max-warnings", "0", "."],
         [*pnpm, "knip", "--config", "config/knip.json", "--no-progress"],
         [*pnpm, "stylelint", "--config", "config/stylelint.json", "os/**/*.css", "--max-warnings", "0"],
-        [*pnpm, "prettier", "--ignore-path", ".gitignore", "--ignore-path", "config/prettierignore", "--check", "."],
+        [*pnpm, "prettier", *ignored(), "--check", "."],
     ]
 
 

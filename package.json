@@ -11,7 +11,7 @@
     "build": "pnpm generate && node --import ./config/modules.ts scripts/build/build.ts",
     "start": "python3 -m http.server 4390 --bind 127.0.0.1 --directory dist",
     "check": "python3 scripts/check/check.py",
-    "format": "prettier --ignore-path .gitignore --ignore-path config/prettierignore --write .",
+    "format": "prettier $(git ls-files -- .gitignore '**/.gitignore' | sed 's/^/--ignore-path /') --ignore-path config/prettierignore --write .",
     "evidence": "python3 scripts/check/evidence.py",
     "docs": "uv run --no-project --with-requirements scripts/docs/requirements.txt -- mkdocs serve",
     "test": "node --import ./config/modules.ts --test --test-concurrency=1 tests/browser/*.ts"
