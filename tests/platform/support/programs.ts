@@ -14,7 +14,7 @@ import { witPath } from "./worlds.ts";
 
 const plan = z
   .object({ seeds: z.array(z.string()), init: z.string(), arguments: z.array(z.string()) })
-  .parse(JSON.parse(await readFile("build/system/plan.json", "utf8")));
+  .parse(JSON.parse(await readFile("os/srv/modules/os/plan.json", "utf8")));
 const bootloader: unknown = await import(
   new URL("../../../build/images/boot.js", import.meta.url).href
 );
@@ -55,7 +55,7 @@ function address(contents: Uint8Array) {
 }
 
 async function built(name: string) {
-  const contents = await readFile(`build/system/modules/${name}.wasm`);
+  const contents = await readFile(`os/srv/modules/os/modules/${name}.wasm`);
 
   return address(new Uint8Array(contents));
 }

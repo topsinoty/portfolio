@@ -9,20 +9,20 @@ source and run the command again.
 
 | Written by hand                                  | Generated from it                                                                                                                             | Command                          |
 | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| `os/etc/system.toml`                             | `build/system/`: the pinned release of the system                                                                                             | `scripts/build/system.py`        |
-| `*.smithy` here and in that release              | `os/boot/site/`: the host's remote (its profile and types, and `contracts/`), and `build/model.json`                                          | `scripts/contracts/contracts.py` |
+| `os/srv/manifest.toml`                           | `os/srv/modules/os`: the release of the system it boots, and `manifest-lock.json`                                                             | `scripts/contracts/contracts.py` |
+| `*.smithy` here and in that release              | `os/boot/site/`: the host's remote (its profile and types, `contracts/` and `releases/`), and `build/model.json`                              | `scripts/contracts/contracts.py` |
 | The same files                                   | `build/contracts/`: schemas for the host code and the page                                                                                    | `scripts/contracts/contracts.py` |
 | `tools/`, `docs/examples/`, the system's release | `modules/` in each example, as oscli makes it, `build/` in `tools/transpile`, and the bootloader's and the kernel's images in `build/images/` | `scripts/build/wasm.ts`          |
 | `os/`, the system's release                      | `dist/`, the static files served to browsers                                                                                                  | `pnpm build`                     |
 | `docs/`, the contracts, the imports in the code  | The docs site, with its contract reference, glossary and system diagram                                                                       | `pnpm docs`                      |
 | `package.json`, `Cargo.toml`, `go.mod`           | `pnpm-lock.yaml`, `Cargo.lock`, `go.sum`                                                                                                      | `pnpm install`, `cargo`, `go`    |
 
-`pnpm build` runs `pnpm generate`, and so do `pnpm check` and an install that changes dependencies. It runs the first five commands above in that order. Only the lock files are in Git, because they pin
-what an install downloads, and `os/boot/site/contracts`, the host's published contracts: `oscli publish` adds each new
-version to it and refuses a version whose contents changed, so it is the record of every version, not a copy.
+`pnpm build` runs `pnpm generate`, and so do `pnpm check` and an install that changes dependencies. It runs the first five commands above in that order. Only the lock files are in Git, `os/srv/manifest-lock.json` among them, because they pin
+what an install downloads, and `os/boot/site/contracts` and `releases`, the host's published contracts and releases: `oscli publish` adds each new
+version to them and refuses a version whose contents changed, so it is the record of every version, not a copy.
 
 Every other file is written by hand, including the tools in `tools/`, the TypeScript host code in `os/`, the
-settings in `os/etc/`, the commands in `scripts/`, the tests in `tests/` and these docs.
+manifests, the commands in `scripts/`, the tests in `tests/` and these docs.
 
 ## See also
 

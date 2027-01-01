@@ -1,2 +1,2 @@
-- This tree is the distro the system boots and runs. `share/` and `etc/policy.json` are generated. Its only TypeScript is the host adapter in `boot/`: `platform/` holds Platform mechanisms, `host/` runs them in the kernel Worker, `display/` is the presentation adapter, the only code on the page.
-- `boot/` never holds package logic or policy; that lives in `modules/` (D01, P07).
+- This tree is the browser host, `boot/`, and the site, `srv/`, which boots the system it names. Its only TypeScript is the host adapter in `boot/`: `platform/` holds Platform mechanisms, `host/` runs them in the kernel Worker, `display/` is the presentation adapter, the only code on the page.
+- `boot/` never holds package logic or policy; that lives in the module repositories (D01, P07).

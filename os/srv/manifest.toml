@@ -1,0 +1,6 @@
+name = 'site'
+version = '0.1.0'
+boots = 'os/os@0.1.0'
+
+[remotes]
+os = 'https://topsinoty.github.io/topsi-os'

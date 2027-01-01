@@ -6,7 +6,7 @@
   "prettier": "./config/prettier.json",
   "scripts": {
     "postinstall": "pnpm generate",
-    "generate": "python3 scripts/build/system.py && python3 scripts/contracts/contracts.py && node --import ./config/modules.ts scripts/build/wasm.ts",
+    "generate": "python3 scripts/contracts/contracts.py && node --import ./config/modules.ts scripts/build/wasm.ts",
     "dev": "pnpm build && pnpm start",
     "build": "pnpm generate && node --import ./config/modules.ts scripts/build/build.ts",
     "start": "python3 -m http.server 4390 --bind 127.0.0.1 --directory dist",

@@ -13,7 +13,7 @@ const bootloader: unknown = await import(
 );
 const profileText = await readFile("os/boot/site/profile.toml", "utf8");
 const profile = `data:text/plain;base64,${Buffer.from(profileText).toBase64()}`;
-const journal = await address("build/system/modules/journal.wasm");
+const journal = await address("os/srv/modules/os/modules/journal.wasm");
 const closed = { payload: { tag: "rejected", val: { reason: "closed" } } };
 const succeeded = { code: 0, text: "" };
 const received = z.object({ value: z.object({ payload: z.instanceof(Uint8Array) }) });

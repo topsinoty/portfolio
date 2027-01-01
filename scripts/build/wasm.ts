@@ -12,7 +12,7 @@ const target = "wasm32-unknown-unknown";
 const plan = z.object({ boot: z.string(), kernel: z.string() });
 
 const examples = "docs/examples";
-const system = "build/system";
+const system = "os/srv/modules/os";
 const separator = "\u{1F}";
 const transpile = [
   "run",

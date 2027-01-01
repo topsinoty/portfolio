@@ -1,4 +1,0 @@
-# The release of the system the site serves. Take a new one by changing its pin.
-
-url = 'https://github.com/topsinoty/topsi-os/releases/download/v0.1.0/system.tar.gz'
-sha256 = 'bc5cdee1ac8c45798478aa9ec808ebce5e86a1bb5e5fda1643ce00e5c15fec07'

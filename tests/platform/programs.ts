@@ -16,10 +16,10 @@ import {
 
 const journal = z
   .looseObject({ version: z.string() })
-  .parse(parse(await readFile("build/system/modules/journal.toml", "utf8")));
+  .parse(parse(await readFile("os/srv/modules/os/modules/journal.toml", "utf8")));
 const installedAtBoot = z
   .object({ arguments: z.array(z.string()) })
-  .parse(JSON.parse(await readFile("build/system/plan.json", "utf8")))
+  .parse(JSON.parse(await readFile("os/srv/modules/os/plan.json", "utf8")))
   .arguments.filter((argument) => argument.startsWith("pkgm install")).length;
 
 function tree(artifact: Uint8Array) {
@@ -36,7 +36,7 @@ function packages(stored: ReadonlyMap<string, string>) {
 }
 
 await test("D05 S05: installation is an ordinary program a terminal runs, and pkgm keeps what it installs", async () => {
-  const artifact = new Uint8Array(await readFile("build/system/modules/journal.wasm"));
+  const artifact = new Uint8Array(await readFile("os/srv/modules/os/modules/journal.wasm"));
   const stored = new Map([["files/tree", tree(artifact)]]);
   const machine = await boot(stored);
 
@@ -63,7 +63,7 @@ await test("D05 S05: installation is an ordinary program a terminal runs, and pk
 await test("S02: two installations at the same moment both remain", async () => {
   const files = await Promise.all(
     ["journal", "libauthpol"].map(async (name) => {
-      const file = await readFile(`build/system/modules/${name}.wasm`);
+      const file = await readFile(`os/srv/modules/os/modules/${name}.wasm`);
 
       return `"/home/${name}.wasm":"${file.toString("base64")}"`;
     }),

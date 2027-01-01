@@ -13,7 +13,7 @@ const bootloader: unknown = await import(
 const settings = await readFile("os/boot/site/profile.toml");
 const profile = `data:text/plain;base64,${settings.toBase64()}`;
 const builds = [
-  { origin: "released", path: "build/system/modules/journal.wasm" },
+  { origin: "released", path: "os/srv/modules/os/modules/journal.wasm" },
   { origin: "example", path: "docs/examples/journal/ts/modules/artifact.wasm" },
 ];
 

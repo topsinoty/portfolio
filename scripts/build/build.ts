@@ -69,9 +69,11 @@ async function boot() {
     seeds,
     init,
     arguments: given,
-  } = plan.parse(JSON.parse(await readFile("build/system/plan.json", "utf8")));
+  } = plan.parse(JSON.parse(await readFile("os/srv/modules/os/plan.json", "utf8")));
   const image = `images/${kernel}.js`;
-  const { id, clock, limits, transport } = profile.parse(await toml("build/system/profile.toml"));
+  const { id, clock, limits, transport } = profile.parse(
+    await toml("os/srv/modules/os/profile.toml"),
+  );
   const bounds = {
     interruptTicks: clock["interrupt-ticks"],
     limits: {
@@ -110,7 +112,7 @@ async function served(folder: string, at: string) {
 const files = new Map([
   ...(await pages(process.env["SITE_ORIGIN"] ?? "http://127.0.0.1:4390")),
   ...(await bundles()),
-  ...(await served("build/system", system)),
+  ...(await served("os/srv/modules/os", system)),
   ...(await served("os/boot/site", "/assets/host/")),
   ...(await boot()),
   [`${system}transpile.js`, await readFile("tools/transpile/build/index.js")],

@@ -1,3 +1,4 @@
 /modules/
 /site/*
 !/site/contracts/
+!/site/releases/

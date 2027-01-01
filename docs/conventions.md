@@ -146,7 +146,7 @@ Contract results are turned into Go values and back only by `wire` in `topsi-lib
 TypeScript is a host adapter only and MUST NOT own package logic. Tooling is written in Python where the whole job is
 Python, and otherwise as a TypeScript script run on its own. No Python script only starts TypeScript. `scripts/` has one folder per job:
 
-- `contracts/` writes the host's profile and types into `os/boot/site`, has `oscli` publish the host's contracts there, and generates the host's schemas from the contracts the system carries. Every module, the bootloader and topsi-lib write their own Go with `go generate`, from the `modules/wit/` that `oscli sync` made.
+- `contracts/` has `oscli` publish the host's remote in `os/boot/site` and take the system the site boots, and generates the host's schemas from the contracts the system carries. Every module, the bootloader and topsi-lib write their own Go with `go generate`, from the `modules/wit/` that `oscli sync` made.
 - `build/` fetches the pinned system, transpiles its bootloader and kernel, and builds `tools/` and `dist/`.
 - `check/` holds the gate.
 - `docs/` holds the MkDocs hook and what it draws.

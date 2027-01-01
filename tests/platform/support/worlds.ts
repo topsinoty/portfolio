@@ -17,5 +17,5 @@ world kernel {
 
 export const witPath = await mkdtemp(path.join(tmpdir(), "worlds-"));
 
-await cp("build/system/wit/deps", path.join(witPath, "deps"), { recursive: true });
+await cp("os/srv/modules/os/wit/deps", path.join(witPath, "deps"), { recursive: true });
 await writeFile(path.join(witPath, "worlds.wit"), worlds);

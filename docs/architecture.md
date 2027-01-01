@@ -35,9 +35,10 @@ that the visitor installs ([Service rules](rules/services.md)).
 | Programs             | `topsi-pkgm` and installed programs                       | Own Workers                 |
 
 An owner named `topsi-<id>` is a repository of its own, `topsinoty/topsi-<id>`. Its release holds the built module,
-what it declares, its contracts and the outcome of its tests. The system, `topsinoty/topsi-os`, pins each release by
-its SHA-256 and publishes them with the host's and the modules' contracts as one folder, and `os/etc/system.toml` pins
-that system's release. The build takes nothing else from a module, so it cannot tell which language one is written in
+what it declares and its contracts, and its remote serves every version. The system, `topsinoty/topsi-os`, names the
+release of the host and of each module as `remote/name@version`, and publishes them with their contracts as one folder
+and a release of it. The site, `os/srv`, names the system's release it serves. `oscli sync` takes each and records its
+SHA-256 in `manifest-lock.json`. The build takes nothing else from a module, so it cannot tell which language one is written in
 (F03).
 
 A module's repository holds the Smithy file of every contract it uses, and its code needs only its own language's tools.
@@ -69,8 +70,8 @@ addresses of the profile and the seeds, the init and its arguments, giving it Ne
 | The bounds                                        | `os/boot/profile.toml`                      |
 | What the init starts                              | The plan in `topsinoty/topsi-os`            |
 | What a module may do                              | Its manifest                                |
-| Which release of a module is built in             | Its pin in `topsinoty/topsi-os`             |
-| Which release of the system is served             | `os/etc/system.toml`                        |
+| Which release of a module is built in             | Its version in `topsinoty/topsi-os`         |
+| Which release of the system is served             | `os/srv/manifest.toml`                      |
 | The CV page builder's pinned artifact             | `scripts/build/site.toml`                   |
 | Build tooling                                     | `scripts/`                                  |
 | What an app's author runs                         | `oscli`, in `topsinoty/oscli`               |
@@ -82,7 +83,7 @@ fixed.
 
 ### Tooling
 
-- The module repositories, topsi-boot and topsi-os are not tagged on their redesign. topsi-os pins local releases, and `os/etc/system.toml` names a topsi-os release that does not exist yet, with the SHA-256 of a local build: re-pin it from the real release.
+- The module repositories, topsi-boot and topsi-os have not published these releases yet, so a clone needs each one's local `site/` as the remote of the same name (`oscli remote add -g kernel ../topsi-kernel/site`).
 - Nothing in the setup installs or pins `oscli` for the browser tests; they run whichever is on `PATH`.
 
 ### What a visitor cannot do yet

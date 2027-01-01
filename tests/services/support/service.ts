@@ -49,7 +49,7 @@ async function start(path: string, namespace: string, imports: Imports): Promise
   const authority: { policy?: Started } = {};
 
   async function decided(value: Input) {
-    authority.policy ??= await start("build/system/modules/libauthpol.wasm", "os.policy", {});
+    authority.policy ??= await start("os/srv/modules/os/modules/libauthpol.wasm", "os.policy", {});
 
     return authority.policy.call("Check", value);
   }
@@ -133,7 +133,7 @@ export async function contract(
   }
 
   const builds = [
-    { name: title, path: `build/system/modules/${module}.wasm` },
+    { name: title, path: `os/srv/modules/os/modules/${module}.wasm` },
     ...twins.map((folder) => ({
       name: `${title} (${paths.basename(folder)})`,
       path: `${folder}/modules/artifact.wasm`,
