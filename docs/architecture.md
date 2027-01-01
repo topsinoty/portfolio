@@ -78,7 +78,7 @@ fixed.
 
 ### Tooling
 
-- Nothing makes `codec/` any more, the bundles of the system's own contracts that the host reads calls with, so the host cannot start a domain and the system does not boot. Making a system with `oscli` will make them.
+- Nothing makes `codec/` any more, the bundles of the system's own contracts that the host reads calls with, so the host cannot start a domain and the system does not boot. Nor `os/share/wit`, the WIT of every contract, from which the platform tests build their test programs' worlds. Making a system with `oscli` will make both.
 - Nothing in the setup installs or pins `oscli` for the browser tests; they run whichever is on `PATH`.
 
 ### What a visitor cannot do yet
