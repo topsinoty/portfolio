@@ -11,6 +11,7 @@ import * as z from "zod/mini";
 import { startKernel } from "~/boot/platform/kernel";
 import { pack } from "../../../scripts/build/wasm.ts";
 import { nodeHost } from "./host.ts";
+import { witPath } from "./worlds.ts";
 
 const plan = z
   .object({ seeds: z.array(z.string()), init: z.string(), arguments: z.array(z.string()) })
@@ -30,13 +31,7 @@ const envelope = z.object({
 export async function component(core: string) {
   const binary = await text(core);
 
-  return componentNew(
-    await componentEmbed({
-      binary,
-      witPath: path.resolve("os/share/contracts/wit"),
-      world: "module:worlds/reset",
-    }),
-  );
+  return componentNew(await componentEmbed({ binary, witPath, world: "test:worlds/program" }));
 }
 
 export async function program(name: string, body: string) {

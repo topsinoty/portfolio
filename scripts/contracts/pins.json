@@ -12,6 +12,7 @@
   "os.displaymanager#DisplayManager@0.4.3": "sha256:756e144fbbe0d4bb28f624e51d7900e48f30c12fb097bae9b2a94fbc11a567d1",
   "os.displaymanager#DisplayManager@0.5.0": "sha256:c9faffab0ab0533c3c24021942c8b0c389c7104bdb39844b92db328a462a3cc9",
   "os.displaymanager#DisplayManager@0.6.0": "sha256:063425999c413d4bb0a6a9bd6e1487575ff81ef72c3d048c6eb7d8dbf6b729b8",
+  "os.displaymanager#DisplayManager@0.7.0": "sha256:61dc4d7cff09ab684ab9dcff6b96564c95c0220b1a1338f1987fa56249febe96",
   "os.files#Files@0.4.0": "sha256:e7e54df036beead63779be921cb063b670ae4834a6049d79746c71a1ee3739a0",
   "os.files#Files@0.5.0": "sha256:fdb58ab9b9e145ea7aae2fec23947de7d072be74a98c1af44e1a2e621dbdc9cc",
   "os.journal#Journal@0.4.0": "sha256:c7d598bbb7b73fb24108497b0443c989ffb217ccaaecf08c63f1b5f8b346dcd3",

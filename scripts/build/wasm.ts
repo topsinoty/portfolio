@@ -132,24 +132,10 @@ async function buildBoot() {
   await transpiled(`${build}/package.wasm`, `${build}/index.js`);
 }
 
-async function composeModule(declaration: string) {
-  const folder = paths.dirname(declaration);
-
-  await compose(paths.basename(folder), `${folder}/module.wasm`, `${folder}/package.wasm`);
-}
-
-async function buildModule(manifest: string) {
-  const folder = paths.dirname(manifest);
-
-  await composeModule(manifest);
-  await pack(`${folder}/package.wasm`, manifest, `${folder}/artifact.wasm`);
-}
-
 async function kernelImage() {
   const { kernel } = chosen.parse(parse(await readFile("os/etc/plan.toml", "utf8")));
 
-  await composeModule(`${modules}/${kernel}/world.toml`);
-  await transpiled(`${modules}/${kernel}/package.wasm`, `${modules}/${kernel}/index.js`);
+  await transpiled(`${modules}/${kernel}/artifact.wasm`, `${modules}/${kernel}/index.js`);
 }
 
 async function installToolchain() {
@@ -158,14 +144,12 @@ async function installToolchain() {
 
 async function buildWasm() {
   const manifests = await exampleManifests();
-  const fetched = await Array.fromAsync(glob(`${modules}/*/manifest.toml`));
 
   await installToolchain();
   await Promise.all([
     buildTranspiler(),
     buildBoot(),
     kernelImage(),
-    ...fetched.map(async (manifest) => buildModule(manifest)),
     ...manifests.map(async (manifest) => buildExample(manifest)),
   ]);
 }

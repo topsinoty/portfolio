@@ -22,8 +22,7 @@ GO_MOD = f"module {MODULE}\n\ngo 1.27.5\n\nrequire (\n\t{TYPES} v{LIBRARY}\n\tgo
 
 
 def declared():
-    for path in [BOOT / "world.toml", *sorted(Path("build/modules").glob("*/*.toml"))]:
-        yield path.parent.name, tomllib.loads(path.read_text())
+    yield BOOT.name, tomllib.loads((BOOT / "world.toml").read_text())
     for path in sorted(Path("docs/examples").glob("*/*/manifest.toml")):
         yield f"{path.parent.parent.name}-{path.parent.name}", tomllib.loads(path.read_text())
 

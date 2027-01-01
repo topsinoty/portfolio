@@ -2,6 +2,7 @@ import { componentize } from "componentize-qjs";
 import * as z from "zod/mini";
 import { operations, script } from "~/boot/platform/calls";
 import type { Host } from "~/boot/platform/platform";
+import { witPath } from "./worlds.ts";
 
 const glue = z.object({
   start: z.custom<(imports: Record<string, unknown>, pause: () => undefined) => Promise<unknown>>(
@@ -48,8 +49,8 @@ export async function alternateKernel(host: ComponentHost) {
       };
       export const process = stubs(${JSON.stringify(process)});
     `,
-    witPath: "os/share/contracts/wit",
-    world: "module:worlds/kernel",
+    witPath,
+    world: "test:worlds/kernel",
     stubWasi: true,
     sync: true,
     optSize: true,

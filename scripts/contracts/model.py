@@ -1,7 +1,5 @@
-"""Read the contracts of this repository and of each fetched module, and refuse two that say something else about one shape."""
+"""Read the contracts of this repository and of each fetched module as one model."""
 
-import sys
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from topsi.contracts import shapes as read
@@ -21,10 +19,5 @@ def sources():
 
 
 def agreed():
-    shapes, folders = read(), sorted(Path("build/modules").glob("*/contracts"))
-    with ThreadPoolExecutor() as pool:
-        for folder, copied in zip(folders, pool.map(held, folders), strict=True):
-            other = [key for key, shape in copied.items() if shapes.setdefault(key, shape) != shape]
-            if other:
-                sys.exit(f"{folder} says something else about {', '.join(other)}")
-    return dict(sorted(shapes.items()))
+    """Every contract: this repository's and those each fetched module owns, read as one model."""
+    return dict(sorted(read(*map(str, sorted(Path("build/modules").glob("*/contracts")))).items()))

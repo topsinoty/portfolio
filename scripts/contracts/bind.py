@@ -1,39 +1,24 @@
-"""Write the Go of each given repository from the Smithy files in its contracts/: bindings/ for a module, go/types for topsi-lib."""
+"""Write go/types of topsi-lib from the Smithy files in its contracts/. A module writes its own bindings with go generate."""
 
 import shutil
 import sys
-import tomllib
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import bindings
 import model
 from topsi import folder, release
-from topsi.manifest import world
-
-
-def bind(module):
-    files, catalog = release.files(model.held(module / "contracts"))
-    [declared] = [path for path in (module / "manifest.toml", module / "world.toml") if path.exists()]
-    write(files, world("module", tomllib.loads(declared.read_text()), catalog), module / "bindings")
 
 
 def types(library):
     files, _ = release.files(model.held(library / "contracts"))
-    write(files, f"world module {{\n    import {bindings.SHARED};\n}}\n", library / "go", "types")
-
-
-def write(files, text, out, only=""):
-    files["wit/worlds.wit"] = f"package module:worlds;\n\n{text}".encode()
+    files["wit/worlds.wit"] = f"package module:worlds;\n\nworld module {{\n    import {bindings.SHARED};\n}}\n".encode()
     with TemporaryDirectory() as scratch:
         built = Path(scratch)
         folder.match(built / "contracts", files)
         bindings.generate(built / "contracts/wit", "module", built / "go")
-        if not only:
-            shutil.rmtree(built / "go/types")
-        folder.match(out / only, folder.read(built / "go" / only))
+        folder.match(library / "go/types", folder.read(built / "go/types"))
 
 
 if __name__ == "__main__":
-    for path in map(Path, sys.argv[1:]):
-        types(path) if (path / "go/types").is_dir() else bind(path)
+    types(Path(sys.argv[1]))
