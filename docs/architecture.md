@@ -37,7 +37,7 @@ that the visitor installs ([Service rules](rules/services.md)).
 An owner named `topsi-<id>` is a repository of its own, `topsinoty/topsi-<id>`. Its release holds the built module,
 what it declares and its contracts, and its remote serves every version. The system, `topsinoty/topsi-os`, names the
 release of the host and of each module as `remote/name@version`, and publishes them with their contracts as one folder
-and a release of it. The site, `os/srv`, names the system's release it serves. `oscli sync` takes each and records its
+and a release of it. The host's remote is `os/boot/site`, which a tag `host-v<version>` publishes to this repository's Pages. The site, `os/srv`, names the system's release it serves. `oscli sync` takes each and records its
 SHA-256 in `manifest-lock.json`. The build takes nothing else from a module, so it cannot tell which language one is written in
 (F03).
 
