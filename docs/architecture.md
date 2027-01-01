@@ -82,7 +82,7 @@ fixed.
 
 ### Tooling
 
-- The module repositories, topsi-boot and topsi-os are not tagged on their redesign, so the system's pins and its own are local releases.
+- The module repositories, topsi-boot and topsi-os are not tagged on their redesign. topsi-os pins local releases, and `os/etc/system.toml` names a topsi-os release that does not exist yet, with the SHA-256 of a local build: re-pin it from the real release.
 - Nothing in the setup installs or pins `oscli` for the browser tests; they run whichever is on `PATH`.
 
 ### What a visitor cannot do yet
