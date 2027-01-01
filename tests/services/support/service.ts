@@ -125,7 +125,9 @@ export async function contract(
   for (const manifest of manifests) {
     const { exports } = declared.parse(parse(await readFile(manifest, "utf8")));
 
-    if (exports.some((reference) => reference.startsWith(`${namespace}#`))) {
+    const name = namespace.split(".", 2)[1];
+
+    if (exports.some((reference) => reference.split("@", 1)[0]?.split("/", 2)[1] === name)) {
       twins.push(paths.dirname(manifest));
     }
   }
@@ -134,7 +136,7 @@ export async function contract(
     { name: title, path: `build/modules/${module}/artifact.wasm` },
     ...twins.map((folder) => ({
       name: `${title} (${paths.basename(folder)})`,
-      path: `${folder}/build/artifact.wasm`,
+      path: `${folder}/modules/artifact.wasm`,
     })),
   ];
 

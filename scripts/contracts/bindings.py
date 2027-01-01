@@ -1,4 +1,4 @@
-"""Write one WIT world for the bootloader, each fetched module and each example, and Go bindings of a world."""
+"""Write the WIT world of the bootloader, and Go bindings of a world."""
 
 import json
 import os
@@ -23,8 +23,6 @@ GO_MOD = f"module {MODULE}\n\ngo 1.27.5\n\nrequire (\n\t{TYPES} v{LIBRARY}\n\tgo
 
 def declared():
     yield BOOT.name, tomllib.loads((BOOT / "world.toml").read_text())
-    for path in sorted(Path("docs/examples").glob("*/*/manifest.toml")):
-        yield f"{path.parent.parent.name}-{path.parent.name}", tomllib.loads(path.read_text())
 
 
 def worlds(catalog):

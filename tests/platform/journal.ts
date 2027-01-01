@@ -14,7 +14,7 @@ const settings = await readFile("os/share/profile.toml");
 const profile = `data:text/plain;base64,${settings.toBase64()}`;
 const builds = [
   { origin: "released", path: "build/modules/journal/artifact.wasm" },
-  { origin: "example", path: "docs/examples/journal/ts/build/artifact.wasm" },
+  { origin: "example", path: "docs/examples/journal/ts/modules/artifact.wasm" },
 ];
 
 for (const { origin, path } of builds) {

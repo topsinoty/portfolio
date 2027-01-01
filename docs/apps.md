@@ -13,27 +13,27 @@ procedure.
 
 ## Where contracts come from
 
-`oscli` reads from two kinds of address, URLs or local folders:
+A project names its remotes, URLs or local folders, in `[remotes]` of its `manifest.toml`:
 
-- The **system** is the OS the app is made for. It serves `profile.toml`, which names the profile, and `types.smithy`,
-  the `os.types` shapes that every contract shares, pinned by the profile.
-- A **remote** serves `contracts/catalog.json`, which lists each contract with its version and pin, and
-  `contracts/smithy/<name>.smithy`. A running OS serves both from `/assets/system`, so one address is usually the system
-  and a remote named `system` at once.
+- A **remote** serves `contracts/catalog.json`, which lists every version of each contract it owns with its pin, and
+  `contracts/smithy/<name>@<version>.smithy`. Each module's owner publishes its own contracts as a remote.
+- The **system** is the remote `system` names in the manifest, the OS the app is made for. It also serves
+  `profile.toml`, which names the profile, and `types.smithy`, the `os.types` shapes that every contract shares, pinned
+  by the profile. A running OS serves itself from `/assets/system`, with the contracts the host owns, and the remote of each module it runs, as its owner published it, from `/assets/system/remotes/<module>`.
 
-An app may bring a contract the OS does not know, such as a service of its own (C04). `oscli publish` writes such a
-contract as a remote, and the apps that call it add that remote.
+An app may bring a contract the OS does not know, such as a service of its own (C04). `oscli publish` adds such a
+contract to a remote, and the apps that call it add that remote.
 
 ## What is in an app's folder
 
-| Path                          | What it is                                                                                     | In Git |
-| ----------------------------- | ---------------------------------------------------------------------------------------------- | ------ |
-| `manifest.toml`               | The contracts it calls (`dependencies`) and serves (`exports`), its `needs` and `limits` (M01) | yes    |
-| `contracts/<name>.smithy`     | A contract of the app's own. Every one is served                                               | yes    |
-| `contracts/os/types.smithy`   | The shared types, from the system                                                              | no     |
-| `contracts/<remote>/*.smithy` | The contracts it calls or serves, from their remote                                            | no     |
-| `wit/`                        | The contracts as WIT, for the language's tools. The world is `module`                          | no     |
-| `artifact.wasm`               | The packed app                                                                                 | no     |
+| Path                      | What it is                                                                                                                                            | In Git |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| `manifest.toml`           | Its `system` and `[remotes]`, the contracts it calls (`dependencies`) and serves (`exports`) as `remote/name@version`, its `needs` and `limits` (M01) | yes    |
+| `contracts/<name>.smithy` | A contract of the app's own. Every one is served                                                                                                      | yes    |
+| `src/`                    | Its code                                                                                                                                              | yes    |
+| `modules/contracts/`      | The shared types and the contracts it calls or serves, fetched                                                                                        | no     |
+| `modules/wit/`            | The contracts as WIT, for the language's tools. The world is `module`                                                                                 | no     |
+| `modules/artifact.wasm`   | The packed app                                                                                                                                        | no     |
 
 `oscli sync` and `oscli pack` fetch what is not in Git again, so a fresh clone builds.
 

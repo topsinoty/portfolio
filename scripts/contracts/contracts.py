@@ -1,4 +1,8 @@
-"""Generate everything built from the contracts into os/share, and refuse a contract changed under a pinned version."""
+"""Generate everything built from the contracts into os/share, and refuse a contract changed under a pinned version.
+
+os/share is what the site serves as the system: profile.toml and types.smithy; contracts/, the remote of the contracts
+the host owns, laid out as oscli publishes one; and codec/, every contract's bundle, which the host reads calls with.
+wit/, model.json and go/ are for the build only."""
 
 import hashlib
 import json
@@ -16,27 +20,41 @@ OUT = Path("os/share")
 SCHEMAS = Path("build/contracts")
 PROFILE = Path("os/etc/profile.toml")
 TYPES = (Path("modules/boot/types.smithy"), Path("os/boot/host/types.smithy"))
+HOST = (Path("modules/boot"), Path("os/boot"))
 HEADER = '$version: "2"\n\nnamespace os.types\n'
 
 
 def main():
     shapes = model.agreed()
-    files, catalog = release.files(shapes)
+    found, catalog = release.files(shapes)
     pins.keep(catalog)
+    files = {f"codec/{path}" if path.startswith("bundles/") else path: data for path, data in found.items()}
     files["model.json"] = release.canonical(shapes)
-    files["names.json"] = release.canonical(release.names(shapes))
-    files["catalog.json"] = json.dumps(catalog, indent=2).encode() + b"\n"
+    files["codec/names.json"] = release.canonical(release.names(shapes))
+    files["codec/catalog.json"] = listed(catalog)
     files["wit/worlds.wit"] = bindings.worlds(catalog).encode()
-    files |= {f"smithy/{path.name}": path.read_bytes() for path in model.sources()}
+    files |= remote(catalog)
     with TemporaryDirectory() as scratch:
         built = Path(scratch)
-        folder.match(built / "contracts", files)
-        bindings.write(built / "contracts/wit", built / "go")
+        folder.match(built, files)
+        bindings.write(built / "wit", built / "go")
         types = shared_types()
         (built / "types.smithy").write_bytes(types)
         (built / PROFILE.name).write_bytes(PROFILE.read_bytes() + pinned(types))
         folder.match(OUT, folder.read(built))
     folder.match(SCHEMAS, dict(schemas.files(shapes)))
+
+
+def remote(catalog):
+    """The contracts the host owns, as a remote serves them: each Smithy file named with its version, and a catalog."""
+    owned = {path.stem: path for path in model.sources() if any(path.is_relative_to(host) for host in HOST)}
+    served = [entry for entry in catalog if release.stem(entry) in owned]
+    files = {f"contracts/smithy/{release.stem(e)}@{e['version']}.smithy": owned[release.stem(e)].read_bytes() for e in served}
+    return files | {"contracts/catalog.json": listed(served)}
+
+
+def listed(catalog):
+    return json.dumps(catalog, indent=2).encode() + b"\n"
 
 
 def shared_types():

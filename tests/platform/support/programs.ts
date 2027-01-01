@@ -9,7 +9,7 @@ import {
 import { parse } from "smol-toml";
 import * as z from "zod/mini";
 import { startKernel } from "~/boot/platform/kernel";
-import { pack } from "../../../scripts/build/wasm.ts";
+import { oscli } from "../../../scripts/build/wasm.ts";
 import { nodeHost } from "./host.ts";
 import { witPath } from "./worlds.ts";
 
@@ -40,19 +40,14 @@ export async function program(name: string, body: string) {
     (func (export "cabi_realloc") (param i32 i32 i32 i32) (result i32) (i32.const 1024))
     (func (export "os:program/program@0.7.0#run") (param i32 i32) (result i32) ${body}))`);
   const folder = await mkdtemp(path.join(tmpdir(), `${name}-`));
-  const manifest = `name = '${name}'\nversion = '0.1.0'\nimports = []\nexports = ['os.program#Program@0.7.0']\nneeds = []\n\n[limits]\nmemory-bytes = 1048576\nthreads = 2\noutstanding-calls = 2\n`;
+  const manifest = `name = '${name}'\nversion = '0.1.0'\nsystem = 'host'\nexports = ['host/program@0.7.0']\n\n[remotes]\nhost = '${path.resolve("os/share")}'\n\n[limits]\nmemory-bytes = 1048576\nthreads = 2\noutstanding-calls = 2\n`;
 
   await writeFile(path.join(folder, "image.wasm"), image);
   await writeFile(path.join(folder, "manifest.toml"), manifest);
-  await pack(
-    path.join(folder, "image.wasm"),
-    path.join(folder, "manifest.toml"),
-    path.join(folder, "artifact.wasm"),
-  );
+  await oscli(folder, "-C", path.join(folder, "config.toml"), "pack", "image.wasm");
 
   return {
-    artifact: new Uint8Array(await readFile(path.join(folder, "artifact.wasm"))),
-    id: await readFile(path.join(folder, "artifact.id"), "utf8"),
+    artifact: new Uint8Array(await readFile(path.join(folder, "modules", "artifact.wasm"))),
   };
 }
 

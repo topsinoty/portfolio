@@ -100,15 +100,21 @@ async function boot() {
 }
 
 async function contracts() {
-  const found = await Array.fromAsync(
-    glob("os/share/contracts/{{catalog,names}.json,{bundles,smithy,wit/deps}/*}"),
+  const own = await Array.fromAsync(
+    glob("os/share/{codec/**/*.json,contracts/**/*.{json,smithy}}"),
   );
-  const read = found.map(async (path): Promise<[string, Uint8Array]> => [
-    `${system}${path.slice("os/share/".length)}`,
+  const owners = await Array.fromAsync(glob("build/modules/*/site/contracts/**/*.{json,smithy}"));
+  const served = async (path: string, at: string): Promise<[string, Uint8Array]> => [
+    `${system}${at}`,
     await readFile(path),
-  ]);
+  ];
 
-  return Promise.all(read);
+  return Promise.all([
+    ...own.map(async (path) => served(path, path.slice("os/share/".length))),
+    ...owners.map(async (path) =>
+      served(path, `remotes/${path.slice("build/modules/".length).replace("/site/", "/")}`),
+    ),
+  ]);
 }
 
 const files = new Map([

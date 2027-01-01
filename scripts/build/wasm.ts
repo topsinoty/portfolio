@@ -14,20 +14,9 @@ const chosen = z.object({ kernel: z.string() });
 
 const examples = "docs/examples";
 const modules = "build/modules";
-const witPath = paths.resolve("os/share/contracts/wit");
+const witPath = paths.resolve("os/share/wit");
 const layerOffset = 6;
 const separator = "\u{1F}";
-const packer = [
-  "run",
-  "--quiet",
-  "--project",
-  "tools/topsi",
-  "--locked",
-  "topsi",
-  "--system",
-  "os/share",
-  "pack",
-];
 const transpile = [
   "run",
   "--quiet",
@@ -50,10 +39,8 @@ async function run(command: string, parameters: ReadonlyArray<string>, options: 
   }
 }
 
-export async function pack(component: string, manifest: string, artifact: string) {
-  const folder = paths.dirname(manifest);
-
-  await run("uv", [...packer, component, "--folder", folder, "--out", artifact]);
+export async function oscli(folder: string, ...words: ReadonlyArray<string>) {
+  await run("oscli", words, { cwd: folder });
 }
 
 export async function exampleManifests() {
@@ -63,20 +50,22 @@ export async function exampleManifests() {
 async function buildExample(manifest: string) {
   const folder = paths.dirname(manifest);
   const kind = paths.basename(paths.dirname(folder));
-  const source = await readFile(`${folder}/${kind}.ts`, "utf8");
+  const source = await readFile(`${folder}/src/${kind}.ts`, "utf8");
   const { code } = await transform(source, { loader: "ts", format: "esm" });
+
+  await oscli(folder, "sync");
+
   const { component } = await componentize({
     jsSource: code,
-    witPath,
-    world: `module:worlds/${kind}-${paths.basename(folder)}`,
+    witPath: `${folder}/modules/wit`,
+    world: "oscli:app/module",
     stubWasi: true,
     optSize: true,
     sync: true,
   });
 
-  await mkdir(`${folder}/build`, { recursive: true });
-  await writeFile(`${folder}/build/package.wasm`, component);
-  await pack(`${folder}/build/package.wasm`, manifest, `${folder}/build/artifact.wasm`);
+  await writeFile(`${folder}/modules/package.wasm`, component);
+  await oscli(folder, "pack", "modules/package.wasm");
 }
 
 async function buildTranspiler() {

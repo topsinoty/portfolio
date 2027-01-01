@@ -130,7 +130,7 @@ async function boot() {
   const image: unknown = await import(here("boot.js").href);
   const chosen: unknown = await import(here(artifact).href);
   const transpile = await transpiler(await import(here("transpile.js").href));
-  const typed = await contracts(async (path) => bytes(`contracts/${path}`));
+  const typed = await contracts(async (path) => bytes(`codec/${path}`));
   const host = {
     profile,
     kernel: chosen,

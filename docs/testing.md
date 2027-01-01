@@ -22,11 +22,13 @@ Run every check through `mise exec node@26.15.1 pnpm@12.28.0 python@3.12 --`.
   After that, the checks run offline.
 - `pnpm install` generates nothing when the dependencies are already current. After pulling changes, run
   `pnpm generate`.
-- `tools/topsi` packs each fetched module with a `manifest.toml` into an `artifact.wasm`. The bootloader and the kernel,
-  which have none, are transpiled to an `index.js`.
-- The browser tests make their apps from `docs/examples` with `oscli`, which they run from `PATH`, or from `OSCLI`
-  when it is set. Install it from `topsinoty/oscli`, by its `install.sh`. Each app gets a config
-  folder of its own, pointed at the `dist/` being tested.
+- Each fetched module is already packed by its own release. The example twins and the platform tests' programs are
+  packed with `oscli`, and the bootloader and the kernel are transpiled to an `index.js`.
+- The build, the platform tests and the browser tests run `oscli` from `PATH`; the browser tests run `OSCLI` instead
+  when it is set. Install it from `topsinoty/oscli`, by its `install.sh`. An example names its remotes by URL; until
+  those are served, give oscli local addresses under the same names (`oscli remote add -g kernel ../topsi-kernel/site`).
+  The test programs and each browser test's apps get a config file of their own, pointed at the `os/share` or `dist/`
+  being tested.
 - The unit tests of a module run in its own repository. Its release holds their outcome, and `pnpm evidence` files it
   under the rules with the rest.
 - Each twin in `docs/examples/<name>/<language>/` has its own `manifest.toml` declaring the contract it serves. The

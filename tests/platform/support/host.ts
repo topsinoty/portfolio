@@ -36,7 +36,7 @@ export async function nodeHost(
   const kernel: unknown = await import(
     new URL("../../../build/modules/kernel/index.js", import.meta.url).href
   );
-  const typed = await contracts(async (path) => read(`os/share/contracts/${path}`));
+  const typed = await contracts(async (path) => read(`os/share/codec/${path}`));
   const workers: Array<Worker> = [];
   const replies: Array<unknown> = [];
   const posted: Array<unknown> = [];
