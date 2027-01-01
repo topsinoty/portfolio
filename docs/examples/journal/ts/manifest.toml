@@ -1,8 +1,8 @@
 name = 'journal'
 version = '0.3.0'
-dependencies = ['kernel/process@0.7.0']
-exports = ['journal/journal@0.5.0']
-system = 'host'
+dependencies = ['os/process@0.7.0']
+exports = ['os/journal@0.5.0']
+system = 'os'
 
 [limits]
 memory-bytes = 16777216
@@ -10,9 +10,7 @@ threads = 4
 outstanding-calls = 4
 
 [remotes]
-host = 'https://topsinoty.com/assets/system'
-kernel = 'https://topsinoty.github.io/topsi-kernel'
-journal = 'https://topsinoty.github.io/topsi-journal'
+os = 'https://topsinoty.github.io/topsi-os'
 
 [[needs]]
 target = 'os.process#Process'

@@ -83,7 +83,6 @@ fixed.
 
 ### Tooling
 
-- The module repositories, topsi-boot and topsi-os have not published these releases yet, so a clone needs each one's local `site/` as the remote of the same name (`oscli remote add -g kernel ../topsi-kernel/site`).
 - Nothing in the setup installs or pins `oscli` for the browser tests; they run whichever is on `PATH`.
 
 ### What a visitor cannot do yet

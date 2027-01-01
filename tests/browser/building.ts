@@ -85,11 +85,11 @@ export async function project(name: string, ...remotes: ReadonlyArray<ReadonlyAr
   const oscliIn = async (where: string, words: ReadonlyArray<string>) =>
     run(where, oscli, ["-C", path.join(parent, "config.toml"), ...words]);
 
-  for (const remote of [["host", os], ...remotes]) {
+  for (const remote of [["os", os], ...remotes]) {
     await oscliIn(parent, ["remote", "add", "-g", ...remote]);
   }
 
-  await oscliIn(parent, ["system", "-g", "host"]);
+  await oscliIn(parent, ["system", "-g", "os"]);
   await oscliIn(parent, ["new", "-n", name, "-d", name]);
 
   return { folder, os: async (...words: ReadonlyArray<string>) => oscliIn(folder, words) };

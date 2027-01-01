@@ -25,10 +25,9 @@ Run every check through `mise exec node@26.15.1 pnpm@12.28.0 python@3.12 --`.
 - Each module in the system is already packed by its own release. The example twins and the platform tests' programs
   are packed with `oscli`, and the bootloader and the kernel are transpiled into `build/images/`.
 - The build, the platform tests and the browser tests run `oscli` from `PATH`; the browser tests run `OSCLI` instead
-  when it is set. Install it from `topsinoty/oscli`, by its `install.sh`. An example names its remotes by URL; until
-  those are served, give oscli local addresses under the same names (`oscli remote add -g kernel ../topsi-kernel/site`).
-  The test programs and each browser test's apps get a config file of their own, pointed at the `os/boot/site` or `dist/`
-  being tested.
+  when it is set. Install it from `topsinoty/oscli`, by its `install.sh`. An example names the system it is built against, `os`, by the
+  URL topsi-os publishes it at. The test programs and each browser test's apps get a config file of their own, pointed
+  at the system in `os/srv/modules/os` or `dist/` being tested.
 - The unit tests of a module run in its own repository, and its release holds their outcome in `tests.tap`.
 - Each twin in `docs/examples/<name>/<language>/` has its own `manifest.toml` declaring the contract it serves. The
   build makes it with componentize-qjs and packs it with that manifest, so the platform and service tests run the same

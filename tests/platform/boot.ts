@@ -11,7 +11,7 @@ import { program } from "./support/programs.ts";
 const bootloader: unknown = await import(
   new URL("../../build/images/boot.js", import.meta.url).href
 );
-const profileText = await readFile("os/boot/site/profile.toml", "utf8");
+const profileText = await readFile("os/srv/modules/os/profile.toml", "utf8");
 const profile = `data:text/plain;base64,${Buffer.from(profileText).toBase64()}`;
 const journal = await address("os/srv/modules/os/modules/journal.wasm");
 const closed = { payload: { tag: "rejected", val: { reason: "closed" } } };

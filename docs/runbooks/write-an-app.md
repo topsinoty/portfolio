@@ -23,11 +23,12 @@ git clone https://github.com/topsinoty/oscli && oscli/install.sh
 
 ## Point oscli at an OS
 
-An OS serves itself, with the contracts its host owns, from `/assets/system`. For one running locally with `pnpm dev`:
+An app takes every contract it calls or serves from the system it runs on. topsinoty.com's is published at
+`https://topsinoty.github.io/topsi-os`, and a site serves the one it boots from `/assets/system`, as `pnpm dev` does:
 
 ```sh
-oscli remote add -g host http://127.0.0.1:4390/assets/system
-oscli system -g host
+oscli remote add -g os http://127.0.0.1:4390/assets/system
+oscli system -g os
 ```
 
 `-g` keeps them in your configuration, and every project you make starts with them in its `manifest.toml`.

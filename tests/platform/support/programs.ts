@@ -39,7 +39,7 @@ export async function program(name: string, body: string) {
     (func (export "cabi_realloc") (param i32 i32 i32 i32) (result i32) (i32.const 1024))
     (func (export "os:program/program@0.7.0#run") (param i32 i32) (result i32) ${body}))`);
   const folder = await mkdtemp(path.join(tmpdir(), `${name}-`));
-  const manifest = `name = '${name}'\nversion = '0.1.0'\nsystem = 'host'\nexports = ['host/program@0.7.0']\n\n[remotes]\nhost = '${path.resolve("os/boot/site")}'\n\n[limits]\nmemory-bytes = 1048576\nthreads = 2\noutstanding-calls = 2\n`;
+  const manifest = `name = '${name}'\nversion = '0.1.0'\nsystem = 'os'\nexports = ['os/program@0.7.0']\n\n[remotes]\nos = '${path.resolve("os/srv/modules/os")}'\n\n[limits]\nmemory-bytes = 1048576\nthreads = 2\noutstanding-calls = 2\n`;
 
   await writeFile(path.join(folder, "image.wasm"), image);
   await writeFile(path.join(folder, "manifest.toml"), manifest);
@@ -61,7 +61,7 @@ async function built(name: string) {
 }
 
 export async function boot(stored: Map<string, string>, programs: ReadonlyArray<Uint8Array> = []) {
-  const settings = await readFile("os/boot/site/profile.toml");
+  const settings = await readFile("os/srv/modules/os/profile.toml");
   const seeds = await Promise.all(plan.seeds.map(async (name) => ["--seed", await built(name)]));
   const installs = programs.map((artifact) => [
     "--run",
