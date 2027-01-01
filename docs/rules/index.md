@@ -23,9 +23,9 @@ they check, and docs cite an ID instead of repeating the rule.
 A contract is a Smithy file, and it lives beside the code of the module that implements it. A repository that uses a
 contract of another module holds a copy of it, and the build refuses two texts of one version (C07). Two cases differ:
 
-- A contract that any module may implement lives with the module that gives it meaning. `Kernel`, `Process` and
-  `Program` are in `topsi-kernel`, because the kernel serves the first two and calls Program as main, and the plan can
-  name another kernel that serves the same contracts.
+- A contract that any module may implement lives with the module that gives it meaning. `Kernel` and `Process` are in
+  `topsi-kernel`, and the plan can name another kernel that serves them. `Program`, which every program serves as
+  main, is the host's, beside the bootloader in `modules/boot`.
 - A type that several contracts use is in the namespace `os.types`, in `topsi-lib/contracts/types.smithy`, or in
   `os/boot/host/types.smithy` for what the page draws. Any other type is in the file of the one contract that uses it.
 
