@@ -11,7 +11,7 @@ outstanding-calls = 16
 
 [remotes]
 host = '../../os/share'
-kernel = 'https://topsinoty.github.io/topsi-kernel'
+kernel = '../../build/modules/kernel/site'
 
 [[needs]]
 target = 'os.kernel#Kernel'
