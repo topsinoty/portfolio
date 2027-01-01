@@ -35,7 +35,3 @@ sha256 = 'ccf6027632e8eb19a4e67df721816942c854200ea78e953c255f26d1c079a15a'
 [pkgm]
 url = 'https://github.com/topsinoty/topsi-pkgm/releases/download/v0.3.0/module.tar.gz'
 sha256 = '4cfcba61e60ccd9f5a7d2a454dada61c0f7dfe32e0b4d3a5ed90dc7a482e9417'
-
-[reset]
-url = 'https://github.com/topsinoty/topsi-reset/releases/download/v0.3.0/module.tar.gz'
-sha256 = 'd5262f5a73c8dbc0a45d7fa0766337609a43ffea66a8cdc1df73f19d0c59c7d9'

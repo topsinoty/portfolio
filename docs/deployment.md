@@ -47,7 +47,7 @@ What this system declares about itself, as the [deployment rules](rules/deployme
 | Failure   | Fault               | A trap, an exception or a lost Worker ends the thread with FAULT.                                                                                                                                                                                    |
 | Failure   | Shutdown            | Kernel.Halt stops consumers before providers and the init last, within `transition-ticks` per step.                                                                                                                                                  |
 | Failure   | Cleanup             | Each discarded domain is a terminated Worker, and its leases return to capacity. A failed cleanup denies a new boot.                                                                                                                                 |
-| Failure   | Reset               | The `reset` program commits an empty desktop.                                                                                                                                                                                                        |
+| Failure   | Reset               | The display manager's Reset commits an empty desktop.                                                                                                                                                                                                |
 
 ## Privileges
 

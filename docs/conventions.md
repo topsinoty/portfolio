@@ -90,7 +90,7 @@ A module with state and rules of its own has this shape, with `topsi-fs` as the 
 | `test/`              | The Go tests of the core, with its ports faked                                           | Need a name exported for the test alone                        |
 | `modules/<x>/` files | The manifest, the contracts and the authority rules                                      |                                                                |
 
-- A module that only passes calls on, or whose state is one value, such as `topsi-reset`, `topsi-journal` or `topsi-terminal`, stays one
+- A module that only passes calls on, or whose state is one value, such as `topsi-journal` or `topsi-terminal`, stays one
   package: `main.go` and a file for each concern. It gets a `core/` when it gets rules worth testing alone.
 - `topsinoty/topsi-lib` holds the Go code that a Go module needs: failures, the conversion to and from the bindings, and the
   check of outside data. A module in another language never needs it. A type that one or two modules use MUST stay in

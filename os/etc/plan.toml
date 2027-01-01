@@ -17,8 +17,6 @@ arguments = [
   'pkgm install --allow modules/display-manager.wasm',
   '--run',
   'pkgm install --allow modules/terminal.wasm',
-  '--run',
-  'pkgm install --allow modules/reset.wasm',
   '--start',
   'display-server',
   '--start',

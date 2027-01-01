@@ -99,6 +99,9 @@ export async function enter(left: () => void) {
     task(`New ${application}`, undefined, () => {
       send("Open", { application });
     }),
+    task("Reset", undefined, () => {
+      send("Reset", {});
+    }),
     task("Exit", undefined, () => {
       close();
       left();

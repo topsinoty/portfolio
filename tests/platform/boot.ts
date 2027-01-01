@@ -6,6 +6,7 @@ import { RunOutput } from "@contracts/program";
 import { startKernel } from "~/boot/platform/kernel";
 import { nodeHost } from "./support/host.ts";
 import { alternateKernel } from "./support/kernel.ts";
+import { program } from "./support/programs.ts";
 
 const bootloader: unknown = await import(
   new URL("../../modules/boot/build/index.js", import.meta.url).href
@@ -48,10 +49,11 @@ async function machine(context: TestContext) {
 
 await test("B03 K10: the bootloader hands over the seed and the kernel runs the named init", async (context) => {
   const { host, system } = await machine(context);
-  const reset = await address("build/modules/reset/artifact.wasm");
+  const quiet = await program("quiet", "(i32.const 2048)");
+  const seed = `data:application/wasm;base64,${quiet.artifact.toBase64()}`;
 
   assert.deepEqual(
-    await system.boot(command("epoch-b03", "reset", { seed: reset, args: ["now"] })),
+    await system.boot(command("epoch-b03", "quiet", { seed, args: ["now"] })),
     succeeded,
   );
   assert.deepEqual(await system.run(1000n), { more: false });
@@ -64,7 +66,7 @@ await test("B03 K10: the bootloader hands over the seed and the kernel runs the 
       : [];
   });
 
-  assert.deepEqual(results, [{ code: 2, text: "reset takes no arguments" }]);
+  assert.deepEqual(results, [succeeded]);
   await assert.rejects(system.run(50n), closed);
   await system.halt("epoch-b03");
   await assert.rejects(system.halt("epoch-b03"), closed);

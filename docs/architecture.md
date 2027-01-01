@@ -32,7 +32,7 @@ that the visitor installs ([Service rules](rules/services.md)).
 | Applications         | `topsi-terminal`, and installed applications              | Own Workers, one per window |
 | Journal              | `topsi-journal`                                           | Own Worker                  |
 | Init, Supervisor     | `topsi-supervisor`                                        | Own Worker                  |
-| Programs             | `topsi-pkgm`, `topsi-reset` and installed programs        | Own Workers                 |
+| Programs             | `topsi-pkgm` and installed programs                       | Own Workers                 |
 
 An owner named `topsi-<id>` is a repository of its own, `topsinoty/topsi-<id>`. Its release holds the built module,
 what it declares, its contracts and the outcome of its tests, and `os/etc/modules.toml` pins it by its SHA-256. The
@@ -99,7 +99,7 @@ fixed.
 - A server that hangs, such as Files, blocks every action that needs it. The action ends with TIMEOUT after
   `transition-ticks`, and nothing restarts the server, because no server can learn its own process and Watch itself.
 - Code that cannot be suspended holds the lane until its domain is discarded, at most `transition-ticks`.
-- A refused session record stops startup and keeps the saved data. `reset` needs a running system, so it cannot help.
+- A refused session record stops startup and keeps the saved data. Reset needs a running system, so it cannot help.
 - A process call has no deadline (Q04), and a Wait on a live process returns BUSY.
 - A file written after the last commit is lost on reload, because Session Restore returns to the committed checkpoint.
 - Files does not hold other clients off while it restores (S08).

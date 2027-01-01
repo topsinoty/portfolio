@@ -131,7 +131,7 @@ await test("D01: with a program hung, another terminal still answers, and closin
 
     await page.getByRole("button", { name: "New terminal" }).click();
     await second.waitFor();
-    await second.locator("input").fill("reset now");
+    await second.locator("input").fill("pkgm now");
     await second.locator("input").press("Enter");
     await second.getByText("exit 2").waitFor();
     assert.ok(performance.now() - started < 5000);

@@ -3,12 +3,24 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { parse } from "smol-toml";
 import * as z from "zod/mini";
-import { boot, program, records, run, settle, submit, transcript } from "./support/programs.ts";
+import {
+  boot,
+  program,
+  records,
+  run,
+  settle,
+  shown,
+  submit,
+  transcript,
+} from "./support/programs.ts";
 
 const journal = z
   .looseObject({ version: z.string() })
   .parse(parse(await readFile("build/modules/journal/manifest.toml", "utf8")));
-const installedAtBoot = 4;
+const installedAtBoot = z
+  .object({ arguments: z.array(z.string()) })
+  .parse(parse(await readFile("os/etc/plan.toml", "utf8")))
+  .arguments.filter((argument) => argument.startsWith("pkgm install")).length;
 
 function tree(artifact: Uint8Array) {
   const file = Buffer.from(artifact).toString("base64");
@@ -76,13 +88,15 @@ await test("S02: two installations at the same moment both remain", async () => 
   }
 });
 
-await test("D05: reset is an ordinary program, and the desktop shows the empty session it commits", async () => {
+await test("D05: Reset closes every window, and the desktop shows the empty session it commits", async () => {
   const machine = await boot(new Map());
 
   try {
-    const { shown } = await run(machine, "reset");
+    await run(machine, "pkgm list");
+    await machine.deliver("Reset", {});
+    await settle(machine);
 
-    assert.deepEqual(shown, []);
+    assert.deepEqual(shown(machine), []);
   } finally {
     await machine.halt();
   }

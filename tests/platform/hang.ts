@@ -11,7 +11,8 @@ const session = z.object({ windows: z.array(z.unknown()) });
 
 await test("D01 D05: a hung program leaves the desktop responsive, and closing its window stops, cleans up and reports it once", async () => {
   const hang = await program("hang", "(loop $again (br $again)) (i32.const 0)");
-  const machine = await boot(new Map(), [hang.artifact]);
+  const quiet = await program("quiet", "(i32.const 2048)");
+  const machine = await boot(new Map(), [hang.artifact, quiet.artifact]);
 
   try {
     const { kernel, host } = machine;
@@ -35,7 +36,7 @@ await test("D01 D05: a hung program leaves the desktop responsive, and closing i
       }
     })();
     const started = performance.now();
-    const other = await submit(machine, "reset now");
+    const other = await submit(machine, "quiet");
     const elapsed = performance.now() - started;
 
     assert.ok(elapsed < 3 * responsive, `three actions took ${String(elapsed)} ms`);
@@ -45,7 +46,7 @@ await test("D01 D05: a hung program leaves the desktop responsive, and closing i
       await kernel.run(50n);
     }
 
-    assert.equal(transcript(machine, other), "$ reset now\nreset takes no arguments\nexit 2\n");
+    assert.equal(transcript(machine, other), "$ quiet\nexit 0\n");
     assert.equal(transcript(machine, key), "$ hang\n");
     const stopped = [once(terminal, "exit"), once(worker, "exit")];
 
@@ -68,7 +69,9 @@ await test("S11 D05: an action after a program replaced the session builds on th
   const machine = await boot(new Map());
 
   try {
-    const key = await submit(machine, "reset");
+    const key = await submit(machine, "pkgm list");
+
+    await machine.deliver("Reset", {});
     const windows = () => {
       const text = machine.host.stored.get("session/committed") ?? "";
 
