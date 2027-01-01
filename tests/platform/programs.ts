@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { parse } from "smol-toml";
 import * as z from "zod/mini";
+import { manifest } from "./support/manifest.ts";
 import {
   boot,
   program,
@@ -16,7 +16,7 @@ import {
 
 const journal = z
   .looseObject({ version: z.string() })
-  .parse(parse(await readFile("os/srv/modules/os/modules/journal.toml", "utf8")));
+  .parse(manifest(await readFile("os/srv/modules/os/modules/journal.wasm")));
 const installedAtBoot = z
   .object({ arguments: z.array(z.string()) })
   .parse(JSON.parse(await readFile("os/srv/modules/os/plan.json", "utf8")))

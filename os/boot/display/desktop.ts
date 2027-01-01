@@ -77,7 +77,7 @@ function tasks(shown: Frame, send: Send) {
 }
 
 export async function enter(left: () => void) {
-  const response = await fetch(here("desktop.json"));
+  const response = await fetch(here("plan.json"));
   const { application } = settings.parse(await response.json());
   const worker = new Worker(here("kernel.js"), { type: "module" });
   const layer = document.createElement("div");

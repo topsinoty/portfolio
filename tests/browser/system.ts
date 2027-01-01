@@ -86,7 +86,7 @@ await test("D01: the kernel and every server run in Workers outside the page, wh
     const workers = page.workers().map((worker) => new URL(worker.url()).pathname);
 
     assert.ok(loaded.includes(`${system}desktop.js`));
-    assert.equal(loaded.includes(`${system}boot.js`), false);
+    assert.equal(loaded.includes(`${system}images/boot.js`), false);
     assert.equal(loaded.includes(`${system}transpile.js`), false);
     assert.equal(
       loaded.some((path) => path.endsWith(".wasm")),
@@ -97,20 +97,17 @@ await test("D01: the kernel and every server run in Workers outside the page, wh
   });
 });
 
-const seeded = z.looseObject({ seeds: z.array(z.string()) });
-const deployed = z.looseObject({ plan: seeded });
+const deployed = z.looseObject({ seeds: z.array(z.string()) });
 
 await test("D01: with a program hung, another terminal still answers, and closing the window ends its Worker", async () => {
   const hang = await program("hang", "(loop $again (br $again)) (i32.const 0)");
-  const shipped = deployed.parse(JSON.parse(await readFile(`dist${system}system.json`, "utf8")));
-  const plan = { ...shipped.plan, seeds: [...shipped.plan.seeds, "modules/hang.wasm"] };
+  const shipped = deployed.parse(JSON.parse(await readFile(`dist${system}plan.json`, "utf8")));
+  const plan = { ...shipped, seeds: [...shipped.seeds, "hang"] };
 
   await withBrowser(async (browser) => {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 
-    await page.route(`**${system}system.json`, async (route) =>
-      route.fulfill({ json: { ...shipped, plan } }),
-    );
+    await page.route(`**${system}plan.json`, async (route) => route.fulfill({ json: plan }));
     await page.route(`**${system}modules/hang.wasm`, async (route) =>
       route.fulfill({ body: Buffer.from(hang.artifact), contentType: "application/wasm" }),
     );

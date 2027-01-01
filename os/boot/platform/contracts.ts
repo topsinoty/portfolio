@@ -9,12 +9,16 @@ function decoded(data: Uint8Array): unknown {
 }
 
 export async function contracts(read: (path: string) => Promise<Uint8Array>) {
-  const entries = catalog.parse(decoded(await read("catalog.json")));
+  const entries = catalog.parse(decoded(await read("contracts/catalog.json")));
   const releases = await Promise.all(
     entries.map(async ({ interface: alias, ...release }) => {
       const name = alias.split("/", 2)[1] ?? "";
 
-      return { contract: release, interface: alias, bundle: await read(`bundles/${name}.json`) };
+      return {
+        contract: release,
+        interface: alias,
+        bundle: await read(`codec/bundles/${name}.json`),
+      };
     }),
   );
   const shapes = releases.map((release): [string, z.infer<typeof bundle>] => [
@@ -24,6 +28,6 @@ export async function contracts(read: (path: string) => Promise<Uint8Array>) {
 
   return {
     bundles: Object.fromEntries(shapes),
-    names: names.parse(decoded(await read("names.json"))),
+    names: names.parse(decoded(await read("codec/names.json"))),
   };
 }

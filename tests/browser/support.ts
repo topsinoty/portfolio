@@ -41,7 +41,7 @@ const server = createServer((request, response) => {
   })();
 });
 
-await stat(`dist${system}system.json`);
+await stat(`dist${system}plan.json`);
 server.listen(0, "127.0.0.1");
 await once(server, "listening");
 server.unref();
