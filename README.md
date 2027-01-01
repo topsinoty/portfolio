@@ -4,7 +4,7 @@ A CV published as plain HTML that boots, on request, into a small operating syst
 
 ## Install
 
-Requires [mise](https://mise.jdx.dev) and [rustup](https://rustup.rs). Go, TinyGo, golangci-lint, Smithy CLI and uv are pinned in
+Requires [mise](https://mise.jdx.dev) and [rustup](https://rustup.rs). Go, TinyGo, Smithy CLI and uv are pinned in
 `mise.toml`, Node and pnpm in `package.json`, and Rust in `rust-toolchain.toml`.
 
 ```sh

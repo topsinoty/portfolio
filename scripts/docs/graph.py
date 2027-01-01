@@ -4,7 +4,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCES = ["os", "scripts"]
-MODULE = "topsinoty.com/"
 
 
 def run(*command):
@@ -15,10 +14,6 @@ def owner(path):
     return "/".join(path.split("/")[:-1][:3])
 
 
-def part(path):
-    return "/".join(path.split("/")[:2])
-
-
 def imports():
     found = run("node_modules/.bin/depcruise", *SOURCES, "--no-config", "--ts-config", "tsconfig.json", "--do-not-follow", "node_modules", "--output-type", "json")
     edges = set()
@@ -27,20 +22,13 @@ def imports():
             continue
         for dependency in module["dependencies"]:
             target = dependency["resolved"]
-            if target.startswith(("os/", "scripts/", "modules/")):
+            if target.startswith(("os/", "scripts/")):
                 edges.add((owner(module["source"]), owner(target)))
     return edges
 
 
-def packages():
-    done = subprocess.run(["go", "list", "-f", "{{.ImportPath}} {{join .Imports \" \"}}", f"{MODULE}..."], cwd=ROOT, check=True, capture_output=True, text=True)
-    for line in done.stdout.splitlines():
-        source, *targets = [path.removeprefix(MODULE) for path in line.split() if path.startswith(MODULE)]
-        yield from ((part(source), part(target)) for target in targets)
-
-
 def build():
-    edges = {(source, target, "imports") for source, target in imports() | set(packages()) if source != target}
+    edges = {(source, target, "imports") for source, target in imports() if source != target}
     return sorted(edges)
 
 
@@ -53,5 +41,5 @@ def mermaid(edges):
 
 
 def inventory():
-    lines = ["---", "type: reference", "---", "", "# What's in the system", "", "Drawn from TypeScript and Go imports.", ""]
+    lines = ["---", "type: reference", "---", "", "# What's in the system", "", "Drawn from TypeScript imports.", ""]
     return "\n".join([*lines, "## Diagram", "", "```mermaid", mermaid(build()), "```", ""]) + "\n"

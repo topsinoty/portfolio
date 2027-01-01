@@ -2,7 +2,6 @@
 /target
 /dist
 /build
-/modules/*/build
 /tools/*/build
 __pycache__/
 .venv/

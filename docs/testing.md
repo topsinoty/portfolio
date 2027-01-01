@@ -18,12 +18,12 @@ Run every check through `mise exec node@26.15.1 pnpm@12.28.0 python@3.12 --`.
 
 ### Setup
 
-- A fresh clone needs the network once. Run `mise install`, then `pnpm install`. Its `postinstall` generates everything Git does not hold: it fetches the pinned modules, makes the system in `os/share`, and builds the bootloader with oscli and `tools/`. The first `pnpm check` also downloads the Python packages of the docs and the CV page builder.
+- A fresh clone needs the network once. Run `mise install`, then `pnpm install`. Its `postinstall` generates everything Git does not hold: it fetches the pinned system, publishes the host's remote in `os/boot/site`, transpiles the system's bootloader and kernel, and builds `tools/`. The first `pnpm check` also downloads the Python packages of the docs and the CV page builder.
   After that, the checks run offline.
 - `pnpm install` generates nothing when the dependencies are already current. After pulling changes, run
   `pnpm generate`.
-- Each fetched module is already packed by its own release. The example twins and the platform tests' programs are
-  packed with `oscli`, and the bootloader and the kernel are transpiled to an `index.js`.
+- Each module in the system is already packed by its own release. The example twins and the platform tests' programs
+  are packed with `oscli`, and the bootloader and the kernel are transpiled into `build/images/`.
 - The build, the platform tests and the browser tests run `oscli` from `PATH`; the browser tests run `OSCLI` instead
   when it is set. Install it from `topsinoty/oscli`, by its `install.sh`. An example names its remotes by URL; until
   those are served, give oscli local addresses under the same names (`oscli remote add -g kernel ../topsi-kernel/site`).

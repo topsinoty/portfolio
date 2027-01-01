@@ -9,11 +9,11 @@ import { alternateKernel } from "./support/kernel.ts";
 import { program } from "./support/programs.ts";
 
 const bootloader: unknown = await import(
-  new URL("../../modules/boot/modules/index.js", import.meta.url).href
+  new URL("../../build/images/boot.js", import.meta.url).href
 );
 const profileText = await readFile("os/boot/site/profile.toml", "utf8");
 const profile = `data:text/plain;base64,${Buffer.from(profileText).toBase64()}`;
-const journal = await address("build/modules/journal/artifact.wasm");
+const journal = await address("build/system/modules/journal.wasm");
 const closed = { payload: { tag: "rejected", val: { reason: "closed" } } };
 const succeeded = { code: 0, text: "" };
 const received = z.object({ value: z.object({ payload: z.instanceof(Uint8Array) }) });

@@ -30,10 +30,6 @@ export const address = `http://127.0.0.1:${String(port)}`;
 
 const os = `${origin}${system}`.slice(0, -1);
 
-export function remoteOf(module: string) {
-  return [module, `${os}/remotes/${module}`];
-}
-
 async function run(folder: string, command: string, words: ReadonlyArray<string>) {
   const child = spawn(command, words, {
     cwd: folder,

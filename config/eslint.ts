@@ -66,7 +66,6 @@ export default defineConfig(
       ".claude/**",
       "node_modules/**",
       "build/**",
-      "modules/boot/modules/**",
       "os/boot/modules/**",
       "tools/*/build/**",
       "docs/examples/**",
@@ -183,7 +182,7 @@ export default defineConfig(
     rules: { "max-lines": ["error", { max: 300, skipBlankLines: true, skipComments: true }] },
   },
   {
-    files: ["modules/**/*.ts", "os/**/*.ts"],
+    files: ["os/**/*.ts"],
     ignores: ["os/boot/**"],
     rules: {
       "no-restricted-syntax": [

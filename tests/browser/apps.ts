@@ -3,15 +3,7 @@ import { copyFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { test } from "node:test";
 import type { Page } from "playwright";
-import {
-  address,
-  cookies,
-  goModule,
-  pack,
-  project,
-  remoteOf,
-  typescriptModule,
-} from "./building.ts";
+import { address, cookies, goModule, pack, project, typescriptModule } from "./building.ts";
 import { entered, withBrowser } from "./support.ts";
 
 const terminal = ".window[data-key=w1]";
@@ -47,7 +39,7 @@ async function shows(page: Page, key: string, text: string, shown: string) {
 
 await test("S13 S14 S15 F03 D03: apps made in empty folders in Go and in TypeScript are installed from a link, allowed, used, and still there after a reload", async () => {
   const window = async (name: string, build: (folder: string) => Promise<void>) => {
-    const made = await project(name, remoteOf("display-server"));
+    const made = await project(name);
 
     await made.os("serve", "program");
     await made.os("call", "display", "Draw", "Recall", "Next");

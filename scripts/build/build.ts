@@ -5,7 +5,8 @@ import { parse } from "smol-toml";
 import * as z from "zod/mini";
 import { pages } from "@scripts/build/pages";
 
-const written = z.object({
+const plan = z.object({
+  boot: z.string(),
   kernel: z.string(),
   application: z.string(),
   seeds: z.array(z.string()),
@@ -62,14 +63,15 @@ function json(value: unknown) {
 
 async function boot() {
   const {
+    boot: loader,
     kernel,
     application,
     seeds,
     init,
     arguments: given,
-  } = written.parse(await toml("os/etc/plan.toml"));
+  } = plan.parse(JSON.parse(await readFile("build/system/plan.json", "utf8")));
   const image = `images/${kernel}.js`;
-  const { id, clock, limits, transport } = profile.parse(await toml("os/boot/profile.toml"));
+  const { id, clock, limits, transport } = profile.parse(await toml("build/system/profile.toml"));
   const bounds = {
     interruptTicks: clock["interrupt-ticks"],
     limits: {
@@ -81,46 +83,36 @@ async function boot() {
     ticksPerSecond: clock["ticks-per-second"],
     transitionTicks: clock["transition-ticks"],
   };
-  const plan = { seeds: seeds.map((seed) => `modules/${seed}.wasm`), init, arguments: given };
-  const artifacts = await Array.fromAsync(glob("build/modules/*/artifact.wasm"));
+  const started = { seeds: seeds.map((seed) => `modules/${seed}.wasm`), init, arguments: given };
 
   return [
-    [`${system}system.json`, json({ bounds, kernel: image, profile: id, plan })],
-    [`${system}${image}`, await readFile(`build/modules/${kernel}/index.js`)],
-    [`${system}profile.toml`, await readFile("os/boot/site/profile.toml")],
-    [`${system}types.smithy`, await readFile("os/boot/site/types.smithy")],
+    [`${system}system.json`, json({ bounds, kernel: image, profile: id, plan: started })],
+    [`${system}${image}`, await readFile(`build/images/${kernel}.js`)],
+    [`${system}boot.js`, await readFile(`build/images/${loader}.js`)],
     [`${system}desktop.json`, json({ application })],
-    ...(await Promise.all(
-      artifacts.map(async (path): Promise<[string, Uint8Array]> => [
-        `${system}modules/${paths.basename(paths.dirname(path))}.wasm`,
-        await readFile(path),
-      ]),
-    )),
   ] satisfies Array<[string, Uint8Array]>;
 }
 
-async function contracts() {
-  const own = await Array.fromAsync(glob("os/boot/site/contracts/**/*.{json,smithy}"));
-  const owners = await Array.fromAsync(glob("build/modules/*/site/contracts/**/*.{json,smithy}"));
-  const served = async (path: string, at: string): Promise<[string, Uint8Array]> => [
-    `${system}${at}`,
-    await readFile(path),
-  ];
+async function served(folder: string, at: string) {
+  const found = await Array.fromAsync(glob(`${folder}/**/*`, { withFileTypes: true }));
 
-  return Promise.all([
-    ...own.map(async (path) => served(path, path.slice("os/boot/site/".length))),
-    ...owners.map(async (path) =>
-      served(path, `remotes/${path.slice("build/modules/".length).replace("/site/", "/")}`),
-    ),
-  ]);
+  return Promise.all(
+    found
+      .filter((entry) => entry.isFile())
+      .map(async (entry): Promise<[string, Uint8Array]> => {
+        const path = paths.join(entry.parentPath, entry.name);
+
+        return [`${at}${paths.relative(folder, path)}`, await readFile(path)];
+      }),
+  );
 }
 
 const files = new Map([
   ...(await pages(process.env["SITE_ORIGIN"] ?? "http://127.0.0.1:4390")),
   ...(await bundles()),
+  ...(await served("build/system", system)),
+  ...(await served("os/boot/site", "/assets/host/")),
   ...(await boot()),
-  ...(await contracts()),
-  [`${system}boot.js`, await readFile("modules/boot/modules/index.js")],
   [`${system}transpile.js`, await readFile("tools/transpile/build/index.js")],
 ]);
 

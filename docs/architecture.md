@@ -24,7 +24,7 @@ that the visitor installs ([Service rules](rules/services.md)).
 | Platform             | `os/boot/platform`, mechanisms only                       | Kernel Worker               |
 | Browser host         | `os/boot/host`: Workers, storage, frames, downloads       | Kernel Worker               |
 | Presentation adapter | `os/boot/display`, the only code on the page              | Main thread                 |
-| Bootloader           | `modules/boot`, which `os/boot` only hosts                | Kernel Worker               |
+| Bootloader           | `topsi-boot`, which `os/boot` only hosts                  | Kernel Worker               |
 | Kernel and Process   | `topsi-kernel`, or another kernel the plan names          | Kernel Worker               |
 | Files                | `topsi-fs`                                                | Own Worker                  |
 | Display, Session     | `topsi-display-server`                                    | Own Worker                  |
@@ -35,8 +35,10 @@ that the visitor installs ([Service rules](rules/services.md)).
 | Programs             | `topsi-pkgm` and installed programs                       | Own Workers                 |
 
 An owner named `topsi-<id>` is a repository of its own, `topsinoty/topsi-<id>`. Its release holds the built module,
-what it declares, its contracts and the outcome of its tests, and `os/etc/modules.toml` pins it by its SHA-256. The
-build takes nothing else from a module, so it cannot tell which language one is written in (F03).
+what it declares, its contracts and the outcome of its tests. The system, `topsinoty/topsi-os`, pins each release by
+its SHA-256 and publishes them with the host's and the modules' contracts as one folder, and `os/etc/system.toml` pins
+that system's release. The build takes nothing else from a module, so it cannot tell which language one is written in
+(F03).
 
 A module's repository holds the Smithy file of every contract it uses, and its code needs only its own language's tools.
 The release holds a WebAssembly module, and the build here makes a component of it. The
@@ -47,9 +49,9 @@ with the needs their module was staged with (I01, I07).
 
 ## Profile and plan
 
-The profile and the plan are human-written TOML in `os/etc` (F06). The profile holds the bounds, and the plan names
-the kernel, the seeds, and the init with its arguments (S16). What else this deployment declares is in
-[This deployment](deployment.md).
+The profile and the plan are human-written TOML (F06). The profile is the host's, `os/boot/profile.toml`, and holds the
+bounds. The plan is the system's, the `[plan]` of topsi-os's manifest, and names the bootloader, the kernel, the seeds,
+and the init with its arguments (S16). What else this deployment declares is in [This deployment](deployment.md).
 
 What a module may do comes from its manifest: a seed is staged with the needs it declares, so the review of a seed's
 manifest is the review of what it may do (K10). The build puts the plan in `dist/assets/system/`, beside the seeds and
@@ -64,9 +66,11 @@ addresses of the profile and the seeds, the init and its arguments, giving it Ne
 | A contract                                        | The `contracts/` of the module that owns it |
 | What a command does                               | Its own package                             |
 | Public pages: content, schemas, templates, styles | `os/srv/site`                               |
-| The bounds, or what the init starts               | `os/etc/*.toml`                             |
+| The bounds                                        | `os/boot/profile.toml`                      |
+| What the init starts                              | The plan in `topsinoty/topsi-os`            |
 | What a module may do                              | Its manifest                                |
-| Which release of a module is built in             | `os/etc/modules.toml`                       |
+| Which release of a module is built in             | Its pin in `topsinoty/topsi-os`             |
+| Which release of the system is served             | `os/etc/system.toml`                        |
 | The CV page builder's pinned artifact             | `scripts/build/site.toml`                   |
 | Build tooling                                     | `scripts/`                                  |
 | What an app's author runs                         | `oscli`, in `topsinoty/oscli`               |
@@ -78,7 +82,7 @@ fixed.
 
 ### Tooling
 
-- Nothing makes `codec/` any more, the bundles of the system's own contracts that the host reads calls with, so the host cannot start a domain and the system does not boot. Nor `os/share/wit`, the WIT of every contract, from which the platform tests build their test programs' worlds. Making a system with `oscli` will make both.
+- The module repositories, topsi-boot and topsi-os are not tagged on their redesign, so the system's pins and its own are local releases.
 - Nothing in the setup installs or pins `oscli` for the browser tests; they run whichever is on `PATH`.
 
 ### What a visitor cannot do yet

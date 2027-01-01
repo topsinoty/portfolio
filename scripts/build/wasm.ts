@@ -6,14 +6,13 @@ import paths from "node:path";
 import { componentNew } from "@bytecodealliance/jco-transpile/wasm-tools";
 import { componentize } from "componentize-qjs";
 import { transform } from "esbuild";
-import { parse } from "smol-toml";
 import * as z from "zod/mini";
 
 const target = "wasm32-unknown-unknown";
-const chosen = z.object({ kernel: z.string() });
+const plan = z.object({ boot: z.string(), kernel: z.string() });
 
 const examples = "docs/examples";
-const modules = "build/modules";
+const system = "build/system";
 const separator = "\u{1F}";
 const transpile = [
   "run",
@@ -89,33 +88,15 @@ async function transpiled(component: string, image: string) {
   await run("cargo", [...transpile, component, image]);
 }
 
-async function buildBoot() {
-  const folder = "modules/boot";
+async function images() {
+  const { boot, kernel } = plan.parse(JSON.parse(await readFile(`${system}/plan.json`, "utf8")));
 
-  await oscli(folder, "sync");
-  await run("go", ["generate"], { cwd: `${folder}/src` });
-  await run(
-    "tinygo",
-    [
-      "build",
-      "-target=wasm-unknown",
-      "-gc=precise",
-      "-no-debug",
-      "-opt=z",
-      "-o",
-      "modules/module.wasm",
-      "./src",
-    ],
-    { cwd: folder },
+  await mkdir("build/images", { recursive: true });
+  await Promise.all(
+    [boot, kernel].map(async (name) =>
+      transpiled(`${system}/modules/${name}.wasm`, `build/images/${name}.js`),
+    ),
   );
-  await oscli(folder, "pack", "modules/module.wasm");
-  await transpiled(`${folder}/modules/artifact.wasm`, `${folder}/modules/index.js`);
-}
-
-async function kernelImage() {
-  const { kernel } = chosen.parse(parse(await readFile("os/etc/plan.toml", "utf8")));
-
-  await transpiled(`${modules}/${kernel}/artifact.wasm`, `${modules}/${kernel}/index.js`);
 }
 
 async function installToolchain() {
@@ -128,8 +109,7 @@ async function buildWasm() {
   await installToolchain();
   await Promise.all([
     buildTranspiler(),
-    buildBoot(),
-    kernelImage(),
+    images(),
     ...manifests.map(async (manifest) => buildExample(manifest)),
   ]);
 }

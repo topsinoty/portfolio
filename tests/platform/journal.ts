@@ -8,12 +8,12 @@ import { settle } from "./support/programs.ts";
 
 const trapped = z.object({ value: z.object({ alias: z.string(), operation: z.string() }) });
 const bootloader: unknown = await import(
-  new URL("../../modules/boot/modules/index.js", import.meta.url).href
+  new URL("../../build/images/boot.js", import.meta.url).href
 );
 const settings = await readFile("os/boot/site/profile.toml");
 const profile = `data:text/plain;base64,${settings.toBase64()}`;
 const builds = [
-  { origin: "released", path: "build/modules/journal/artifact.wasm" },
+  { origin: "released", path: "build/system/modules/journal.wasm" },
   { origin: "example", path: "docs/examples/journal/ts/modules/artifact.wasm" },
 ];
 

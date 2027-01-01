@@ -99,8 +99,8 @@ A module with state and rules of its own has this shape, with `topsi-fs` as the 
   that holds nothing, such as `topsi-libauthpol`, still runs as a process of its own, and its callers import its
   contract like any other.
 
-`pnpm check` enforces the import direction with `depguard` (`config/golangci.yaml`) and `scripts/check/check.py`. Review
-checks the rest.
+Each module's CI enforces the import direction with `depguard` in its own `.golangci.yaml`.
+Review checks the rest.
 
 ## Types
 
@@ -146,8 +146,8 @@ Contract results are turned into Go values and back only by `wire` in `topsi-lib
 TypeScript is a host adapter only and MUST NOT own package logic. Tooling is written in Python where the whole job is
 Python, and otherwise as a TypeScript script run on its own. No Python script only starts TypeScript. `scripts/` has one folder per job:
 
-- `contracts/` writes the host's profile and types into `os/boot/site`, has `oscli` publish the host's contracts there, and generates the host's schemas. Every module, the bootloader and topsi-lib write their own Go with `go generate`, from the `modules/wit/` that `oscli sync` made.
-- `build/` fetches the pinned modules, builds the bootloader, `tools/` and `dist/`.
+- `contracts/` writes the host's profile and types into `os/boot/site`, has `oscli` publish the host's contracts there, and generates the host's schemas from the contracts the system carries. Every module, the bootloader and topsi-lib write their own Go with `go generate`, from the `modules/wit/` that `oscli sync` made.
+- `build/` fetches the pinned system, transpiles its bootloader and kernel, and builds `tools/` and `dist/`.
 - `check/` holds the gate.
 - `docs/` holds the MkDocs hook and what it draws.
 

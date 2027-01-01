@@ -1,15 +1,4 @@
-import { readdirSync } from "node:fs";
 import type { Linter } from "eslint";
-
-const packages = readdirSync("modules", { withFileTypes: true })
-  .filter((entry) => entry.isDirectory())
-  .map((entry) => entry.name);
-
-const entries = packages.map((name) => ({
-  target: ["./os/**", "./scripts/**", "./config/**", "./tests/**"],
-  from: `./modules/${name}`,
-  message: `Import ${name} through a contract it exports`,
-}));
 
 export const boundaries: Linter.Config = {
   files: ["**/*.ts"],
@@ -18,7 +7,6 @@ export const boundaries: Linter.Config = {
       "error",
       {
         zones: [
-          ...entries,
           {
             target: "./os/boot/host",
             from: "./os/boot/display",

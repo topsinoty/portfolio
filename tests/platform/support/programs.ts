@@ -6,7 +6,6 @@ import {
   componentNew,
   parse as text,
 } from "@bytecodealliance/jco-transpile/wasm-tools";
-import { parse } from "smol-toml";
 import * as z from "zod/mini";
 import { startKernel } from "~/boot/platform/kernel";
 import { oscli } from "../../../scripts/build/wasm.ts";
@@ -15,9 +14,9 @@ import { witPath } from "./worlds.ts";
 
 const plan = z
   .object({ seeds: z.array(z.string()), init: z.string(), arguments: z.array(z.string()) })
-  .parse(parse(await readFile("os/etc/plan.toml", "utf8")));
+  .parse(JSON.parse(await readFile("build/system/plan.json", "utf8")));
 const bootloader: unknown = await import(
-  new URL("../../../modules/boot/modules/index.js", import.meta.url).href
+  new URL("../../../build/images/boot.js", import.meta.url).href
 );
 const window = z.object({ key: z.string() });
 const surface = z.object({ text: z.string() });
@@ -56,7 +55,7 @@ function address(contents: Uint8Array) {
 }
 
 async function built(name: string) {
-  const contents = await readFile(`build/modules/${name}/artifact.wasm`);
+  const contents = await readFile(`build/system/modules/${name}.wasm`);
 
   return address(new Uint8Array(contents));
 }

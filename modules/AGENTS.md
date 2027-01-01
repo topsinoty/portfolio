@@ -1,3 +1,0 @@
-- Only the bootloader lives here. Every other module is its own repository, `topsinoty/topsi-<id>`; change it there, release it, and change its pin in `os/etc/modules.toml`.
-- A module with state and rules keeps its code in `src/`: a `core/` that owns both, `adapters/` that connect it to contracts, a `main.go` that assembles them, and its Go tests in `test/`. A small one stays one package. `topsinoty/topsi-fs` is the example (docs/conventions.md, Shape of a module).
-- A module is an oscli project: it owns the Smithy files of its contracts in `contracts/`, and meets others only through theirs. Its Go bindings are generated into its ignored `modules/bindings` by `go generate` (docs/rules/index.md).

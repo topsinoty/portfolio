@@ -1,11 +1,9 @@
-"""Read the contracts the host owns and those each fetched module owns as one model."""
+"""Read every contract the system carries as one model, from the bundle of each."""
 
 import json
-import subprocess
 from pathlib import Path
 
 
 def agreed():
-    folders = sorted(map(str, Path("build/modules").glob("*/contracts")))
-    done = subprocess.run(["smithy", "ast", *folders], stdout=subprocess.PIPE, text=True, check=True)
-    return dict(sorted(json.loads(done.stdout)["shapes"].items()))
+    bundles = [json.loads(path.read_text()) for path in Path("build/system/codec/bundles").glob("*.json")]
+    return dict(sorted({key: shape for bundle in bundles for key, shape in bundle["shapes"].items()}.items()))

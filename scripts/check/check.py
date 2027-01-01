@@ -1,18 +1,15 @@
 """The gate for every change: build, check what only reads files side by side, then test and check links."""
 
-import json
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-LIMITS = {"scripts/**/*.py": 100, "tools/*/src/**/*.rs": 300, "modules/boot/src/**/*.go": 300, "tools/**/*.go": 300}
-GO = "config/golangci.yaml"
+LIMITS = {"scripts/**/*.py": 100, "tools/*/src/**/*.rs": 300}
 DOCS = ["uv", "run", "--no-project", "--with-requirements", "scripts/docs/requirements.txt", "--"]
 NODE = ["node", "--import", "./config/modules.ts", "--test", "--test-timeout=60000"]
 SUITES = [
     ["cargo", "test", "--workspace", "--locked"],
-    ["go", "test", "topsinoty.com/..."],
     [*NODE, "--test-concurrency=2", "tests/platform/*.ts", "tests/services/*.ts"],
 ]
 
@@ -23,14 +20,6 @@ def sizes():
             lines = path.read_text().splitlines()
             if len(lines) > limit:
                 yield f"{path} exceeds {limit} lines"
-            if path.suffix == ".go" and any(line.lstrip().startswith("//") and not line.startswith("//go:") for line in lines):
-                yield f"{path} holds a comment"
-
-
-def modules():
-    listed = subprocess.run(["go", "work", "edit", "-json"], capture_output=True, text=True, check=True)
-    folders = [use["DiskPath"] for use in json.loads(listed.stdout)["Use"]]
-    return [f"{folder}/..." for folder in folders if not folder.startswith("./os/")]
 
 
 def ignored():
@@ -40,15 +29,11 @@ def ignored():
 
 
 def readers():
-    go = modules()
     pnpm = ["pnpm", "exec"]
     return [
         [*DOCS, "mkdocs", "build", "--strict", "--quiet"],
         ["cargo", "fmt", "--all", "--check"],
         ["cargo", "clippy", "--workspace", "--all-targets", "--locked", "--", "-D", "warnings"],
-        ["go", "vet", *go],
-        ["golangci-lint", "fmt", "--diff", "--config", GO, *go],
-        ["golangci-lint", "run", "--config", GO, *go],
         [*pnpm, "tsc", "--noEmit"],
         [*pnpm, "eslint", "--config", "config/eslint.ts", "--max-warnings", "0", "."],
         [*pnpm, "knip", "--config", "config/knip.json", "--no-progress"],
