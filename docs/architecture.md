@@ -58,18 +58,18 @@ addresses of the profile and the seeds, the init and its arguments, giving it Ne
 
 ## Where a change goes
 
-| Change                                            | Home                                                 |
-| ------------------------------------------------- | ---------------------------------------------------- |
-| What the OS must do                               | A rule in `docs/rules/`, before any code             |
-| A contract                                        | The Smithy file beside the module that implements it |
-| What a command does                               | Its own package                                      |
-| Public pages: content, schemas, templates, styles | `os/srv/site`                                        |
-| The bounds, or what the init starts               | `os/etc/*.toml`                                      |
-| What a module may do                              | Its manifest                                         |
-| Which release of a module is built in             | `os/etc/modules.toml`                                |
-| The CV page builder's pinned artifact             | `scripts/build/site.toml`                            |
-| Build tooling                                     | `scripts/`                                           |
-| What an app's author runs                         | `oscli`, in `topsinoty/oscli`                        |
+| Change                                            | Home                                        |
+| ------------------------------------------------- | ------------------------------------------- |
+| What the OS must do                               | A rule in `docs/rules/`, before any code    |
+| A contract                                        | The `contracts/` of the module that owns it |
+| What a command does                               | Its own package                             |
+| Public pages: content, schemas, templates, styles | `os/srv/site`                               |
+| The bounds, or what the init starts               | `os/etc/*.toml`                             |
+| What a module may do                              | Its manifest                                |
+| Which release of a module is built in             | `os/etc/modules.toml`                       |
+| The CV page builder's pinned artifact             | `scripts/build/site.toml`                   |
+| Build tooling                                     | `scripts/`                                  |
+| What an app's author runs                         | `oscli`, in `topsinoty/oscli`               |
 
 ## Today
 
@@ -78,7 +78,7 @@ fixed.
 
 ### Tooling
 
-- The build still writes the system's contracts with `tools/topsi`; everything else is made and packed with `oscli`.
+- Nothing makes `codec/` any more, the bundles of the system's own contracts that the host reads calls with, so the host cannot start a domain and the system does not boot. Making a system with `oscli` will make them.
 - Nothing in the setup installs or pins `oscli` for the browser tests; they run whichever is on `PATH`.
 
 ### What a visitor cannot do yet

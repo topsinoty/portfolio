@@ -23,3 +23,6 @@ threads = 512
 outstanding-calls = 2048
 leases = 4096
 control-reserve-threads = 4
+
+[types]
+version = '0.5.0'

@@ -100,9 +100,7 @@ async function boot() {
 }
 
 async function contracts() {
-  const own = await Array.fromAsync(
-    glob("os/share/{codec/**/*.json,contracts/**/*.{json,smithy}}"),
-  );
+  const own = await Array.fromAsync(glob("os/share/contracts/**/*.{json,smithy}"));
   const owners = await Array.fromAsync(glob("build/modules/*/site/contracts/**/*.{json,smithy}"));
   const served = async (path: string, at: string): Promise<[string, Uint8Array]> => [
     `${system}${at}`,

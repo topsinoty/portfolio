@@ -146,12 +146,12 @@ Contract results are turned into Go values and back only by `wire` in `topsi-lib
 TypeScript is a host adapter only and MUST NOT own package logic. Tooling is written in Python where the whole job is
 Python, and otherwise as a TypeScript script run on its own. No Python script only starts TypeScript. `scripts/` has one folder per job:
 
-- `contracts/` generates everything built from the Smithy files. `bind.py` writes the shared Go types of topsi-lib. A module writes its own bindings with `go generate`, from the `modules/wit/` that `oscli sync` made.
+- `contracts/` writes the system's profile and types into `os/share`, has `oscli` publish the host's contracts there, and generates the host's schemas. Every module, the bootloader and topsi-lib write their own Go with `go generate`, from the `modules/wit/` that `oscli sync` made.
 - `build/` fetches the pinned modules, builds the bootloader, `tools/` and `dist/`.
 - `check/` holds the gate.
 - `docs/` holds the MkDocs hook and what it draws.
 
-A script MUST NOT repeat what an installed tool does, and MUST NOT exist only to check another script. The build packs each module and writes each contract with `tools/topsi`. An app's author uses `oscli`, from `topsinoty/oscli`. `tools/transpile` ships with the running OS: the
+A script MUST NOT repeat what an installed tool does, and MUST NOT exist only to check another script. The build, every module and an app's author use `oscli`, from `topsinoty/oscli`. `tools/transpile` ships with the running OS: the
 browser host uses it to turn each image into a module it can run. The build uses the same code.
 
 ## Docs

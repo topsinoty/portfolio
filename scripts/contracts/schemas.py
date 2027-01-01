@@ -1,10 +1,16 @@
 """Write the encoded form of every contract type as a zod schema, one file for each namespace."""
 
-from topsi import wit
-
 SCALARS = {"Blob": "z.string()", "Boolean": "z.boolean()", "Integer": "z.int()", "String": "z.string()", "Unit": "z.strictObject({})"}
 SIMPLE = {"string": "z.string()", "long": "z.int()"}
 BOUNDS = {("range", "min"): "z.minimum", ("range", "max"): "z.maximum", ("length", "min"): "z.minLength", ("length", "max"): "z.maxLength"}
+
+
+def local(target):
+    return target.split("#")[1]
+
+
+def namespace(target):
+    return target.split("#")[0]
 
 
 def targets(shape):
@@ -26,7 +32,7 @@ def in_order(shapes):
 
 
 def reference(target):
-    return SCALARS.get(wit.local(target)) if target.startswith("smithy.api#") else wit.local(target)
+    return SCALARS.get(local(target)) if target.startswith("smithy.api#") else local(target)
 
 
 def member(found):
@@ -52,9 +58,9 @@ def schema(shape):
 def files(shapes):
     kinds = {"structure", "union", "enum", "list", *SIMPLE}
     kept = {key: shape for key, shape in shapes.items() if shape["type"] in kinds and not key.startswith("smithy.api#")}
-    for space in sorted({wit.namespace(key) for key in kept}):
-        owned = in_order({key: shape for key, shape in kept.items() if wit.namespace(key) == space})
-        shared = sorted({wit.local(target) for shape in owned.values() for target in targets(shape) if space != "os.types" and target.startswith("os.types#")})
+    for space in sorted({namespace(key) for key in kept}):
+        owned = in_order({key: shape for key, shape in kept.items() if namespace(key) == space})
+        shared = sorted({local(target) for shape in owned.values() for target in targets(shape) if space != "os.types" and target.startswith("os.types#")})
         lines = ['import * as z from "zod/mini";', *([f'import {{ {", ".join(shared)} }} from "@contracts/types";'] if shared else []), ""]
-        lines += [f"export const {wit.local(key)} = {schema(shape)};" for key, shape in owned.items()]
+        lines += [f"export const {local(key)} = {schema(shape)};" for key, shape in owned.items()]
         yield f"{space.removeprefix('os.')}.ts", ("\n".join(lines) + "\n").encode()
