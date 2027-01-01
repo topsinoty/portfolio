@@ -8,7 +8,7 @@ import { settle } from "./support/programs.ts";
 
 const trapped = z.object({ value: z.object({ alias: z.string(), operation: z.string() }) });
 const bootloader: unknown = await import(
-  new URL("../../modules/boot/build/index.js", import.meta.url).href
+  new URL("../../modules/boot/modules/index.js", import.meta.url).href
 );
 const settings = await readFile("os/share/profile.toml");
 const profile = `data:text/plain;base64,${settings.toBase64()}`;

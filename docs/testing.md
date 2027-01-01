@@ -18,7 +18,7 @@ Run every check through `mise exec node@26.15.1 pnpm@12.28.0 python@3.12 --`.
 
 ### Setup
 
-- A fresh clone needs the network once. Run `mise install`, then `pnpm install`. Its `postinstall` generates everything Git does not hold: it fetches the pinned modules, generates the bindings of the bootloader and builds it and `tools/`. The first `pnpm check` also downloads the Python packages of the docs and the CV page builder.
+- A fresh clone needs the network once. Run `mise install`, then `pnpm install`. Its `postinstall` generates everything Git does not hold: it fetches the pinned modules, makes the system in `os/share`, and builds the bootloader with oscli and `tools/`. The first `pnpm check` also downloads the Python packages of the docs and the CV page builder.
   After that, the checks run offline.
 - `pnpm install` generates nothing when the dependencies are already current. After pulling changes, run
   `pnpm generate`.

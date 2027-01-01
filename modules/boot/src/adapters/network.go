@@ -2,7 +2,7 @@ package adapters
 
 import (
 	"github.com/topsinoty/topsi-lib/go/wire"
-	"topsinoty.com/os/share/contracts/call/network"
+	"topsinoty.com/modules/boot/modules/bindings/network"
 )
 
 type Network struct{}

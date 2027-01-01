@@ -78,12 +78,8 @@ fixed.
 
 ### Tooling
 
-- The build still packs modules and writes contracts with `tools/topsi`, while
-  app authors and the browser tests use `oscli`.
+- The build still writes the system's contracts with `tools/topsi`; everything else is made and packed with `oscli`.
 - Nothing in the setup installs or pins `oscli` for the browser tests; they run whichever is on `PATH`.
-- `os/share/contracts` has no `smithy/` folder, so `oscli` cannot use it as a remote, and `modules/boot` is not an
-  `oscli` project: `oscli` has no contracts a module owns but does not serve, and no system or remotes
-  but the user's own.
 
 ### What a visitor cannot do yet
 

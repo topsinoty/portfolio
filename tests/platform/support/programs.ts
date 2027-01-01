@@ -17,7 +17,7 @@ const plan = z
   .object({ seeds: z.array(z.string()), init: z.string(), arguments: z.array(z.string()) })
   .parse(parse(await readFile("os/etc/plan.toml", "utf8")));
 const bootloader: unknown = await import(
-  new URL("../../../modules/boot/build/index.js", import.meta.url).href
+  new URL("../../../modules/boot/modules/index.js", import.meta.url).href
 );
 const window = z.object({ key: z.string() });
 const surface = z.object({ text: z.string() });

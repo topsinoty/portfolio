@@ -1,8 +1,9 @@
+//go:generate go run github.com/topsinoty/topsi-lib/go/cmd/bind
 package main
 
 import (
-	"topsinoty.com/modules/boot/adapters"
-	"topsinoty.com/modules/boot/core"
+	"topsinoty.com/modules/boot/src/adapters"
+	"topsinoty.com/modules/boot/src/core"
 )
 
 func init() {

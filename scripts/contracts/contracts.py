@@ -2,7 +2,7 @@
 
 os/share is what the site serves as the system: profile.toml and types.smithy; contracts/, the remote of the contracts
 the host owns, laid out as oscli publishes one; and codec/, every contract's bundle, which the host reads calls with.
-wit/, model.json and go/ are for the build only."""
+wit/ and model.json are for the build only."""
 
 import hashlib
 import json
@@ -10,7 +10,6 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-import bindings
 import model
 import pins
 import schemas
@@ -32,12 +31,10 @@ def main():
     files["model.json"] = release.canonical(shapes)
     files["codec/names.json"] = release.canonical(release.names(shapes))
     files["codec/catalog.json"] = listed(catalog)
-    files["wit/worlds.wit"] = bindings.worlds(catalog).encode()
     files |= remote(catalog)
     with TemporaryDirectory() as scratch:
         built = Path(scratch)
         folder.match(built, files)
-        bindings.write(built / "wit", built / "go")
         types = shared_types()
         (built / "types.smithy").write_bytes(types)
         (built / PROFILE.name).write_bytes(PROFILE.read_bytes() + pinned(types))

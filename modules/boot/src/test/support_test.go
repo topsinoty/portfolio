@@ -7,12 +7,12 @@ import (
 	"testing"
 
 	"github.com/topsinoty/topsi-lib/go/values"
-	"topsinoty.com/modules/boot/core"
+	"topsinoty.com/modules/boot/src/core"
 )
 
 const (
 	profileAddress = "https://site/profile.toml"
-	profilePath    = "../../../os/etc/profile.toml"
+	profilePath    = "../../../../os/etc/profile.toml"
 
 	journalManifest = `name = "journal"
 version = "1"

@@ -3,7 +3,7 @@ import { once } from "node:events";
 import { glob, mkdir, readFile, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import paths from "node:path";
-import { componentEmbed, componentNew } from "@bytecodealliance/jco-transpile/wasm-tools";
+import { componentNew } from "@bytecodealliance/jco-transpile/wasm-tools";
 import { componentize } from "componentize-qjs";
 import { transform } from "esbuild";
 import { parse } from "smol-toml";
@@ -14,8 +14,6 @@ const chosen = z.object({ kernel: z.string() });
 
 const examples = "docs/examples";
 const modules = "build/modules";
-const witPath = paths.resolve("os/share/wit");
-const layerOffset = 6;
 const separator = "\u{1F}";
 const transpile = [
   "run",
@@ -91,34 +89,27 @@ async function transpiled(component: string, image: string) {
   await run("cargo", [...transpile, component, image]);
 }
 
-async function compose(name: string, wasm: string, output: string) {
-  const binary = await readFile(wasm);
-  const world = `module:worlds/${name}`;
-  const isCore = binary.readUInt16LE(layerOffset) === 0;
-  const component = isCore
-    ? await componentNew(await componentEmbed({ binary, witPath, world }))
-    : binary;
-
-  await writeFile(output, component);
-}
-
 async function buildBoot() {
-  const build = "modules/boot/build";
+  const folder = "modules/boot";
 
-  await mkdir(build, { recursive: true });
-  await run("tinygo", [
-    "build",
-    "-target=wasm-unknown",
-    "-gc=precise",
-    "-no-debug",
-    "-opt=z",
-    "-o",
-    `${build}/core.wasm`,
-    "./modules/boot",
-  ]);
-
-  await compose("boot", `${build}/core.wasm`, `${build}/package.wasm`);
-  await transpiled(`${build}/package.wasm`, `${build}/index.js`);
+  await oscli(folder, "sync");
+  await run("go", ["generate"], { cwd: `${folder}/src` });
+  await run(
+    "tinygo",
+    [
+      "build",
+      "-target=wasm-unknown",
+      "-gc=precise",
+      "-no-debug",
+      "-opt=z",
+      "-o",
+      "modules/module.wasm",
+      "./src",
+    ],
+    { cwd: folder },
+  );
+  await oscli(folder, "pack", "modules/module.wasm");
+  await transpiled(`${folder}/modules/artifact.wasm`, `${folder}/modules/index.js`);
 }
 
 async function kernelImage() {

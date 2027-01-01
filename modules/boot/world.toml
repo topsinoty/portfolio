@@ -1,2 +1,0 @@
-imports = ['os.kernel#Kernel@0.7.0', 'os.network#Network@0.5.0']
-exports = ['os.program#Program@0.7.0']

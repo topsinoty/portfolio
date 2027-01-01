@@ -10,20 +10,22 @@ linters:
           files: ['!**/test/**']
           deny:
             - pkg: testing
-              desc: Tests live in the test folder of their part
+              desc: Tests live in the test folder
         logic:
-          files:
-            - '**/modules/*/*/*.go'
-            - '!**/modules/*/adapters/*.go'
+          files: ['**/core/*.go']
           deny:
-            - pkg: topsinoty.com/os/share/contracts/call
-              desc: Logic never calls out; its part's adapters do
-            - pkg: topsinoty.com/os/share/contracts/provide
-              desc: Logic never serves a contract; its part's adapters do
+            - pkg: topsinoty.com/modules/boot/modules/bindings
+              desc: Logic neither calls nor serves a contract; the adapters do
+            - pkg: github.com/topsinoty/topsi-lib/go/types
+              desc: Logic speaks its own terms; the adapters turn a contract into them
     forbidigo:
       forbid:
         - pattern: ^(fmt\.Print.*|print|println)$
         - pattern: ^regexp\.
+  exclusions:
+    paths: ['modules/boot/modules']
 formatters:
   enable:
     - gofmt
+  exclusions:
+    paths: ['modules/boot/modules']

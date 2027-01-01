@@ -5,8 +5,8 @@ import (
 
 	"github.com/topsinoty/topsi-lib/go/types"
 	"github.com/topsinoty/topsi-lib/go/wire"
-	"topsinoty.com/modules/boot/core"
-	"topsinoty.com/os/share/contracts/call/kernel"
+	"topsinoty.com/modules/boot/modules/bindings/kernel"
+	"topsinoty.com/modules/boot/src/core"
 )
 
 type Kernel struct{}

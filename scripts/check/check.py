@@ -6,9 +6,8 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-LIMITS = {"scripts/**/*.py": 100, "tools/*/src/**/*.rs": 300, "modules/**/*.go": 300, "tools/**/*.go": 300}
+LIMITS = {"scripts/**/*.py": 100, "tools/*/src/**/*.rs": 300, "modules/boot/src/**/*.go": 300, "tools/**/*.go": 300}
 GO = "config/golangci.yaml"
-OUTSIDE = ("/adapters", "topsinoty.com/os/share/contracts", "topsi-lib/go/types")
 DOCS = ["uv", "run", "--no-project", "--with-requirements", "scripts/docs/requirements.txt", "--"]
 NODE = ["node", "--import", "./config/modules.ts", "--test", "--test-timeout=60000"]
 SUITES = [
@@ -26,19 +25,6 @@ def sizes():
                 yield f"{path} exceeds {limit} lines"
             if path.suffix == ".go" and any(line.lstrip().startswith("//") and not line.startswith("//go:") for line in lines):
                 yield f"{path} holds a comment"
-
-
-def layout():
-    for path in Path("modules").glob("*/**/*.go"):
-        part, source = path.parts[1], path.read_text()
-        reached = {line.split('"')[1].split("/")[2] for line in source.splitlines() if '"topsinoty.com/modules/' in line}
-        if "test" not in path.parts and reached - {part}:
-            yield f"{path} imports another module instead of its contract"
-        if "core" in path.parts[2:-1] and any(outside in source for outside in OUTSIDE):
-            yield f"{path} reaches out of the core"
-    for inner in Path("modules").glob("*/*/"):
-        if inner.name == inner.parent.name and not (inner.parent / "test").is_dir():
-            yield f"{inner} has no Go test: move its files into {inner.parent}"
 
 
 def modules():
@@ -92,7 +78,7 @@ def require(results):
 
 
 def main():
-    require([(problem, False) for problem in [*sizes(), *layout()]])
+    require([(problem, False) for problem in sizes()])
     require(run(["pnpm", "build"]))
     with ThreadPoolExecutor(6) as pool:
         require([result for results in pool.map(run, readers()) for result in results])

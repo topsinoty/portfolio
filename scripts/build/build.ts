@@ -122,7 +122,7 @@ const files = new Map([
   ...(await bundles()),
   ...(await boot()),
   ...(await contracts()),
-  [`${system}boot.js`, await readFile("modules/boot/build/index.js")],
+  [`${system}boot.js`, await readFile("modules/boot/modules/index.js")],
   [`${system}transpile.js`, await readFile("tools/transpile/build/index.js")],
 ]);
 
