@@ -18,8 +18,8 @@ source and run the command again.
 | `package.json`, `Cargo.toml`, `go.mod`          | `pnpm-lock.yaml`, `Cargo.lock`, `go.sum`, `go.work.sum`                                                                                     | `pnpm install`, `cargo`, `go`    |
 
 `pnpm build` runs `pnpm generate`, and so do `pnpm check` and an install that changes dependencies. It runs the first five commands above in that order. Only the lock files are in Git, because they pin
-what an install downloads. `scripts/contracts/pins.json` is one too: `scripts/contracts/contracts.py` adds each new contract version
-to it, and refuses a version whose contents changed.
+what an install downloads, and `os/share/contracts`, the host's published contracts: `oscli publish` adds each new
+version to it and refuses a version whose contents changed, so it is the record of every version, not a copy.
 
 Every other file is written by hand, including the Go in `modules/` and the tools in `tools/`, the TypeScript host code in `os/`, the
 settings in `os/etc/`, the commands in `scripts/`, the tests in `tests/` and these docs.

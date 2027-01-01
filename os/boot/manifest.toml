@@ -1,0 +1,13 @@
+name = 'host'
+version = '0.1.0'
+dependencies = []
+exports = []
+system = 'host'
+
+[limits]
+memory-bytes = 16777216
+threads = 1
+outstanding-calls = 16
+
+[remotes]
+host = '../share'

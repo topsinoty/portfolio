@@ -1,0 +1,32 @@
+[
+  {
+    "service": "os.network#Network",
+    "version": "0.5.0",
+    "pin": "sha256:0951e8f2858df8ee8025e0b1ee45c8aa6ec37ec2962312f4bb14227e68167132",
+    "interface": "os:network/network@0.5.0"
+  },
+  {
+    "service": "os.platform#Platform",
+    "version": "0.6.0",
+    "pin": "sha256:38d1052a3e4a57a2ec8bb3e3e634016919acf4e632f43a7f94dba45474421d6c",
+    "interface": "os:platform/platform@0.6.0"
+  },
+  {
+    "service": "os.presentation#Presentation",
+    "version": "0.5.0",
+    "pin": "sha256:bf6ef4d4eacf717e2a73492fab6c3fc044025225c21fbc673867b8d7c4d93ab5",
+    "interface": "os:presentation/presentation@0.5.0"
+  },
+  {
+    "service": "os.program#Program",
+    "version": "0.7.0",
+    "pin": "sha256:d0a007be9ba0b61da02c3e0906b9bddf18a35cc7ecbf983c44d7c3f2efbbf67c",
+    "interface": "os:program/program@0.7.0"
+  },
+  {
+    "service": "os.storage#Storage",
+    "version": "0.5.0",
+    "pin": "sha256:b7b528caccaffb2fe489df1f205ca793636287265097dc3c0d0848df51486090",
+    "interface": "os:storage/storage@0.5.0"
+  }
+]
